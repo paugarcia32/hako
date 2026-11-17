@@ -17,6 +17,14 @@ async function send(path: string, init: RequestInit): Promise<Response> {
   return res;
 }
 
+function jsonInit(method: string, body: unknown): RequestInit {
+  return {
+    method,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  };
+}
+
 export async function getJson<T extends z.ZodType>(
   path: string,
   schema: T,
@@ -31,11 +39,25 @@ export async function postJson<T extends z.ZodType>(
   body: unknown,
   schema: T,
 ): Promise<z.infer<T>> {
-  const res = await send(path, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
+  const res = await send(path, jsonInit("POST", body));
+  return schema.parse(await res.json());
+}
+
+export async function postJsonWithStatus<T extends z.ZodType>(
+  path: string,
+  body: unknown,
+  schema: T,
+): Promise<{ status: number; data: z.infer<T> }> {
+  const res = await send(path, jsonInit("POST", body));
+  return { status: res.status, data: schema.parse(await res.json()) };
+}
+
+export async function patchJson<T extends z.ZodType>(
+  path: string,
+  body: unknown,
+  schema: T,
+): Promise<z.infer<T>> {
+  const res = await send(path, jsonInit("PATCH", body));
   return schema.parse(await res.json());
 }
 

@@ -1,0 +1,25 @@
+import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
+import { ItemList } from "../components/item-list.js";
+import { PageHeader } from "../components/page-header.js";
+import { StatusFilter } from "../components/status-filter.js";
+
+export function TagPage() {
+  const { tagName } = useParams({ from: "/tags/$tagName" });
+  const { status } = useSearch({ from: "/tags/$tagName" });
+  const navigate = useNavigate({ from: "/tags/$tagName" });
+
+  return (
+    <section>
+      <PageHeader title={`#${tagName}`}>
+        <StatusFilter
+          value={status}
+          onChange={(next) => void navigate({ search: { status: next } })}
+        />
+      </PageHeader>
+      <ItemList
+        filter={{ tag: tagName, ...(status && { status }) }}
+        emptyText="No items with this tag."
+      />
+    </section>
+  );
+}

@@ -14,10 +14,25 @@
       "types": "./dist/errors.d.ts",
       "default": "./dist/errors.js"
     },
+    "./items": {
+      "@hako/source": "./src/items/index.ts",
+      "types": "./dist/items/index.d.ts",
+      "default": "./dist/items/index.js"
+    },
+    "./projects": {
+      "@hako/source": "./src/projects/index.ts",
+      "types": "./dist/projects/index.d.ts",
+      "default": "./dist/projects/index.js"
+    },
     "./setup": {
       "@hako/source": "./src/setup/index.ts",
       "types": "./dist/setup/index.d.ts",
       "default": "./dist/setup/index.js"
+    },
+    "./tags": {
+      "@hako/source": "./src/tags/index.ts",
+      "types": "./dist/tags/index.d.ts",
+      "default": "./dist/tags/index.js"
     }
   },
   "files": [

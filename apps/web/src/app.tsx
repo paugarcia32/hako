@@ -1,19 +1,15 @@
-import { AppShell } from "./components/app-shell.js";
-import { RequireSession } from "./components/require-session.js";
-import { useAppPath } from "./hooks/use-app-path.js";
-import { HomePage } from "./pages/home-page.js";
-import { SettingsPage } from "./pages/settings-page.js";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { RouterProvider } from "@tanstack/react-router";
+import { router } from "./router.js";
+
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
+});
 
 export function App() {
-  const { path, navigate } = useAppPath();
-
   return (
-    <RequireSession>
-      {(session) => (
-        <AppShell session={session} path={path} navigate={navigate}>
-          {path === "/settings" ? <SettingsPage /> : <HomePage />}
-        </AppShell>
-      )}
-    </RequireSession>
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>
   );
 }

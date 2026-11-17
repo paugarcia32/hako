@@ -1,0 +1,64 @@
+import { createRootRoute, createRoute, createRouter, Outlet } from "@tanstack/react-router";
+import { AppShell } from "./components/app-shell.js";
+import { RequireSession } from "./components/require-session.js";
+import { ItemDetailSearch } from "./models/item-detail-search.js";
+import { StatusSearch } from "./models/status-search.js";
+import { ItemDetailPage } from "./pages/item-detail-page.js";
+import { ProjectPage } from "./pages/project-page.js";
+import { SettingsPage } from "./pages/settings-page.js";
+import { StatusPage } from "./pages/status-page.js";
+import { TagPage } from "./pages/tag-page.js";
+
+const rootRoute = createRootRoute({
+  component: () => (
+    <RequireSession>
+      {(session) => (
+        <AppShell session={session}>
+          <Outlet />
+        </AppShell>
+      )}
+    </RequireSession>
+  ),
+  notFoundComponent: () => <p className="text-sm text-stone-500">Page not found.</p>,
+});
+
+const routeTree = rootRoute.addChildren([
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/",
+    component: () => <StatusPage title="Inbox" status="inbox" emptyText="Your inbox is empty." />,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/all",
+    component: () => <StatusPage title="All" emptyText="Nothing saved yet." />,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/archived",
+    component: () => (
+      <StatusPage title="Archived" status="archived" emptyText="Nothing archived." />
+    ),
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/projects/$projectId",
+    validateSearch: (search) => StatusSearch.parse(search),
+    component: ProjectPage,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/tags/$tagName",
+    validateSearch: (search) => StatusSearch.parse(search),
+    component: TagPage,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/items/$itemId",
+    validateSearch: (search) => ItemDetailSearch.parse(search),
+    component: ItemDetailPage,
+  }),
+  createRoute({ getParentRoute: () => rootRoute, path: "/settings", component: SettingsPage }),
+]);
+
+export const router = createRouter({ routeTree, defaultPreload: "intent" });

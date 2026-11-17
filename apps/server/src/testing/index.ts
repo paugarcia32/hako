@@ -1,4 +1,5 @@
 export type { LogLine, TestContainer, TestContainerOptions } from "../models/test-container.js";
+export { apiClient } from "./api-client.js";
 export {
   authRequest,
   createTestApiKey,

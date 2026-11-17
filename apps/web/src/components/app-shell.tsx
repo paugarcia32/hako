@@ -1,22 +1,30 @@
-import { type ReactNode, useState } from "react";
-import type { AppPath } from "../models/app-path.js";
+import { Link } from "@tanstack/react-router";
+import { type ReactNode, useEffect, useState } from "react";
+import { isTypingTarget } from "../lib/is-typing-target.js";
 import type { SignedInSession } from "../models/signed-in-session.js";
-import { secondaryButtonClass } from "./styles.js";
+import { AddItemDialog } from "./add-item-dialog.js";
+import { Sidebar } from "./sidebar.js";
+import { buttonClass, secondaryButtonClass } from "./styles.js";
 
 type Props = {
   session: SignedInSession;
-  path: AppPath;
-  navigate(path: AppPath): void;
   children: ReactNode;
 };
 
-const links: { path: AppPath; label: string }[] = [
-  { path: "/", label: "Home" },
-  { path: "/settings", label: "Settings" },
-];
-
-export function AppShell({ session, path, navigate, children }: Props) {
+export function AppShell({ session, children }: Props) {
   const [signingOut, setSigningOut] = useState(false);
+  const [adding, setAdding] = useState(false);
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key !== "a" || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (isTypingTarget(event.target)) return;
+      event.preventDefault();
+      setAdding(true);
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   async function handleSignOut() {
     setSigningOut(true);
@@ -30,27 +38,24 @@ export function AppShell({ session, path, navigate, children }: Props) {
   return (
     <div className="min-h-screen bg-stone-50 text-stone-800 dark:bg-stone-900 dark:text-stone-100">
       <header className="border-stone-200 border-b dark:border-stone-800">
-        <div className="mx-auto flex max-w-3xl items-center gap-4 px-4 py-3">
-          <span className="font-semibold tracking-tight">Hako</span>
-          <nav className="flex gap-1">
-            {links.map((link) => (
-              <a
-                key={link.path}
-                href={link.path}
-                aria-current={path === link.path ? "page" : undefined}
-                onClick={(e) => {
-                  e.preventDefault();
-                  navigate(link.path);
-                }}
-                className="rounded-md px-2 py-1 text-sm text-stone-500 hover:text-stone-800 aria-[current=page]:bg-stone-200 aria-[current=page]:text-stone-900 dark:text-stone-400 dark:aria-[current=page]:bg-stone-800 dark:aria-[current=page]:text-stone-100 dark:hover:text-stone-100"
-              >
-                {link.label}
-              </a>
-            ))}
-          </nav>
+        <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
+          <Link to="/" className="font-semibold tracking-tight">
+            Hako
+          </Link>
+          <button
+            type="button"
+            className={`${buttonClass} ml-2 py-1.5`}
+            onClick={() => setAdding(true)}
+            title="Add a link (A)"
+          >
+            Add
+          </button>
           <span className="ml-auto hidden text-sm text-stone-500 sm:inline dark:text-stone-400">
             {session.email}
           </span>
+          <Link to="/settings" className={secondaryButtonClass}>
+            Settings
+          </Link>
           <button
             type="button"
             onClick={handleSignOut}
@@ -61,7 +66,11 @@ export function AppShell({ session, path, navigate, children }: Props) {
           </button>
         </div>
       </header>
-      <main className="mx-auto max-w-3xl px-4 py-8">{children}</main>
+      <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6 md:flex-row">
+        <Sidebar />
+        <main className="min-w-0 flex-1">{children}</main>
+      </div>
+      <AddItemDialog open={adding} onClose={() => setAdding(false)} />
     </div>
   );
 }

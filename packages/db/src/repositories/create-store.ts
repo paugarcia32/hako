@@ -1,0 +1,26 @@
+import type { Db } from "../models/db.js";
+import type { DbExecutor } from "../models/db-executor.js";
+import type { Repositories } from "../models/repositories.js";
+import type { Store } from "../models/store.js";
+import { createActivityLogRepository } from "./activity-log-repository.js";
+import { createItemsRepository } from "./items-repository.js";
+import { createProjectsRepository } from "./projects-repository.js";
+import { createTagsRepository } from "./tags-repository.js";
+
+function createRepositories(db: DbExecutor): Repositories {
+  return {
+    items: createItemsRepository(db),
+    projects: createProjectsRepository(db),
+    tags: createTagsRepository(db),
+    activity: createActivityLogRepository(db),
+  };
+}
+
+export function createStore(db: Db): Store {
+  return {
+    ...createRepositories(db),
+    transaction(work) {
+      return db.transaction((tx) => work(createRepositories(tx)));
+    },
+  };
+}

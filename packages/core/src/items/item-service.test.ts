@@ -1,0 +1,299 @@
+import { describe, expect, it } from "vitest";
+import { ForbiddenError, NotFoundError, ValidationError } from "../errors.js";
+import { createProjectService } from "../projects/project-service.js";
+import { createTestRuntime, keyActor, user } from "../testing/index.js";
+import { createItemService } from "./item-service.js";
+
+function setUp() {
+  const runtime = createTestRuntime();
+  return {
+    ...runtime,
+    items: createItemService(runtime),
+    projects: createProjectService(runtime),
+  };
+}
+
+describe("itemService.create", () => {
+  it("saves a link in the inbox with the URL as title", () => {
+    const { items } = setUp();
+
+    const { item, created } = items.create(user, { url: "https://example.com/post?utm_source=x" });
+
+    expect(created).toBe(true);
+    expect(item).toMatchObject({
+      url: "https://example.com/post?utm_source=x",
+      urlNormalized: "https://example.com/post",
+      title: "example.com/post?utm_source=x",
+      type: "link",
+      status: "inbox",
+      tags: [],
+      source: "user",
+    });
+    expect(item.project).toBeUndefined();
+  });
+
+  it("returns the existing item when the URL was already saved", () => {
+    const { items } = setUp();
+    const first = items.create(user, { url: "https://example.com/a?utm_source=x" });
+
+    const second = items.create(user, { url: "https://EXAMPLE.com/a#top" });
+
+    expect(second.created).toBe(false);
+    expect(second.item.id).toBe(first.item.id);
+    expect(items.list({}).items).toHaveLength(1);
+  });
+
+  it("assigns an existing project", () => {
+    const { items, projects } = setUp();
+    const project = projects.create(user, { name: "Research" });
+
+    const { item } = items.create(user, { url: "https://example.com", projectId: project.id });
+
+    expect(item.project).toEqual({ id: project.id, name: "Research" });
+  });
+
+  it("throws NotFoundError for an unknown project and saves nothing", () => {
+    const { items } = setUp();
+
+    expect(() => items.create(user, { url: "https://example.com", projectId: "nope" })).toThrow(
+      NotFoundError,
+    );
+    expect(items.list({}).items).toEqual([]);
+  });
+
+  it("trims, lowercases and dedupes tags, creating the missing ones", () => {
+    const { items, store } = setUp();
+    items.create(user, { url: "https://example.com/1", tags: ["rust"] });
+
+    const { item } = items.create(user, {
+      url: "https://example.com/2",
+      tags: [" Rust ", "TypeScript", "typescript"],
+    });
+
+    expect(item.tags).toEqual(["rust", "typescript"]);
+    expect(store.tags.listWithCounts().map((t) => [t.name, t.itemCount])).toEqual([
+      ["rust", 2],
+      ["typescript", 1],
+    ]);
+  });
+
+  it("lets an add key create items with new tags but not a read key", () => {
+    const { items } = setUp();
+
+    const { item } = items.create(keyActor("add"), { url: "https://a.com", tags: ["new"] });
+
+    expect(item).toMatchObject({ tags: ["new"], source: "apiKey:key-add" });
+    expect(() => items.create(keyActor("read"), { url: "https://b.com" })).toThrow(ForbiddenError);
+  });
+
+  it("rejects non-http URLs", () => {
+    const { items } = setUp();
+
+    expect(() => items.create(user, { url: "ftp://example.com" })).toThrow(ValidationError);
+  });
+});
+
+describe("itemService.update", () => {
+  it("changes the title", () => {
+    const { items } = setUp();
+    const { item } = items.create(user, { url: "https://example.com" });
+
+    expect(items.update(user, item.id, { title: "Example" }).title).toBe("Example");
+  });
+
+  it("sets readAt the first time the item is read and keeps it afterwards", () => {
+    const { items, advance, now } = setUp();
+    const { item } = items.create(user, { url: "https://example.com" });
+    advance();
+    const firstRead = now();
+
+    expect(items.update(user, item.id, { status: "read" })).toMatchObject({
+      status: "read",
+      readAt: firstRead,
+    });
+    advance();
+    items.update(user, item.id, { status: "inbox" });
+    advance();
+    const reread = items.update(user, item.id, { status: "read" });
+
+    expect(reread.readAt).toEqual(firstRead);
+  });
+
+  it("sets archivedAt (and readAt) when archived and clears archivedAt when unarchived", () => {
+    const { items, advance, now } = setUp();
+    const { item } = items.create(user, { url: "https://example.com" });
+    advance();
+
+    const archived = items.update(user, item.id, { status: "archived" });
+    expect(archived).toMatchObject({ readAt: now(), archivedAt: now() });
+
+    advance();
+    const unarchived = items.update(user, item.id, { status: "read" });
+    expect(unarchived.archivedAt).toBeUndefined();
+    expect(unarchived.readAt).toEqual(archived.readAt);
+  });
+
+  it("clears the project with an explicit clear and leaves it when omitted", () => {
+    const { items, projects } = setUp();
+    const project = projects.create(user, { name: "Work" });
+    const { item } = items.create(user, { url: "https://example.com", projectId: project.id });
+
+    expect(items.update(user, item.id, { title: "T" }).project?.id).toBe(project.id);
+    expect(items.update(user, item.id, { project: { kind: "clear" } }).project).toBeUndefined();
+  });
+
+  it("throws NotFoundError when assigning an unknown project", () => {
+    const { items } = setUp();
+    const { item } = items.create(user, { url: "https://example.com" });
+
+    expect(() => items.update(user, item.id, { project: { kind: "set", id: "nope" } })).toThrow(
+      NotFoundError,
+    );
+  });
+
+  it("replaces the tags with exactly the given list", () => {
+    const { items } = setUp();
+    const { item } = items.create(user, { url: "https://example.com", tags: ["a", "b"] });
+
+    expect(items.update(user, item.id, { tags: ["B", "c"] }).tags).toEqual(["b", "c"]);
+    expect(items.update(user, item.id, { tags: [] }).tags).toEqual([]);
+  });
+
+  it("needs the reorganize level", () => {
+    const { items } = setUp();
+    const { item } = items.create(user, { url: "https://example.com" });
+
+    expect(() => items.update(keyActor("add"), item.id, { title: "x" })).toThrow(ForbiddenError);
+    expect(items.update(keyActor("reorganize"), item.id, { title: "x" }).title).toBe("x");
+  });
+
+  it("throws NotFoundError for an unknown item", () => {
+    const { items } = setUp();
+
+    expect(() => items.update(user, "missing", { title: "x" })).toThrow(NotFoundError);
+  });
+});
+
+describe("itemService.delete", () => {
+  it("removes the item", () => {
+    const { items } = setUp();
+    const { item } = items.create(user, { url: "https://example.com", tags: ["a"] });
+
+    items.delete(user, item.id);
+
+    expect(() => items.get(item.id)).toThrow(NotFoundError);
+  });
+
+  it("needs the reorganize level and an existing item", () => {
+    const { items } = setUp();
+    const { item } = items.create(user, { url: "https://example.com" });
+
+    expect(() => items.delete(keyActor("add"), item.id)).toThrow(ForbiddenError);
+    expect(() => items.delete(user, "missing")).toThrow(NotFoundError);
+  });
+});
+
+describe("itemService.list", () => {
+  function seed() {
+    const ctx = setUp();
+    const work = ctx.projects.create(user, { name: "Work" });
+    const a = ctx.items.create(user, { url: "https://a.com", projectId: work.id, tags: ["x"] });
+    ctx.advance();
+    const b = ctx.items.create(user, { url: "https://b.com", tags: ["y"] });
+    ctx.advance();
+    const c = ctx.items.create(user, { url: "https://c.com", projectId: work.id });
+    ctx.items.update(user, c.item.id, { status: "archived" });
+    return { ...ctx, work, ids: { a: a.item.id, b: b.item.id, c: c.item.id } };
+  }
+
+  it("returns the newest first", () => {
+    const { items, ids } = seed();
+
+    expect(items.list({}).items.map((i) => i.id)).toEqual([ids.c, ids.b, ids.a]);
+  });
+
+  it("filters by status, project, no project and tag", () => {
+    const { items, ids, work } = seed();
+    const idsOf = (filter: Parameters<typeof items.list>[0]) =>
+      items.list(filter).items.map((i) => i.id);
+
+    expect(idsOf({ status: "inbox" })).toEqual([ids.b, ids.a]);
+    expect(idsOf({ project: { kind: "id", id: work.id } })).toEqual([ids.c, ids.a]);
+    expect(idsOf({ project: { kind: "none" } })).toEqual([ids.b]);
+    expect(idsOf({ tag: "X" })).toEqual([ids.a]);
+    expect(idsOf({ tag: "unknown" })).toEqual([]);
+  });
+
+  it("pages with a cursor, including items saved in the same millisecond", () => {
+    const { items } = setUp();
+    for (const n of [1, 2, 3, 4, 5]) items.create(user, { url: `https://example.com/${n}` });
+
+    const first = items.list({ limit: 2 });
+    const second = items.list({ limit: 2, cursor: first.nextCursor });
+    const third = items.list({ limit: 2, cursor: second.nextCursor });
+
+    const titles = [...first.items, ...second.items, ...third.items].map((i) => i.title);
+    expect(titles).toEqual([5, 4, 3, 2, 1].map((n) => `example.com/${n}`));
+    expect(third.nextCursor).toBeUndefined();
+  });
+
+  it("rejects an invalid cursor", () => {
+    const { items } = setUp();
+
+    expect(() => items.list({ cursor: "garbage" })).toThrow(ValidationError);
+  });
+});
+
+describe("item activity log", () => {
+  it("writes one row per mutation with only the changed fields", () => {
+    const { items, store } = setUp();
+    const { item } = items.create(keyActor("add"), { url: "https://example.com", tags: ["a"] });
+    items.update(user, item.id, { title: "New", status: "inbox", tags: ["a"] });
+    items.update(user, item.id, { title: "New" });
+    items.delete(user, item.id);
+
+    expect(
+      store.activity
+        .list()
+        .map(({ actor, action, targetId, data }) => ({ actor, action, targetId, data })),
+    ).toEqual([
+      {
+        actor: "apiKey:key-add",
+        action: "item.created",
+        targetId: item.id,
+        data: { url: "https://example.com", tags: ["a"] },
+      },
+      {
+        actor: "user",
+        action: "item.updated",
+        targetId: item.id,
+        data: { title: { from: "example.com", to: "New" } },
+      },
+      {
+        actor: "user",
+        action: "item.deleted",
+        targetId: item.id,
+        data: { url: "https://example.com" },
+      },
+    ]);
+  });
+
+  it("records a cleared project without a `to`", () => {
+    const { items, projects, store } = setUp();
+    const project = projects.create(user, { name: "P" });
+    const { item } = items.create(user, { url: "https://example.com", projectId: project.id });
+
+    items.update(user, item.id, { project: { kind: "clear" } });
+
+    expect(store.activity.list().at(-1)?.data).toEqual({ projectId: { from: project.id } });
+  });
+
+  it("rolls back the change when the activity row cannot be written", () => {
+    const { items, db } = setUp();
+    db.$client.exec("DROP TABLE activity_log");
+
+    expect(() => items.create(user, { url: "https://example.com", tags: ["t"] })).toThrow();
+    expect(db.$client.prepare("SELECT count(*) AS n FROM items").get()).toEqual({ n: 0 });
+    expect(db.$client.prepare("SELECT count(*) AS n FROM tags").get()).toEqual({ n: 0 });
+  });
+});

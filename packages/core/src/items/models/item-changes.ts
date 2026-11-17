@@ -1,0 +1,9 @@
+import type { ItemStatus } from "@hako/db";
+import type { ProjectChange } from "./project-change.js";
+
+export type ItemChanges = {
+  title?: string;
+  status?: ItemStatus;
+  project?: ProjectChange;
+  tags?: string[];
+};
