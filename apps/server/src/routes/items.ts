@@ -10,7 +10,7 @@ import { parseJson } from "../http/parse-json.js";
 import { parseQuery } from "../http/parse-query.js";
 import { requireLevel } from "../http/require-level.js";
 import type { AppEnv } from "../models/app-env.js";
-import { toItemDetail, toItemSummary } from "../presenters/item-summary.js";
+import { toItemDetail, toItemSummary, toListedItem } from "../presenters/item-summary.js";
 import { toItemChanges, toItemListFilter } from "./item-filters.js";
 
 export const items = new Hono<AppEnv>()
@@ -23,7 +23,7 @@ export const items = new Hono<AppEnv>()
   .get("/", requireLevel("read"), (c) => {
     const filter = toItemListFilter(parseQuery(c, ItemListQuery));
     const page = c.var.container.services.items.list(filter);
-    const body: ItemListResponse = { items: page.items.map(toItemSummary) };
+    const body: ItemListResponse = { items: page.items.map((item) => toListedItem(item, page)) };
     if (page.nextCursor) body.nextCursor = page.nextCursor;
     return c.json(body);
   })

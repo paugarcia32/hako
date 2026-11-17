@@ -17,6 +17,10 @@ const fakeFetch: FetchPage = async (url) => ({
   html: "<html><head><title>Recovered</title></head><body><p>Hi</p></body></html>",
 });
 
+const noNetwork: FetchPage = async (url) => {
+  throw new Error(`Tests do not use the network (tried to fetch ${url})`);
+};
+
 function bootFrom(dataDir: string, fetchPage?: FetchPage) {
   const config: Config = {
     dataDir,
@@ -72,5 +76,28 @@ describe("container restart", () => {
       title: "Recovered",
       fetchStatus: "ok",
     });
+  });
+
+  it("indexes content saved before search existed", async () => {
+    const dataDir = mkdtempSync(join(tmpdir(), "hako-restart-"));
+    onTestFinished(() => rmSync(dataDir, { recursive: true, force: true }));
+
+    const first = bootFrom(dataDir);
+    const { item } = first.container.services.items.create(owner, { url: "https://a.example/" });
+    first.container.db.$client
+      .prepare(
+        "INSERT INTO item_content (item_id, content_md, word_count, extracted_at) VALUES (?, ?, 3, 0)",
+      )
+      .run(item.id, "Durable write ahead logging");
+    first.container.db.$client.exec("DELETE FROM jobs; UPDATE items SET fetch_status = 'ok'");
+    await first.container.close();
+
+    const second = bootFrom(dataDir, noNetwork);
+    onTestFinished(() => second.container.close());
+    second.container.start();
+    await second.container.jobs.runDue();
+
+    const found = second.container.services.items.list({ q: "durable" });
+    expect(found.items.map((i) => i.id)).toEqual([item.id]);
   });
 });

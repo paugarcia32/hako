@@ -107,6 +107,47 @@ describe("GET /api/items", () => {
   });
 });
 
+describe("GET /api/items?q=", () => {
+  it("returns relevance results with snippets, combined with the other params", async () => {
+    const { api, container } = await setUp(fakeFetch);
+    const { item } = await saveItem(api, { url: "https://example.com/read" });
+    await container.jobs.runDue();
+
+    const found = ItemListResponse.parse(await (await api.get("/api/items?q=real+article")).json());
+    const archived = ItemListResponse.parse(
+      await (await api.get("/api/items?q=real+article&status=archived")).json(),
+    );
+
+    expect(found.items.map((i) => i.id)).toEqual([item.id]);
+    const [snippet] = found.items[0]?.snippets ?? [];
+    const match = snippet?.matches[0];
+    expect(match && snippet?.text.slice(match.start, match.start + match.length)).toBe("real");
+    expect(archived.items).toEqual([]);
+  });
+
+  it("answers like a plain list for filters only or a blank q", async () => {
+    const { api } = await setUp();
+    const { item } = await saveItem(api, { url: "https://example.com/a", tags: ["rust"] });
+
+    for (const q of ["tag:rust", "%20%20"]) {
+      const body = ItemListResponse.parse(await (await api.get(`/api/items?q=${q}`)).json());
+      expect(body.items.map((i) => i.id)).toEqual([item.id]);
+      expect(body.items[0]?.snippets).toBeUndefined();
+    }
+  });
+
+  it("returns an empty list, not an error, for an unknown tag or messy syntax", async () => {
+    const { api } = await setUp();
+    await saveItem(api, { url: "https://example.com/a" });
+
+    for (const q of ["tag:nope", encodeURIComponent('NEAR( "AND * -)')]) {
+      const res = await api.get(`/api/items?q=${q}`);
+      expect(res.status).toBe(200);
+      expect(ItemListResponse.parse(await res.json()).items).toEqual([]);
+    }
+  });
+});
+
 describe("GET /api/items/:id", () => {
   it("returns the extracted metadata and content once fetched; the list has no content", async () => {
     const { api, container } = await setUp(fakeFetch);

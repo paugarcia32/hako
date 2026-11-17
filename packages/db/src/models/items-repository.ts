@@ -6,6 +6,7 @@ import type { ItemRow } from "./item-row.js";
 
 export type ItemsRepository = {
   findById(id: string): ItemRecord | undefined;
+  findByIds(ids: string[]): ItemRecord[];
   findByNormalizedUrl(urlNormalized: string): ItemRecord | undefined;
   list(query: ItemListQuery): ItemRecord[];
   listIdsByFetchStatus(status: FetchStatus): string[];

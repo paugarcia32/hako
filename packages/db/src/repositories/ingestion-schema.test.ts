@@ -1,25 +1,12 @@
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it, onTestFinished } from "vitest";
-import { closeDb, migrationsFolder, openDb, runMigrations } from "../open-db.js";
+import { closeDb, openDb, runMigrations } from "../open-db.js";
 import { createTestDb } from "../testing/index.js";
+import { migrationsUpTo } from "../testing/migrations-up-to.js";
 
 const at = Date.parse("2026-01-01T00:00:00.000Z");
-
-function migrationsUpTo(tag: string): string {
-  const dir = mkdtempSync(join(tmpdir(), "hako-migrations-"));
-  onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
-  cpSync(migrationsFolder, dir, { recursive: true });
-  const journalPath = join(dir, "meta", "_journal.json");
-  const journal: { entries: { tag: string }[] } = JSON.parse(readFileSync(journalPath, "utf8"));
-  const end = journal.entries.findIndex((e) => e.tag === tag);
-  writeFileSync(
-    journalPath,
-    JSON.stringify({ ...journal, entries: journal.entries.slice(0, end + 1) }),
-  );
-  return dir;
-}
 
 describe("ingestion migration", () => {
   it("marks items saved before it as pending with a default title source", () => {
@@ -54,7 +41,11 @@ describe("ingestion migration", () => {
          VALUES ('i1', 'https://a.com', 'https://a.com/', 't', 'article', 'inbox', 'user', ?, ?)`,
       )
       .run(at, at);
-    sql.prepare("INSERT INTO item_content VALUES ('i1', '# Hi', 1, ?)").run(at);
+    sql
+      .prepare(
+        "INSERT INTO item_content (item_id, content_md, word_count, extracted_at) VALUES ('i1', '# Hi', 1, ?)",
+      )
+      .run(at);
 
     sql.exec("DELETE FROM items");
 

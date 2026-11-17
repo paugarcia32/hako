@@ -18,6 +18,7 @@ COPY packages/db/package.json packages/db/
 COPY packages/errors/package.json packages/errors/
 COPY packages/extractors/package.json packages/extractors/
 COPY packages/jobs/package.json packages/jobs/
+COPY packages/query/package.json packages/query/
 COPY packages/schemas/package.json packages/schemas/
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile
 COPY . .

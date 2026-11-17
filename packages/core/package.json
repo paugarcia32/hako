@@ -29,6 +29,11 @@
       "types": "./dist/projects/index.d.ts",
       "default": "./dist/projects/index.js"
     },
+    "./search": {
+      "@hako/source": "./src/search/index.ts",
+      "types": "./dist/search/index.d.ts",
+      "default": "./dist/search/index.js"
+    },
     "./setup": {
       "@hako/source": "./src/setup/index.ts",
       "types": "./dist/setup/index.d.ts",
@@ -53,6 +58,7 @@
     "@hako/errors": "workspace:*",
     "@hako/extractors": "workspace:*",
     "@hako/jobs": "workspace:*",
+    "@hako/query": "workspace:*",
     "@hako/schemas": "workspace:*",
     "pino": "catalog:"
   },

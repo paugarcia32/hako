@@ -2,9 +2,11 @@ import { createRootRoute, createRoute, createRouter, Outlet } from "@tanstack/re
 import { AppShell } from "./components/app-shell.js";
 import { RequireSession } from "./components/require-session.js";
 import { ItemDetailSearch } from "./models/item-detail-search.js";
+import { SearchPageSearch } from "./models/search-page-search.js";
 import { StatusSearch } from "./models/status-search.js";
 import { ItemDetailPage } from "./pages/item-detail-page.js";
 import { ProjectPage } from "./pages/project-page.js";
+import { SearchPage } from "./pages/search-page.js";
 import { SettingsPage } from "./pages/settings-page.js";
 import { StatusPage } from "./pages/status-page.js";
 import { TagPage } from "./pages/tag-page.js";
@@ -57,6 +59,12 @@ const routeTree = rootRoute.addChildren([
     path: "/items/$itemId",
     validateSearch: (search) => ItemDetailSearch.parse(search),
     component: ItemDetailPage,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/search",
+    validateSearch: (search) => SearchPageSearch.parse(search),
+    component: SearchPage,
   }),
   createRoute({ getParentRoute: () => rootRoute, path: "/settings", component: SettingsPage }),
 ]);

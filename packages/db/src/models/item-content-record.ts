@@ -3,4 +3,5 @@ export type ItemContentRecord = {
   contentMd: string;
   wordCount: number;
   extractedAt: Date;
+  indexVersion?: number;
 };

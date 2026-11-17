@@ -3,16 +3,20 @@ import type { DbExecutor } from "../models/db-executor.js";
 import type { Repositories } from "../models/repositories.js";
 import type { Store } from "../models/store.js";
 import { createActivityLogRepository } from "./activity-log-repository.js";
+import { createChunksRepository } from "./chunks-repository.js";
 import { createItemContentRepository } from "./item-content-repository.js";
 import { createItemsRepository } from "./items-repository.js";
 import { createJobsRepository } from "./jobs-repository.js";
 import { createProjectsRepository } from "./projects-repository.js";
+import { createSearchRepository } from "./search-repository.js";
 import { createTagsRepository } from "./tags-repository.js";
 
 function createRepositories(db: DbExecutor): Repositories {
   return {
     items: createItemsRepository(db),
     itemContent: createItemContentRepository(db),
+    chunks: createChunksRepository(db),
+    search: createSearchRepository(db),
     projects: createProjectsRepository(db),
     tags: createTagsRepository(db),
     activity: createActivityLogRepository(db),

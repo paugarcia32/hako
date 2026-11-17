@@ -29,6 +29,13 @@
       "when": 1794955342135,
       "tag": "0003_ingestion",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1794957408967,
+      "tag": "0004_search",
+      "breakpoints": true
     }
   ]
 }

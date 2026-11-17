@@ -1,6 +1,8 @@
 import type { ItemFetchResult } from "@hako/db";
+import { chunkerVersion } from "@hako/extractors";
 import type { JobHandler } from "@hako/jobs";
 import { FetchItemPayload } from "@hako/schemas";
+import { toNewChunks } from "../search/to-new-chunks.js";
 import type { FetchItemHandlerDeps } from "./models/fetch-item-handler-deps.js";
 
 // Below this, what Defuddle finds is a landing page or a stub, not something to read.
@@ -22,6 +24,7 @@ export function createFetchItemHandler(deps: FetchItemHandlerDeps): JobHandler<F
       const page = await deps.fetchPage(item.url);
       const article = await deps.extractArticle(page.html, page.url);
       const isArticle = article.wordCount >= minArticleWords;
+      const chunks = isArticle ? toNewChunks(article.contentMd) : [];
 
       const saved = store.transaction((repos) => {
         const current = repos.items.findById(itemId);
@@ -38,8 +41,18 @@ export function createFetchItemHandler(deps: FetchItemHandlerDeps): JobHandler<F
           updatedAt: now,
         };
         repos.items.saveFetchResult(itemId, result);
-        if (isArticle) repos.itemContent.upsert({ itemId, contentMd, wordCount, extractedAt: now });
-        else repos.itemContent.delete(itemId);
+        if (isArticle) {
+          repos.itemContent.upsert({
+            itemId,
+            contentMd,
+            wordCount,
+            extractedAt: now,
+            indexVersion: chunkerVersion,
+          });
+        } else {
+          repos.itemContent.delete(itemId);
+        }
+        repos.chunks.replaceForItem(itemId, chunks);
         return true;
       });
 

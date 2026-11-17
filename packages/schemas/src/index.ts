@@ -12,15 +12,22 @@ export { HealthResponse } from "./health/health-response.js";
 export { CreateItemInput } from "./items/create-item-input.js";
 export { FetchStatus, fetchStatuses } from "./items/fetch-status.js";
 export { ItemDetail } from "./items/item-detail.js";
-export { ItemListQuery, maxItemPageSize } from "./items/item-list-query.js";
+export {
+  ItemListQuery,
+  maxItemPageSize,
+  maxSearchQueryLength,
+} from "./items/item-list-query.js";
 export { ItemListResponse } from "./items/item-list-response.js";
 export { ItemStatus, itemStatuses } from "./items/item-status.js";
 export { ItemSummary } from "./items/item-summary.js";
 export { ItemTitle } from "./items/item-title.js";
 export { ItemType } from "./items/item-type.js";
 export { ItemUrl } from "./items/item-url.js";
+export { SearchSnippet } from "./items/search-snippet.js";
+export { SnippetMatch } from "./items/snippet-match.js";
 export { UpdateItemInput } from "./items/update-item-input.js";
 export { FetchItemPayload } from "./jobs/fetch-item-payload.js";
+export { IndexItemPayload } from "./jobs/index-item-payload.js";
 export { CreateProjectInput } from "./projects/create-project-input.js";
 export { ProjectListResponse } from "./projects/project-list-response.js";
 export { ProjectName } from "./projects/project-name.js";

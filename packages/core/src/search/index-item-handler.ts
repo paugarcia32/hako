@@ -1,0 +1,28 @@
+import { chunkerVersion } from "@hako/extractors";
+import type { JobHandler } from "@hako/jobs";
+import { IndexItemPayload } from "@hako/schemas";
+import type { IndexItemHandlerDeps } from "./models/index-item-handler-deps.js";
+import { toNewChunks } from "./to-new-chunks.js";
+
+export function createIndexItemHandler({
+  store,
+}: IndexItemHandlerDeps): JobHandler<IndexItemPayload> {
+  return {
+    payload: IndexItemPayload,
+
+    async run({ itemId }, { log }) {
+      const chunkCount = store.transaction((repos) => {
+        const content = repos.itemContent.find(itemId);
+        if (!content) {
+          repos.chunks.deleteForItem(itemId);
+          return 0;
+        }
+        const chunks = toNewChunks(content.contentMd);
+        repos.chunks.replaceForItem(itemId, chunks);
+        repos.itemContent.setIndexVersion(itemId, chunkerVersion);
+        return chunks.length;
+      });
+      log.debug({ itemId, chunkCount, chunkerVersion }, "item indexed");
+    },
+  };
+}

@@ -1,0 +1,93 @@
+import { and, desc, inArray, type SQL, sql } from "drizzle-orm";
+import type { DbExecutor } from "../models/db-executor.js";
+import type { SearchRepository } from "../models/search-repository.js";
+import type { SearchSnippet } from "../models/search-snippet.js";
+import { items } from "../schema/items.js";
+import { ftsMatch } from "./fts-match.js";
+import { itemFilterConditions } from "./item-filter-condition.js";
+import { matchEnd, matchStart, parseSnippet } from "./parse-snippet.js";
+
+const snippetsPerItem = 2;
+const snippetTokens = 32;
+const itemFieldsBoost = 2;
+
+function matchesTerm(term: string): SQL {
+  return sql`(${items.id} IN (SELECT item_id FROM items_fts WHERE items_fts MATCH ${term})
+    OR ${items.id} IN (SELECT c.item_id FROM chunks_fts JOIN chunks c ON c.id = chunks_fts.rowid
+      WHERE chunks_fts MATCH ${term}))`;
+}
+
+// bm25's IDF is near zero for words in half the titles (and in tiny libraries), so title
+// matches are ranked first explicitly: more query words in the title, higher the item.
+function titleMatchCount(each: string[]): SQL {
+  const hits = each.map(
+    (term) =>
+      sql`(${items.id} IN (SELECT item_id FROM items_fts WHERE items_fts MATCH ${`title : ${term}`}))`,
+  );
+  return sql.join(hits, sql` + `);
+}
+
+export function createSearchRepository(db: DbExecutor): SearchRepository {
+  return {
+    searchItemIds(query) {
+      const match = ftsMatch(query.text);
+      if (!match) return [];
+      const where = and(...match.each.map(matchesTerm), itemFilterConditions(db, query.filters));
+      return db
+        .all<{ id: string }>(
+          sql`WITH
+            item_hits AS MATERIALIZED (
+              SELECT item_id, bm25(items_fts, 0.0, 10.0, 3.0, 2.0, 1.0) AS score
+              FROM items_fts WHERE items_fts MATCH ${match.any}
+            ),
+            chunk_scores AS MATERIALIZED (
+              SELECT rowid AS chunk_id, bm25(chunks_fts, 1.0, 2.0) AS score
+              FROM chunks_fts WHERE chunks_fts MATCH ${match.any}
+            ),
+            chunk_hits AS (
+              SELECT c.item_id, min(s.score) AS score
+              FROM chunk_scores s JOIN chunks c ON c.id = s.chunk_id
+              GROUP BY c.item_id
+            )
+          SELECT ${items.id} AS id FROM ${items}
+          LEFT JOIN item_hits ON item_hits.item_id = ${items.id}
+          LEFT JOIN chunk_hits ON chunk_hits.item_id = ${items.id}
+          WHERE ${where}
+          ORDER BY ${titleMatchCount(match.each)} DESC,
+            coalesce(item_hits.score, 0) * ${itemFieldsBoost} + coalesce(chunk_hits.score, 0),
+            ${desc(items.createdAt)}, ${desc(items.id)}
+          LIMIT ${query.limit} OFFSET ${query.offset}`,
+        )
+        .map((row) => row.id);
+    },
+
+    snippets(itemIds, text) {
+      const byItem = new Map<string, SearchSnippet[]>();
+      const match = ftsMatch(text);
+      if (!match || itemIds.length === 0) return byItem;
+      const rows = db.all<{ itemId: string; headingPath: string | null; snippet: string }>(
+        sql`WITH
+            scored AS MATERIALIZED (
+              SELECT rowid AS chunk_id, bm25(chunks_fts, 1.0, 2.0) AS score,
+                snippet(chunks_fts, 0, ${matchStart}, ${matchEnd}, '…', ${snippetTokens}) AS snippet
+              FROM chunks_fts WHERE chunks_fts MATCH ${match.any}
+            )
+          SELECT item_id AS itemId, heading_path AS headingPath, snippet FROM (
+            SELECT c.item_id, c.heading_path, s.snippet,
+              row_number() OVER (PARTITION BY c.item_id ORDER BY s.score, c.ord) AS rank
+            FROM scored s
+            JOIN chunks c ON c.id = s.chunk_id
+            WHERE ${inArray(sql`c.item_id`, itemIds)}
+          )
+          WHERE rank <= ${snippetsPerItem}
+          ORDER BY item_id, rank`,
+      );
+      for (const row of rows) {
+        const snippet: SearchSnippet = parseSnippet(row.snippet);
+        if (row.headingPath !== null) snippet.headingPath = row.headingPath;
+        byItem.set(row.itemId, [...(byItem.get(row.itemId) ?? []), snippet]);
+      }
+      return byItem;
+    },
+  };
+}

@@ -1,11 +1,8 @@
 import type { ItemCursor } from "./item-cursor.js";
-import type { ItemStatus } from "./item-status.js";
-import type { ProjectFilter } from "./project-filter.js";
+import type { ItemFilter } from "./item-filter.js";
 
 export type ItemListQuery = {
-  status?: ItemStatus;
-  project?: ProjectFilter;
-  tag?: string;
+  filters: ItemFilter[];
   after?: ItemCursor;
   limit: number;
 };

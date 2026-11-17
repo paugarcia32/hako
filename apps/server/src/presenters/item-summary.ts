@@ -1,4 +1,4 @@
-import type { ItemWithContent } from "@hako/core/items";
+import type { ItemPage, ItemWithContent } from "@hako/core/items";
 import type { ItemRecord } from "@hako/db";
 import type { ItemDetail, ItemSummary } from "@hako/schemas";
 
@@ -33,4 +33,10 @@ export function toItemDetail({ item, content }: ItemWithContent): ItemDetail {
     detail.wordCount = content.wordCount;
   }
   return detail;
+}
+
+export function toListedItem(item: ItemRecord, page: ItemPage): ItemSummary {
+  const summary = toItemSummary(item);
+  if (page.snippets) summary.snippets = page.snippets.get(item.id) ?? [];
+  return summary;
 }

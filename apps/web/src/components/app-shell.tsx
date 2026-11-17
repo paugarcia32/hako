@@ -3,6 +3,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import { isTypingTarget } from "../lib/is-typing-target.js";
 import type { SignedInSession } from "../models/signed-in-session.js";
 import { AddItemDialog } from "./add-item-dialog.js";
+import { SearchBar } from "./search-bar.js";
 import { Sidebar } from "./sidebar.js";
 import { buttonClass, secondaryButtonClass } from "./styles.js";
 
@@ -38,7 +39,7 @@ export function AppShell({ session, children }: Props) {
   return (
     <div className="min-h-screen bg-stone-50 text-stone-800 dark:bg-stone-900 dark:text-stone-100">
       <header className="border-stone-200 border-b dark:border-stone-800">
-        <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-3">
           <Link to="/" className="font-semibold tracking-tight">
             Hako
           </Link>
@@ -50,7 +51,8 @@ export function AppShell({ session, children }: Props) {
           >
             Add
           </button>
-          <span className="ml-auto hidden text-sm text-stone-500 sm:inline dark:text-stone-400">
+          <SearchBar />
+          <span className="hidden text-sm text-stone-500 sm:inline dark:text-stone-400">
             {session.email}
           </span>
           <Link to="/settings" className={secondaryButtonClass}>

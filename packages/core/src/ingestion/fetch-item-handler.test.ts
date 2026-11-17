@@ -1,5 +1,5 @@
 import { ExternalError } from "@hako/errors";
-import type { ExtractedArticle, FetchPage } from "@hako/extractors";
+import { chunkerVersion, type ExtractedArticle, type FetchPage } from "@hako/extractors";
 import type { JobContext } from "@hako/jobs";
 import { pino } from "pino";
 import { describe, expect, it } from "vitest";
@@ -64,6 +64,7 @@ describe("fetch_item handler", () => {
       contentMd: "# WAL\n\nBody",
       wordCount: 450,
       extractedAt: now(),
+      indexVersion: chunkerVersion,
     });
   });
 
@@ -76,6 +77,45 @@ describe("fetch_item handler", () => {
     const { item: fetched, content } = items.getWithContent(item.id);
     expect(fetched).toMatchObject({ type: "link", title: "Plotline", fetchStatus: "ok" });
     expect(content).toBeUndefined();
+  });
+
+  it("indexes the content as chunks with their heading path", async () => {
+    const { items, handler, store } = setUp({
+      ...longArticle,
+      contentMd: "# WAL\n\n## Checkpoints\n\nPages are copied back.",
+    });
+    const { item } = items.create(user, { url: "https://notes.example/wal" });
+
+    await handler.run({ itemId: item.id }, ctx);
+
+    expect(store.chunks.listForItem(item.id)).toMatchObject([
+      { ord: 0, text: "Pages are copied back.", headingPath: "WAL › Checkpoints" },
+    ]);
+  });
+
+  it("replaces the chunks on refetch and removes them when the page is no longer an article", async () => {
+    const runtime = setUp();
+    const { item } = runtime.items.create(user, { url: "https://notes.example/wal" });
+    await runtime.handler.run({ itemId: item.id }, ctx);
+    const rewritten = createFetchItemHandler({
+      store: runtime.store,
+      now: runtime.now,
+      fetchPage: async (url) => ({ url, html: "" }),
+      extractArticle: async () => ({ ...longArticle, contentMd: "Rewritten body" }),
+    });
+    const stub = createFetchItemHandler({
+      store: runtime.store,
+      now: runtime.now,
+      fetchPage: async (url) => ({ url, html: "" }),
+      extractArticle: async () => ({ title: "Gone", contentMd: "Moved", wordCount: 1 }),
+    });
+
+    await rewritten.run({ itemId: item.id }, ctx);
+    const afterRefetch = runtime.store.chunks.listForItem(item.id).map((c) => c.text);
+    await stub.run({ itemId: item.id }, ctx);
+
+    expect(afterRefetch).toEqual(["Rewritten body"]);
+    expect(runtime.store.chunks.listForItem(item.id)).toEqual([]);
   });
 
   it("keeps a title the user edited", async () => {

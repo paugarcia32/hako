@@ -1,14 +1,26 @@
-import type { ActivityData, ItemRecord, ItemRow, Repositories } from "@hako/db";
+import type {
+  ActivityData,
+  ItemFilter,
+  ItemRecord,
+  ItemRow,
+  Repositories,
+  SearchText,
+} from "@hako/db";
+import { hasText, parseQuery, type QueryFilter } from "@hako/query";
 import { actorRef } from "../activity/actor-ref.js";
 import { fieldChange } from "../activity/field-change.js";
 import { recordActivity } from "../activity/record-activity.js";
 import { assertLevel } from "../auth/assert-level.js";
 import { NotFoundError } from "../errors.js";
 import { fetchItemJob } from "../ingestion/fetch-item-job.js";
-import { normalizeTagName, normalizeTagNames } from "../tags/normalize-tag-names.js";
+import { decodeRelevanceCursor, encodeRelevanceCursor } from "../search/relevance-cursor.js";
+import { resolveFilters } from "../search/resolve-filters.js";
+import { normalizeTagNames } from "../tags/normalize-tag-names.js";
 import { resolveTagIds } from "../tags/resolve-tags.js";
 import { defaultTitle } from "./default-title.js";
 import { decodeCursor, encodeCursor } from "./item-cursor.js";
+import type { ItemListFilter } from "./models/item-list-filter.js";
+import type { ItemPage } from "./models/item-page.js";
 import type { ItemService } from "./models/item-service.js";
 import type { ItemServiceDeps } from "./models/item-service-deps.js";
 import { normalizeUrl } from "./normalize-url.js";
@@ -40,8 +52,46 @@ function sameList(a: string[], b: string[]): boolean {
   return a.length === b.length && a.every((v, i) => v === b[i]);
 }
 
+function directFilters({ status, project }: ItemListFilter): ItemFilter[] {
+  const filters: ItemFilter[] = [];
+  if (status) filters.push({ kind: "status", status, negated: false });
+  if (project?.kind === "id")
+    filters.push({ kind: "project", projectId: project.id, negated: false });
+  if (project?.kind === "none") filters.push({ kind: "noProject", negated: false });
+  return filters;
+}
+
 export function createItemService(deps: ItemServiceDeps): ItemService {
   const { store } = deps;
+
+  function search(
+    text: SearchText,
+    filters: ItemFilter[],
+    limit: number,
+    cursor?: string,
+  ): ItemPage {
+    const offset = cursor ? decodeRelevanceCursor(cursor) : 0;
+    const ids = store.search.searchItemIds({ text, filters, offset, limit: limit + 1 });
+    const pageIds = ids.slice(0, limit);
+    const byId = new Map(store.items.findByIds(pageIds).map((item) => [item.id, item]));
+    const page: ItemPage = {
+      items: pageIds.flatMap((id) => byId.get(id) ?? []),
+      snippets: store.search.snippets(pageIds, text),
+    };
+    if (ids.length > limit) page.nextCursor = encodeRelevanceCursor(offset + limit);
+    return page;
+  }
+
+  function listByDate(filters: ItemFilter[], limit: number, cursor?: string): ItemPage {
+    const rows = store.items.list({
+      filters,
+      ...(cursor && { after: decodeCursor(cursor) }),
+      limit: limit + 1,
+    });
+    const items = rows.slice(0, limit);
+    const last = items.at(-1);
+    return rows.length > limit && last ? { items, nextCursor: encodeCursor(last) } : { items };
+  }
 
   return {
     create(actor, input) {
@@ -91,16 +141,19 @@ export function createItemService(deps: ItemServiceDeps): ItemService {
 
     list(filter) {
       const limit = filter.limit ?? defaultPageSize;
-      const rows = store.items.list({
-        ...(filter.status && { status: filter.status }),
-        ...(filter.project && { project: filter.project }),
-        ...(filter.tag !== undefined && { tag: normalizeTagName(filter.tag) }),
-        ...(filter.cursor && { after: decodeCursor(filter.cursor) }),
-        limit: limit + 1,
-      });
-      const items = rows.slice(0, limit);
-      const last = items.at(-1);
-      return rows.length > limit && last ? { items, nextCursor: encodeCursor(last) } : { items };
+      const parsed = parseQuery(filter.q ?? "");
+      const named: QueryFilter[] =
+        filter.tag === undefined
+          ? parsed.filters
+          : [{ kind: "tag", name: filter.tag, negated: false }, ...parsed.filters];
+      const resolved = resolveFilters(store, named);
+      const isSearch = hasText(parsed);
+
+      if (!resolved) return isSearch ? { items: [], snippets: new Map() } : { items: [] };
+      const filters = [...directFilters(filter), ...resolved];
+      return isSearch
+        ? search(parsed.text, filters, limit, filter.cursor)
+        : listByDate(filters, limit, filter.cursor);
     },
 
     get(id) {

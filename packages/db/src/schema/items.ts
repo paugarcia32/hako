@@ -68,7 +68,23 @@ export const itemContent = sqliteTable("item_content", {
   contentMd: text("content_md").notNull(),
   wordCount: integer("word_count").notNull(),
   extractedAt: timestamp("extracted_at").notNull(),
+  indexVersion: integer("index_version"),
 });
+
+// Kept in sync with the `chunks_fts` FTS5 table by triggers written by hand in 0004_search.
+export const chunks = sqliteTable(
+  "chunks",
+  {
+    id: integer("id").primaryKey(),
+    itemId: text("item_id")
+      .notNull()
+      .references(() => items.id, { onDelete: "cascade" }),
+    ord: integer("ord").notNull(),
+    text: text("text").notNull(),
+    headingPath: text("heading_path"),
+  },
+  (t) => [index("chunks_item_idx").on(t.itemId, t.ord)],
+);
 
 export const tags = sqliteTable("tags", {
   id: text("id").primaryKey(),

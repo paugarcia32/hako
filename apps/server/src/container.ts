@@ -7,6 +7,7 @@ import {
 } from "@hako/core/ingestion";
 import { createItemService } from "@hako/core/items";
 import { createProjectService } from "@hako/core/projects";
+import { createIndexItemHandler, enqueueStaleIndexes, indexItemJobType } from "@hako/core/search";
 import { createSetupService } from "@hako/core/setup";
 import { createTagService } from "@hako/core/tags";
 import { closeDb, createStore, createUsersRepository, openDb, runMigrations } from "@hako/db";
@@ -51,6 +52,8 @@ export function createContainer(deps: ContainerDeps): Container {
     }),
   );
 
+  jobs.register(indexItemJobType, createIndexItemHandler({ store }));
+
   const runtime = { store, now, newId, enqueue: jobs.enqueue };
 
   return {
@@ -71,6 +74,8 @@ export function createContainer(deps: ContainerDeps): Container {
       jobs.recover();
       const enqueued = enqueuePendingFetches({ store, enqueue: jobs.enqueue });
       if (enqueued > 0) log.info({ enqueued }, "pending fetches enqueued");
+      const reindexed = enqueueStaleIndexes({ store, enqueue: jobs.enqueue });
+      if (reindexed > 0) log.info({ enqueued: reindexed }, "stale search indexes enqueued");
       jobs.start();
     },
     async close() {

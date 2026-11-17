@@ -1,9 +1,10 @@
-import { and, desc, eq, inArray, isNull, lt, or, type SQL } from "drizzle-orm";
+import { and, desc, eq, inArray, lt, or, type SQL } from "drizzle-orm";
 import type { DbExecutor } from "../models/db-executor.js";
 import type { ItemListQuery } from "../models/item-list-query.js";
 import type { ItemRecord } from "../models/item-record.js";
 import type { ItemsRepository } from "../models/items-repository.js";
 import { items, itemTags, projects, tags } from "../schema/items.js";
+import { itemFilterConditions } from "./item-filter-condition.js";
 
 const itemWithProject = { item: items, projectName: projects.name };
 
@@ -66,18 +67,7 @@ export function createItemsRepository(db: DbExecutor): ItemsRepository {
   }
 
   function filters(query: ItemListQuery): SQL | undefined {
-    const conditions: (SQL | undefined)[] = [];
-    if (query.status) conditions.push(eq(items.status, query.status));
-    if (query.project?.kind === "id") conditions.push(eq(items.projectId, query.project.id));
-    if (query.project?.kind === "none") conditions.push(isNull(items.projectId));
-    if (query.tag !== undefined) {
-      const tagged = db
-        .select({ itemId: itemTags.itemId })
-        .from(itemTags)
-        .innerJoin(tags, eq(itemTags.tagId, tags.id))
-        .where(eq(tags.name, query.tag));
-      conditions.push(inArray(items.id, tagged));
-    }
+    const conditions = [itemFilterConditions(db, query.filters)];
     if (query.after) {
       const { createdAt, id } = query.after;
       conditions.push(
@@ -90,6 +80,11 @@ export function createItemsRepository(db: DbExecutor): ItemsRepository {
   return {
     findById(id) {
       return toRecords(selectItems(eq(items.id, id)).all())[0];
+    },
+
+    findByIds(ids) {
+      if (ids.length === 0) return [];
+      return toRecords(selectItems(inArray(items.id, ids)).all());
     },
 
     findByNormalizedUrl(urlNormalized) {
