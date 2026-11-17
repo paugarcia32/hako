@@ -28,8 +28,20 @@ describe("itemService.create", () => {
       status: "inbox",
       tags: [],
       source: "user",
+      fetchStatus: "pending",
+      titleSource: "default",
     });
     expect(item.project).toBeUndefined();
+  });
+
+  it("enqueues one fetch for a new item and none when the URL was already saved", () => {
+    const { items, enqueued } = setUp();
+    const { item } = items.create(user, { url: "https://example.com/a" });
+    items.create(user, { url: "https://example.com/a" });
+
+    expect(enqueued).toEqual([
+      { type: "fetch_item", payload: { itemId: item.id }, dedupeKey: `fetch_item:${item.id}` },
+    ]);
   });
 
   it("returns the existing item when the URL was already saved", () => {
@@ -171,6 +183,41 @@ describe("itemService.update", () => {
     const { items } = setUp();
 
     expect(() => items.update(user, "missing", { title: "x" })).toThrow(NotFoundError);
+  });
+});
+
+describe("itemService.refetch", () => {
+  it("sets the item back to pending, clears the error and enqueues a fetch", () => {
+    const { items, store, enqueued } = setUp();
+    const { item } = items.create(user, { url: "https://example.com" });
+    store.items.setFetchStatus(item.id, "failed", "fetch_timeout");
+    enqueued.length = 0;
+
+    const refetched = items.refetch(user, item.id);
+
+    expect(refetched.fetchStatus).toBe("pending");
+    expect(refetched.fetchError).toBeUndefined();
+    expect(enqueued.map((j) => j.payload)).toEqual([{ itemId: item.id }]);
+    expect(store.activity.list().at(-1)).toMatchObject({
+      action: "item.refetch_requested",
+      targetId: item.id,
+      data: { url: "https://example.com" },
+    });
+  });
+
+  it("needs the reorganize level and an existing item", () => {
+    const { items } = setUp();
+    const { item } = items.create(user, { url: "https://example.com" });
+    expect(() => items.refetch(keyActor("add"), item.id)).toThrow(ForbiddenError);
+    expect(() => items.refetch(user, "missing")).toThrow(NotFoundError);
+  });
+});
+
+describe("itemService.update title source", () => {
+  it("marks an edited title as set by the user", () => {
+    const { items } = setUp();
+    const { item } = items.create(user, { url: "https://example.com" });
+    expect(items.update(user, item.id, { title: "Mine" }).titleSource).toBe("user");
   });
 });
 

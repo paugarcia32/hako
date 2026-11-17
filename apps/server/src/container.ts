@@ -1,10 +1,17 @@
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
+import {
+  createFetchItemHandler,
+  enqueuePendingFetches,
+  fetchItemJobType,
+} from "@hako/core/ingestion";
 import { createItemService } from "@hako/core/items";
 import { createProjectService } from "@hako/core/projects";
 import { createSetupService } from "@hako/core/setup";
 import { createTagService } from "@hako/core/tags";
 import { closeDb, createStore, createUsersRepository, openDb, runMigrations } from "@hako/db";
+import { createPageFetcher, extractArticle } from "@hako/extractors";
+import { createJobRunner } from "@hako/jobs";
 import { createApiKeyManager } from "./auth/api-key-manager.js";
 import { resolveAuthSecret } from "./auth/auth-secret.js";
 import { createAuth } from "./auth/create-auth.js";
@@ -17,14 +24,34 @@ const { version } = PackageJson.parse(
 
 export function createContainer(deps: ContainerDeps): Container {
   const { config, log } = deps;
-
   const db = deps.db ?? openDb(config.dbPath);
   runMigrations(db);
   log.debug({ dbPath: config.dbPath }, "database ready");
 
   const setup = createSetupService({ users: createUsersRepository(db) });
   const auth = createAuth({ config, db, log, secret: resolveAuthSecret(config), setup });
-  const runtime = { store: createStore(db), now: () => new Date(), newId: () => randomUUID() };
+  const store = createStore(db);
+  const now = () => new Date();
+  const newId = () => randomUUID();
+
+  const jobs = createJobRunner({
+    jobs: store.jobs,
+    log: log.child({ component: "jobs" }),
+    now,
+    newId,
+    concurrency: config.jobConcurrency,
+  });
+  jobs.register(
+    fetchItemJobType,
+    createFetchItemHandler({
+      store,
+      now,
+      fetchPage: deps.fetchPage ?? createPageFetcher({ allowPrivate: config.fetchAllowPrivate }),
+      extractArticle,
+    }),
+  );
+
+  const runtime = { store, now, newId, enqueue: jobs.enqueue };
 
   return {
     config,
@@ -32,6 +59,7 @@ export function createContainer(deps: ContainerDeps): Container {
     db,
     auth,
     apiKeys: createApiKeyManager(auth),
+    jobs,
     services: {
       setup,
       items: createItemService(runtime),
@@ -39,7 +67,14 @@ export function createContainer(deps: ContainerDeps): Container {
       tags: createTagService(runtime),
     },
     version,
-    close() {
+    start() {
+      jobs.recover();
+      const enqueued = enqueuePendingFetches({ store, enqueue: jobs.enqueue });
+      if (enqueued > 0) log.info({ enqueued }, "pending fetches enqueued");
+      jobs.start();
+    },
+    async close() {
+      await jobs.stop();
       if (db.$client.open) closeDb(db);
     },
   };

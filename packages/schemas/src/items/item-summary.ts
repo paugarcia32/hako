@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ProjectRef } from "../projects/project-ref.js";
+import { FetchStatus } from "./fetch-status.js";
 import { ItemStatus } from "./item-status.js";
 import { ItemType } from "./item-type.js";
 
@@ -12,6 +13,12 @@ export const ItemSummary = z.object({
   project: ProjectRef.optional(),
   tags: z.array(z.string()),
   source: z.string(),
+  fetchStatus: FetchStatus,
+  fetchError: z.string().optional(),
+  description: z.string().optional(),
+  siteName: z.string().optional(),
+  faviconUrl: z.string().optional(),
+  imageUrl: z.string().optional(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
   readAt: z.iso.datetime().optional(),

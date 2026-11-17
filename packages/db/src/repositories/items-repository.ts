@@ -40,13 +40,22 @@ export function createItemsRepository(db: DbExecutor): ItemsRepository {
         url: item.url,
         urlNormalized: item.urlNormalized,
         title: item.title,
+        titleSource: item.titleSource,
         type: item.type,
         status: item.status,
         tags: tagMap.get(item.id) ?? [],
         source: item.source,
+        fetchStatus: item.fetchStatus,
         createdAt: item.createdAt,
         updatedAt: item.updatedAt,
       };
+      if (item.description) record.description = item.description;
+      if (item.siteName) record.siteName = item.siteName;
+      if (item.faviconUrl) record.faviconUrl = item.faviconUrl;
+      if (item.imageUrl) record.imageUrl = item.imageUrl;
+      if (item.lang) record.lang = item.lang;
+      if (item.fetchError) record.fetchError = item.fetchError;
+      if (item.fetchedAt) record.fetchedAt = item.fetchedAt;
       if (item.projectId && projectName !== null) {
         record.project = { id: item.projectId, name: projectName };
       }
@@ -95,6 +104,16 @@ export function createItemsRepository(db: DbExecutor): ItemsRepository {
       return toRecords(rows);
     },
 
+    listIdsByFetchStatus(status) {
+      return db
+        .select({ id: items.id })
+        .from(items)
+        .where(eq(items.fetchStatus, status))
+        .orderBy(items.createdAt)
+        .all()
+        .map((r) => r.id);
+    },
+
     insert(row) {
       db.insert(items).values(row).run();
     },
@@ -103,6 +122,7 @@ export function createItemsRepository(db: DbExecutor): ItemsRepository {
       db.update(items)
         .set({
           title: row.title,
+          titleSource: row.titleSource,
           status: row.status,
           projectId: row.projectId ?? null,
           updatedAt: row.updatedAt,
@@ -110,6 +130,33 @@ export function createItemsRepository(db: DbExecutor): ItemsRepository {
           archivedAt: row.archivedAt ?? null,
         })
         .where(eq(items.id, row.id))
+        .run();
+    },
+
+    saveFetchResult(id, result) {
+      db.update(items)
+        .set({
+          title: result.title,
+          titleSource: result.titleSource,
+          type: result.type,
+          description: result.description ?? null,
+          siteName: result.siteName ?? null,
+          faviconUrl: result.faviconUrl ?? null,
+          imageUrl: result.imageUrl ?? null,
+          lang: result.lang ?? null,
+          fetchStatus: "ok",
+          fetchError: null,
+          fetchedAt: result.fetchedAt,
+          updatedAt: result.updatedAt,
+        })
+        .where(eq(items.id, id))
+        .run();
+    },
+
+    setFetchStatus(id, status, error) {
+      db.update(items)
+        .set({ fetchStatus: status, fetchError: error ?? null })
+        .where(eq(items.id, id))
         .run();
     },
 

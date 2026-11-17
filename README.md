@@ -41,6 +41,8 @@ The container runs as uid 1000: on Linux, make sure `./data` is writable by that
 | `HAKO_DATA_DIR`  | `/data` | SQLite database and (later) assets                           |
 | `HAKO_PORT`      | `3000`  | HTTP port                                                    |
 | `HAKO_LOG_LEVEL` | `info`  | `fatal`, `error`, `warn`, `info`, `debug`, `trace`, `silent` |
+| `HAKO_JOB_CONCURRENCY` | `2` | Background jobs (page fetches) run at the same time |
+| `HAKO_FETCH_ALLOW_PRIVATE` | `false` | `true` lets Hako fetch private/LAN addresses (homelab pages); off by default to block SSRF |
 
 ## Layout
 
@@ -48,8 +50,12 @@ The container runs as uid 1000: on Linux, make sure `./data` is writable by that
 apps/server      Hono API, config, logging, error handling; serves the web build in production
 apps/web         Vite + React + Tailwind SPA
 packages/config  shared tsconfig + Biome config
-packages/core    business rules (for now, only the error classes)
-packages/db      SQLite connection, Drizzle migrations
+packages/core        business rules: services, permissions, activity log, job handlers
+packages/db          SQLite connection, Drizzle schema, migrations, repositories
+packages/errors      AppError classes shared by every server-side package
+packages/extractors  safe page fetching (SSRF guard) and article extraction (Defuddle)
+packages/jobs        SQLite-backed background job runner
+packages/schemas     zod API contract shared by server and web
 docker/          Dockerfile, compose.yaml
 docs/            decisions.md
 ```

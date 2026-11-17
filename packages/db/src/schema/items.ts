@@ -8,8 +8,10 @@ import {
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
 import type { ActivityData } from "../models/activity-data.js";
+import { fetchStatuses } from "../models/fetch-status.js";
 import { itemStatuses } from "../models/item-status.js";
 import { itemTypes } from "../models/item-type.js";
+import { titleSources } from "../models/title-source.js";
 
 const timestamp = (name: string) => integer(name, { mode: "timestamp_ms" });
 
@@ -32,10 +34,20 @@ export const items = sqliteTable(
     url: text("url").notNull(),
     urlNormalized: text("url_normalized").notNull().unique(),
     title: text("title").notNull(),
+    titleSource: text("title_source", { enum: titleSources }).notNull().default("default"),
     type: text("type", { enum: itemTypes }).notNull(),
     status: text("status", { enum: itemStatuses }).notNull(),
     projectId: text("project_id").references(() => projects.id, { onDelete: "set null" }),
     source: text("source").notNull(),
+    description: text("description"),
+    siteName: text("site_name"),
+    faviconUrl: text("favicon_url"),
+    imageUrl: text("image_url"),
+    lang: text("lang"),
+    // Existing rows become pending when the column is added, so they get fetched at startup.
+    fetchStatus: text("fetch_status", { enum: fetchStatuses }).notNull().default("pending"),
+    fetchError: text("fetch_error"),
+    fetchedAt: timestamp("fetched_at"),
     createdAt: timestamp("created_at").notNull(),
     updatedAt: timestamp("updated_at").notNull(),
     readAt: timestamp("read_at"),
@@ -45,8 +57,18 @@ export const items = sqliteTable(
     index("items_created_idx").on(t.createdAt, t.id),
     index("items_status_created_idx").on(t.status, t.createdAt, t.id),
     index("items_project_idx").on(t.projectId),
+    index("items_fetch_status_idx").on(t.fetchStatus),
   ],
 );
+
+export const itemContent = sqliteTable("item_content", {
+  itemId: text("item_id")
+    .primaryKey()
+    .references(() => items.id, { onDelete: "cascade" }),
+  contentMd: text("content_md").notNull(),
+  wordCount: integer("word_count").notNull(),
+  extractedAt: timestamp("extracted_at").notNull(),
+});
 
 export const tags = sqliteTable("tags", {
   id: text("id").primaryKey(),

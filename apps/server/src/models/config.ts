@@ -12,4 +12,6 @@ export type Config = {
   env: RuntimeEnv;
   baseUrl: string;
   authSecret?: string | undefined;
+  jobConcurrency: number;
+  fetchAllowPrivate: boolean;
 };

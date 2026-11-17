@@ -43,14 +43,20 @@ const webDir =
 const app = createApp(container, { webDir });
 
 const server = serve({ fetch: app.fetch, port: config.port }, (info) => {
+  container.start();
   log.info({ port: info.port, version: container.version, env: config.env }, "server started");
 });
 
 function shutdown(signal: NodeJS.Signals) {
   log.info({ signal }, "shutting down");
   server.close(() => {
-    container.close();
-    process.exit(0);
+    container.close().then(
+      () => process.exit(0),
+      (err: unknown) => {
+        log.fatal({ err }, "shutdown failed");
+        process.exit(1);
+      },
+    );
   });
 }
 process.on("SIGTERM", shutdown);

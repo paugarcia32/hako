@@ -12,6 +12,8 @@ describe("loadConfig", () => {
       env: "development",
       baseUrl: "http://localhost:3000",
       authSecret: undefined,
+      jobConcurrency: 2,
+      fetchAllowPrivate: false,
     });
   });
 
@@ -22,6 +24,8 @@ describe("loadConfig", () => {
       HAKO_LOG_LEVEL: "debug",
       HAKO_BASE_URL: "https://hako.example.com",
       HAKO_AUTH_SECRET: "x".repeat(32),
+      HAKO_JOB_CONCURRENCY: "4",
+      HAKO_FETCH_ALLOW_PRIVATE: "true",
     });
 
     expect(config).toMatchObject({
@@ -30,6 +34,8 @@ describe("loadConfig", () => {
       dataDir: resolve("/srv/hako"),
       baseUrl: "https://hako.example.com",
       authSecret: "x".repeat(32),
+      jobConcurrency: 4,
+      fetchAllowPrivate: true,
     });
   });
 
@@ -45,6 +51,8 @@ describe("loadConfig", () => {
     ["HAKO_BASE_URL", "not a url"],
     ["HAKO_BASE_URL", "ftp://hako.example.com"],
     ["HAKO_AUTH_SECRET", "too-short"],
+    ["HAKO_JOB_CONCURRENCY", "0"],
+    ["HAKO_FETCH_ALLOW_PRIVATE", "maybe"],
   ])("rejects an invalid %s", (key, value) => {
     expect(() => loadConfig({ [key]: value })).toThrow(ConfigError);
   });

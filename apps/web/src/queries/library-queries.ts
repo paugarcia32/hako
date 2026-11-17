@@ -1,5 +1,8 @@
 import type { ItemListQuery } from "@hako/schemas";
 import { infiniteQueryOptions, type QueryClient, queryOptions } from "@tanstack/react-query";
+
+const pendingPollMs = 3000;
+
 import { fetchHealth } from "../api/health.js";
 import { getItem, listItems } from "../api/items.js";
 import { listProjects } from "../api/projects.js";
@@ -25,6 +28,8 @@ export function itemQuery(id: string) {
   return queryOptions({
     queryKey: ["item", id],
     queryFn: ({ signal }) => getItem(id, signal),
+    refetchInterval: (query) =>
+      query.state.data?.fetchStatus === "pending" ? pendingPollMs : false,
   });
 }
 
@@ -36,6 +41,11 @@ export function itemsQuery(filter: ItemListQuery) {
       listItems(pageParam ? { ...filter, cursor: pageParam } : filter, signal),
     initialPageParam: "",
     getNextPageParam: (last) => last.nextCursor,
+    refetchInterval: (query) => {
+      const pages = query.state.data?.pages ?? [];
+      const pending = pages.some((page) => page.items.some((i) => i.fetchStatus === "pending"));
+      return pending ? pendingPollMs : false;
+    },
   });
 }
 

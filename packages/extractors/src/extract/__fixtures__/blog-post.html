@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Understanding SQLite WAL mode — Field Notes</title>
+  <meta name="description" content="How write-ahead logging works in SQLite and when to turn it on.">
+  <meta property="og:title" content="Understanding SQLite WAL mode">
+  <meta property="og:site_name" content="Field Notes">
+  <meta property="og:image" content="/images/wal-cover.png">
+  <meta property="og:type" content="article">
+  <link rel="icon" type="image/png" href="/favicon-32.png">
+  <link rel="stylesheet" href="/assets/site.css">
+  <script>window.dataLayer = window.dataLayer || [];</script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="logo" href="/">Field Notes</a>
+    <nav class="main-nav">
+      <ul>
+        <li><a href="/">Home</a></li>
+        <li><a href="/archive">Archive</a></li>
+        <li><a href="/about">About</a></li>
+        <li><a href="/subscribe">Subscribe to the newsletter</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <div class="layout">
+    <main>
+      <article class="post">
+        <header>
+          <h1>Understanding SQLite WAL mode</h1>
+          <p class="byline">By Sam Rivera · <time datetime="2026-03-14">March 14, 2026</time></p>
+        </header>
+
+        <div class="post-body">
+          <p>SQLite ships with a rollback journal by default. Every write copies the original pages to a separate journal file before changing the database, so a crash halfway through can be undone. It is simple and robust, but readers and writers block each other while a transaction commits.</p>
+
+          <p>Write-ahead logging flips the approach around. New pages are appended to a <code>-wal</code> file and the database file itself is only updated later, during a checkpoint. Readers keep reading the old pages from the main file while a writer appends to the log, which is why WAL mode allows one writer and many readers at the same time.</p>
+
+          <h2>Turning it on</h2>
+
+          <p>WAL mode is a property of the database file, not of the connection, so you only need to set it once. Most applications simply run the pragma every time they open the database:</p>
+
+          <pre><code class="language-sql">PRAGMA journal_mode = WAL;
+PRAGMA synchronous = NORMAL;</code></pre>
+
+          <p>With <code>synchronous = NORMAL</code> a commit no longer waits for the log to reach the disk on every transaction. You can lose the last few transactions after a power cut, but the database never becomes corrupt, and writes get noticeably faster.</p>
+
+          <h2>Things to keep in mind</h2>
+
+          <ul>
+            <li>The <code>-wal</code> and <code>-shm</code> files must live next to the database, so backups should copy all three or use the backup API.</li>
+            <li>WAL does not work over network file systems, because it relies on shared memory between processes.</li>
+            <li>Long-running readers can stop checkpoints from finishing, and the log keeps growing until they are done.</li>
+          </ul>
+
+          <p>For a single-process server that owns its database, WAL mode is almost always the right default. It costs nothing to enable and removes a whole class of "database is locked" errors under concurrent reads.</p>
+
+          <figure>
+            <img src="/images/wal-diagram.png" alt="Diagram of the WAL file next to the database" width="800" height="400">
+            <figcaption>Readers use the database file while the writer appends to the log.</figcaption>
+          </figure>
+        </div>
+      </article>
+
+      <section class="share">
+        <a href="https://twitter.com/intent/tweet">Share on Twitter</a>
+        <a href="https://www.facebook.com/sharer">Share on Facebook</a>
+      </section>
+
+      <section class="comments">
+        <h3>3 comments</h3>
+        <p>Log in to leave a comment.</p>
+      </section>
+    </main>
+
+    <aside class="sidebar">
+      <h3>Popular posts</h3>
+      <ul>
+        <li><a href="/posts/indexes">Indexes you probably need</a></li>
+        <li><a href="/posts/fts5">Full-text search with FTS5</a></li>
+        <li><a href="/posts/backups">Backing up a live database</a></li>
+      </ul>
+    </aside>
+  </div>
+
+  <footer class="site-footer">
+    <p>© 2026 Field Notes. All rights reserved.</p>
+    <a href="/privacy">Privacy policy</a>
+  </footer>
+</body>
+</html>

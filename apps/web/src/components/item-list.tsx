@@ -6,6 +6,8 @@ import { deleteItem, updateItem } from "../api/items.js";
 import { domainOf, formatDate } from "../lib/format.js";
 import { itemsQuery } from "../queries/library-queries.js";
 import { useLibraryMutation } from "../queries/use-library-mutation.js";
+import { Favicon } from "./favicon.js";
+import { FetchStatusBadge } from "./fetch-status-badge.js";
 import { errorTextClass, secondaryButtonClass, smallButtonClass } from "./styles.js";
 
 type Props = { filter: ItemListQuery; emptyText: string };
@@ -29,6 +31,9 @@ function ItemRow({ item }: { item: ItemSummary }) {
 
   return (
     <li className="flex items-start gap-3 px-4 py-3">
+      <div className="mt-0.5">
+        <Favicon url={item.faviconUrl} />
+      </div>
       <div className="min-w-0 flex-1 space-y-1">
         <Link
           to="/items/$itemId"
@@ -38,8 +43,14 @@ function ItemRow({ item }: { item: ItemSummary }) {
         >
           {item.title}
         </Link>
+        {item.description && (
+          <p className="line-clamp-2 text-stone-600 text-xs dark:text-stone-400">
+            {item.description}
+          </p>
+        )}
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-stone-500 text-xs dark:text-stone-400">
-          <span>{domainOf(item.url)}</span>
+          <span>{item.siteName ?? domainOf(item.url)}</span>
+          <FetchStatusBadge item={item} />
           {item.project && (
             <Link
               to="/projects/$projectId"

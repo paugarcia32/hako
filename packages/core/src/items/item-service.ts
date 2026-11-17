@@ -4,6 +4,7 @@ import { fieldChange } from "../activity/field-change.js";
 import { recordActivity } from "../activity/record-activity.js";
 import { assertLevel } from "../auth/assert-level.js";
 import { NotFoundError } from "../errors.js";
+import { fetchItemJob } from "../ingestion/fetch-item-job.js";
 import { normalizeTagName, normalizeTagNames } from "../tags/normalize-tag-names.js";
 import { resolveTagIds } from "../tags/resolve-tags.js";
 import { defaultTitle } from "./default-title.js";
@@ -59,9 +60,11 @@ export function createItemService(deps: ItemServiceDeps): ItemService {
           url: input.url.trim(),
           urlNormalized,
           title: defaultTitle(input.url),
+          titleSource: "default",
           type: "link",
           status: "inbox",
           source: actorRef(actor),
+          fetchStatus: "pending",
           createdAt: now,
           updatedAt: now,
         };
@@ -69,6 +72,7 @@ export function createItemService(deps: ItemServiceDeps): ItemService {
 
         repos.items.insert(row);
         repos.items.setTags(row.id, resolveTagIds(repos, deps, tagNames), now);
+        deps.enqueue(fetchItemJob(row.id), repos.jobs);
 
         const data: ActivityData = { url: row.url };
         if (row.projectId) data.projectId = row.projectId;
@@ -105,6 +109,13 @@ export function createItemService(deps: ItemServiceDeps): ItemService {
       return item;
     },
 
+    getWithContent(id) {
+      const item = store.items.findById(id);
+      if (!item) throw itemNotFound(id);
+      const content = store.itemContent.find(id);
+      return content ? { item, content } : { item };
+    },
+
     update(actor, id, changes) {
       assertLevel(actor, "reorganize");
 
@@ -116,6 +127,7 @@ export function createItemService(deps: ItemServiceDeps): ItemService {
 
         if (changes.title !== undefined && changes.title !== current.title) {
           next.title = changes.title;
+          next.titleSource = "user";
           data.title = fieldChange(current.title, changes.title);
         }
 
@@ -152,6 +164,23 @@ export function createItemService(deps: ItemServiceDeps): ItemService {
           targetType: "item",
           targetId: id,
           data,
+        });
+        return requireItem(repos, id);
+      });
+    },
+
+    refetch(actor, id) {
+      assertLevel(actor, "reorganize");
+      return store.transaction((repos) => {
+        const item = requireItem(repos, id);
+        repos.items.setFetchStatus(id, "pending");
+        deps.enqueue(fetchItemJob(id), repos.jobs);
+        recordActivity(repos, deps, {
+          actor,
+          action: "item.refetch_requested",
+          targetType: "item",
+          targetId: id,
+          data: { url: item.url },
         });
         return requireItem(repos, id);
       });

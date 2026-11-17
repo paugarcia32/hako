@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AppError, NotFoundError, ValidationError } from "./errors.js";
+import { AppError, ExternalError, NotFoundError, ValidationError } from "./app-error.js";
 
 describe("AppError", () => {
   it("keeps code, message, details and cause", () => {
@@ -16,5 +16,13 @@ describe("AppError", () => {
 
   it("uses the subclass name", () => {
     expect(new NotFoundError("item_not_found", "Item not found").name).toBe("NotFoundError");
+  });
+
+  it("is not retryable unless it is an external failure", () => {
+    expect(new ValidationError("invalid_input", "Invalid").retryable).toBe(false);
+    expect(new ExternalError("fetch_timeout", "Timed out").retryable).toBe(true);
+    expect(new ExternalError("fetch_http_4xx", "Gone", {}, { retryable: false }).retryable).toBe(
+      false,
+    );
   });
 });

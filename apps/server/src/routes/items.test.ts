@@ -1,11 +1,21 @@
-import { ItemListResponse, ItemSummary, ProjectSummary } from "@hako/schemas";
+import type { FetchPage } from "@hako/extractors";
+import { ItemDetail, ItemListResponse, ItemSummary, ProjectSummary } from "@hako/schemas";
 import { describe, expect, it } from "vitest";
 import { apiClient, createTestApiKey, createTestContainer, signUpOwner } from "../testing/index.js";
 
-async function setUp() {
-  const { app, logs } = createTestContainer({ captureLogs: true });
+const articleHtml = `<html lang="en"><head><title>A long read</title>
+<meta name="description" content="Worth it"></head><body><article><h1>A long read</h1>
+<p>${"Some words that make up a real article body. ".repeat(30)}</p></article></body></html>`;
+
+const fakeFetch: FetchPage = async (url) => ({ url, html: articleHtml });
+
+async function setUp(fetchPage?: FetchPage) {
+  const { app, logs, container } = createTestContainer({
+    captureLogs: true,
+    ...(fetchPage && { fetchPage }),
+  });
   const { cookie } = await signUpOwner(app);
-  return { app, logs, cookie, api: apiClient(app, cookie) };
+  return { app, logs, container, cookie, api: apiClient(app, cookie) };
 }
 
 async function saveItem(api: ReturnType<typeof apiClient>, body: unknown) {
@@ -21,7 +31,11 @@ describe("POST /api/items", () => {
     const second = await saveItem(api, { url: "https://example.com/a" });
 
     expect(first.status).toBe(201);
-    expect(first.item).toMatchObject({ status: "inbox", title: "example.com/a?utm_source=x" });
+    expect(first.item).toMatchObject({
+      status: "inbox",
+      title: "example.com/a?utm_source=x",
+      fetchStatus: "pending",
+    });
     expect(second.status).toBe(200);
     expect(second.item.id).toBe(first.item.id);
   });
@@ -94,6 +108,36 @@ describe("GET /api/items", () => {
 });
 
 describe("GET /api/items/:id", () => {
+  it("returns the extracted metadata and content once fetched; the list has no content", async () => {
+    const { api, container } = await setUp(fakeFetch);
+    const { item } = await saveItem(api, { url: "https://example.com/read" });
+    await container.jobs.runDue();
+
+    const detail = ItemDetail.parse(await (await api.get(`/api/items/${item.id}`)).json());
+    expect(detail).toMatchObject({
+      title: "A long read",
+      type: "article",
+      fetchStatus: "ok",
+      description: "Worth it",
+      contentMd: expect.stringContaining("Some words that make up"),
+      wordCount: expect.any(Number),
+    });
+
+    const list = await (await api.get("/api/items")).text();
+    expect(list).toContain("A long read");
+    expect(list).not.toContain("contentMd");
+  });
+
+  it("shows the error code of a failed fetch", async () => {
+    const { api, container } = await setUp();
+    const { item } = await saveItem(api, { url: "https://example.com/x" });
+    container.db.$client.exec("UPDATE jobs SET max_attempts = 1");
+    await container.jobs.runDue();
+
+    const detail = ItemDetail.parse(await (await api.get(`/api/items/${item.id}`)).json());
+    expect(detail).toMatchObject({ fetchStatus: "failed", fetchError: "unexpected_error" });
+  });
+
   it("answers 404 for an unknown item", async () => {
     const { api } = await setUp();
 
@@ -138,6 +182,34 @@ describe("PATCH /api/items/:id", () => {
       readAt: expect.any(String),
       archivedAt: expect.any(String),
     });
+  });
+});
+
+describe("POST /api/items/:id/refetch", () => {
+  it("answers 202 with the item back in pending", async () => {
+    const { api, container } = await setUp();
+    const { item } = await saveItem(api, { url: "https://example.com/x" });
+    container.db.$client.exec(
+      "UPDATE items SET fetch_status = 'failed', fetch_error = 'fetch_timeout'",
+    );
+
+    const res = await api.post(`/api/items/${item.id}/refetch`, {});
+
+    expect(res.status).toBe(202);
+    const body = ItemSummary.parse(await res.json());
+    expect(body.fetchStatus).toBe("pending");
+    expect(body.fetchError).toBeUndefined();
+  });
+
+  it("needs the reorganize level and an existing item", async () => {
+    const { app, cookie, api: owner } = await setUp();
+    const { item } = await saveItem(owner, { url: "https://example.com/x" });
+    const add = apiClient(app, (await createTestApiKey(app, cookie, "add")).key);
+    const reorganize = apiClient(app, (await createTestApiKey(app, cookie, "reorganize")).key);
+
+    expect((await add.post(`/api/items/${item.id}/refetch`, {})).status).toBe(403);
+    expect((await reorganize.post(`/api/items/${item.id}/refetch`, {})).status).toBe(202);
+    expect((await owner.post("/api/items/missing/refetch", {})).status).toBe(404);
   });
 });
 

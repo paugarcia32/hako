@@ -1,16 +1,19 @@
-import { type ItemStatus, type ItemSummary, itemStatuses } from "@hako/schemas";
+import { type ItemDetail, type ItemStatus, type ItemSummary, itemStatuses } from "@hako/schemas";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { errorMessage } from "../api/error-message.js";
-import { deleteItem, updateItem } from "../api/items.js";
+import { deleteItem, refetchItem, updateItem } from "../api/items.js";
+import { Favicon } from "../components/favicon.js";
+import { MarkdownContent } from "../components/markdown-content.js";
 import {
   buttonClass,
   errorTextClass,
   inputClass,
   secondaryButtonClass,
 } from "../components/styles.js";
-import { formatDate } from "../lib/format.js";
+import { fetchErrorMessage } from "../lib/fetch-error-message.js";
+import { domainOf, formatDate } from "../lib/format.js";
 import { parseTags } from "../lib/parse-tags.js";
 import { itemQuery, projectsQuery } from "../queries/library-queries.js";
 import { useLibraryMutation } from "../queries/use-library-mutation.js";
@@ -114,6 +117,31 @@ function ItemForm({ item }: { item: ItemSummary }) {
   );
 }
 
+function FetchState({ item }: { item: ItemDetail }) {
+  const retry = useLibraryMutation(() => refetchItem(item.id));
+
+  if (item.fetchStatus === "pending") {
+    return <p className="animate-pulse text-sm text-stone-500">Fetching the page…</p>;
+  }
+  if (item.fetchStatus === "failed") {
+    return (
+      <div className="flex items-center gap-3 rounded-md border border-red-300 bg-red-50 px-4 py-2 text-sm dark:border-red-900 dark:bg-red-950">
+        <p className="flex-1">{fetchErrorMessage(item.fetchError)}</p>
+        <button
+          type="button"
+          className={secondaryButtonClass}
+          disabled={retry.isPending}
+          onClick={() => retry.mutate()}
+        >
+          Retry
+        </button>
+        {retry.error && <p className={errorTextClass}>{errorMessage(retry.error)}</p>}
+      </div>
+    );
+  }
+  return null;
+}
+
 export function ItemDetailPage() {
   const { itemId } = useParams({ from: "/items/$itemId" });
   const { existing } = useSearch({ from: "/items/$itemId" });
@@ -131,6 +159,10 @@ export function ItemDetailPage() {
         </p>
       )}
       <div className="space-y-1">
+        <div className="flex items-center gap-2 text-stone-500 text-xs dark:text-stone-400">
+          <Favicon url={data.faviconUrl} />
+          <span>{data.siteName ?? domainOf(data.url)}</span>
+        </div>
         <h1 className="break-words font-semibold text-xl">{data.title}</h1>
         <a
           href={data.url}
@@ -146,7 +178,16 @@ export function ItemDetailPage() {
           {data.archivedAt && ` · archived ${formatDate(data.archivedAt)}`}
         </p>
       </div>
+      {data.description && (
+        <p className="text-stone-600 text-sm dark:text-stone-300">{data.description}</p>
+      )}
+      <FetchState item={data} />
       <ItemForm key={data.updatedAt} item={data} />
+      {data.contentMd && (
+        <article className="border-stone-200 border-t pt-6 dark:border-stone-800">
+          <MarkdownContent markdown={data.contentMd} />
+        </article>
+      )}
     </section>
   );
 }

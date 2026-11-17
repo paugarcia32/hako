@@ -3,6 +3,8 @@ import type { ProjectService } from "@hako/core/projects";
 import type { SetupService } from "@hako/core/setup";
 import type { TagService } from "@hako/core/tags";
 import type { Db } from "@hako/db";
+import type { FetchPage } from "@hako/extractors";
+import type { JobRunner } from "@hako/jobs";
 import type { Logger } from "pino";
 import type { ApiKeyManager } from "./api-key-manager.js";
 import type { Auth } from "./auth.js";
@@ -14,6 +16,7 @@ export type Container = {
   db: Db;
   auth: Auth;
   apiKeys: ApiKeyManager;
+  jobs: JobRunner;
   services: {
     setup: SetupService;
     items: ItemService;
@@ -21,11 +24,14 @@ export type Container = {
     tags: TagService;
   };
   version: string;
-  close(): void;
+  // Recovers interrupted jobs and starts the job runner.
+  start(): void;
+  close(): Promise<void>;
 };
 
 export type ContainerDeps = {
   config: Config;
   log: Logger;
   db?: Db;
+  fetchPage?: FetchPage;
 };

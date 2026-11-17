@@ -1,0 +1,64 @@
+import type { ItemFetchResult } from "@hako/db";
+import type { JobHandler } from "@hako/jobs";
+import { FetchItemPayload } from "@hako/schemas";
+import type { FetchItemHandlerDeps } from "./models/fetch-item-handler-deps.js";
+
+// Below this, what Defuddle finds is a landing page or a stub, not something to read.
+export const minArticleWords = 100;
+
+export function createFetchItemHandler(deps: FetchItemHandlerDeps): JobHandler<FetchItemPayload> {
+  const { store } = deps;
+
+  return {
+    payload: FetchItemPayload,
+
+    async run({ itemId }, { log }) {
+      const item = store.items.findById(itemId);
+      if (!item) {
+        log.debug({ itemId }, "item deleted before fetch");
+        return;
+      }
+
+      const page = await deps.fetchPage(item.url);
+      const article = await deps.extractArticle(page.html, page.url);
+      const isArticle = article.wordCount >= minArticleWords;
+
+      const saved = store.transaction((repos) => {
+        const current = repos.items.findById(itemId);
+        if (!current) return false;
+        const now = deps.now();
+        const { contentMd, wordCount, title: extracted, ...metadata } = article;
+        const title = current.titleSource === "user" ? undefined : extracted;
+        const result: ItemFetchResult = {
+          ...metadata,
+          title: title ?? current.title,
+          titleSource: title ? "extracted" : current.titleSource,
+          type: isArticle ? "article" : "link",
+          fetchedAt: now,
+          updatedAt: now,
+        };
+        repos.items.saveFetchResult(itemId, result);
+        if (isArticle) repos.itemContent.upsert({ itemId, contentMd, wordCount, extractedAt: now });
+        else repos.itemContent.delete(itemId);
+        return true;
+      });
+
+      if (saved) {
+        log.info(
+          {
+            itemId,
+            url: item.url,
+            type: isArticle ? "article" : "link",
+            wordCount: article.wordCount,
+          },
+          "item fetched",
+        );
+      }
+    },
+
+    onFailed({ itemId }, failure, { log }) {
+      store.items.setFetchStatus(itemId, "failed", failure.code);
+      log.warn({ itemId, code: failure.code }, "item fetch failed");
+    },
+  };
+}

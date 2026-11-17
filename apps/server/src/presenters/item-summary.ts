@@ -1,5 +1,6 @@
+import type { ItemWithContent } from "@hako/core/items";
 import type { ItemRecord } from "@hako/db";
-import type { ItemSummary } from "@hako/schemas";
+import type { ItemDetail, ItemSummary } from "@hako/schemas";
 
 export function toItemSummary(item: ItemRecord): ItemSummary {
   const summary: ItemSummary = {
@@ -10,11 +11,26 @@ export function toItemSummary(item: ItemRecord): ItemSummary {
     status: item.status,
     tags: item.tags,
     source: item.source,
+    fetchStatus: item.fetchStatus,
     createdAt: item.createdAt.toISOString(),
     updatedAt: item.updatedAt.toISOString(),
   };
   if (item.project) summary.project = item.project;
+  if (item.fetchError) summary.fetchError = item.fetchError;
+  if (item.description) summary.description = item.description;
+  if (item.siteName) summary.siteName = item.siteName;
+  if (item.faviconUrl) summary.faviconUrl = item.faviconUrl;
+  if (item.imageUrl) summary.imageUrl = item.imageUrl;
   if (item.readAt) summary.readAt = item.readAt.toISOString();
   if (item.archivedAt) summary.archivedAt = item.archivedAt.toISOString();
   return summary;
+}
+
+export function toItemDetail({ item, content }: ItemWithContent): ItemDetail {
+  const detail: ItemDetail = toItemSummary(item);
+  if (content) {
+    detail.contentMd = content.contentMd;
+    detail.wordCount = content.wordCount;
+  }
+  return detail;
 }

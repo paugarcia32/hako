@@ -4,12 +4,15 @@ import type { Actor } from "../../auth/models/actor.js";
 import type { ItemChanges } from "./item-changes.js";
 import type { ItemListFilter } from "./item-list-filter.js";
 import type { ItemPage } from "./item-page.js";
+import type { ItemWithContent } from "./item-with-content.js";
 import type { SavedItem } from "./saved-item.js";
 
 export type ItemService = {
   create(actor: Actor, input: CreateItemInput): SavedItem;
   list(filter: ItemListFilter): ItemPage;
   get(id: string): ItemRecord;
+  getWithContent(id: string): ItemWithContent;
   update(actor: Actor, id: string, changes: ItemChanges): ItemRecord;
+  refetch(actor: Actor, id: string): ItemRecord;
   delete(actor: Actor, id: string): void;
 };

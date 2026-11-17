@@ -8,6 +8,8 @@ const EnvSchema = z.object({
   HAKO_LOG_LEVEL: z.enum(logLevels).default("info"),
   HAKO_BASE_URL: z.url({ protocol: /^https?$/ }).optional(),
   HAKO_AUTH_SECRET: z.string().min(32).optional(),
+  HAKO_JOB_CONCURRENCY: z.coerce.number().int().min(1).max(16).default(2),
+  HAKO_FETCH_ALLOW_PRIVATE: z.stringbool().default(false),
   NODE_ENV: z.enum(runtimeEnvs).default("development"),
 });
 
@@ -35,5 +37,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     env: parsed.data.NODE_ENV,
     baseUrl: parsed.data.HAKO_BASE_URL ?? `http://localhost:${parsed.data.HAKO_PORT}`,
     authSecret: parsed.data.HAKO_AUTH_SECRET,
+    jobConcurrency: parsed.data.HAKO_JOB_CONCURRENCY,
+    fetchAllowPrivate: parsed.data.HAKO_FETCH_ALLOW_PRIVATE,
   };
 }

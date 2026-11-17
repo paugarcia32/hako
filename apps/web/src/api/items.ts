@@ -1,11 +1,12 @@
 import {
   type CreateItemInput,
+  ItemDetail,
   type ItemListQuery,
   ItemListResponse,
   ItemSummary,
   type UpdateItemInput,
 } from "@hako/schemas";
-import { deleteResource, getJson, patchJson, postJsonWithStatus } from "./request.js";
+import { deleteResource, getJson, patchJson, postJson, postJsonWithStatus } from "./request.js";
 
 const itemPath = (id: string) => `/api/items/${encodeURIComponent(id)}`;
 
@@ -19,7 +20,7 @@ export function listItems(query: ItemListQuery, signal?: AbortSignal) {
 }
 
 export function getItem(id: string, signal?: AbortSignal) {
-  return getJson(itemPath(id), ItemSummary, signal);
+  return getJson(itemPath(id), ItemDetail, signal);
 }
 
 export async function saveItem(input: CreateItemInput) {
@@ -29,6 +30,10 @@ export async function saveItem(input: CreateItemInput) {
 
 export function updateItem(id: string, input: UpdateItemInput) {
   return patchJson(itemPath(id), input, ItemSummary);
+}
+
+export function refetchItem(id: string) {
+  return postJson(`${itemPath(id)}/refetch`, {}, ItemSummary);
 }
 
 export function deleteItem(id: string) {

@@ -18,6 +18,8 @@
     "@better-auth/api-key": "catalog:",
     "@hako/core": "workspace:*",
     "@hako/db": "workspace:*",
+    "@hako/extractors": "workspace:*",
+    "@hako/jobs": "workspace:*",
     "@hako/schemas": "workspace:*",
     "@hono/node-server": "catalog:",
     "better-auth": "catalog:",

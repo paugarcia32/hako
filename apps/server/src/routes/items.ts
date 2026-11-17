@@ -10,7 +10,7 @@ import { parseJson } from "../http/parse-json.js";
 import { parseQuery } from "../http/parse-query.js";
 import { requireLevel } from "../http/require-level.js";
 import type { AppEnv } from "../models/app-env.js";
-import { toItemSummary } from "../presenters/item-summary.js";
+import { toItemDetail, toItemSummary } from "../presenters/item-summary.js";
 import { toItemChanges, toItemListFilter } from "./item-filters.js";
 
 export const items = new Hono<AppEnv>()
@@ -28,12 +28,18 @@ export const items = new Hono<AppEnv>()
     return c.json(body);
   })
   .get("/:id", requireLevel("read"), (c) => {
-    return c.json(toItemSummary(c.var.container.services.items.get(c.req.param("id"))));
+    const found = c.var.container.services.items.getWithContent(c.req.param("id"));
+    return c.json(toItemDetail(found));
   })
   .patch("/:id", requireLevel("reorganize"), async (c) => {
     const changes = toItemChanges(await parseJson(c, UpdateItemInput));
     const item = c.var.container.services.items.update(currentActor(c), c.req.param("id"), changes);
     return c.json(toItemSummary(item));
+  })
+  .post("/:id/refetch", requireLevel("reorganize"), (c) => {
+    const item = c.var.container.services.items.refetch(currentActor(c), c.req.param("id"));
+    c.var.log.info({ itemId: item.id, url: item.url }, "item refetch requested");
+    return c.json(toItemSummary(item), 202);
   })
   .delete("/:id", requireLevel("reorganize"), (c) => {
     const id = c.req.param("id");

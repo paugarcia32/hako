@@ -1,0 +1,236 @@
+import { createServer, type RequestListener } from "node:http";
+import { gzipSync } from "node:zlib";
+import { describe, expect, it, onTestFinished } from "vitest";
+import type { HttpResponse } from "../models/http-response.js";
+import type { HttpTransport } from "../models/http-transport.js";
+import type { ResolveHost } from "../models/resolve-host.js";
+import { createPageFetcher } from "./create-page-fetcher.js";
+
+async function localServer(handler: RequestListener): Promise<string> {
+  const server = createServer(handler);
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  onTestFinished(
+    () =>
+      new Promise<void>((resolve) => {
+        server.closeAllConnections();
+        server.close(() => resolve());
+      }),
+  );
+  const address = server.address();
+  if (!address || typeof address === "string") throw new Error("server has no port");
+  return `http://127.0.0.1:${address.port}`;
+}
+
+// Local test servers live on 127.0.0.1, so these tests turn the private-address guard off.
+const localFetcher = (options: { maxBytes?: number; timeoutMs?: number } = {}) =>
+  createPageFetcher({ allowPrivate: true, ...options });
+
+const fakeDns =
+  (table: Record<string, string[]>): ResolveHost =>
+  async (host) =>
+    table[host] ?? [];
+
+function fakeResponse(status: number, headers: Record<string, string>, body = ""): HttpResponse {
+  return {
+    status,
+    header: (name) => headers[name.toLowerCase()],
+    body: (async function* () {
+      yield new TextEncoder().encode(body);
+    })(),
+    discard: () => {},
+  };
+}
+
+describe("fetchPage", () => {
+  it("returns the HTML of the final page after redirects", async () => {
+    const base = await localServer((req, res) => {
+      if (req.url === "/old") {
+        res.writeHead(301, { Location: "/new" }).end();
+        return;
+      }
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }).end("<p>Hola ñ</p>");
+    });
+
+    const page = await localFetcher()(`${base}/old`);
+
+    expect(page).toEqual({ url: `${base}/new`, html: "<p>Hola ñ</p>" });
+  });
+
+  it("decodes the charset from the header or the meta tag, and gzip bodies", async () => {
+    const latin1 = Buffer.from('<meta charset="iso-8859-1"><p>caf\xe9</p>', "latin1");
+    const base = await localServer((req, res) => {
+      if (req.url === "/meta") res.writeHead(200, { "Content-Type": "text/html" }).end(latin1);
+      else {
+        res
+          .writeHead(200, {
+            "Content-Type": "text/html; charset=utf-8",
+            "Content-Encoding": "gzip",
+          })
+          .end(gzipSync("<p>zipped é</p>"));
+      }
+    });
+
+    expect((await localFetcher()(`${base}/meta`)).html).toContain("café");
+    expect((await localFetcher()(`${base}/gzip`)).html).toBe("<p>zipped é</p>");
+  });
+
+  it.each([
+    [404, "fetch_http_4xx", false],
+    [410, "fetch_http_4xx", false],
+    [403, "fetch_http_4xx", false],
+    [429, "fetch_rate_limited", true],
+    [503, "fetch_http_5xx", true],
+  ])("maps HTTP %i to %s (retryable: %s)", async (status, code, retryable) => {
+    const base = await localServer((_req, res) => res.writeHead(status).end());
+
+    await expect(localFetcher()(base)).rejects.toMatchObject({ code, retryable });
+  });
+
+  it("refuses content that is not HTML", async () => {
+    const base = await localServer((_req, res) =>
+      res.writeHead(200, { "Content-Type": "application/pdf" }).end("%PDF-1.7"),
+    );
+
+    await expect(localFetcher()(base)).rejects.toMatchObject({
+      code: "fetch_unsupported_type",
+      retryable: false,
+    });
+  });
+
+  it("refuses bodies over the size limit, with or without a content-length", async () => {
+    const base = await localServer((req, res) => {
+      res.writeHead(200, { "Content-Type": "text/html" });
+      if (req.url === "/chunked") {
+        res.write("x".repeat(600));
+        res.end("x".repeat(600));
+      } else res.end("x".repeat(2000));
+    });
+    const fetchPage = localFetcher({ maxBytes: 1000 });
+
+    await expect(fetchPage(base)).rejects.toMatchObject({ code: "fetch_too_large" });
+    await expect(fetchPage(`${base}/chunked`)).rejects.toMatchObject({ code: "fetch_too_large" });
+  });
+
+  it("gives up after too many redirects", async () => {
+    const base = await localServer((req, res) => {
+      const n = Number(req.url?.slice(1) || 0);
+      res.writeHead(302, { Location: `/${n + 1}` }).end();
+    });
+
+    await expect(localFetcher()(base)).rejects.toMatchObject({
+      code: "fetch_too_many_redirects",
+      retryable: false,
+    });
+  });
+
+  it("times out a slow site with a retryable error", async () => {
+    const base = await localServer(() => {});
+
+    await expect(localFetcher({ timeoutMs: 100 })(base)).rejects.toMatchObject({
+      code: "fetch_timeout",
+      retryable: true,
+    });
+  });
+
+  it("reports an unreachable site as a retryable network error", async () => {
+    const base = await localServer((_req, res) => res.end());
+    const closedPort = base.replace(/:\d+$/, ":1");
+
+    await expect(localFetcher()(closedPort)).rejects.toMatchObject({
+      code: "fetch_network",
+      retryable: true,
+    });
+  });
+});
+
+describe("fetchPage SSRF guard", () => {
+  const guarded = (transport: HttpTransport, dns: Record<string, string[]> = {}) =>
+    createPageFetcher({ allowPrivate: false, transport, resolveHost: fakeDns(dns) });
+  const neverCalled: HttpTransport = () => {
+    throw new Error("transport must not be called");
+  };
+
+  it.each([
+    "http://127.0.0.1/",
+    "http://10.0.0.8/admin",
+    "http://192.168.1.1/",
+    "http://172.16.5.4/",
+    "http://169.254.169.254/latest/meta-data/",
+    "http://[::1]/",
+    "http://[::ffff:127.0.0.1]/",
+    "http://[fd00::1]/",
+    "http://0.0.0.0/",
+  ])("refuses %s", async (url) => {
+    await expect(guarded(neverCalled)(url)).rejects.toMatchObject({
+      code: "fetch_blocked",
+      retryable: false,
+    });
+  });
+
+  it("refuses a host name that resolves to a private address", async () => {
+    const fetchPage = guarded(neverCalled, { "intranet.example": ["93.184.216.34", "10.1.2.3"] });
+
+    await expect(fetchPage("https://intranet.example/")).rejects.toMatchObject({
+      code: "fetch_blocked",
+    });
+  });
+
+  it("refuses localhost through the real resolver", async () => {
+    const fetchPage = createPageFetcher({ allowPrivate: false, transport: neverCalled });
+
+    await expect(fetchPage("http://localhost:3000/")).rejects.toMatchObject({
+      code: "fetch_blocked",
+    });
+  });
+
+  it("refuses a public page that redirects to a private address", async () => {
+    const requested: string[] = [];
+    const transport: HttpTransport = async ({ url }) => {
+      requested.push(url.toString());
+      return fakeResponse(302, { location: "http://internal.example/secrets" });
+    };
+    const fetchPage = guarded(transport, {
+      "public.example": ["93.184.216.34"],
+      "internal.example": ["192.168.0.10"],
+    });
+
+    await expect(fetchPage("https://public.example/go")).rejects.toMatchObject({
+      code: "fetch_blocked",
+    });
+    expect(requested).toEqual(["https://public.example/go"]);
+  });
+
+  it("fetches a public address", async () => {
+    const transport: HttpTransport = async () =>
+      fakeResponse(200, { "content-type": "text/html" }, "<p>ok</p>");
+    const fetchPage = guarded(transport, { "public.example": ["2606:2800:220:1::1"] });
+
+    expect(await fetchPage("https://public.example/")).toEqual({
+      url: "https://public.example/",
+      html: "<p>ok</p>",
+    });
+  });
+
+  it("allows private addresses when HAKO_FETCH_ALLOW_PRIVATE is on", async () => {
+    const transport: HttpTransport = async () =>
+      fakeResponse(200, { "content-type": "text/html" }, "<p>homelab</p>");
+    const fetchPage = createPageFetcher({ allowPrivate: true, transport });
+
+    expect((await fetchPage("http://192.168.1.20:8080/")).html).toBe("<p>homelab</p>");
+  });
+
+  it("refuses at connection time when the real transport resolves a private address", async () => {
+    const base = await localServer((_req, res) => res.end("<p>should not be served</p>"));
+    const port = new URL(base).port;
+    let lookups = 0;
+    const rebinding: ResolveHost = async () => {
+      lookups++;
+      return lookups === 1 ? ["93.184.216.34"] : ["127.0.0.1"];
+    };
+    const fetchPage = createPageFetcher({ allowPrivate: false, resolveHost: rebinding });
+
+    await expect(fetchPage(`http://rebind.example:${port}/`)).rejects.toMatchObject({
+      code: "fetch_blocked",
+    });
+  });
+});

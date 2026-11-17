@@ -1,0 +1,162 @@
+import { ExternalError } from "@hako/errors";
+import type { ExtractedArticle, FetchPage } from "@hako/extractors";
+import type { JobContext } from "@hako/jobs";
+import { pino } from "pino";
+import { describe, expect, it } from "vitest";
+import { createItemService } from "../items/item-service.js";
+import { createTestRuntime, user } from "../testing/index.js";
+import { enqueuePendingFetches } from "./enqueue-pending-fetches.js";
+import { createFetchItemHandler } from "./fetch-item-handler.js";
+
+const ctx: JobContext = { jobId: "job-1", attempt: 1, log: pino({ level: "silent" }) };
+
+const longArticle: ExtractedArticle = {
+  title: "Understanding WAL",
+  description: "How it works",
+  siteName: "Field Notes",
+  faviconUrl: "https://notes.example/favicon.png",
+  imageUrl: "https://notes.example/cover.png",
+  lang: "en",
+  contentMd: "# WAL\n\nBody",
+  wordCount: 450,
+};
+
+function setUp(article: ExtractedArticle = longArticle) {
+  const runtime = createTestRuntime();
+  const fetched: string[] = [];
+  const fetchPage: FetchPage = async (url) => {
+    fetched.push(url);
+    return { url, html: "<html></html>" };
+  };
+  const handler = createFetchItemHandler({
+    store: runtime.store,
+    now: runtime.now,
+    fetchPage,
+    extractArticle: async () => article,
+  });
+  const items = createItemService(runtime);
+  return { ...runtime, items, handler, fetched };
+}
+
+describe("fetch_item handler", () => {
+  it("stores the metadata, the extracted title and the content of an article", async () => {
+    const { items, handler, advance, now } = setUp();
+    const { item } = items.create(user, { url: "https://notes.example/wal" });
+    advance();
+
+    await handler.run({ itemId: item.id }, ctx);
+
+    const { item: fetched, content } = items.getWithContent(item.id);
+    expect(fetched).toMatchObject({
+      title: "Understanding WAL",
+      titleSource: "extracted",
+      type: "article",
+      description: "How it works",
+      siteName: "Field Notes",
+      faviconUrl: "https://notes.example/favicon.png",
+      imageUrl: "https://notes.example/cover.png",
+      lang: "en",
+      fetchStatus: "ok",
+      fetchedAt: now(),
+    });
+    expect(content).toEqual({
+      itemId: item.id,
+      contentMd: "# WAL\n\nBody",
+      wordCount: 450,
+      extractedAt: now(),
+    });
+  });
+
+  it("keeps a short page as a link without content", async () => {
+    const { items, handler } = setUp({ title: "Plotline", contentMd: "Start free", wordCount: 2 });
+    const { item } = items.create(user, { url: "https://plotline.example" });
+
+    await handler.run({ itemId: item.id }, ctx);
+
+    const { item: fetched, content } = items.getWithContent(item.id);
+    expect(fetched).toMatchObject({ type: "link", title: "Plotline", fetchStatus: "ok" });
+    expect(content).toBeUndefined();
+  });
+
+  it("keeps a title the user edited", async () => {
+    const { items, handler } = setUp();
+    const { item } = items.create(user, { url: "https://notes.example/wal" });
+    items.update(user, item.id, { title: "My own title" });
+
+    await handler.run({ itemId: item.id }, ctx);
+
+    expect(items.get(item.id)).toMatchObject({ title: "My own title", titleSource: "user" });
+  });
+
+  it("keeps the default title when the page has none", async () => {
+    const { items, handler } = setUp({ contentMd: "", wordCount: 0, description: "No title" });
+    const { item } = items.create(user, { url: "https://notes.example/untitled" });
+
+    await handler.run({ itemId: item.id }, ctx);
+
+    expect(items.get(item.id)).toMatchObject({
+      title: "notes.example/untitled",
+      titleSource: "default",
+      description: "No title",
+    });
+  });
+
+  it("finishes quietly when the item was deleted", async () => {
+    const { items, handler, fetched } = setUp();
+    const { item } = items.create(user, { url: "https://notes.example/wal" });
+    items.delete(user, item.id);
+
+    await expect(handler.run({ itemId: item.id }, ctx)).resolves.toBeUndefined();
+    expect(fetched).toEqual([]);
+  });
+
+  it("lets a fetch error reach the runner and marks the item failed on the final failure", async () => {
+    const { items, handler, store } = setUp();
+    const { item } = items.create(user, { url: "https://notes.example/missing" });
+    const failing = createFetchItemHandler({
+      store,
+      now: () => new Date(),
+      fetchPage: async () => {
+        throw new ExternalError("fetch_http_4xx", "Not found", {}, { retryable: false });
+      },
+      extractArticle: async () => longArticle,
+    });
+
+    await expect(failing.run({ itemId: item.id }, ctx)).rejects.toMatchObject({
+      code: "fetch_http_4xx",
+    });
+    expect(items.get(item.id).fetchStatus).toBe("pending");
+
+    handler.onFailed?.({ itemId: item.id }, { code: "fetch_http_4xx", message: "Not found" }, ctx);
+
+    expect(items.get(item.id)).toMatchObject({
+      fetchStatus: "failed",
+      fetchError: "fetch_http_4xx",
+      type: "link",
+    });
+  });
+
+  it("writes no activity rows", async () => {
+    const { items, handler, store } = setUp();
+    const { item } = items.create(user, { url: "https://notes.example/wal" });
+
+    await handler.run({ itemId: item.id }, ctx);
+
+    expect(store.activity.list().map((a) => a.action)).toEqual(["item.created"]);
+  });
+});
+
+describe("enqueuePendingFetches", () => {
+  it("enqueues a fetch for every pending item", async () => {
+    const { items, handler, store, enqueue, enqueued } = setUp();
+    const a = items.create(user, { url: "https://a.example" }).item;
+    const b = items.create(user, { url: "https://b.example" }).item;
+    await handler.run({ itemId: a.id }, ctx);
+    enqueued.length = 0;
+
+    expect(enqueuePendingFetches({ store, enqueue })).toBe(1);
+    expect(enqueued).toEqual([
+      { type: "fetch_item", payload: { itemId: b.id }, dedupeKey: `fetch_item:${b.id}` },
+    ]);
+  });
+});
