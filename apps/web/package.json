@@ -13,7 +13,8 @@
   "dependencies": {
     "@hako/schemas": "workspace:*",
     "react": "catalog:",
-    "react-dom": "catalog:"
+    "react-dom": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@hako/config": "workspace:*",

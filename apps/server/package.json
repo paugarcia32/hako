@@ -11,13 +11,16 @@
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/main.js",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "auth:schema": "turbo run build --filter=@hako/server^... && auth generate --config better-auth.config.ts --output ../../packages/db/src/schema/auth.ts --yes"
   },
   "dependencies": {
+    "@better-auth/api-key": "catalog:",
     "@hako/core": "workspace:*",
     "@hako/db": "workspace:*",
     "@hako/schemas": "workspace:*",
     "@hono/node-server": "catalog:",
+    "better-auth": "catalog:",
     "hono": "catalog:",
     "pino": "catalog:",
     "zod": "catalog:"
@@ -25,6 +28,7 @@
   "devDependencies": {
     "@hako/config": "workspace:*",
     "@types/node": "catalog:",
+    "auth": "catalog:",
     "pino-pretty": "catalog:",
     "tsx": "catalog:",
     "typescript": "catalog:",

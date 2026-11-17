@@ -36,3 +36,21 @@ describe("runMigrations", () => {
     expect(after).toEqual(before);
   });
 });
+
+describe("auth tables", () => {
+  it("live in the same database", () => {
+    const { db } = createTestDb();
+
+    const rows = db.$client
+      .prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")
+      .all();
+
+    expect(rows).toEqual(
+      expect.arrayContaining(
+        ["account", "apikey", "rate_limit", "session", "user", "verification"].map((name) => ({
+          name,
+        })),
+      ),
+    );
+  });
+});

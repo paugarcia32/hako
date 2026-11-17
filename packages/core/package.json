@@ -4,10 +4,20 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./auth": {
+      "@hako/source": "./src/auth/index.ts",
+      "types": "./dist/auth/index.d.ts",
+      "default": "./dist/auth/index.js"
+    },
     "./errors": {
       "@hako/source": "./src/errors.ts",
       "types": "./dist/errors.d.ts",
       "default": "./dist/errors.js"
+    },
+    "./setup": {
+      "@hako/source": "./src/setup/index.ts",
+      "types": "./dist/setup/index.d.ts",
+      "default": "./dist/setup/index.js"
     }
   },
   "files": [
@@ -17,6 +27,10 @@
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
+  },
+  "dependencies": {
+    "@hako/db": "workspace:*",
+    "@hako/schemas": "workspace:*"
   },
   "devDependencies": {
     "@hako/config": "workspace:*",

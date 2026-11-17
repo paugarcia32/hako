@@ -10,6 +10,8 @@ describe("loadConfig", () => {
       port: 3000,
       logLevel: "info",
       env: "development",
+      baseUrl: "http://localhost:3000",
+      authSecret: undefined,
     });
   });
 
@@ -18,12 +20,32 @@ describe("loadConfig", () => {
       HAKO_DATA_DIR: "/srv/hako",
       HAKO_PORT: "8080",
       HAKO_LOG_LEVEL: "debug",
+      HAKO_BASE_URL: "https://hako.example.com",
+      HAKO_AUTH_SECRET: "x".repeat(32),
     });
 
-    expect(config).toMatchObject({ port: 8080, logLevel: "debug", dataDir: resolve("/srv/hako") });
+    expect(config).toMatchObject({
+      port: 8080,
+      logLevel: "debug",
+      dataDir: resolve("/srv/hako"),
+      baseUrl: "https://hako.example.com",
+      authSecret: "x".repeat(32),
+    });
+  });
+
+  it("defaults the base URL to localhost on the configured port", () => {
+    expect(loadConfig({ HAKO_PORT: "8080" }).baseUrl).toBe("http://localhost:8080");
   });
 
   it("fails fast on invalid values", () => {
     expect(() => loadConfig({ HAKO_PORT: "nope", HAKO_LOG_LEVEL: "loud" })).toThrow(ConfigError);
+  });
+
+  it.each([
+    ["HAKO_BASE_URL", "not a url"],
+    ["HAKO_BASE_URL", "ftp://hako.example.com"],
+    ["HAKO_AUTH_SECRET", "too-short"],
+  ])("rejects an invalid %s", (key, value) => {
+    expect(() => loadConfig({ [key]: value })).toThrow(ConfigError);
   });
 });

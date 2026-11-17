@@ -9,5 +9,7 @@ services:
       - "3000:3000"
     environment:
       HAKO_LOG_LEVEL: info
+      HAKO_BASE_URL: http://localhost:3000 # the public URL when behind a reverse proxy
+      # HAKO_AUTH_SECRET: generated into /data/auth-secret on first start if unset
     volumes:
-      - ../data:/data # hako.db (+ assets and models later)
+      - ../data:/data # hako.db, auth-secret (+ assets and models later)

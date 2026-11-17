@@ -10,4 +10,6 @@ export type Config = {
   port: number;
   logLevel: LogLevel;
   env: RuntimeEnv;
+  baseUrl: string;
+  authSecret?: string | undefined;
 };

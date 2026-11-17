@@ -1,5 +1,5 @@
 {
   "extends": "@hako/config/tsconfig.node.json",
-  "compilerOptions": { "noEmit": true },
+  "compilerOptions": { "noEmit": true, "declaration": false },
   "include": ["src", "vitest.config.ts"]
 }

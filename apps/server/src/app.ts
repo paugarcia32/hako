@@ -3,12 +3,16 @@ import { relative } from "node:path";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
 import { requestId } from "hono/request-id";
+import { authContext } from "./http/auth-context.js";
+import { authHandler } from "./http/auth-handler.js";
 import { onError, onNotFound } from "./http/errors.js";
 import { requestLogger } from "./http/request-logger.js";
 import type { AppEnv, HakoApp } from "./models/app-env.js";
 import type { AppOptions } from "./models/app-options.js";
 import type { Container } from "./models/container.js";
+import { apiKeys } from "./routes/api-keys.js";
 import { health } from "./routes/health.js";
+import { setup } from "./routes/setup.js";
 
 export function createApp(container: Container, options: AppOptions = {}): HakoApp {
   const app = new Hono<AppEnv>();
@@ -20,7 +24,12 @@ export function createApp(container: Container, options: AppOptions = {}): HakoA
     await next();
   });
 
+  app.on(["GET", "POST"], "/api/auth/*", authHandler);
+  app.use("/api/*", authContext);
+
   app.route("/api/health", health);
+  app.route("/api/setup", setup);
+  app.route("/api/api-keys", apiKeys);
 
   app.onError(onError);
   app.notFound(onNotFound);

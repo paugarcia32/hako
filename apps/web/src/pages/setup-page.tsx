@@ -1,0 +1,25 @@
+import { minPasswordLength } from "@hako/schemas";
+import { createAccount } from "../api/auth.js";
+import { CenteredCard } from "../components/centered-card.js";
+import { CredentialsForm } from "../components/credentials-form.js";
+import type { CredentialsFormValues } from "../models/credentials-form-values.js";
+
+type Props = { onDone(email: string): void };
+
+export function SetupPage({ onDone }: Props) {
+  async function submit(values: CredentialsFormValues) {
+    await createAccount(values);
+    onDone(values.email);
+  }
+
+  return (
+    <CenteredCard title="Welcome to Hako" subtitle="Create the account that will own this Hako.">
+      <CredentialsForm
+        submitLabel="Create account"
+        passwordAutoComplete="new-password"
+        minPasswordLength={minPasswordLength}
+        onSubmit={submit}
+      />
+    </CenteredCard>
+  );
+}

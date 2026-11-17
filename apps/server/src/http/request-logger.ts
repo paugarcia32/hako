@@ -16,8 +16,7 @@ export function requestLogger(root: Logger) {
       path: c.req.path,
       status,
       durationMs: Math.round(performance.now() - start),
-      // TODO(auth): replace with the real actor kind once auth exists.
-      actor: "anonymous",
+      actor: c.var.actor?.kind ?? "anonymous",
     };
     if (status >= 500) log.error(fields, "request completed");
     else log.info(fields, "request completed");

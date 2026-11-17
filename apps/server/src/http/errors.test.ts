@@ -7,7 +7,7 @@ import {
   ValidationError,
 } from "@hako/core/errors";
 import { describe, expect, it } from "vitest";
-import { createTestContainer } from "../testing/index.js";
+import { createTestContainer, signUpOwner } from "../testing/index.js";
 
 describe("error handler", () => {
   it.each([
@@ -22,8 +22,11 @@ describe("error handler", () => {
     app.get("/api/test/throw", () => {
       throw error;
     });
+    const { cookie } = await signUpOwner(app);
 
-    const res = await app.request("/api/test/throw", { headers: { "X-Request-Id": "req-1" } });
+    const res = await app.request("/api/test/throw", {
+      headers: { Cookie: cookie, "X-Request-Id": "req-1" },
+    });
 
     expect(res.status).toBe(status);
     const body = { code: error.code, message: error.message, requestId: "req-1" };
@@ -37,8 +40,11 @@ describe("error handler", () => {
     app.get("/api/test/missing", () => {
       throw new NotFoundError("item_not_found", "Item not found");
     });
+    const { cookie } = await signUpOwner(app);
 
-    await app.request("/api/test/missing", { headers: { "X-Request-Id": "req-42" } });
+    await app.request("/api/test/missing", {
+      headers: { Cookie: cookie, "X-Request-Id": "req-42" },
+    });
 
     const line = logs.find((l) => l.msg === "request rejected");
     expect(line).toMatchObject({ requestId: "req-42", code: "item_not_found", status: 404 });
@@ -50,8 +56,11 @@ describe("error handler", () => {
     app.get("/api/test/bug", () => {
       throw new Error("SELECT secret FROM somewhere failed");
     });
+    const { cookie } = await signUpOwner(app);
 
-    const res = await app.request("/api/test/bug", { headers: { "X-Request-Id": "req-500" } });
+    const res = await app.request("/api/test/bug", {
+      headers: { Cookie: cookie, "X-Request-Id": "req-500" },
+    });
 
     expect(res.status).toBe(500);
     expect(await res.json()).toEqual({
@@ -62,10 +71,13 @@ describe("error handler", () => {
     expect(errors[0]).toMatchObject({ requestId: "req-500", err: { stack: expect.any(String) } });
   });
 
-  it("returns 404 with the error JSON for unknown routes", async () => {
+  it("returns 404 with the error JSON for unknown routes once signed in", async () => {
     const { app } = createTestContainer();
+    const { cookie } = await signUpOwner(app);
 
-    const res = await app.request("/api/nope", { headers: { "X-Request-Id": "req-404" } });
+    const res = await app.request("/api/nope", {
+      headers: { Cookie: cookie, "X-Request-Id": "req-404" },
+    });
 
     expect(res.status).toBe(404);
     expect(await res.json()).toMatchObject({

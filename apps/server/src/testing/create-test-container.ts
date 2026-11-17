@@ -9,6 +9,7 @@ import {
   type TestContainer,
   type TestContainerOptions,
 } from "../models/test-container.js";
+import { testBaseUrl } from "./auth-helpers.js";
 
 export function createTestContainer(options: TestContainerOptions = {}): TestContainer {
   const { db, path } = createTestDb();
@@ -18,6 +19,8 @@ export function createTestContainer(options: TestContainerOptions = {}): TestCon
     port: 0,
     logLevel: options.captureLogs ? "trace" : "silent",
     env: "test",
+    baseUrl: testBaseUrl,
+    authSecret: "test-secret-that-is-long-enough-for-better-auth",
   };
 
   const logs: LogLine[] = [];

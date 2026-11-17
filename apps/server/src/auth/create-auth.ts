@@ -1,0 +1,63 @@
+import { apiKey } from "@better-auth/api-key";
+import { authSchema } from "@hako/db";
+import { minPasswordLength } from "@hako/schemas";
+import { betterAuth } from "better-auth";
+import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { APIError } from "better-auth/api";
+import type { AuthDeps } from "../models/auth-deps.js";
+
+export const authBasePath = "/api/auth";
+export const clientIpHeader = "x-hako-client-ip";
+export const apiKeyPrefix = "hako_";
+
+export function createAuth({ config, db, log, secret, setup }: AuthDeps) {
+  const authLog = log.child({ component: "better-auth" });
+  return betterAuth({
+    appName: "Hako",
+    baseURL: config.baseUrl,
+    basePath: authBasePath,
+    secret,
+    database: drizzleAdapter(db, { provider: "sqlite", schema: authSchema }),
+    emailAndPassword: {
+      enabled: true,
+      requireEmailVerification: false,
+      minPasswordLength,
+      autoSignIn: true,
+    },
+    databaseHooks: {
+      user: {
+        create: {
+          async before() {
+            if (!setup.needsSetup()) {
+              throw new APIError("FORBIDDEN", {
+                code: "SIGN_UP_CLOSED",
+                message: "Hako already has its user; sign-up is closed.",
+              });
+            }
+          },
+        },
+      },
+    },
+    rateLimit: { enabled: true, storage: "database" },
+    advanced: {
+      ipAddress: { ipAddressHeaders: [clientIpHeader] },
+      useSecureCookies: config.baseUrl.startsWith("https://"),
+    },
+    telemetry: { enabled: false },
+    logger: {
+      level: "debug",
+      log(level, message, ...args: unknown[]) {
+        const err = args.find((arg) => arg instanceof Error);
+        authLog[level](err ? { err } : {}, message);
+      },
+    },
+    plugins: [
+      apiKey({
+        defaultPrefix: apiKeyPrefix,
+        requireName: true,
+        rateLimit: { enabled: false },
+        enableSessionForAPIKeys: false,
+      }),
+    ],
+  });
+}
