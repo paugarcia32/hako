@@ -1,0 +1,38 @@
+import { existsSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { closeDb, openDb, runMigrations } from "./open-db.js";
+import { createTestDb } from "./testing/index.js";
+
+describe("openDb", () => {
+  it("creates the database file with WAL, foreign keys and a busy timeout", () => {
+    const { db, path } = createTestDb();
+
+    expect(existsSync(path)).toBe(true);
+    expect(db.$client.pragma("journal_mode", { simple: true })).toBe("wal");
+    expect(db.$client.pragma("foreign_keys", { simple: true })).toBe(1);
+    expect(db.$client.pragma("busy_timeout", { simple: true })).toBe(5000);
+  });
+});
+
+describe("runMigrations", () => {
+  it("records the applied migrations", () => {
+    const { db } = createTestDb();
+
+    const rows = db.$client.prepare("SELECT hash FROM __drizzle_migrations").all();
+    expect(rows.length).toBeGreaterThan(0);
+  });
+
+  it("is idempotent across restarts", () => {
+    const { db, path } = createTestDb();
+    const count = "SELECT count(*) AS n FROM __drizzle_migrations";
+    const before = db.$client.prepare(count).get();
+    closeDb(db);
+
+    const reopened = openDb(path);
+    runMigrations(reopened);
+    const after = reopened.$client.prepare(count).get();
+    closeDb(reopened);
+
+    expect(after).toEqual(before);
+  });
+});

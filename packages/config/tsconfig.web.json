@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "target": "es2022",
+    "lib": ["es2023", "dom", "dom.iterable"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "customConditions": ["@hako/source"],
+    "jsx": "react-jsx",
+    "declaration": false,
+    "noEmit": true,
+    "types": ["vite/client"]
+  }
+}

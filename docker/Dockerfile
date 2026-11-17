@@ -1,0 +1,40 @@
+# syntax=docker/dockerfile:1
+# Build from the repo root:  docker build -f docker/Dockerfile .
+
+FROM node:24-slim AS base
+ENV PNPM_HOME=/pnpm
+ENV PATH=$PNPM_HOME:$PATH
+RUN corepack enable
+WORKDIR /repo
+
+# ---- build: install everything, build all packages, extract a prod-only server ----
+FROM base AS build
+COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
+COPY apps/server/package.json apps/server/
+COPY apps/web/package.json apps/web/
+COPY packages/config/package.json packages/config/
+COPY packages/core/package.json packages/core/
+COPY packages/db/package.json packages/db/
+COPY packages/schemas/package.json packages/schemas/
+RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile
+COPY . .
+RUN pnpm build
+RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
+    pnpm deploy --legacy --filter=@hako/server --prod /out/apps/server
+RUN cp -r apps/web/dist /out/apps/web-dist
+
+# ---- runtime ----
+FROM node:24-slim AS runtime
+ENV NODE_ENV=production \
+    HAKO_DATA_DIR=/data \
+    HAKO_PORT=3000
+WORKDIR /app
+COPY --from=build --chown=node:node /out/apps/server apps/server
+COPY --from=build --chown=node:node /out/apps/web-dist apps/web/dist
+RUN mkdir -p /data && chown node:node /data
+USER node
+VOLUME /data
+EXPOSE 3000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD ["node", "-e", "fetch('http://127.0.0.1:' + (process.env.HAKO_PORT || 3000) + '/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+CMD ["node", "apps/server/dist/main.js"]

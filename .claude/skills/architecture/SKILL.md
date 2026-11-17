@@ -1,0 +1,94 @@
+---
+name: architecture
+description: Hako's code layers and where each kind of code goes. Use before adding a feature, a package, an endpoint, a service, a DB query or a background job, or when unsure which package something belongs in.
+---
+
+# Architecture and layers
+
+## The layers
+
+```
+apps/web, apps/extension, apps/cli          clients: UI and commands only
+        │  HTTP, through packages/sdk
+apps/server                                 transport: HTTP routes, MCP, auth, job runner wiring
+        │
+packages/core                               business rules: services, permissions, activity log
+        │
+packages/db                                 persistence: Drizzle schema, migrations, repositories
+```
+
+Support packages that any server-side layer may use: `schemas` (zod contract), `query` (filter parser), `extractors`, `search`, `jobs`.
+
+## Import rules
+
+| Package                        | May import                                       | Must never import               |
+| ------------------------------ | ------------------------------------------------ | ------------------------------- |
+| `apps/web`, `extension`, `cli` | `sdk`, `schemas`, `query`, `ui`                  | `core`, `db`, server code       |
+| `apps/server`                  | anything in `packages/`                          | —                               |
+| `core`                         | `db`, `schemas`, `query`, `extractors`, `search` | `hono`, anything HTTP, `apps/*` |
+| `db`                           | `drizzle-orm`, `better-sqlite3`                  | `core`, `apps/*`                |
+| `schemas`, `query`             | `zod` only                                       | everything else                 |
+
+If you need to break one of these, stop: the code is in the wrong layer.
+
+## What goes where
+
+**Route handler (`apps/server/src/routes/*`)** — thin:
+
+1. Validate input (zod schema from `schemas`).
+2. Check permission level (`requireLevel`).
+3. Call one `core` service with the `actor`.
+4. Return the result as JSON.
+
+No business rules, no SQL, no try/catch for expected errors (the global handler maps them).
+
+```ts
+items.post("/", requireLevel("add"), zValidator("json", CreateItemInput), async (c) => {
+  const item = await c.var.services.items.create(c.var.actor, c.req.valid("json"));
+  return c.json(item, 201);
+});
+```
+
+**Service (`packages/core/src/<domain>/<domain>-service.ts`)** — the rules:
+
+- Receives its dependencies (repositories, `enqueue`, clock, logger) in a factory function, not via imports of globals.
+- Takes the `actor` on every mutation and writes the activity log.
+- Throws `AppError` subclasses for expected failures (`NotFoundError` when a repository returns `undefined`).
+
+```ts
+// ItemServiceDeps is declared in core/src/items/models/item-service-deps.ts
+export function createItemService(deps: ItemServiceDeps) {
+  return {
+    async create(actor: Actor, input: CreateItemInput) {
+      /* rules here */
+    },
+  };
+}
+```
+
+**Repository (`packages/db/src/repositories/*`)** — queries only:
+
+- Returns rows or `undefined`; never throws for "not found", never contains business rules.
+- One repository per aggregate (`items`, `projects`, `tags`…). Multi-table writes that must be atomic run inside a transaction here.
+
+**Background jobs** — the handler lives in `core` (it's business logic); `apps/server` only registers it in the runner.
+
+**Models and DTOs** — never declared in routes, services, repositories or components:
+
+- API DTOs: zod schemas in `packages/schemas/src/<domain>/`.
+- Domain models: `packages/core/src/<domain>/models/`.
+- Persistence types: `packages/db/src/models/`; server-only types: `apps/server/src/models/`; web UI state: `apps/web/src/models/`.
+
+Details in the `code-style` skill.
+
+## Composition
+
+`apps/server/src/container.ts` is the only place that creates the DB, repositories, services and the logger, and wires them together. Tests build their own container with a temp DB.
+
+## Adding something new — checklist
+
+1. Contract first: zod schema in `schemas`.
+2. Migration + repository in `db`.
+3. Service in `core`, with unit tests.
+4. Route in `server`, with an API test.
+5. SDK method, then UI.

@@ -1,0 +1,13 @@
+services:
+  hako:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: hako:local
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      HAKO_LOG_LEVEL: info
+    volumes:
+      - ../data:/data # hako.db (+ assets and models later)

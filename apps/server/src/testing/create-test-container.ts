@@ -1,0 +1,31 @@
+import { createTestDb } from "@hako/db/testing";
+import { onTestFinished } from "vitest";
+import { createApp } from "../app.js";
+import { createContainer } from "../container.js";
+import { createLogger } from "../logger.js";
+import type { Config } from "../models/config.js";
+import {
+  LogLine,
+  type TestContainer,
+  type TestContainerOptions,
+} from "../models/test-container.js";
+
+export function createTestContainer(options: TestContainerOptions = {}): TestContainer {
+  const { db, path } = createTestDb();
+  const config: Config = {
+    dataDir: path.replace(/[\\/]hako\.db$/, ""),
+    dbPath: path,
+    port: 0,
+    logLevel: options.captureLogs ? "trace" : "silent",
+    env: "test",
+  };
+
+  const logs: LogLine[] = [];
+  const destination = { write: (line: string) => logs.push(LogLine.parse(JSON.parse(line))) };
+  const log = createLogger(config, destination);
+
+  const container = createContainer({ config, log, db });
+  onTestFinished(() => container.close());
+
+  return { container, logs, app: createApp(container) };
+}

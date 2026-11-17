@@ -1,0 +1,52 @@
+import { existsSync, readFileSync } from "node:fs";
+import { relative } from "node:path";
+import { serveStatic } from "@hono/node-server/serve-static";
+import { Hono } from "hono";
+import { requestId } from "hono/request-id";
+import { onError, onNotFound } from "./http/errors.js";
+import { requestLogger } from "./http/request-logger.js";
+import type { AppEnv, HakoApp } from "./models/app-env.js";
+import type { AppOptions } from "./models/app-options.js";
+import type { Container } from "./models/container.js";
+import { health } from "./routes/health.js";
+
+export function createApp(container: Container, options: AppOptions = {}): HakoApp {
+  const app = new Hono<AppEnv>();
+
+  app.use(requestId());
+  app.use(requestLogger(container.log));
+  app.use(async (c, next) => {
+    c.set("container", container);
+    await next();
+  });
+
+  app.route("/api/health", health);
+
+  app.onError(onError);
+  app.notFound(onNotFound);
+
+  if (options.webDir) mountWeb(app, options.webDir);
+
+  return app;
+}
+
+function isApiPath(path: string) {
+  return path === "/api" || path.startsWith("/api/");
+}
+
+function mountWeb(app: HakoApp, webDir: string) {
+  const indexPath = `${webDir}/index.html`;
+  if (!existsSync(indexPath)) throw new Error(`Web build not found at ${indexPath}`);
+  const indexHtml = readFileSync(indexPath, "utf8");
+
+  // serveStatic resolves `root` against the working directory, not as an absolute path.
+  const root = relative(process.cwd(), webDir) || ".";
+  app.use("*", async (c, next) => {
+    if (isApiPath(c.req.path)) return next();
+    return serveStatic({ root })(c, next);
+  });
+  app.get("*", async (c, next) => {
+    if (isApiPath(c.req.path)) return next();
+    return c.html(indexHtml);
+  });
+}

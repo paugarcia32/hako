@@ -1,0 +1,35 @@
+import { resolve } from "node:path";
+import { z } from "zod";
+import { type Config, logLevels, runtimeEnvs } from "./models/config.js";
+
+const EnvSchema = z.object({
+  HAKO_DATA_DIR: z.string().min(1).default("/data"),
+  HAKO_PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+  HAKO_LOG_LEVEL: z.enum(logLevels).default("info"),
+  NODE_ENV: z.enum(runtimeEnvs).default("development"),
+});
+
+export class ConfigError extends Error {
+  constructor(readonly issues: string[]) {
+    super(`Invalid configuration:\n  ${issues.join("\n  ")}`);
+    this.name = "ConfigError";
+  }
+}
+
+export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
+  const parsed = EnvSchema.safeParse(env);
+  if (!parsed.success) {
+    throw new ConfigError(
+      parsed.error.issues.map((issue) => `${issue.path.join(".")}: ${issue.message}`),
+    );
+  }
+
+  const dataDir = resolve(parsed.data.HAKO_DATA_DIR);
+  return {
+    dataDir,
+    dbPath: resolve(dataDir, "hako.db"),
+    port: parsed.data.HAKO_PORT,
+    logLevel: parsed.data.HAKO_LOG_LEVEL,
+    env: parsed.data.NODE_ENV,
+  };
+}

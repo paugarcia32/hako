@@ -1,0 +1,10 @@
+**/node_modules
+**/dist
+**/.turbo
+**/*.tsbuildinfo
+data
+.git
+.claude
+docker
+**/.env
+**/.env.local

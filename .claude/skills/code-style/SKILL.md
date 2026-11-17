@@ -1,0 +1,46 @@
+---
+name: code-style
+description: Hako's code style rules for types, models/DTOs, any/unknown/null and comments. Use whenever writing or reviewing TypeScript, declaring a type or interface, adding a comment, or deciding where a DTO or model goes.
+---
+
+# Code style
+
+## Types live in models folders
+
+Every named `type` or `interface` is declared in a models folder and imported from there. Routes, services, repositories, middleware, React components and helpers **never** declare types.
+
+| What                                                        | Where                                                                           | Example                         |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------- |
+| API DTOs (request/response bodies, query params)            | `packages/schemas/src/<domain>/` as a zod schema + `z.infer` with the same name | `HealthResponse`                |
+| Domain models (`Item`, `Actor`…)                            | `packages/core/src/<domain>/models/`                                            | `core/src/items/models/item.ts` |
+| Tables                                                      | `packages/db/src/schema/` (Drizzle)                                             | `items`                         |
+| Persistence types (`Db`, row types)                         | `packages/db/src/models/`                                                       | `Db`                            |
+| Server-only types (config, Hono env, error body, container) | `apps/server/src/models/`                                                       | `Config`, `AppEnv`              |
+| Web UI state                                                | `apps/web/src/models/`                                                          | `HealthState`                   |
+
+- One model per file, file named after it in kebab-case (`error-body.ts` → `ErrorBody`).
+- The web app never writes its own copy of an API type: it imports the DTO from `@hako/schemas` and parses responses with it.
+- A DTO is a zod schema and its inferred type share one name:
+
+  ```ts
+  export const HealthResponse = z.object({ status: z.literal("ok"), version: z.string() });
+  export type HealthResponse = z.infer<typeof HealthResponse>;
+  ```
+- Prefer `type` over `interface`.
+- Exception: a React component's `Props` type may sit next to the component.
+- Tiny inline types inside a single expression (`as const`, generics) are fine; anything with a name goes to models.
+
+## `any`, `unknown`, `null`
+
+- **`any`: never.** Biome `noExplicitAny` is an error.
+- **`unknown`: only at boundaries** where the type really is unknown: `catch (err)`, data from outside before zod parses it, `AppError.details`. Narrow or parse it immediately; never pass `unknown` into `core`.
+- **`null`: not in our types.** Absence is `undefined` / optional properties. The only `null`s are nullable DB columns, and the repository converts them to `undefined` before returning.
+- No `as` casts to silence the compiler. Parse with zod instead (`HealthResponse.parse(json)`).
+
+## Comments
+
+- **None by default.** Clear names, small functions and types say _what_ the code does.
+- Allowed:
+  - a non-obvious **why** (a workaround, a constraint, a surprising decision): one short line;
+  - `TODO(<topic>)` for work deferred to another plan.
+- Not allowed: JSDoc that repeats the name, commented-out code, section banners, narrating what the next line does.
