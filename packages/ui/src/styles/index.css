@@ -1,5 +1,6 @@
 @import "@fontsource-variable/inter";
 @import "@fontsource/jetbrains-mono/400.css";
+@import "./palette-reset.css";
 @import "./tokens.css";
 @import "./base.css";
 

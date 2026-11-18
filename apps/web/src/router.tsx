@@ -37,18 +37,37 @@ const routeTree = rootRoute.addChildren([
   createRoute({
     getParentRoute: () => rootRoute,
     path: "/",
-    component: () => <StatusPage title="Inbox" status="inbox" emptyText="Your inbox is empty." />,
+    component: () => (
+      <StatusPage
+        title="Inbox"
+        status="inbox"
+        emptyTitle="Inbox zero"
+        emptyDescription="Everything is read, filed or archived. Press A to save something new."
+        emptyTone="done"
+      />
+    ),
   }),
   createRoute({
     getParentRoute: () => rootRoute,
     path: "/all",
-    component: () => <StatusPage title="All" emptyText="Nothing saved yet." />,
+    component: () => (
+      <StatusPage
+        title="All"
+        emptyTitle="Nothing saved yet"
+        emptyDescription="Press A to add a link, or save pages with the browser extension."
+      />
+    ),
   }),
   createRoute({
     getParentRoute: () => rootRoute,
     path: "/archived",
     component: () => (
-      <StatusPage title="Archived" status="archived" emptyText="Nothing archived." />
+      <StatusPage
+        title="Archive"
+        status="archived"
+        emptyTitle="Nothing archived"
+        emptyDescription="Archived items land here, out of the way but still searchable."
+      />
     ),
   }),
   createRoute({

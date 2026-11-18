@@ -11,7 +11,12 @@ export function SearchPage() {
     <section>
       <PageHeader title="Search" subtitle={query || undefined} />
       {query ? (
-        <ItemList filter={{ q: query }} searchQuery={query} emptyText="No results." />
+        <ItemList
+          filter={{ q: query }}
+          searchQuery={query}
+          emptyTitle="No results"
+          emptyDescription="Try fewer words, or check the filters with the button next to the search bar."
+        />
       ) : (
         <EmptyState
           icon="search"

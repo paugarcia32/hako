@@ -21,7 +21,8 @@ export function TagPage() {
       />
       <ItemList
         filter={{ tag: tagName, ...(status && { status }) }}
-        emptyText="No items with this tag."
+        emptyTitle={`Nothing tagged ${tagName} yet`}
+        emptyDescription={`Items you tag ${tagName} show up here.`}
       />
     </section>
   );

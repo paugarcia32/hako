@@ -1,13 +1,15 @@
-import { IconButton, Kbd, Menu, SidebarItem, SidebarSection } from "@hako/ui";
+import { IconButton, Kbd, Menu, SidebarItem, SidebarSection, useToast } from "@hako/ui";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
-import type { ReactNode } from "react";
-import { errorMessage } from "../lib/error-message.js";
+import { type ReactNode, useState } from "react";
 import { formatKeys } from "../lib/format-keys.js";
 import { hako } from "../lib/hako-client.js";
+import type { LibraryTarget } from "../models/library-target.js";
 import type { SignedInSession } from "../models/signed-in-session.js";
 import { healthQuery, projectsQuery, tagsQuery } from "../queries/library-queries.js";
 import { useLibraryMutation } from "../queries/use-library-mutation.js";
+import { ConfirmDialog } from "./confirm-dialog.js";
+import { NameDialog } from "./name-dialog.js";
 
 type Props = {
   session: SignedInSession;
@@ -17,8 +19,6 @@ type Props = {
 };
 
 type RowProps = { label: string; onRename(): void; onDelete(): void; children: ReactNode };
-
-const onError = (err: unknown) => window.alert(errorMessage(err));
 
 function EditableRow({ label, onRename, onDelete, children }: RowProps) {
   return (
@@ -45,6 +45,7 @@ export function Sidebar({ session, onSearch, onAddItem, onNewProject }: Props) {
   const health = useQuery(healthQuery);
   const navigate = useNavigate();
   const params = useParams({ strict: false });
+  const toast = useToast();
 
   const renameProjectMutation = useLibraryMutation(({ id, name }: { id: string; name: string }) =>
     hako.projects.update(id, { name }),
@@ -55,36 +56,27 @@ export function Sidebar({ session, onSearch, onAddItem, onNewProject }: Props) {
   );
   const deleteTagMutation = useLibraryMutation(hako.tags.delete);
 
-  // TODO(ui): replace window.prompt/confirm with Dialog when plan 03's screens are rebuilt.
-  function handleRename(kind: "project" | "tag", id: string, current: string) {
-    const name = window.prompt(`Rename ${kind}`, current)?.trim();
-    if (!name || name === current) return;
-    if (kind === "project") {
-      renameProjectMutation.mutate({ id, name }, { onError });
+  const [renaming, setRenaming] = useState<LibraryTarget>();
+  const [deleting, setDeleting] = useState<LibraryTarget>();
+
+  async function rename(target: LibraryTarget, name: string) {
+    if (target.kind === "project") {
+      await renameProjectMutation.mutateAsync({ id: target.id, name });
       return;
     }
-    renameTagMutation.mutate(
-      { id, name },
-      {
-        onError,
-        onSuccess: (tag) => {
-          if (params.tagName !== current) return;
-          void navigate({ to: "/tags/$tagName", params: { tagName: tag.name } });
-        },
-      },
-    );
+    const tag = await renameTagMutation.mutateAsync({ id: target.id, name });
+    if (params.tagName === target.name) {
+      await navigate({ to: "/tags/$tagName", params: { tagName: tag.name } });
+    }
   }
 
-  function handleDelete(kind: "project" | "tag", id: string, name: string) {
-    const consequence =
-      kind === "project" ? "Its items stay, without a project." : "It is removed from its items.";
-    if (!window.confirm(`Delete ${kind} "${name}"? ${consequence}`)) return;
-    const viewing = kind === "project" ? params.projectId === id : params.tagName === name;
-    const onSuccess = () => {
-      if (viewing) void navigate({ to: "/" });
-    };
-    const mutation = kind === "project" ? deleteProjectMutation : deleteTagMutation;
-    mutation.mutate(id, { onError, onSuccess });
+  async function remove(target: LibraryTarget) {
+    const viewing =
+      target.kind === "project" ? params.projectId === target.id : params.tagName === target.name;
+    if (target.kind === "project") await deleteProjectMutation.mutateAsync(target.id);
+    else await deleteTagMutation.mutateAsync(target.id);
+    toast.show({ message: `Deleted ${target.kind} "${target.name}"`, tone: "success" });
+    if (viewing) await navigate({ to: "/" });
   }
 
   return (
@@ -127,8 +119,8 @@ export function Sidebar({ session, onSearch, onAddItem, onNewProject }: Props) {
           <EditableRow
             key={project.id}
             label={`Project ${project.name}`}
-            onRename={() => handleRename("project", project.id, project.name)}
-            onDelete={() => handleDelete("project", project.id, project.name)}
+            onRename={() => setRenaming({ kind: "project", id: project.id, name: project.name })}
+            onDelete={() => setDeleting({ kind: "project", id: project.id, name: project.name })}
           >
             <SidebarItem asChild icon="folder" label={project.name} count={project.itemCount}>
               <Link to="/projects/$projectId" params={{ projectId: project.id }} />
@@ -144,8 +136,8 @@ export function Sidebar({ session, onSearch, onAddItem, onNewProject }: Props) {
           <EditableRow
             key={tag.id}
             label={`Tag ${tag.name}`}
-            onRename={() => handleRename("tag", tag.id, tag.name)}
-            onDelete={() => handleDelete("tag", tag.id, tag.name)}
+            onRename={() => setRenaming({ kind: "tag", id: tag.id, name: tag.name })}
+            onDelete={() => setDeleting({ kind: "tag", id: tag.id, name: tag.name })}
           >
             <SidebarItem asChild icon="tag" label={tag.name} count={tag.itemCount}>
               <Link to="/tags/$tagName" params={{ tagName: tag.name }} />
@@ -167,6 +159,36 @@ export function Sidebar({ session, onSearch, onAddItem, onNewProject }: Props) {
           <p className="px-2 pt-2 text-tertiary text-xs">Hako v{health.data.version}</p>
         )}
       </div>
+
+      <NameDialog
+        open={renaming !== undefined}
+        onOpenChange={(open) => {
+          if (!open) setRenaming(undefined);
+        }}
+        title={`Rename ${renaming?.kind ?? ""}`}
+        label="Name"
+        initialName={renaming?.name ?? ""}
+        submitLabel="Rename"
+        onSubmit={async (name) => {
+          if (renaming) await rename(renaming, name);
+        }}
+      />
+      <ConfirmDialog
+        open={deleting !== undefined}
+        onOpenChange={(open) => {
+          if (!open) setDeleting(undefined);
+        }}
+        title={`Delete ${deleting?.kind ?? ""} "${deleting?.name ?? ""}"?`}
+        description={
+          deleting?.kind === "project"
+            ? "Its items stay, without a project."
+            : "The tag is removed from its items."
+        }
+        confirmLabel={`Delete ${deleting?.kind ?? ""}`}
+        onConfirm={async () => {
+          if (deleting) await remove(deleting);
+        }}
+      />
     </aside>
   );
 }

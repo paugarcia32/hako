@@ -25,7 +25,8 @@ export function ProjectPage() {
       />
       <ItemList
         filter={{ project: projectId, ...(status && { status }) }}
-        emptyText="No items in this project."
+        emptyTitle="No items in this project"
+        emptyDescription="Pick this project when you save an item, or from an item's detail page."
       />
     </section>
   );

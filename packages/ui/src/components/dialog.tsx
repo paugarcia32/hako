@@ -14,7 +14,7 @@ type Props = {
 };
 
 export const overlayClassName =
-  "fixed inset-0 z-50 grid place-items-center overflow-auto bg-overlay p-6 data-[state=open]:animate-fade-in";
+  "fixed inset-0 z-50 flex items-center justify-center overflow-auto bg-overlay p-6 data-[state=open]:animate-fade-in";
 
 export function Dialog({
   open,

@@ -10,10 +10,7 @@ export function SnippetText({ snippet }: Props) {
     if (start < at) continue;
     if (start > at) parts.push(snippet.text.slice(at, start));
     parts.push(
-      <mark
-        key={start}
-        className="rounded-sm bg-amber-200 px-0.5 text-inherit dark:bg-amber-700/60"
-      >
+      <mark key={start} className="rounded-sm bg-accent-soft px-0.5 text-primary">
         {snippet.text.slice(start, start + length)}
       </mark>,
     );
@@ -22,11 +19,9 @@ export function SnippetText({ snippet }: Props) {
   if (at < snippet.text.length) parts.push(snippet.text.slice(at));
 
   return (
-    <p className="text-stone-600 text-xs dark:text-stone-400">
+    <p className="line-clamp-2 text-secondary text-xs">
       {snippet.headingPath && (
-        <span className="mr-1 font-medium text-stone-500 dark:text-stone-300">
-          {snippet.headingPath} ·
-        </span>
+        <span className="mr-1 text-tertiary text-xs-medium">{snippet.headingPath} ·</span>
       )}
       {parts}
     </p>

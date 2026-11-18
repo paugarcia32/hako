@@ -1,0 +1,4 @@
+/* Only design tokens are colors: drop Tailwind's default palette (stone, gray, black, white…). */
+@theme {
+  --color-*: initial;
+}

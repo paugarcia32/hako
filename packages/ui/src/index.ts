@@ -36,6 +36,7 @@ export { cx } from "./lib/cx.js";
 export { useToast } from "./lib/toast-context.js";
 export type { ButtonVariant } from "./models/button-variant.js";
 export type { ControlSize } from "./models/control-size.js";
+export type { EmptyStateTone } from "./models/empty-state-tone.js";
 export type { FetchState } from "./models/fetch-state.js";
 export type { IconName } from "./models/icon-name.js";
 export type { IconSize } from "./models/icon-size.js";

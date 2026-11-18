@@ -1,5 +1,5 @@
 import { DropdownMenu } from "radix-ui";
-import type { ReactElement } from "react";
+import { type ReactElement, useRef } from "react";
 import { cx } from "../lib/cx.js";
 import type { MenuEntry } from "../models/menu-entry.js";
 import { Icon } from "./icon.js";
@@ -18,11 +18,21 @@ export const floatingPanelClassName =
   "z-50 flex min-w-50 flex-col rounded-md border bg-surface p-1 shadow-float";
 
 export function Menu({ trigger, items, align = "start" }: Props) {
+  const selected = useRef(false);
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>{trigger}</DropdownMenu.Trigger>
       <DropdownMenu.Portal>
-        <DropdownMenu.Content align={align} sideOffset={4} className={floatingPanelClassName}>
+        <DropdownMenu.Content
+          align={align}
+          sideOffset={4}
+          className={floatingPanelClassName}
+          onCloseAutoFocus={(event) => {
+            // An item may open a dialog; returning focus to the trigger would steal it.
+            if (selected.current) event.preventDefault();
+            selected.current = false;
+          }}
+        >
           {items.map((entry, index) => {
             const key = `${entry.type ?? "item"}-${index}`;
             if (entry.type === "separator") {
@@ -42,7 +52,10 @@ export function Menu({ trigger, items, align = "start" }: Props) {
               <DropdownMenu.Item
                 key={key}
                 disabled={entry.disabled}
-                onSelect={entry.onSelect}
+                onSelect={() => {
+                  selected.current = true;
+                  entry.onSelect();
+                }}
                 className={cx(itemClass, entry.danger && "text-danger")}
               >
                 {entry.icon && (

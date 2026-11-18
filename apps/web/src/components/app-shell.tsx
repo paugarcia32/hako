@@ -1,12 +1,13 @@
+import { useToast } from "@hako/ui";
 import { type ReactNode, useMemo, useState } from "react";
 import { OverlayContext } from "../lib/app-context.js";
-import { errorMessage } from "../lib/error-message.js";
 import { hako } from "../lib/hako-client.js";
 import type { SignedInSession } from "../models/signed-in-session.js";
 import { useLibraryMutation } from "../queries/use-library-mutation.js";
 import { AddItemDialog } from "./add-item-dialog.js";
 import { AppCommandPalette } from "./app-command-palette.js";
 import { AppCommands } from "./app-commands.js";
+import { NameDialog } from "./name-dialog.js";
 import { ShortcutsDialog } from "./shortcuts-dialog.js";
 import { Sidebar } from "./sidebar.js";
 
@@ -20,6 +21,7 @@ export function AppShell({ session, children }: Props) {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const createProject = useLibraryMutation(hako.projects.create);
+  const toast = useToast();
 
   const overlays = useMemo(
     () => ({
@@ -30,11 +32,8 @@ export function AppShell({ session, children }: Props) {
     [],
   );
 
-  // TODO(ui): a Dialog for naming the project comes with plan 03's screens.
-  function handleNewProject() {
-    const name = window.prompt("New project name")?.trim();
-    if (name) createProject.mutate({ name }, { onError: (err) => window.alert(errorMessage(err)) });
-  }
+  const [creatingProject, setCreatingProject] = useState(false);
+  const handleNewProject = () => setCreatingProject(true);
 
   return (
     <OverlayContext.Provider value={overlays}>
@@ -53,6 +52,17 @@ export function AppShell({ session, children }: Props) {
       <AppCommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
       <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
       <AddItemDialog open={adding} onClose={() => setAdding(false)} />
+      <NameDialog
+        open={creatingProject}
+        onOpenChange={setCreatingProject}
+        title="New project"
+        label="Name"
+        submitLabel="Create project"
+        onSubmit={async (name) => {
+          await createProject.mutateAsync({ name });
+          toast.show({ message: `Created project "${name}"`, tone: "success" });
+        }}
+      />
     </OverlayContext.Provider>
   );
 }

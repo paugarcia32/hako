@@ -35,6 +35,9 @@
 
   html {
     background: var(--bg-app);
+  }
+
+  body {
     color: var(--text-primary);
     font-family: var(--font-sans);
     font-size: var(--text-sm);

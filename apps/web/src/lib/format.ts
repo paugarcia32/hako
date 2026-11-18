@@ -1,7 +1,26 @@
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
+const monthDay = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" });
+
+const minute = 60_000;
+const hour = 60 * minute;
 
 export function formatDate(iso: string): string {
   return dateFormat.format(new Date(iso));
+}
+
+export function formatRowDate(iso: string, now: Date = new Date()): string {
+  const date = new Date(iso);
+  const elapsed = now.getTime() - date.getTime();
+  if (elapsed < minute) return "now";
+  if (elapsed < hour) return `${Math.floor(elapsed / minute)}m`;
+  if (elapsed < 24 * hour && date.getDate() === now.getDate()) {
+    return `${Math.floor(elapsed / hour)}h`;
+  }
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  if (date.toDateString() === yesterday.toDateString()) return "Yesterday";
+  if (date.getFullYear() === now.getFullYear()) return monthDay.format(date);
+  return dateFormat.format(date);
 }
 
 export function domainOf(url: string): string {
