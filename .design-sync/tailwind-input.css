@@ -1,0 +1,20 @@
+/* Compiles @hako/ui's Tailwind stylesheet for Claude Design (no Tailwind compiler runs there).
+   Fonts ship separately via cfg.extraFonts. The inline sources keep the token utilities
+   the design agent is told to use (see conventions.md) in the compiled CSS. */
+@import "../packages/ui/node_modules/tailwindcss/index.css";
+@import "../packages/ui/src/styles/palette-reset.css";
+@import "../packages/ui/src/styles/tokens.css";
+@import "../packages/ui/src/styles/base.css";
+
+@source "./previews";
+@source "./conventions.md";
+
+@source inline("{hover:,}bg-{app,surface,hover,raised,inverse,accent,accent-hover,accent-soft,overlay,success,warning,danger,agent}");
+@source inline("{hover:,}text-{primary,secondary,tertiary,faint,inverse,accent,on-accent,success,warning,danger,agent}");
+@source inline("text-{xl,base,base-medium,sm,sm-medium,xs,xs-medium,reader-h1,reader-h2,reader-body,mono-xs}");
+@source inline("border{,-t,-b,-l,-r,-x,-y} border-{default,strong,control,accent,danger} border-dashed");
+@source inline("{p,px,py,pt,pb,pl,pr,m,mx,my,mt,mb,ml,mr,gap,gap-x,gap-y,space-y,space-x}-{0,0.5,1,1.5,2,3,4,5,6,8,10,12}");
+@source inline("rounded{,-sm,-md,-lg,-full} shadow-{float,dialog} font-{sans,mono} truncate");
+@source inline("{flex,inline-flex,grid,block,inline-block,hidden} flex-{col,row,wrap,1,none} grow shrink-0 items-{start,center,end,baseline,stretch} justify-{start,center,end,between} self-{start,center,end}");
+@source inline("grid-cols-{1,2,3,4,5,6} col-span-{2,3} w-{full,sidebar-width,panel-width} h-{full,row-height,control-md,control-sm} min-h-screen min-w-0 max-w-reader-measure size-icon-{nav,button,card}");
+@source inline("overflow-{hidden,auto,y-auto} relative absolute sticky inset-0 top-0 z-10 divide-y divide-default cursor-pointer select-none");

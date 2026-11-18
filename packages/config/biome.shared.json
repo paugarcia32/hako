@@ -7,7 +7,8 @@
       "!**/dist",
       "!**/migrations/meta",
       "!**/*.md",
-      "!packages/ui/src/styles/tokens.css"
+      "!packages/ui/src/styles/tokens.css",
+      "!.design-sync"
     ]
   },
   "formatter": {

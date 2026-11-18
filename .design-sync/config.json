@@ -1,0 +1,55 @@
+{
+  "projectId": "9232bc0a-4c35-4eef-a78a-2d3c97672c8b",
+  "pkg": "@hako/ui",
+  "globalName": "HakoUI",
+  "shape": "package",
+  "buildCmd": "pnpm --filter @hako/ui tokens && packages/ui/node_modules/.bin/tsc -p .design-sync/tsconfig.dts.json && .ds-sync/node_modules/.bin/tailwindcss -i .design-sync/tailwind-input.css -o packages/ui/.ds-css/hako-ui.css",
+  "tsconfig": "tsconfig.json",
+  "cssEntry": ".ds-css/hako-ui.css",
+  "extraFonts": [
+    "node_modules/@fontsource-variable/inter/index.css",
+    "node_modules/@fontsource/jetbrains-mono/400.css"
+  ],
+  "docsDir": "design/components",
+  "guidelinesGlob": [
+    "design/README.md"
+  ],
+  "overrides": {
+    "Menu": {
+      "cardMode": "single",
+      "viewport": "420x340"
+    },
+    "Popover": {
+      "cardMode": "single",
+      "viewport": "420x280"
+    },
+    "Tooltip": {
+      "cardMode": "single",
+      "viewport": "320x160"
+    },
+    "Dialog": {
+      "cardMode": "single",
+      "viewport": "720x420"
+    },
+    "CommandPalette": {
+      "cardMode": "single",
+      "viewport": "760x540"
+    },
+    "Toast": {
+      "cardMode": "single",
+      "viewport": "560x160",
+      "primaryStory": "Saved"
+    },
+    "ToastProvider": {
+      "cardMode": "single",
+      "viewport": "560x200"
+    },
+    "SidePanel": {
+      "cardMode": "column"
+    },
+    "Icon": {
+      "cardMode": "column"
+    }
+  },
+  "readmeHeader": ".design-sync/conventions.md"
+}

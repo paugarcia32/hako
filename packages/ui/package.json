@@ -10,6 +10,9 @@
     },
     "./styles.css": "./src/styles/index.css"
   },
+  "publishConfig": {
+    "types": "./build/ts/index.d.ts"
+  },
   "scripts": {
     "tokens": "tsx scripts/build-tokens.ts",
     "build": "tsx scripts/build-tokens.ts",
