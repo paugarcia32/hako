@@ -13,12 +13,16 @@ export function ProjectPage() {
 
   return (
     <section>
-      <PageHeader title={project?.name ?? "Project"} subtitle={project?.description}>
-        <StatusFilter
-          value={status}
-          onChange={(next) => void navigate({ search: { status: next } })}
-        />
-      </PageHeader>
+      <PageHeader
+        title={project?.name ?? "Project"}
+        subtitle={project?.description}
+        filters={
+          <StatusFilter
+            value={status}
+            onChange={(next) => void navigate({ search: { status: next } })}
+          />
+        }
+      />
       <ItemList
         filter={{ project: projectId, ...(status && { status }) }}
         emptyText="No items in this project."

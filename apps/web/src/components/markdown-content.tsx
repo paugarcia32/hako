@@ -5,7 +5,7 @@ type Props = { markdown: string };
 // react-markdown never renders raw HTML from the page, and drops javascript: URLs.
 export function MarkdownContent({ markdown }: Props) {
   return (
-    <div className="markdown">
+    <div className="reader">
       <Markdown
         components={{
           a: ({ node: _node, ...props }) => <a {...props} target="_blank" rel="noreferrer" />,

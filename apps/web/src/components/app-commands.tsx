@@ -1,0 +1,107 @@
+import type { ProjectSummary } from "@hako/schemas";
+import { useQuery } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
+import { useCommand, useOverlays, useShortcut, useTheme } from "../lib/app-context.js";
+import type { ThemeChoice } from "../models/theme-choice.js";
+import { projectsQuery } from "../queries/library-queries.js";
+
+type Props = { onNewProject(): void };
+type ThemeProps = { choice: ThemeChoice; label: string; icon: "sun" | "moon" | "monitor" };
+type ProjectProps = { project: ProjectSummary };
+
+function ThemeCommand({ choice, label, icon }: ThemeProps) {
+  const theme = useTheme();
+  useCommand({
+    id: `theme-${choice}`,
+    group: "Theme",
+    label,
+    icon,
+    ...(theme.choice === choice && { hint: "Current" }),
+    run: () => theme.setChoice(choice),
+  });
+  return null;
+}
+
+function ProjectCommand({ project }: ProjectProps) {
+  const navigate = useNavigate();
+  useCommand({
+    id: `project-${project.id}`,
+    group: "Projects",
+    label: project.name,
+    icon: "folder",
+    run: () => void navigate({ to: "/projects/$projectId", params: { projectId: project.id } }),
+  });
+  return null;
+}
+
+export function AppCommands({ onNewProject }: Props) {
+  const navigate = useNavigate();
+  const overlays = useOverlays();
+  const projects = useQuery(projectsQuery);
+
+  useShortcut("a", "Add item", overlays.openAddItem);
+  useShortcut("mod+k", "Command palette", overlays.openPalette, true);
+  useShortcut("?", "Keyboard shortcuts", overlays.openShortcuts);
+
+  useCommand({
+    id: "add-item",
+    group: "Actions",
+    label: "Add item",
+    icon: "plus",
+    keys: "a",
+    run: overlays.openAddItem,
+  });
+  useCommand({
+    id: "new-project",
+    group: "Actions",
+    label: "New project…",
+    icon: "folder",
+    run: onNewProject,
+  });
+  useCommand({
+    id: "shortcuts",
+    group: "Actions",
+    label: "Keyboard shortcuts",
+    keys: "?",
+    run: overlays.openShortcuts,
+  });
+  useCommand({
+    id: "go-inbox",
+    group: "Go to",
+    label: "Inbox",
+    icon: "inbox",
+    run: () => void navigate({ to: "/" }),
+  });
+  useCommand({
+    id: "go-all",
+    group: "Go to",
+    label: "All",
+    icon: "layers",
+    run: () => void navigate({ to: "/all" }),
+  });
+  useCommand({
+    id: "go-archive",
+    group: "Go to",
+    label: "Archive",
+    icon: "archive",
+    run: () => void navigate({ to: "/archived" }),
+  });
+  useCommand({
+    id: "go-settings",
+    group: "Go to",
+    label: "Settings",
+    icon: "settings",
+    run: () => void navigate({ to: "/settings" }),
+  });
+
+  return (
+    <>
+      <ThemeCommand choice="light" label="Light theme" icon="sun" />
+      <ThemeCommand choice="dark" label="Dark theme" icon="moon" />
+      <ThemeCommand choice="system" label="System theme" icon="monitor" />
+      {projects.data?.map((project) => (
+        <ProjectCommand key={project.id} project={project} />
+      ))}
+    </>
+  );
+}

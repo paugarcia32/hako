@@ -10,12 +10,15 @@ export function TagPage() {
 
   return (
     <section>
-      <PageHeader title={`#${tagName}`}>
-        <StatusFilter
-          value={status}
-          onChange={(next) => void navigate({ search: { status: next } })}
-        />
-      </PageHeader>
+      <PageHeader
+        title={`#${tagName}`}
+        filters={
+          <StatusFilter
+            value={status}
+            onChange={(next) => void navigate({ search: { status: next } })}
+          />
+        }
+      />
       <ItemList
         filter={{ tag: tagName, ...(status && { status }) }}
         emptyText="No items with this tag."

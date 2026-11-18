@@ -1,3 +1,4 @@
+import { EmptyState } from "@hako/ui";
 import { useSearch } from "@tanstack/react-router";
 import { ItemList } from "../components/item-list.js";
 import { PageHeader } from "../components/page-header.js";
@@ -12,9 +13,11 @@ export function SearchPage() {
       {query ? (
         <ItemList filter={{ q: query }} searchQuery={query} emptyText="No results." />
       ) : (
-        <p className="text-sm text-stone-500 dark:text-stone-400">
-          Type in the search bar. Press ? next to it for filters.
-        </p>
+        <EmptyState
+          icon="search"
+          title="Search your library"
+          description="Type in the search bar. The filter button next to it lists the syntax."
+        />
       )}
     </section>
   );

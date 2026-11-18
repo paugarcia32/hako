@@ -1,8 +1,8 @@
+import { SearchInput } from "@hako/ui";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { type FormEvent, useEffect, useRef, useState } from "react";
-import { isTypingTarget } from "../lib/is-typing-target.js";
+import { useShortcut } from "../lib/app-context.js";
 import { SearchHelp } from "./search-help.js";
-import { inputClass } from "./styles.js";
 
 export function SearchBar() {
   const navigate = useNavigate();
@@ -14,17 +14,10 @@ export function SearchBar() {
     setValue(q ?? "");
   }, [q]);
 
-  useEffect(() => {
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return;
-      if (isTypingTarget(event.target)) return;
-      event.preventDefault();
-      input.current?.focus();
-      input.current?.select();
-    }
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  useShortcut("/", "Search", () => {
+    input.current?.focus();
+    input.current?.select();
+  });
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -32,16 +25,14 @@ export function SearchBar() {
   }
 
   return (
-    <search className="order-last min-w-0 basis-full sm:order-none sm:flex-1 sm:basis-auto">
+    <search className="min-w-0 flex-1 basis-60 sm:max-w-md">
       <form onSubmit={handleSubmit} className="flex items-center gap-1">
-        <input
+        <SearchInput
           ref={input}
-          type="search"
           aria-label="Search"
-          placeholder="Search…  ( / )"
           value={value}
           onChange={(event) => setValue(event.target.value)}
-          className={`${inputClass} py-1.5 sm:max-w-md`}
+          className="flex-1"
         />
         <SearchHelp />
       </form>

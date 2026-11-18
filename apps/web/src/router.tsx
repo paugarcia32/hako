@@ -1,4 +1,11 @@
-import { createRootRoute, createRoute, createRouter, Outlet } from "@tanstack/react-router";
+import { EmptyState } from "@hako/ui";
+import {
+  createRootRoute,
+  createRoute,
+  createRouter,
+  lazyRouteComponent,
+  Outlet,
+} from "@tanstack/react-router";
 import { AppShell } from "./components/app-shell.js";
 import { RequireSession } from "./components/require-session.js";
 import { ItemDetailSearch } from "./models/item-detail-search.js";
@@ -21,7 +28,9 @@ const rootRoute = createRootRoute({
       )}
     </RequireSession>
   ),
-  notFoundComponent: () => <p className="text-sm text-stone-500">Page not found.</p>,
+  notFoundComponent: () => (
+    <EmptyState title="Page not found" description="The address doesn't match any page in Hako." />
+  ),
 });
 
 const routeTree = rootRoute.addChildren([
@@ -67,6 +76,18 @@ const routeTree = rootRoute.addChildren([
     component: SearchPage,
   }),
   createRoute({ getParentRoute: () => rootRoute, path: "/settings", component: SettingsPage }),
+  ...(import.meta.env.DEV
+    ? [
+        createRoute({
+          getParentRoute: () => rootRoute,
+          path: "/dev/ui",
+          component: lazyRouteComponent(
+            () => import("./pages/ui-gallery-page.js"),
+            "UiGalleryPage",
+          ),
+        }),
+      ]
+    : []),
 ]);
 
 export const router = createRouter({ routeTree, defaultPreload: "intent" });

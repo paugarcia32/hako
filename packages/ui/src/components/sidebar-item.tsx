@@ -1,0 +1,69 @@
+import { Slot } from "radix-ui";
+import type { ComponentProps, ReactNode } from "react";
+import { cx } from "../lib/cx.js";
+import type { IconName } from "../models/icon-name.js";
+import { Icon } from "./icon.js";
+
+type Props = Omit<ComponentProps<"button">, "children"> & {
+  label: ReactNode;
+  icon?: IconName;
+  dot?: string;
+  count?: number | string;
+  unread?: boolean;
+  active?: boolean;
+  spin?: boolean;
+  trailing?: ReactNode;
+  asChild?: boolean;
+  children?: ReactNode;
+};
+
+export function SidebarItem({
+  label,
+  icon,
+  dot,
+  count,
+  unread,
+  active,
+  spin,
+  trailing,
+  asChild,
+  className,
+  children,
+  type = "button",
+  ...rest
+}: Props) {
+  const Root = asChild ? Slot.Root : "button";
+  return (
+    <Root
+      type={asChild ? undefined : type}
+      aria-current={active ? "page" : undefined}
+      className={cx(
+        "flex h-7.5 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-secondary text-sm no-underline transition-colors duration-fast ease-out hover:bg-hover hover:text-primary aria-[current=page]:bg-hover aria-[current=page]:text-sm-medium aria-[current=page]:text-primary",
+        className,
+      )}
+      {...rest}
+    >
+      {asChild && <Slot.Slottable>{children}</Slot.Slottable>}
+      {icon && <Icon name={icon} size="nav" spin={spin} />}
+      {dot && !icon && (
+        <span
+          aria-hidden
+          className="mx-0.75 size-2 shrink-0 rounded-full"
+          style={{ backgroundColor: `var(--${dot})` }}
+        />
+      )}
+      <span className="min-w-0 flex-1 truncate">{label}</span>
+      {count !== undefined && (
+        <span
+          className={cx(
+            "tabular-nums",
+            unread ? "text-primary text-xs-medium" : "text-tertiary text-xs",
+          )}
+        >
+          {count}
+        </span>
+      )}
+      {trailing}
+    </Root>
+  );
+}

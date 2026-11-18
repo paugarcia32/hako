@@ -22,6 +22,7 @@ COPY packages/jobs/package.json packages/jobs/
 COPY packages/query/package.json packages/query/
 COPY packages/schemas/package.json packages/schemas/
 COPY packages/sdk/package.json packages/sdk/
+COPY packages/ui/package.json packages/ui/
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile
 COPY . .
 RUN pnpm build --filter=@hako/server --filter=@hako/web

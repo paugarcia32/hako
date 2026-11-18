@@ -1,0 +1,69 @@
+import { createContext, useContext, useEffect, useRef, useSyncExternalStore } from "react";
+import type { AppCommand } from "../models/app-command.js";
+import type { CommandRegistry } from "../models/command-registry.js";
+import type { OverlayState } from "../models/overlay-state.js";
+import type { ShortcutRegistry } from "../models/shortcut-registry.js";
+import type { ThemeState } from "../models/theme-state.js";
+
+export const ShortcutsContext = createContext<ShortcutRegistry | undefined>(undefined);
+export const CommandsContext = createContext<CommandRegistry | undefined>(undefined);
+export const ThemeContext = createContext<ThemeState | undefined>(undefined);
+export const OverlayContext = createContext<OverlayState | undefined>(undefined);
+
+function required<T>(value: T | undefined, name: string): T {
+  if (value === undefined) throw new Error(`${name} is missing from the component tree`);
+  return value;
+}
+
+export function useTheme(): ThemeState {
+  return required(useContext(ThemeContext), "ThemeContext");
+}
+
+export function useOverlays(): OverlayState {
+  return required(useContext(OverlayContext), "OverlayContext");
+}
+
+export function useShortcutList() {
+  const registry = required(useContext(ShortcutsContext), "ShortcutsContext");
+  return useSyncExternalStore(registry.subscribe, registry.list);
+}
+
+export function useCommandList(): AppCommand[] {
+  const registry = required(useContext(CommandsContext), "CommandsContext");
+  return useSyncExternalStore(registry.subscribe, registry.list);
+}
+
+export function useShortcut(
+  keys: string,
+  label: string,
+  run: () => void,
+  allowInInputs = false,
+): void {
+  const registry = required(useContext(ShortcutsContext), "ShortcutsContext");
+  const latest = useRef(run);
+  latest.current = run;
+  useEffect(
+    () => registry.register({ keys, label, allowInInputs, run: () => latest.current() }),
+    [registry, keys, label, allowInInputs],
+  );
+}
+
+export function useCommand(command: AppCommand): void {
+  const registry = required(useContext(CommandsContext), "CommandsContext");
+  const latest = useRef(command);
+  latest.current = command;
+  const { id, label, group, icon, hint, keys } = command;
+  useEffect(
+    () =>
+      registry.register({
+        id,
+        label,
+        group,
+        ...(icon && { icon }),
+        ...(hint && { hint }),
+        ...(keys && { keys }),
+        run: () => latest.current.run(),
+      }),
+    [registry, id, label, group, icon, hint, keys],
+  );
+}

@@ -1,22 +1,25 @@
 import { type ItemStatus, itemStatuses } from "@hako/schemas";
-import { selectClass } from "./styles.js";
+import { SegmentedControl, type SegmentOption } from "@hako/ui";
 
 type Props = { value: ItemStatus | undefined; onChange(status: ItemStatus | undefined): void };
 
+const anyStatus = "any";
+
+const options: SegmentOption[] = [
+  { value: anyStatus, label: "All", icon: "layers" },
+  { value: "inbox", label: "Inbox", icon: "inbox" },
+  { value: "read", label: "Read", icon: "check" },
+  { value: "archived", label: "Archived", icon: "archive" },
+];
+
 export function StatusFilter({ value, onChange }: Props) {
   return (
-    <select
-      aria-label="Status"
-      className={selectClass}
-      value={value ?? ""}
-      onChange={(e) => onChange(itemStatuses.find((s) => s === e.target.value))}
-    >
-      <option value="">Any status</option>
-      {itemStatuses.map((s) => (
-        <option key={s} value={s}>
-          {s}
-        </option>
-      ))}
-    </select>
+    <SegmentedControl
+      label="Status"
+      size="sm"
+      options={options}
+      value={value ?? anyStatus}
+      onValueChange={(next) => onChange(itemStatuses.find((s) => s === next))}
+    />
   );
 }

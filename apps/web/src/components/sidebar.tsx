@@ -1,31 +1,51 @@
+import { IconButton, Kbd, Menu, SidebarItem, SidebarSection } from "@hako/ui";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 import { errorMessage } from "../lib/error-message.js";
+import { formatKeys } from "../lib/format-keys.js";
 import { hako } from "../lib/hako-client.js";
+import type { SignedInSession } from "../models/signed-in-session.js";
 import { healthQuery, projectsQuery, tagsQuery } from "../queries/library-queries.js";
 import { useLibraryMutation } from "../queries/use-library-mutation.js";
-import { navLinkClass, smallButtonClass } from "./styles.js";
 
-function Count({ n }: { n: number }) {
-  return <span className="ml-auto text-stone-400 text-xs tabular-nums">{n}</span>;
-}
+type Props = {
+  session: SignedInSession;
+  onSearch(): void;
+  onAddItem(): void;
+  onNewProject(): void;
+};
 
-function SectionTitle({ children }: { children: string }) {
-  return (
-    <h2 className="px-2 font-medium text-stone-400 text-xs uppercase tracking-wide">{children}</h2>
-  );
-}
+type RowProps = { label: string; onRename(): void; onDelete(): void; children: ReactNode };
 
 const onError = (err: unknown) => window.alert(errorMessage(err));
 
-export function Sidebar() {
+function EditableRow({ label, onRename, onDelete, children }: RowProps) {
+  return (
+    <div className="group/row relative">
+      {children}
+      <div className="absolute top-1/2 right-1 -translate-y-1/2 rounded-sm bg-hover opacity-0 focus-within:opacity-100 group-hover/row:opacity-100 has-aria-expanded:opacity-100">
+        <Menu
+          align="end"
+          trigger={<IconButton icon="more" label={`${label} actions`} size="sm" />}
+          items={[
+            { label: "Rename…", onSelect: onRename },
+            { type: "separator" },
+            { label: "Delete…", icon: "trash", danger: true, onSelect: onDelete },
+          ]}
+        />
+      </div>
+    </div>
+  );
+}
+
+export function Sidebar({ session, onSearch, onAddItem, onNewProject }: Props) {
   const projects = useQuery(projectsQuery);
   const tags = useQuery(tagsQuery);
   const health = useQuery(healthQuery);
   const navigate = useNavigate();
   const params = useParams({ strict: false });
 
-  const createProjectMutation = useLibraryMutation(hako.projects.create);
   const renameProjectMutation = useLibraryMutation(({ id, name }: { id: string; name: string }) =>
     hako.projects.update(id, { name }),
   );
@@ -35,11 +55,7 @@ export function Sidebar() {
   );
   const deleteTagMutation = useLibraryMutation(hako.tags.delete);
 
-  function handleNewProject() {
-    const name = window.prompt("New project name")?.trim();
-    if (name) createProjectMutation.mutate({ name }, { onError });
-  }
-
+  // TODO(ui): replace window.prompt/confirm with Dialog when plan 03's screens are rebuilt.
   function handleRename(kind: "project" | "tag", id: string, current: string) {
     const name = window.prompt(`Rename ${kind}`, current)?.trim();
     if (!name || name === current) return;
@@ -72,108 +88,85 @@ export function Sidebar() {
   }
 
   return (
-    <aside className="space-y-6 md:w-56 md:shrink-0">
-      <nav className="space-y-0.5">
-        <Link to="/" activeOptions={{ exact: true }} className={navLinkClass}>
-          Inbox
+    <aside className="flex shrink-0 flex-col gap-4 bg-app p-3 md:sticky md:top-0 md:h-screen md:w-sidebar-width md:overflow-y-auto">
+      <div className="flex items-center gap-1 pl-2">
+        <Link to="/" className="flex-1 text-base-medium text-primary no-underline">
+          Hako
         </Link>
-        <Link to="/all" className={navLinkClass}>
-          All
-        </Link>
-        <Link to="/archived" className={navLinkClass}>
-          Archived
-        </Link>
+        <IconButton icon="plus" label="Add item" kbd="A" onClick={onAddItem} />
+      </div>
+
+      <SidebarItem
+        icon="search"
+        label="Search"
+        trailing={<Kbd>{formatKeys("mod+k")}</Kbd>}
+        onClick={onSearch}
+      />
+
+      <nav aria-label="Views" className="flex flex-col gap-px">
+        <SidebarItem asChild icon="inbox" label="Inbox">
+          <Link to="/" activeOptions={{ exact: true }} />
+        </SidebarItem>
+        <SidebarItem asChild icon="layers" label="All">
+          <Link to="/all" />
+        </SidebarItem>
+        <SidebarItem asChild icon="archive" label="Archive">
+          <Link to="/archived" />
+        </SidebarItem>
       </nav>
 
-      <section className="space-y-1">
-        <div className="flex items-center pr-1">
-          <SectionTitle>Projects</SectionTitle>
-          <button
-            type="button"
-            className={`${smallButtonClass} ml-auto`}
-            onClick={handleNewProject}
-            title="New project"
-          >
-            + New
-          </button>
-        </div>
-        {projects.isError && <p className="px-2 text-red-600 text-xs">{projects.error.message}</p>}
+      <SidebarSection
+        label="Projects"
+        action={<IconButton icon="plus" label="New project" size="sm" onClick={onNewProject} />}
+      >
+        {projects.isError && <p className="px-2 text-danger text-xs">{projects.error.message}</p>}
         {projects.data?.length === 0 && (
-          <p className="px-2 text-stone-400 text-xs">No projects yet</p>
+          <p className="px-2 text-tertiary text-xs">No projects yet</p>
         )}
-        <ul className="space-y-0.5">
-          {projects.data?.map((project) => (
-            <li key={project.id} className="group flex items-center">
-              <Link
-                to="/projects/$projectId"
-                params={{ projectId: project.id }}
-                className={`${navLinkClass} min-w-0 flex-1`}
-              >
-                <span className="truncate">{project.name}</span>
-                <Count n={project.itemCount} />
-              </Link>
-              <span className="hidden shrink-0 group-focus-within:flex group-hover:flex">
-                <button
-                  type="button"
-                  className={smallButtonClass}
-                  onClick={() => handleRename("project", project.id, project.name)}
-                  aria-label={`Rename project ${project.name}`}
-                >
-                  Rename
-                </button>
-                <button
-                  type="button"
-                  className={smallButtonClass}
-                  onClick={() => handleDelete("project", project.id, project.name)}
-                  aria-label={`Delete project ${project.name}`}
-                >
-                  Delete
-                </button>
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
+        {projects.data?.map((project) => (
+          <EditableRow
+            key={project.id}
+            label={`Project ${project.name}`}
+            onRename={() => handleRename("project", project.id, project.name)}
+            onDelete={() => handleDelete("project", project.id, project.name)}
+          >
+            <SidebarItem asChild icon="folder" label={project.name} count={project.itemCount}>
+              <Link to="/projects/$projectId" params={{ projectId: project.id }} />
+            </SidebarItem>
+          </EditableRow>
+        ))}
+      </SidebarSection>
 
-      <section className="space-y-1">
-        <SectionTitle>Tags</SectionTitle>
-        {tags.isError && <p className="px-2 text-red-600 text-xs">{tags.error.message}</p>}
-        {tags.data?.length === 0 && <p className="px-2 text-stone-400 text-xs">No tags yet</p>}
-        <ul className="space-y-0.5">
-          {tags.data?.map((tag) => (
-            <li key={tag.id} className="group flex items-center">
-              <Link
-                to="/tags/$tagName"
-                params={{ tagName: tag.name }}
-                className={`${navLinkClass} min-w-0 flex-1`}
-              >
-                <span className="truncate">#{tag.name}</span>
-                <Count n={tag.itemCount} />
-              </Link>
-              <span className="hidden shrink-0 group-focus-within:flex group-hover:flex">
-                <button
-                  type="button"
-                  className={smallButtonClass}
-                  onClick={() => handleRename("tag", tag.id, tag.name)}
-                  aria-label={`Rename tag ${tag.name}`}
-                >
-                  Rename
-                </button>
-                <button
-                  type="button"
-                  className={smallButtonClass}
-                  onClick={() => handleDelete("tag", tag.id, tag.name)}
-                  aria-label={`Delete tag ${tag.name}`}
-                >
-                  Delete
-                </button>
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <SidebarSection label="Tags" collapsible>
+        {tags.isError && <p className="px-2 text-danger text-xs">{tags.error.message}</p>}
+        {tags.data?.length === 0 && <p className="px-2 text-tertiary text-xs">No tags yet</p>}
+        {tags.data?.map((tag) => (
+          <EditableRow
+            key={tag.id}
+            label={`Tag ${tag.name}`}
+            onRename={() => handleRename("tag", tag.id, tag.name)}
+            onDelete={() => handleDelete("tag", tag.id, tag.name)}
+          >
+            <SidebarItem asChild icon="tag" label={tag.name} count={tag.itemCount}>
+              <Link to="/tags/$tagName" params={{ tagName: tag.name }} />
+            </SidebarItem>
+          </EditableRow>
+        ))}
+      </SidebarSection>
 
-      {health.data && <p className="px-2 text-stone-400 text-xs">Hako v{health.data.version}</p>}
+      <div className="mt-auto flex flex-col gap-px">
+        <SidebarItem asChild icon="settings" label="Settings">
+          <Link to="/settings" />
+        </SidebarItem>
+        <Menu
+          align="start"
+          trigger={<SidebarItem icon="user" label={session.email} />}
+          items={[{ label: "Log out", onSelect: () => void session.signOut() }]}
+        />
+        {health.data && (
+          <p className="px-2 pt-2 text-tertiary text-xs">Hako v{health.data.version}</p>
+        )}
+      </div>
     </aside>
   );
 }

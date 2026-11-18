@@ -17,7 +17,7 @@ packages/core                               business rules: services, permission
 packages/db                                 persistence: Drizzle schema, migrations, repositories
 ```
 
-Support packages that any server-side layer may use: `schemas` (zod contract), `query` (filter parser), `extractors`, `search`, `jobs`.
+Support packages that any server-side layer may use: `schemas` (zod contract), `query` (filter parser), `extractors`, `search`, `jobs`. Clients share `ui`: design tokens and presentational components (plain props, no data fetching).
 
 ## Import rules
 
@@ -28,6 +28,7 @@ Support packages that any server-side layer may use: `schemas` (zod contract), `
 | `core`                         | `db`, `schemas`, `query`, `extractors`, `search` | `hono`, anything HTTP, `apps/*` |
 | `db`                           | `drizzle-orm`, `better-sqlite3`                  | `core`, `apps/*`                |
 | `schemas`, `query`             | `zod` only                                       | everything else                 |
+| `ui`                           | React, Tailwind, its own UI deps (Radix, cmdk…)  | `sdk`, `schemas`, any data code |
 
 If you need to break one of these, stop: the code is in the wrong layer.
 

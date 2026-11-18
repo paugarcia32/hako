@@ -1,7 +1,7 @@
+import { Button, Input } from "@hako/ui";
 import { type FormEvent, useState } from "react";
 import { errorMessage } from "../lib/error-message.js";
 import type { CredentialsFormValues } from "../models/credentials-form-values.js";
-import { buttonClass, inputClass } from "./styles.js";
 
 type Props = {
   submitLabel: string;
@@ -34,38 +34,33 @@ export function CredentialsForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <label className="block space-y-1">
-        <span className="text-sm">Email</span>
-        <input
-          className={inputClass}
-          type="email"
-          autoComplete="email"
-          required
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
-      </label>
-      <label className="block space-y-1">
-        <span className="text-sm">Password</span>
-        <input
-          className={inputClass}
-          type="password"
-          autoComplete={passwordAutoComplete}
-          required
-          minLength={minPasswordLength}
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
-      </label>
+    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+      <Input
+        label="Email"
+        type="email"
+        autoComplete="email"
+        required
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+      />
+      <Input
+        label="Password"
+        type="password"
+        autoComplete={passwordAutoComplete}
+        required
+        minLength={minPasswordLength}
+        hint={minPasswordLength ? `At least ${minPasswordLength} characters.` : undefined}
+        value={password}
+        onChange={(e) => setPassword(e.target.value)}
+      />
       {error && (
-        <p role="alert" className="text-red-600 text-sm dark:text-red-400">
+        <p role="alert" className="text-danger text-sm">
           {error}
         </p>
       )}
-      <button type="submit" disabled={submitting} className={`${buttonClass} w-full`}>
+      <Button type="submit" variant="primary" loading={submitting} className="w-full">
         {submitLabel}
-      </button>
+      </Button>
     </form>
   );
 }

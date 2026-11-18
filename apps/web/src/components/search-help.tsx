@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { IconButton, Popover } from "@hako/ui";
 import type { SyntaxRow } from "../models/syntax-row.js";
 
 const rows: SyntaxRow[] = [
@@ -12,55 +12,23 @@ const rows: SyntaxRow[] = [
 ];
 
 export function SearchHelp() {
-  const [open, setOpen] = useState(false);
-  const container = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    function onPointerDown(event: PointerEvent) {
-      if (event.target instanceof Node && !container.current?.contains(event.target)) {
-        setOpen(false);
-      }
-    }
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setOpen(false);
-    }
-    document.addEventListener("pointerdown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [open]);
-
   return (
-    <div ref={container} className="relative">
-      <button
-        type="button"
-        aria-label="Search syntax"
-        aria-expanded={open}
-        className="flex size-7 items-center justify-center rounded-md text-sm text-stone-500 hover:bg-stone-200 dark:text-stone-400 dark:hover:bg-stone-800"
-        onClick={() => setOpen((v) => !v)}
-      >
-        ?
-      </button>
-      {open && (
-        <div className="absolute right-0 z-10 mt-2 w-96 max-w-[calc(100vw-2rem)] rounded-md border border-stone-200 bg-white p-3 text-xs shadow-lg dark:border-stone-700 dark:bg-stone-900">
-          <table className="w-full">
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row.syntax}>
-                  <td className="whitespace-nowrap py-1 pr-3 font-mono">{row.syntax}</td>
-                  <td className="py-1 text-stone-500 dark:text-stone-400">{row.meaning}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="mt-2 text-stone-500 dark:text-stone-400">
-            Filters combine with AND. Press / to search from anywhere.
-          </p>
-        </div>
-      )}
-    </div>
+    <Popover trigger={<IconButton icon="filter" label="Search syntax" />} className="w-96">
+      <table className="w-full text-xs">
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.syntax}>
+              <td className="whitespace-nowrap py-1 pr-3 font-mono text-mono-xs text-primary">
+                {row.syntax}
+              </td>
+              <td className="py-1 text-tertiary">{row.meaning}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="mt-2 text-tertiary text-xs">
+        Filters combine with AND. Press / to search from anywhere.
+      </p>
+    </Popover>
   );
 }
