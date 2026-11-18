@@ -13,6 +13,7 @@ import type { Container } from "./models/container.js";
 import { apiKeys } from "./routes/api-keys.js";
 import { health } from "./routes/health.js";
 import { items } from "./routes/items.js";
+import { me } from "./routes/me.js";
 import { projects } from "./routes/projects.js";
 import { setup } from "./routes/setup.js";
 import { tags } from "./routes/tags.js";
@@ -32,6 +33,7 @@ export function createApp(container: Container, options: AppOptions = {}): HakoA
 
   app.route("/api/health", health);
   app.route("/api/setup", setup);
+  app.route("/api/me", me);
   app.route("/api/api-keys", apiKeys);
   app.route("/api/items", items);
   app.route("/api/projects", projects);

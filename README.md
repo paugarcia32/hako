@@ -22,10 +22,19 @@ Open http://localhost:5173. In dev the database lives in `./data/hako.db` (see `
 pnpm lint         # Biome (pnpm lint --write to fix)
 pnpm typecheck
 pnpm test         # Vitest, all packages
-pnpm build        # builds packages, server and web
+pnpm build        # builds packages, server, web and the extension zips
 ```
 
 Run `pnpm lint && pnpm typecheck && pnpm test` before every commit.
+
+### Browser extension
+
+```bash
+pnpm --filter @hako/extension dev       # Chrome with the extension loaded (dev:firefox for Firefox)
+pnpm --filter @hako/extension build     # zips for manual install in apps/extension/.output
+```
+
+In Hako, open Settings → _Connect browser extension_ and paste the server URL and key in the extension's settings. To install a build by hand: Chrome → `chrome://extensions` → Developer mode → _Load unpacked_ (`apps/extension/.output/chrome-mv3`); Firefox → `about:debugging` → _Load Temporary Add-on_ (`apps/extension/.output/firefox-mv3/manifest.json`).
 
 ## Docker
 
@@ -49,13 +58,15 @@ The container runs as uid 1000: on Linux, make sure `./data` is writable by that
 ```
 apps/server      Hono API, config, logging, error handling; serves the web build in production
 apps/web         Vite + React + Tailwind SPA
+apps/extension   WXT + React browser extension (Chrome and Firefox, MV3)
 packages/config  shared tsconfig + Biome config
 packages/core        business rules: services, permissions, activity log, job handlers
 packages/db          SQLite connection, Drizzle schema, migrations, repositories
 packages/errors      AppError classes shared by every server-side package
 packages/extractors  safe page fetching (SSRF guard) and article extraction (Defuddle)
 packages/jobs        SQLite-backed background job runner
-packages/schemas     zod API contract shared by server and web
+packages/schemas     zod API contract shared by server and clients
+packages/sdk         typed API client used by the web and the extension
 docker/          Dockerfile, compose.yaml
 docs/            decisions.md
 ```

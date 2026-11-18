@@ -1,13 +1,13 @@
-import { signIn } from "../api/auth.js";
 import { CenteredCard } from "../components/centered-card.js";
 import { CredentialsForm } from "../components/credentials-form.js";
+import { hako } from "../lib/hako-client.js";
 import type { CredentialsFormValues } from "../models/credentials-form-values.js";
 
 type Props = { onDone(email: string): void };
 
 export function LoginPage({ onDone }: Props) {
   async function submit(values: CredentialsFormValues) {
-    await signIn(values);
+    await hako.auth.signIn(values);
     onDone(values.email);
   }
 

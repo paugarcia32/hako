@@ -10,3 +10,5 @@ data/
 *.db-shm
 *.db-wal
 .DS_Store
+.wxt/
+.output/

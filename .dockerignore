@@ -8,3 +8,5 @@ data
 docker
 **/.env
 **/.env.local
+**/.output
+**/.wxt

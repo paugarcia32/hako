@@ -1,8 +1,10 @@
 export { ApiKeyListResponse } from "./api-keys/api-key-list-response.js";
 export { ApiKeySummary } from "./api-keys/api-key-summary.js";
+export { browserExtensionKey } from "./api-keys/browser-extension-key.js";
 export { CreateApiKeyInput } from "./api-keys/create-api-key-input.js";
 export { CreatedApiKey } from "./api-keys/created-api-key.js";
 export { AccessLevel, accessLevels } from "./auth/access-level.js";
+export { MeResponse } from "./auth/me-response.js";
 export { SessionResponse } from "./auth/session-response.js";
 export { minPasswordLength, SetupInput } from "./auth/setup-input.js";
 export { SignInInput } from "./auth/sign-in-input.js";

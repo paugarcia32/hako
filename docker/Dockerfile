@@ -11,6 +11,7 @@ WORKDIR /repo
 FROM base AS build
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
 COPY apps/server/package.json apps/server/
+COPY apps/extension/package.json apps/extension/
 COPY apps/web/package.json apps/web/
 COPY packages/config/package.json packages/config/
 COPY packages/core/package.json packages/core/
@@ -20,9 +21,10 @@ COPY packages/extractors/package.json packages/extractors/
 COPY packages/jobs/package.json packages/jobs/
 COPY packages/query/package.json packages/query/
 COPY packages/schemas/package.json packages/schemas/
+COPY packages/sdk/package.json packages/sdk/
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile
 COPY . .
-RUN pnpm build
+RUN pnpm build --filter=@hako/server --filter=@hako/web
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
     pnpm deploy --legacy --filter=@hako/server --prod /out/apps/server
 RUN cp -r apps/web/dist /out/apps/web-dist

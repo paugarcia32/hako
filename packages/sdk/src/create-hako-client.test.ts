@@ -1,0 +1,181 @@
+import type { ItemSummary } from "@hako/schemas";
+import { describe, expect, it } from "vitest";
+import { createHakoClient } from "./create-hako-client.js";
+import { HakoApiError } from "./hako-api-error.js";
+import { HakoNetworkError } from "./hako-network-error.js";
+import { fakeFetch, jsonResponse } from "./testing/fake-fetch.js";
+
+const health = { status: "ok", version: "1.2.3" };
+const bearer = { kind: "bearer", apiKey: "hako_secret" } as const;
+
+const item: ItemSummary = {
+  id: "item-1",
+  url: "https://example.com/",
+  title: "example.com",
+  type: "link",
+  status: "inbox",
+  tags: [],
+  source: "extension",
+  fetchStatus: "pending",
+  createdAt: "2026-11-18T10:00:00.000Z",
+  updatedAt: "2026-11-18T10:00:00.000Z",
+};
+
+describe("createHakoClient", () => {
+  describe("base URL", () => {
+    it.each([
+      ["https://hako.example.com", "https://hako.example.com/api/health"],
+      ["https://hako.example.com/", "https://hako.example.com/api/health"],
+      ["https://example.com/hako//", "https://example.com/hako/api/health"],
+    ])("joins %s with the API path", async (baseUrl, expected) => {
+      const { fetch, requests } = fakeFetch(() => jsonResponse(health));
+
+      await createHakoClient({ baseUrl, auth: bearer, fetch }).health();
+
+      expect(requests[0]?.url).toBe(expected);
+    });
+
+    it("encodes ids in paths and builds the item list query", async () => {
+      const { fetch, requests } = fakeFetch(() => jsonResponse({ items: [] }));
+      const hako = createHakoClient({ baseUrl: "http://h", auth: bearer, fetch });
+
+      await hako.items.list({ q: "a b", status: "inbox", tag: undefined, project: "" });
+      await hako.items.delete("a/b").catch(() => undefined);
+
+      expect(requests.map((r) => r.url)).toEqual([
+        "http://h/api/items?q=a+b&status=inbox",
+        "http://h/api/items/a%2Fb",
+      ]);
+    });
+  });
+
+  describe("auth", () => {
+    it("sends the key as a bearer token and omits cookies", async () => {
+      const { fetch, requests } = fakeFetch(() => jsonResponse(health));
+
+      await createHakoClient({ baseUrl: "http://h", auth: bearer, fetch }).health();
+
+      expect(requests[0]?.headers.get("Authorization")).toBe("Bearer hako_secret");
+      expect(requests[0]?.credentials).toBe("omit");
+    });
+
+    it("uses same-origin cookies and no Authorization header", async () => {
+      const { fetch, requests } = fakeFetch(() => jsonResponse(health));
+
+      await createHakoClient({ baseUrl: "http://h", auth: { kind: "cookie" }, fetch }).health();
+
+      expect(requests[0]?.headers.get("Authorization")).toBeNull();
+      expect(requests[0]?.credentials).toBe("same-origin");
+    });
+
+    it("sends JSON bodies with a content type", async () => {
+      const { fetch, requests } = fakeFetch(() => jsonResponse(item));
+
+      await createHakoClient({ baseUrl: "http://h", auth: bearer, fetch }).items.update("item-1", {
+        status: "read",
+      });
+
+      expect(requests[0]?.method).toBe("PATCH");
+      expect(requests[0]?.headers.get("Content-Type")).toBe("application/json");
+      expect(await requests[0]?.json()).toEqual({ status: "read" });
+    });
+  });
+
+  describe("responses", () => {
+    it("parses responses with the schemas", async () => {
+      const { fetch } = fakeFetch(() =>
+        jsonResponse({ kind: "apiKey", name: "ext", level: "add" }),
+      );
+
+      const me = await createHakoClient({ baseUrl: "http://h", auth: bearer, fetch }).me();
+
+      expect(me).toEqual({ kind: "apiKey", name: "ext", level: "add" });
+    });
+
+    it("rejects a response that does not match the schema", async () => {
+      const { fetch } = fakeFetch(() => new Response("<html></html>", { status: 200 }));
+
+      const err = await createHakoClient({ baseUrl: "http://h", auth: bearer, fetch })
+        .health()
+        .catch((e: unknown) => e);
+
+      expect(err).toBeInstanceOf(HakoApiError);
+      expect(err).toMatchObject({ status: 200, code: "invalid_response" });
+    });
+
+    it.each([
+      [201, true],
+      [200, false],
+    ])("reports created for a %i save", async (status, created) => {
+      const { fetch, requests } = fakeFetch(() => jsonResponse(item, status));
+
+      const result = await createHakoClient({
+        baseUrl: "http://h",
+        auth: bearer,
+        fetch,
+      }).items.save({ url: "https://example.com/" });
+
+      expect(result).toEqual({ item, created });
+      expect(requests[0]?.method).toBe("POST");
+    });
+  });
+
+  describe("errors", () => {
+    async function errorFor(response: Response) {
+      const { fetch } = fakeFetch(() => response);
+      return createHakoClient({ baseUrl: "http://h", auth: bearer, fetch })
+        .me()
+        .catch((e: unknown) => e);
+    }
+
+    it("maps Hako's error body", async () => {
+      const err = await errorFor(
+        jsonResponse({ error: { code: "invalid_api_key", message: "Revoked" } }, 401),
+      );
+
+      expect(err).toBeInstanceOf(HakoApiError);
+      expect(err).toMatchObject({ status: 401, code: "invalid_api_key", message: "Revoked" });
+    });
+
+    it("maps Better Auth's error body", async () => {
+      const err = await errorFor(
+        jsonResponse({ code: "INVALID_EMAIL", message: "Bad email" }, 400),
+      );
+
+      expect(err).toMatchObject({ status: 400, code: "INVALID_EMAIL", message: "Bad email" });
+    });
+
+    it("maps an unreadable error body to its status", async () => {
+      const err = await errorFor(new Response("Bad gateway", { status: 502 }));
+
+      expect(err).toMatchObject({ status: 502, code: undefined, message: "Server answered 502" });
+    });
+
+    it("wraps a failed connection in HakoNetworkError", async () => {
+      const fetch: typeof globalThis.fetch = async () => {
+        throw new TypeError("fetch failed");
+      };
+
+      const err = await createHakoClient({ baseUrl: "http://h", auth: bearer, fetch })
+        .health()
+        .catch((e: unknown) => e);
+
+      expect(err).toBeInstanceOf(HakoNetworkError);
+    });
+
+    it("lets aborts through unchanged", async () => {
+      const controller = new AbortController();
+      controller.abort();
+      const fetch: typeof globalThis.fetch = async (_input, init) => {
+        init?.signal?.throwIfAborted();
+        return jsonResponse(health);
+      };
+
+      const err = await createHakoClient({ baseUrl: "http://h", auth: bearer, fetch })
+        .health(controller.signal)
+        .catch((e: unknown) => e);
+
+      expect(err).toMatchObject({ name: "AbortError" });
+    });
+  });
+});

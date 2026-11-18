@@ -1,8 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
-import { errorMessage } from "../api/error-message.js";
-import { createProject, deleteProject, updateProject } from "../api/projects.js";
-import { deleteTag, updateTag } from "../api/tags.js";
+import { errorMessage } from "../lib/error-message.js";
+import { hako } from "../lib/hako-client.js";
 import { healthQuery, projectsQuery, tagsQuery } from "../queries/library-queries.js";
 import { useLibraryMutation } from "../queries/use-library-mutation.js";
 import { navLinkClass, smallButtonClass } from "./styles.js";
@@ -26,15 +25,15 @@ export function Sidebar() {
   const navigate = useNavigate();
   const params = useParams({ strict: false });
 
-  const createProjectMutation = useLibraryMutation(createProject);
+  const createProjectMutation = useLibraryMutation(hako.projects.create);
   const renameProjectMutation = useLibraryMutation(({ id, name }: { id: string; name: string }) =>
-    updateProject(id, { name }),
+    hako.projects.update(id, { name }),
   );
-  const deleteProjectMutation = useLibraryMutation(deleteProject);
+  const deleteProjectMutation = useLibraryMutation(hako.projects.delete);
   const renameTagMutation = useLibraryMutation(({ id, name }: { id: string; name: string }) =>
-    updateTag(id, { name }),
+    hako.tags.update(id, { name }),
   );
-  const deleteTagMutation = useLibraryMutation(deleteTag);
+  const deleteTagMutation = useLibraryMutation(hako.tags.delete);
 
   function handleNewProject() {
     const name = window.prompt("New project name")?.trim();

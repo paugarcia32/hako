@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from "react";
-import { errorMessage } from "../api/error-message.js";
+import { errorMessage } from "../lib/error-message.js";
 import type { CredentialsFormValues } from "../models/credentials-form-values.js";
 import { buttonClass, inputClass } from "./styles.js";
 

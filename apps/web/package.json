@@ -13,6 +13,7 @@
   "dependencies": {
     "@hako/query": "workspace:*",
     "@hako/schemas": "workspace:*",
+    "@hako/sdk": "workspace:*",
     "@tanstack/react-query": "catalog:",
     "@tanstack/react-router": "catalog:",
     "react": "catalog:",

@@ -1,6 +1,6 @@
 import { type ReactNode, useCallback, useEffect, useState } from "react";
-import { fetchSession, fetchSetupStatus, signOut } from "../api/auth.js";
-import { errorMessage } from "../api/error-message.js";
+import { errorMessage } from "../lib/error-message.js";
+import { hako } from "../lib/hako-client.js";
 import type { SessionState } from "../models/session-state.js";
 import type { SignedInSession } from "../models/signed-in-session.js";
 import { LoginPage } from "../pages/login-page.js";
@@ -10,9 +10,9 @@ import { CenteredCard } from "./centered-card.js";
 type Props = { children(session: SignedInSession): ReactNode };
 
 async function loadSessionState(signal: AbortSignal): Promise<SessionState> {
-  const { needsSetup } = await fetchSetupStatus(signal);
+  const { needsSetup } = await hako.auth.setupStatus(signal);
   if (needsSetup) return { kind: "needsSetup" };
-  const session = await fetchSession(signal);
+  const session = await hako.auth.session(signal);
   return session ? { kind: "signedIn", email: session.user.email } : { kind: "signedOut" };
 }
 
@@ -31,7 +31,7 @@ export function RequireSession({ children }: Props) {
 
   const signedIn = useCallback((email: string) => setState({ kind: "signedIn", email }), []);
   const handleSignOut = useCallback(async () => {
-    await signOut();
+    await hako.auth.signOut();
     setState({ kind: "signedOut" });
   }, []);
 

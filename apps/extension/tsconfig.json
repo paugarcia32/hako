@@ -1,0 +1,7 @@
+{
+  "extends": ["@hako/config/tsconfig.web.json", "./.wxt/tsconfig.json"],
+  "compilerOptions": {
+    "customConditions": ["@hako/source"],
+    "types": ["vite/client"]
+  }
+}

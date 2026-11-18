@@ -1,10 +1,10 @@
 import type { ItemListQuery, ItemStatus, ItemSummary } from "@hako/schemas";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { errorMessage } from "../api/error-message.js";
-import { deleteItem, updateItem } from "../api/items.js";
 import { appendFilter } from "../lib/append-filter.js";
+import { errorMessage } from "../lib/error-message.js";
 import { domainOf, formatDate } from "../lib/format.js";
+import { hako } from "../lib/hako-client.js";
 import { itemsQuery } from "../queries/library-queries.js";
 import { useLibraryMutation } from "../queries/use-library-mutation.js";
 import { Favicon } from "./favicon.js";
@@ -24,8 +24,10 @@ const statusBadgeClass: Record<ItemStatus, string> = {
 const onError = (err: unknown) => window.alert(errorMessage(err));
 
 function ItemRow({ item, searchQuery }: RowProps) {
-  const setStatus = useLibraryMutation((status: ItemStatus) => updateItem(item.id, { status }));
-  const remove = useLibraryMutation(() => deleteItem(item.id));
+  const setStatus = useLibraryMutation((status: ItemStatus) =>
+    hako.items.update(item.id, { status }),
+  );
+  const remove = useLibraryMutation(() => hako.items.delete(item.id));
   const busy = setStatus.isPending || remove.isPending;
 
   function handleDelete() {

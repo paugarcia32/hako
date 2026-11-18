@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { type FormEvent, useEffect, useRef, useState } from "react";
-import { errorMessage } from "../api/error-message.js";
-import { saveItem } from "../api/items.js";
+import { errorMessage } from "../lib/error-message.js";
+import { hako } from "../lib/hako-client.js";
 import { parseTags } from "../lib/parse-tags.js";
 import { projectsQuery } from "../queries/library-queries.js";
 import { useLibraryMutation } from "../queries/use-library-mutation.js";
@@ -14,7 +14,7 @@ export function AddItemDialog({ open, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const navigate = useNavigate();
   const projects = useQuery(projectsQuery);
-  const save = useLibraryMutation(saveItem);
+  const save = useLibraryMutation(hako.items.save);
   const [url, setUrl] = useState("");
   const [projectId, setProjectId] = useState("");
   const [tags, setTags] = useState("");

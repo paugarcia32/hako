@@ -2,8 +2,6 @@ import { type ItemDetail, type ItemStatus, type ItemSummary, itemStatuses } from
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
-import { errorMessage } from "../api/error-message.js";
-import { deleteItem, refetchItem, updateItem } from "../api/items.js";
 import { Favicon } from "../components/favicon.js";
 import { MarkdownContent } from "../components/markdown-content.js";
 import {
@@ -12,8 +10,10 @@ import {
   inputClass,
   secondaryButtonClass,
 } from "../components/styles.js";
+import { errorMessage } from "../lib/error-message.js";
 import { fetchErrorMessage } from "../lib/fetch-error-message.js";
 import { domainOf, formatDate } from "../lib/format.js";
+import { hako } from "../lib/hako-client.js";
 import { parseTags } from "../lib/parse-tags.js";
 import { itemQuery, projectsQuery } from "../queries/library-queries.js";
 import { useLibraryMutation } from "../queries/use-library-mutation.js";
@@ -26,9 +26,14 @@ function ItemForm({ item }: { item: ItemSummary }) {
   const [projectId, setProjectId] = useState(item.project?.id ?? "");
   const [tags, setTags] = useState(item.tags.join(", "));
   const save = useLibraryMutation(() =>
-    updateItem(item.id, { title, status, projectId: projectId || null, tags: parseTags(tags) }),
+    hako.items.update(item.id, {
+      title,
+      status,
+      projectId: projectId || null,
+      tags: parseTags(tags),
+    }),
   );
-  const remove = useLibraryMutation(() => deleteItem(item.id));
+  const remove = useLibraryMutation(() => hako.items.delete(item.id));
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -118,7 +123,7 @@ function ItemForm({ item }: { item: ItemSummary }) {
 }
 
 function FetchState({ item }: { item: ItemDetail }) {
-  const retry = useLibraryMutation(() => refetchItem(item.id));
+  const retry = useLibraryMutation(() => hako.items.refetch(item.id));
 
   if (item.fetchStatus === "pending") {
     return <p className="animate-pulse text-sm text-stone-500">Fetching the page…</p>;

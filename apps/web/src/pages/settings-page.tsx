@@ -1,8 +1,9 @@
 import { type AccessLevel, accessLevels, type CreatedApiKey } from "@hako/schemas";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
-import { createApiKey, listApiKeys, revokeApiKey } from "../api/api-keys.js";
-import { errorMessage } from "../api/error-message.js";
+import { ConnectExtension } from "../components/connect-extension.js";
 import { buttonClass, inputClass, secondaryButtonClass } from "../components/styles.js";
+import { errorMessage } from "../lib/error-message.js";
+import { hako } from "../lib/hako-client.js";
 import type { ApiKeysState } from "../models/api-keys-state.js";
 
 const levelDescriptions: Record<AccessLevel, string> = {
@@ -23,7 +24,7 @@ export function SettingsPage() {
 
   const reload = useCallback(async (signal?: AbortSignal) => {
     try {
-      setState({ kind: "ready", keys: await listApiKeys(signal) });
+      setState({ kind: "ready", keys: await hako.apiKeys.list(signal) });
     } catch (err) {
       if (!signal?.aborted) setState({ kind: "error", message: errorMessage(err) });
     }
@@ -40,7 +41,7 @@ export function SettingsPage() {
     setBusy(true);
     setError(undefined);
     try {
-      setCreated(await createApiKey({ name, level }));
+      setCreated(await hako.apiKeys.create({ name, level }));
       setName("");
       await reload();
     } catch (err) {
@@ -54,7 +55,7 @@ export function SettingsPage() {
     if (!window.confirm(`Revoke "${keyName}"? Anything using it will stop working.`)) return;
     setError(undefined);
     try {
-      await revokeApiKey(id);
+      await hako.apiKeys.revoke(id);
       if (created?.id === id) setCreated(undefined);
       await reload();
     } catch (err) {
@@ -163,6 +164,10 @@ export function SettingsPage() {
           ))}
         </ul>
       )}
+
+      <div className="border-stone-200 border-t pt-6 dark:border-stone-800">
+        <ConnectExtension onCreated={() => reload()} />
+      </div>
     </section>
   );
 }
