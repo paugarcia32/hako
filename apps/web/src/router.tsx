@@ -15,6 +15,7 @@ import { ItemDetailPage } from "./pages/item-detail-page.js";
 import { ProjectPage } from "./pages/project-page.js";
 import { SearchPage } from "./pages/search-page.js";
 import { SettingsPage } from "./pages/settings-page.js";
+import { SmartViewPage } from "./pages/smart-view-page.js";
 import { StatusPage } from "./pages/status-page.js";
 import { TagPage } from "./pages/tag-page.js";
 
@@ -93,6 +94,11 @@ const routeTree = rootRoute.addChildren([
     path: "/search",
     validateSearch: (search) => SearchPageSearch.parse(search),
     component: SearchPage,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/views/$viewId",
+    component: SmartViewPage,
   }),
   createRoute({ getParentRoute: () => rootRoute, path: "/settings", component: SettingsPage }),
   ...(import.meta.env.DEV

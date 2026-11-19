@@ -4,7 +4,7 @@ import { formatKeys } from "../lib/format-keys.js";
 
 type Props = { open: boolean; onOpenChange(open: boolean): void };
 
-const groupOrder = ["Actions", "Go to", "Projects", "Theme"];
+const groupOrder = ["Actions", "Go to", "Smart views", "Projects", "Theme"];
 
 export function AppCommandPalette({ open, onOpenChange }: Props) {
   const commands = useCommandList();

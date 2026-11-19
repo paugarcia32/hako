@@ -14,12 +14,16 @@ export { HealthResponse } from "./health/health-response.js";
 export { CreateItemInput } from "./items/create-item-input.js";
 export { FetchStatus, fetchStatuses } from "./items/fetch-status.js";
 export { ItemDetail } from "./items/item-detail.js";
+export { ItemGroup } from "./items/item-group.js";
+export { ItemGroupBy, itemGroupBys } from "./items/item-group-by.js";
+export { ItemGroupCount } from "./items/item-group-count.js";
 export {
   ItemListQuery,
   maxItemPageSize,
   maxSearchQueryLength,
 } from "./items/item-list-query.js";
 export { ItemListResponse } from "./items/item-list-response.js";
+export { ItemSort, itemSorts } from "./items/item-sort.js";
 export { ItemStatus, itemStatuses } from "./items/item-status.js";
 export { ItemSummary } from "./items/item-summary.js";
 export { ItemTitle } from "./items/item-title.js";
@@ -37,6 +41,18 @@ export { ProjectRef } from "./projects/project-ref.js";
 export { ProjectSummary } from "./projects/project-summary.js";
 export { UpdateProjectInput } from "./projects/update-project-input.js";
 export { SetupStatusResponse } from "./setup/setup-status-response.js";
+export { BrokenRef } from "./smart-views/broken-ref.js";
+export { CreateSmartView } from "./smart-views/create-smart-view.js";
+export { ReorderSmartViews } from "./smart-views/reorder-smart-views.js";
+export { SmartView } from "./smart-views/smart-view.js";
+export { SmartViewColor, smartViewColors } from "./smart-views/smart-view-color.js";
+export { SmartViewCounts } from "./smart-views/smart-view-counts.js";
+export { SmartViewIcon, smartViewIcons } from "./smart-views/smart-view-icon.js";
+export { SmartViewLayout, smartViewLayouts } from "./smart-views/smart-view-layout.js";
+export { SmartViewListResponse } from "./smart-views/smart-view-list-response.js";
+export { SmartViewName } from "./smart-views/smart-view-name.js";
+export { SmartViewQuery } from "./smart-views/smart-view-query.js";
+export { UpdateSmartView } from "./smart-views/update-smart-view.js";
 export { TagListResponse } from "./tags/tag-list-response.js";
 export { TagName } from "./tags/tag-name.js";
 export { TagSummary } from "./tags/tag-summary.js";

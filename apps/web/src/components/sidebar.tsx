@@ -10,6 +10,7 @@ import { healthQuery, projectsQuery, tagsQuery } from "../queries/library-querie
 import { useLibraryMutation } from "../queries/use-library-mutation.js";
 import { ConfirmDialog } from "./confirm-dialog.js";
 import { NameDialog } from "./name-dialog.js";
+import { SmartViewsSection } from "./smart-views-section.js";
 
 type Props = {
   session: SignedInSession;
@@ -106,6 +107,8 @@ export function Sidebar({ session, onSearch, onAddItem, onNewProject }: Props) {
           <Link to="/archived" />
         </SidebarItem>
       </nav>
+
+      <SmartViewsSection />
 
       <SidebarSection
         label="Projects"

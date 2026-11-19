@@ -1,23 +1,32 @@
-import { and, eq, isNull, ne, not, notExists, or, type SQL, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, notExists, notInArray, or, type SQL, sql } from "drizzle-orm";
 import type { DbExecutor } from "../models/db-executor.js";
 import type { ItemFilter } from "../models/item-filter.js";
+import type { SourceMatch } from "../models/source-match.js";
 import { items, itemTags } from "../schema/items.js";
 
-function positive(db: DbExecutor, filter: ItemFilter): SQL {
+function sourceCondition(match: SourceMatch): SQL {
+  return match.kind === "exact"
+    ? eq(items.source, match.value)
+    : sql`substr(${items.source}, 1, ${match.value.length}) = ${match.value}`;
+}
+
+function positive(db: DbExecutor, filter: ItemFilter): SQL | undefined {
   switch (filter.kind) {
     case "tag":
       return sql`${items.id} IN ${db
         .select({ itemId: itemTags.itemId })
         .from(itemTags)
-        .where(eq(itemTags.tagId, filter.tagId))}`;
+        .where(inArray(itemTags.tagId, filter.tagIds))}`;
     case "project":
-      return eq(items.projectId, filter.projectId);
+      return inArray(items.projectId, filter.projectIds);
     case "noProject":
       return isNull(items.projectId);
     case "status":
-      return eq(items.status, filter.status);
+      return inArray(items.status, filter.statuses);
     case "type":
-      return eq(items.type, filter.type);
+      return inArray(items.type, filter.types);
+    case "source":
+      return or(...filter.sources.map(sourceCondition));
     case "untagged":
       return notExists(
         db.select({ one: sql`1` }).from(itemTags).where(eq(itemTags.itemId, items.id)),
@@ -29,11 +38,12 @@ function positive(db: DbExecutor, filter: ItemFilter): SQL {
 
 function itemFilterCondition(db: DbExecutor, filter: ItemFilter): SQL | undefined {
   if (!filter.negated) return positive(db, filter);
-  // project_id is nullable: NOT (project_id = x) would drop items without a project.
+  // project_id is nullable: NOT (project_id IN (…)) would drop items without a project.
   if (filter.kind === "project") {
-    return or(isNull(items.projectId), ne(items.projectId, filter.projectId));
+    return or(isNull(items.projectId), notInArray(items.projectId, filter.projectIds));
   }
-  return not(positive(db, filter));
+  const condition = positive(db, filter);
+  return condition && sql`NOT (${condition})`;
 }
 
 export function itemFilterConditions(db: DbExecutor, filters: ItemFilter[]): SQL | undefined {

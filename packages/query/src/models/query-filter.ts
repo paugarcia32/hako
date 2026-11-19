@@ -2,11 +2,12 @@ import type { QueryItemType } from "./query-item-type.js";
 import type { QueryStatus } from "./query-status.js";
 
 export type QueryFilter = { negated: boolean } & (
-  | { kind: "tag"; name: string }
-  | { kind: "project"; name: string }
+  | { kind: "tag"; values: string[] }
+  | { kind: "project"; values: string[] }
+  | { kind: "source"; values: string[] }
+  | { kind: "status"; values: QueryStatus[] }
+  | { kind: "type"; values: QueryItemType[] }
   | { kind: "noProject" }
-  | { kind: "status"; status: QueryStatus }
-  | { kind: "type"; type: QueryItemType }
   | { kind: "untagged" }
   | { kind: "failed" }
 );

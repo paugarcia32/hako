@@ -1,7 +1,11 @@
 export type { ParsedQuery } from "./models/parsed-query.js";
 export type { QueryFilter } from "./models/query-filter.js";
+export type { QueryFilterKind } from "./models/query-filter-kind.js";
 export { QueryItemType } from "./models/query-item-type.js";
 export { QueryStatus } from "./models/query-status.js";
 export type { QueryText } from "./models/query-text.js";
-export { hasText, parseQuery } from "./parse-query.js";
+export { normalizeQuery } from "./normalize-query.js";
+export { hasText, isEmptyQuery, parseQuery } from "./parse-query.js";
 export { quoteFilterValue } from "./quote-filter-value.js";
+export { serializeFilter, serializeQuery } from "./serialize-query.js";
+export { agentSource, userSource } from "./source-values.js";

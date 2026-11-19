@@ -1,15 +1,27 @@
-import { EmptyState } from "@hako/ui";
+import { Button, EmptyState } from "@hako/ui";
 import { useSearch } from "@tanstack/react-router";
 import { ItemList } from "../components/item-list.js";
 import { PageHeader } from "../components/page-header.js";
+import { useOverlays } from "../lib/app-context.js";
 
 export function SearchPage() {
   const { q } = useSearch({ from: "/search" });
   const query = q.trim();
+  const overlays = useOverlays();
 
   return (
     <section>
-      <PageHeader title="Search" subtitle={query || undefined} />
+      <PageHeader
+        title="Search"
+        subtitle={query || undefined}
+        {...(query && {
+          viewSwitcher: (
+            <Button icon="filter" onClick={() => overlays.openNewSmartView(query)}>
+              Save as smart view…
+            </Button>
+          ),
+        })}
+      />
       {query ? (
         <ItemList
           filter={{ q: query }}

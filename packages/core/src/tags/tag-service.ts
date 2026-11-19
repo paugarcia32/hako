@@ -3,6 +3,7 @@ import { fieldChange } from "../activity/field-change.js";
 import { recordActivity } from "../activity/record-activity.js";
 import { assertLevel } from "../auth/assert-level.js";
 import { ConflictError, NotFoundError } from "../errors.js";
+import { rewriteSmartViews } from "../smart-views/rewrite-smart-views.js";
 import type { TagService } from "./models/tag-service.js";
 import type { TagServiceDeps } from "./models/tag-service-deps.js";
 import { normalizeTagName } from "./normalize-tag-names.js";
@@ -56,6 +57,15 @@ export function createTagService(deps: TagServiceDeps): TagService {
         if (Object.keys(data).length === 0) return withCount(repos, current);
 
         repos.tags.save(next);
+        if (data.name) {
+          // TODO(tag-merge): merging tags must call rewriteSmartViews with reason "tag.merged".
+          rewriteSmartViews(repos, deps, actor, {
+            key: "tag",
+            from: current.name,
+            to: next.name,
+            reason: "tag.renamed",
+          });
+        }
         recordActivity(repos, deps, {
           actor,
           action: data.name ? "tag.renamed" : "tag.updated",

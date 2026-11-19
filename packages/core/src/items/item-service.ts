@@ -1,6 +1,9 @@
 import type {
   ActivityData,
+  ItemCountQuery,
   ItemFilter,
+  ItemGroupBy,
+  ItemListSort,
   ItemRecord,
   ItemRow,
   Repositories,
@@ -11,7 +14,7 @@ import { actorRef } from "../activity/actor-ref.js";
 import { fieldChange } from "../activity/field-change.js";
 import { recordActivity } from "../activity/record-activity.js";
 import { assertLevel } from "../auth/assert-level.js";
-import { NotFoundError } from "../errors.js";
+import { NotFoundError, ValidationError } from "../errors.js";
 import { fetchItemJob } from "../ingestion/fetch-item-job.js";
 import { decodeRelevanceCursor, encodeRelevanceCursor } from "../search/relevance-cursor.js";
 import { resolveFilters } from "../search/resolve-filters.js";
@@ -19,6 +22,7 @@ import { normalizeTagNames } from "../tags/normalize-tag-names.js";
 import { resolveTagIds } from "../tags/resolve-tags.js";
 import { defaultTitle } from "./default-title.js";
 import { decodeCursor, encodeCursor } from "./item-cursor.js";
+import { groupOf, toGroupCount } from "./item-groups.js";
 import type { ItemListFilter } from "./models/item-list-filter.js";
 import type { ItemPage } from "./models/item-page.js";
 import type { ItemService } from "./models/item-service.js";
@@ -54,9 +58,10 @@ function sameList(a: string[], b: string[]): boolean {
 
 function directFilters({ status, project }: ItemListFilter): ItemFilter[] {
   const filters: ItemFilter[] = [];
-  if (status) filters.push({ kind: "status", status, negated: false });
-  if (project?.kind === "id")
-    filters.push({ kind: "project", projectId: project.id, negated: false });
+  if (status) filters.push({ kind: "status", statuses: [status], negated: false });
+  if (project?.kind === "id") {
+    filters.push({ kind: "project", projectIds: [project.id], negated: false });
+  }
   if (project?.kind === "none") filters.push({ kind: "noProject", negated: false });
   return filters;
 }
@@ -67,30 +72,44 @@ export function createItemService(deps: ItemServiceDeps): ItemService {
   function search(
     text: SearchText,
     filters: ItemFilter[],
+    groupBy: ItemGroupBy,
     limit: number,
     cursor?: string,
   ): ItemPage {
     const offset = cursor ? decodeRelevanceCursor(cursor) : 0;
-    const ids = store.search.searchItemIds({ text, filters, offset, limit: limit + 1 });
+    const ids = store.search.searchItemIds({ text, filters, groupBy, offset, limit: limit + 1 });
     const pageIds = ids.slice(0, limit);
     const byId = new Map(store.items.findByIds(pageIds).map((item) => [item.id, item]));
-    const page: ItemPage = {
-      items: pageIds.flatMap((id) => byId.get(id) ?? []),
-      snippets: store.search.snippets(pageIds, text),
-    };
+    const page: ItemPage = { items: pageIds.flatMap((id) => byId.get(id) ?? []) };
     if (ids.length > limit) page.nextCursor = encodeRelevanceCursor(offset + limit);
     return page;
   }
 
-  function listByDate(filters: ItemFilter[], limit: number, cursor?: string): ItemPage {
-    const rows = store.items.list({
-      filters,
-      ...(cursor && { after: decodeCursor(cursor) }),
-      limit: limit + 1,
+  function listSorted(
+    query: ItemCountQuery,
+    sort: ItemListSort,
+    groupBy: ItemGroupBy,
+    limit: number,
+    cursor?: string,
+  ): ItemPage {
+    const { items, next } = store.items.list({
+      ...query,
+      sort,
+      groupBy,
+      ...(cursor && { after: decodeCursor(cursor, sort, groupBy) }),
+      limit,
     });
-    const items = rows.slice(0, limit);
-    const last = items.at(-1);
-    return rows.length > limit && last ? { items, nextCursor: encodeCursor(last) } : { items };
+    return next ? { items, nextCursor: encodeCursor(sort, groupBy, next) } : { items };
+  }
+
+  function addGroups(page: ItemPage, query: ItemCountQuery, groupBy: ItemGroupBy, first: boolean) {
+    if (groupBy === "none") return;
+    page.itemGroups = new Map(page.items.map((item) => [item.id, groupOf(item, groupBy)]));
+    if (first) {
+      page.groups = store.items
+        .countGroups(query, groupBy)
+        .map((row) => toGroupCount(row, groupBy));
+    }
   }
 
   return {
@@ -142,18 +161,35 @@ export function createItemService(deps: ItemServiceDeps): ItemService {
     list(filter) {
       const limit = filter.limit ?? defaultPageSize;
       const parsed = parseQuery(filter.q ?? "");
+      const isSearch = hasText(parsed);
+      const sort = filter.sort ?? (isSearch ? "relevance" : "newest");
+      if (sort === "relevance" && !isSearch) {
+        throw new ValidationError("invalid_sort", "Sorting by relevance needs free text", { sort });
+      }
+      const groupBy = filter.groupBy ?? "none";
       const named: QueryFilter[] =
         filter.tag === undefined
           ? parsed.filters
-          : [{ kind: "tag", name: filter.tag, negated: false }, ...parsed.filters];
+          : [{ kind: "tag", values: [filter.tag], negated: false }, ...parsed.filters];
       const resolved = resolveFilters(store, named);
-      const isSearch = hasText(parsed);
-
-      if (!resolved) return isSearch ? { items: [], snippets: new Map() } : { items: [] };
-      const filters = [...directFilters(filter), ...resolved];
-      return isSearch
-        ? search(parsed.text, filters, limit, filter.cursor)
-        : listByDate(filters, limit, filter.cursor);
+      const query: ItemCountQuery = {
+        filters: [...directFilters(filter), ...(resolved ?? [])],
+        ...(isSearch && { text: parsed.text }),
+      };
+      const page: ItemPage = !resolved
+        ? { items: [] }
+        : sort === "relevance"
+          ? search(parsed.text, query.filters, groupBy, limit, filter.cursor)
+          : listSorted(query, sort, groupBy, limit, filter.cursor);
+      if (isSearch) {
+        page.snippets = store.search.snippets(
+          page.items.map((item) => item.id),
+          parsed.text,
+        );
+      }
+      if (resolved) addGroups(page, query, groupBy, filter.cursor === undefined);
+      else if (groupBy !== "none" && filter.cursor === undefined) page.groups = [];
+      return page;
     },
 
     get(id) {

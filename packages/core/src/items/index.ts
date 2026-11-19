@@ -1,5 +1,7 @@
 export { createItemService } from "./item-service.js";
 export type { ItemChanges } from "./models/item-changes.js";
+export type { ItemGroup } from "./models/item-group.js";
+export type { ItemGroupCount } from "./models/item-group-count.js";
 export type { ItemListFilter } from "./models/item-list-filter.js";
 export type { ItemPage } from "./models/item-page.js";
 export type { ItemService } from "./models/item-service.js";

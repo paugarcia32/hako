@@ -9,6 +9,7 @@ import { createItemService } from "@hako/core/items";
 import { createProjectService } from "@hako/core/projects";
 import { createIndexItemHandler, enqueueStaleIndexes, indexItemJobType } from "@hako/core/search";
 import { createSetupService } from "@hako/core/setup";
+import { createSmartViewService } from "@hako/core/smart-views";
 import { createTagService } from "@hako/core/tags";
 import { closeDb, createStore, createUsersRepository, openDb, runMigrations } from "@hako/db";
 import { createPageFetcher, extractArticle } from "@hako/extractors";
@@ -30,10 +31,18 @@ export function createContainer(deps: ContainerDeps): Container {
   log.debug({ dbPath: config.dbPath }, "database ready");
 
   const setup = createSetupService({ users: createUsersRepository(db) });
-  const auth = createAuth({ config, db, log, secret: resolveAuthSecret(config), setup });
   const store = createStore(db);
   const now = () => new Date();
   const newId = () => randomUUID();
+  const smartViews = createSmartViewService({ store, now, newId });
+  const auth = createAuth({
+    config,
+    db,
+    log,
+    secret: resolveAuthSecret(config),
+    setup,
+    smartViews,
+  });
 
   const jobs = createJobRunner({
     jobs: store.jobs,
@@ -68,6 +77,7 @@ export function createContainer(deps: ContainerDeps): Container {
       items: createItemService(runtime),
       projects: createProjectService(runtime),
       tags: createTagService(runtime),
+      smartViews,
     },
     version,
     start() {

@@ -38,5 +38,7 @@ export function toItemDetail({ item, content }: ItemWithContent): ItemDetail {
 export function toListedItem(item: ItemRecord, page: ItemPage): ItemSummary {
   const summary = toItemSummary(item);
   if (page.snippets) summary.snippets = page.snippets.get(item.id) ?? [];
+  const group = page.itemGroups?.get(item.id);
+  if (group) summary.group = group;
   return summary;
 }

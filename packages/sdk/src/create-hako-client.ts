@@ -4,6 +4,7 @@ import {
   CreatedApiKey,
   type CreateItemInput,
   type CreateProjectInput,
+  type CreateSmartView,
   HealthResponse,
   ItemDetail,
   type ItemListQuery,
@@ -16,10 +17,14 @@ import {
   type SetupInput,
   SetupStatusResponse,
   type SignInInput,
+  SmartView,
+  SmartViewCounts,
+  SmartViewListResponse,
   TagListResponse,
   TagSummary,
   type UpdateItemInput,
   type UpdateProjectInput,
+  type UpdateSmartView,
   type UpdateTagInput,
 } from "@hako/schemas";
 import { z } from "zod";
@@ -34,6 +39,7 @@ const itemPath = resource("/api/items");
 const projectPath = resource("/api/projects");
 const tagPath = resource("/api/tags");
 const apiKeyPath = resource("/api/api-keys");
+const smartViewPath = resource("/api/smart-views");
 
 export function createHakoClient(options: HakoClientOptions) {
   const http = createTransport(options);
@@ -95,6 +101,27 @@ export function createHakoClient(options: HakoClientOptions) {
       update: (id: string, input: UpdateTagInput) =>
         http.json(tagPath(id), TagSummary, { method: "PATCH", body: input }),
       delete: (id: string) => http.empty(tagPath(id), { method: "DELETE" }),
+    },
+
+    smartViews: {
+      async list(signal?: AbortSignal) {
+        return (await http.json("/api/smart-views", SmartViewListResponse, { signal })).smartViews;
+      },
+      counts: (signal?: AbortSignal) =>
+        http.json("/api/smart-views/counts", SmartViewCounts, { signal }),
+      get: (id: string, signal?: AbortSignal) =>
+        http.json(smartViewPath(id), SmartView, { signal }),
+      create: (input: CreateSmartView) =>
+        http.json("/api/smart-views", SmartView, { method: "POST", body: input }),
+      update: (id: string, input: UpdateSmartView) =>
+        http.json(smartViewPath(id), SmartView, { method: "PATCH", body: input }),
+      delete: (id: string) => http.empty(smartViewPath(id), { method: "DELETE" }),
+      async reorder(ids: string[]) {
+        const body = { ids };
+        return (
+          await http.json("/api/smart-views/order", SmartViewListResponse, { method: "PUT", body })
+        ).smartViews;
+      },
     },
 
     apiKeys: {

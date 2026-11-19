@@ -3,6 +3,7 @@ import { fieldChange } from "../activity/field-change.js";
 import { recordActivity } from "../activity/record-activity.js";
 import { assertLevel } from "../auth/assert-level.js";
 import { ConflictError, NotFoundError } from "../errors.js";
+import { rewriteSmartViews } from "../smart-views/rewrite-smart-views.js";
 import type { ProjectService } from "./models/project-service.js";
 import type { ProjectServiceDeps } from "./models/project-service-deps.js";
 
@@ -88,6 +89,14 @@ export function createProjectService(deps: ProjectServiceDeps): ProjectService {
 
         next.updatedAt = deps.now();
         repos.projects.save(next);
+        if (data.name) {
+          rewriteSmartViews(repos, deps, actor, {
+            key: "project",
+            from: current.name,
+            to: next.name,
+            reason: "project.renamed",
+          });
+        }
         recordActivity(repos, deps, {
           actor,
           action: data.name ? "project.renamed" : "project.updated",

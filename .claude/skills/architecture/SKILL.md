@@ -32,6 +32,8 @@ Support packages that any server-side layer may use: `schemas` (zod contract), `
 
 If you need to break one of these, stop: the code is in the wrong layer.
 
+Lists of items always go through `GET /api/items`; new features that show items save a query, they don't add item endpoints.
+
 ## What goes where
 
 **Route handler (`apps/server/src/routes/*`)** — thin:

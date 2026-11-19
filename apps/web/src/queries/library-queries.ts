@@ -21,6 +21,16 @@ export const tagsQuery = queryOptions({
   queryFn: ({ signal }) => hako.tags.list(signal),
 });
 
+export const smartViewsQuery = queryOptions({
+  queryKey: ["smart-views"],
+  queryFn: ({ signal }) => hako.smartViews.list(signal),
+});
+
+export const smartViewCountsQuery = queryOptions({
+  queryKey: ["smart-views", "counts"],
+  queryFn: ({ signal }) => hako.smartViews.counts(signal),
+});
+
 export function itemQuery(id: string) {
   return queryOptions({
     queryKey: ["item", id],
@@ -48,7 +58,8 @@ export function itemsQuery(filter: ItemListQuery) {
 
 export function invalidateLibrary(queryClient: QueryClient) {
   return Promise.all(
-    ["items", "item", "projects", "tags"].map((key) =>
+    // "smart-views" covers the counts and the views, whose queries a rename may rewrite.
+    ["items", "item", "projects", "tags", "smart-views"].map((key) =>
       queryClient.invalidateQueries({ queryKey: [key] }),
     ),
   );

@@ -1,11 +1,18 @@
 import type { ParsedQuery } from "./models/parsed-query.js";
 import { parseFilter } from "./parse-filter.js";
 import { splitTokens } from "./split-tokens.js";
+import { splitValues } from "./split-values.js";
 
-const filterPattern = /^(-?)([a-z]+):(.+)$/is;
+export const filterPattern = /^(-?)([a-z]+):(.+)$/is;
 
 function unquote(text: string): string {
   return text.replaceAll('"', "").trim();
+}
+
+export function parseFilterToken(token: string) {
+  const match = token.match(filterPattern);
+  if (!match?.[2] || !match[3]) return undefined;
+  return parseFilter(match[2], splitValues(match[3]), match[1] === "-");
 }
 
 export function parseQuery(input: string): ParsedQuery {
@@ -18,9 +25,7 @@ export function parseQuery(input: string): ParsedQuery {
       continue;
     }
 
-    const match = token.match(filterPattern);
-    const value = match?.[3] ? unquote(match[3]) : "";
-    const filter = match?.[2] && value ? parseFilter(match[2], value, match[1] === "-") : undefined;
+    const filter = parseFilterToken(token);
     if (filter) {
       parsed.filters.push(filter);
       continue;
@@ -35,4 +40,8 @@ export function parseQuery(input: string): ParsedQuery {
 
 export function hasText({ text }: ParsedQuery): boolean {
   return text.terms.length > 0 || text.phrases.length > 0;
+}
+
+export function isEmptyQuery(query: ParsedQuery): boolean {
+  return !hasText(query) && query.filters.length === 0;
 }

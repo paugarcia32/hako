@@ -7,11 +7,23 @@ type Props = {
   children: ReactNode;
   align?: "start" | "center" | "end";
   className?: string;
+  open?: boolean;
+  onOpenChange?(open: boolean): void;
 };
 
-export function Popover({ trigger, children, align = "end", className }: Props) {
+export function Popover({
+  trigger,
+  children,
+  align = "end",
+  className,
+  open,
+  onOpenChange,
+}: Props) {
   return (
-    <PopoverPrimitive.Root>
+    <PopoverPrimitive.Root
+      {...(open !== undefined && { open })}
+      {...(onOpenChange && { onOpenChange })}
+    >
       <PopoverPrimitive.Trigger asChild>{trigger}</PopoverPrimitive.Trigger>
       <PopoverPrimitive.Portal>
         <PopoverPrimitive.Content

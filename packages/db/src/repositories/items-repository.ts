@@ -1,10 +1,20 @@
-import { and, desc, eq, inArray, lt, or, type SQL } from "drizzle-orm";
+import { and, count, countDistinct, eq, inArray, type SQL, sql } from "drizzle-orm";
 import type { DbExecutor } from "../models/db-executor.js";
-import type { ItemListQuery } from "../models/item-list-query.js";
+import type { ItemCountQuery } from "../models/item-count-query.js";
+import { type ItemGroupCount, noProjectGroupKey } from "../models/item-group-count.js";
 import type { ItemRecord } from "../models/item-record.js";
 import type { ItemsRepository } from "../models/items-repository.js";
 import { items, itemTags, projects, tags } from "../schema/items.js";
 import { itemFilterConditions } from "./item-filter-condition.js";
+import {
+  afterCursor,
+  cursorKey,
+  groupColumns,
+  listColumns,
+  orderBy,
+  parseCursorKey,
+} from "./item-order.js";
+import { textMatchConditions } from "./text-match.js";
 
 const itemWithProject = { item: items, projectName: projects.name };
 
@@ -66,15 +76,12 @@ export function createItemsRepository(db: DbExecutor): ItemsRepository {
     });
   }
 
-  function filters(query: ItemListQuery): SQL | undefined {
-    const conditions = [itemFilterConditions(db, query.filters)];
-    if (query.after) {
-      const { createdAt, id } = query.after;
-      conditions.push(
-        or(lt(items.createdAt, createdAt), and(eq(items.createdAt, createdAt), lt(items.id, id))),
-      );
-    }
-    return and(...conditions);
+  // Undefined when the free text has nothing searchable: nothing can match.
+  function where({ filters, text }: ItemCountQuery): SQL[] | undefined {
+    const textConditions = text ? textMatchConditions(text) : [];
+    if (!textConditions) return undefined;
+    const filterCondition = itemFilterConditions(db, filters);
+    return filterCondition ? [filterCondition, ...textConditions] : textConditions;
   }
 
   return {
@@ -92,11 +99,60 @@ export function createItemsRepository(db: DbExecutor): ItemsRepository {
     },
 
     list(query) {
-      const rows = selectItems(filters(query))
-        .orderBy(desc(items.createdAt), desc(items.id))
-        .limit(query.limit)
+      const conditions = where(query);
+      if (!conditions) return { items: [] };
+      const columns = listColumns(query.sort, query.groupBy);
+      if (query.after) conditions.push(afterCursor(columns, query.after) ?? sql`0`);
+      const rows = db
+        .select({ ...itemWithProject, key: cursorKey(columns) })
+        .from(items)
+        .leftJoin(projects, eq(items.projectId, projects.id))
+        .where(and(...conditions))
+        .orderBy(orderBy(columns))
+        .limit(query.limit + 1)
         .all();
-      return toRecords(rows);
+      const page = rows.slice(0, query.limit);
+      const last = page.at(-1);
+      const records = toRecords(page);
+      return rows.length > query.limit && last
+        ? { items: records, next: parseCursorKey(last.key) }
+        : { items: records };
+    },
+
+    count(query) {
+      const conditions = where(query);
+      if (!conditions) return 0;
+      return (
+        db
+          .select({ n: countDistinct(items.id) })
+          .from(items)
+          .where(and(...conditions))
+          .get()?.n ?? 0
+      );
+    },
+
+    countGroups(query, groupBy) {
+      const conditions = where(query);
+      if (!conditions) return [];
+      const key =
+        groupBy === "project"
+          ? sql<string>`coalesce(${items.projectId}, ${noProjectGroupKey})`
+          : groupBy === "status"
+            ? sql<string>`${items.status}`
+            : sql<string>`${items.type}`;
+      return db
+        .select({ key, projectName: projects.name, n: count() })
+        .from(items)
+        .leftJoin(projects, eq(items.projectId, projects.id))
+        .where(and(...conditions))
+        .groupBy(key)
+        .orderBy(orderBy(groupColumns(groupBy)))
+        .all()
+        .map(({ key, projectName, n }): ItemGroupCount => {
+          const group: ItemGroupCount = { key, count: n };
+          if (projectName !== null) group.projectName = projectName;
+          return group;
+        });
     },
 
     listIdsByFetchStatus(status) {

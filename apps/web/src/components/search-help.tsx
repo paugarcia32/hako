@@ -9,6 +9,9 @@ const rows: SyntaxRow[] = [
   { syntax: "status:inbox  -status:archived", meaning: "Status" },
   { syntax: "type:article  type:link", meaning: "Type" },
   { syntax: "is:untagged  is:failed", meaning: "No tags / fetch failed" },
+  { syntax: "tag:rust,go  -tag:rust,go", meaning: "Any of the values / none of them" },
+  { syntax: "source:user  source:agent", meaning: "Saved by you / by any API key" },
+  { syntax: 'source:"my agent"', meaning: "Saved by that API key" },
 ];
 
 export function SearchHelp() {
@@ -27,7 +30,7 @@ export function SearchHelp() {
         </tbody>
       </table>
       <p className="mt-2 text-tertiary text-xs">
-        Filters combine with AND. Press / to search from anywhere.
+        Different filters combine with AND; commas mean OR. Press / to search from anywhere.
       </p>
     </Popover>
   );

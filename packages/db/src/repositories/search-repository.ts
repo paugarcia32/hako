@@ -2,20 +2,16 @@ import { and, desc, inArray, type SQL, sql } from "drizzle-orm";
 import type { DbExecutor } from "../models/db-executor.js";
 import type { SearchRepository } from "../models/search-repository.js";
 import type { SearchSnippet } from "../models/search-snippet.js";
-import { items } from "../schema/items.js";
+import { items, projects } from "../schema/items.js";
 import { ftsMatch } from "./fts-match.js";
 import { itemFilterConditions } from "./item-filter-condition.js";
+import { groupColumns, orderBy } from "./item-order.js";
 import { matchEnd, matchStart, parseSnippet } from "./parse-snippet.js";
+import { textMatchConditions } from "./text-match.js";
 
 const snippetsPerItem = 2;
 const snippetTokens = 32;
 const itemFieldsBoost = 2;
-
-function matchesTerm(term: string): SQL {
-  return sql`(${items.id} IN (SELECT item_id FROM items_fts WHERE items_fts MATCH ${term})
-    OR ${items.id} IN (SELECT c.item_id FROM chunks_fts JOIN chunks c ON c.id = chunks_fts.rowid
-      WHERE chunks_fts MATCH ${term}))`;
-}
 
 // bm25's IDF is near zero for words in half the titles (and in tiny libraries), so title
 // matches are ranked first explicitly: more query words in the title, higher the item.
@@ -31,8 +27,11 @@ export function createSearchRepository(db: DbExecutor): SearchRepository {
   return {
     searchItemIds(query) {
       const match = ftsMatch(query.text);
-      if (!match) return [];
-      const where = and(...match.each.map(matchesTerm), itemFilterConditions(db, query.filters));
+      const textConditions = textMatchConditions(query.text);
+      if (!match || !textConditions) return [];
+      const where = and(...textConditions, itemFilterConditions(db, query.filters));
+      const groups = groupColumns(query.groupBy);
+      const groupOrder = groups.length > 0 ? sql`${orderBy(groups)}, ` : sql``;
       return db
         .all<{ id: string }>(
           sql`WITH
@@ -52,8 +51,9 @@ export function createSearchRepository(db: DbExecutor): SearchRepository {
           SELECT ${items.id} AS id FROM ${items}
           LEFT JOIN item_hits ON item_hits.item_id = ${items.id}
           LEFT JOIN chunk_hits ON chunk_hits.item_id = ${items.id}
+          LEFT JOIN ${projects} ON ${projects.id} = ${items.projectId}
           WHERE ${where}
-          ORDER BY ${titleMatchCount(match.each)} DESC,
+          ORDER BY ${groupOrder}${titleMatchCount(match.each)} DESC,
             coalesce(item_hits.score, 0) * ${itemFieldsBoost} + coalesce(chunk_hits.score, 0),
             ${desc(items.createdAt)}, ${desc(items.id)}
           LIMIT ${query.limit} OFFSET ${query.offset}`,

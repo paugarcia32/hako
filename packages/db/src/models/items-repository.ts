@@ -1,5 +1,9 @@
 import type { FetchStatus } from "./fetch-status.js";
+import type { ItemCountQuery } from "./item-count-query.js";
 import type { ItemFetchResult } from "./item-fetch-result.js";
+import type { ItemGroupBy } from "./item-group-by.js";
+import type { ItemGroupCount } from "./item-group-count.js";
+import type { ItemListPage } from "./item-list-page.js";
 import type { ItemListQuery } from "./item-list-query.js";
 import type { ItemRecord } from "./item-record.js";
 import type { ItemRow } from "./item-row.js";
@@ -8,7 +12,9 @@ export type ItemsRepository = {
   findById(id: string): ItemRecord | undefined;
   findByIds(ids: string[]): ItemRecord[];
   findByNormalizedUrl(urlNormalized: string): ItemRecord | undefined;
-  list(query: ItemListQuery): ItemRecord[];
+  list(query: ItemListQuery): ItemListPage;
+  count(query: ItemCountQuery): number;
+  countGroups(query: ItemCountQuery, groupBy: Exclude<ItemGroupBy, "none">): ItemGroupCount[];
   listIdsByFetchStatus(status: FetchStatus): string[];
   insert(row: ItemRow): void;
   save(row: ItemRow): void;

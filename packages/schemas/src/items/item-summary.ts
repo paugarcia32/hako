@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { ProjectRef } from "../projects/project-ref.js";
 import { FetchStatus } from "./fetch-status.js";
+import { ItemGroup } from "./item-group.js";
 import { ItemStatus } from "./item-status.js";
 import { ItemType } from "./item-type.js";
 import { SearchSnippet } from "./search-snippet.js";
@@ -25,5 +26,6 @@ export const ItemSummary = z.object({
   readAt: z.iso.datetime().optional(),
   archivedAt: z.iso.datetime().optional(),
   snippets: z.array(SearchSnippet).optional(),
+  group: ItemGroup.optional(),
 });
 export type ItemSummary = z.infer<typeof ItemSummary>;

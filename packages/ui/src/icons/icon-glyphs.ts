@@ -2,6 +2,7 @@ import {
   Activity01Icon,
   Add01Icon,
   Alert02Icon,
+  AlertDiamondIcon,
   Archive02Icon,
   ArrowDown01Icon,
   ArrowRight01Icon,
@@ -91,4 +92,5 @@ export const iconGlyphs: Record<IconName, IconSvgElement> = {
   activity: Activity01Icon,
   note: Note01Icon,
   play: PlayIcon,
+  warning: AlertDiamondIcon,
 };

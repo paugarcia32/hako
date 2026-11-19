@@ -41,4 +41,5 @@ export type IconName =
   | "monitor"
   | "activity"
   | "note"
-  | "play";
+  | "play"
+  | "warning";

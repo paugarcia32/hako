@@ -7,6 +7,7 @@ import { Icon } from "./icon.js";
 type Props = Omit<ComponentProps<"button">, "children"> & {
   label: ReactNode;
   icon?: IconName;
+  iconColor?: string;
   dot?: string;
   count?: number | string;
   unread?: boolean;
@@ -20,6 +21,7 @@ type Props = Omit<ComponentProps<"button">, "children"> & {
 export function SidebarItem({
   label,
   icon,
+  iconColor,
   dot,
   count,
   unread,
@@ -44,7 +46,12 @@ export function SidebarItem({
       {...rest}
     >
       {asChild && <Slot.Slottable>{children}</Slot.Slottable>}
-      {icon && <Icon name={icon} size="nav" spin={spin} />}
+      {icon && iconColor && (
+        <span className="inline-flex" style={{ color: `var(--${iconColor})` }}>
+          <Icon name={icon} size="nav" spin={spin} />
+        </span>
+      )}
+      {icon && !iconColor && <Icon name={icon} size="nav" spin={spin} />}
       {dot && !icon && (
         <span
           aria-hidden

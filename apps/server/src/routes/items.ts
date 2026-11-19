@@ -24,6 +24,7 @@ export const items = new Hono<AppEnv>()
     const filter = toItemListFilter(parseQuery(c, ItemListQuery));
     const page = c.var.container.services.items.list(filter);
     const body: ItemListResponse = { items: page.items.map((item) => toListedItem(item, page)) };
+    if (page.groups) body.groups = page.groups;
     if (page.nextCursor) body.nextCursor = page.nextCursor;
     return c.json(body);
   })

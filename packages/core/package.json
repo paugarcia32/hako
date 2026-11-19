@@ -39,6 +39,11 @@
       "types": "./dist/setup/index.d.ts",
       "default": "./dist/setup/index.js"
     },
+    "./smart-views": {
+      "@hako/source": "./src/smart-views/index.ts",
+      "types": "./dist/smart-views/index.d.ts",
+      "default": "./dist/smart-views/index.js"
+    },
     "./tags": {
       "@hako/source": "./src/tags/index.ts",
       "types": "./dist/tags/index.d.ts",

@@ -4,7 +4,7 @@ import type { Actor } from "../../auth/models/actor.js";
 export type ActivityEntry = {
   actor: Actor;
   action: string;
-  targetType: "item" | "project" | "tag";
+  targetType: "item" | "project" | "tag" | "smart_view";
   targetId: string;
   data: ActivityData;
 };

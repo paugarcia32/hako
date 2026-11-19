@@ -10,7 +10,7 @@ export const authBasePath = "/api/auth";
 export const clientIpHeader = "x-hako-client-ip";
 export const apiKeyPrefix = "hako_";
 
-export function createAuth({ config, db, log, secret, setup }: AuthDeps) {
+export function createAuth({ config, db, log, secret, setup, smartViews }: AuthDeps) {
   const authLog = log.child({ component: "better-auth" });
   return betterAuth({
     appName: "Hako",
@@ -34,6 +34,10 @@ export function createAuth({ config, db, log, secret, setup }: AuthDeps) {
                 message: "Hako already has its user; sign-up is closed.",
               });
             }
+          },
+          // Only the first account gets here: "before" rejects every later sign-up.
+          async after() {
+            smartViews.seedDefaults({ kind: "user" });
           },
         },
       },

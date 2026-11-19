@@ -49,6 +49,23 @@ describe("createHakoClient", () => {
     });
   });
 
+  describe("smart views", () => {
+    it("reorders with PUT and builds the item query with sort and groupBy", async () => {
+      const { fetch, requests } = fakeFetch(() => jsonResponse({ smartViews: [], items: [] }));
+      const hako = createHakoClient({ baseUrl: "http://h", auth: bearer, fetch });
+
+      await hako.smartViews.reorder(["b", "a"]);
+      await hako.items.list({ q: "tag:rust,go", sort: "title", groupBy: "project" });
+
+      expect(requests[0]?.method).toBe("PUT");
+      expect(requests[0]?.url).toBe("http://h/api/smart-views/order");
+      expect(await requests[0]?.json()).toEqual({ ids: ["b", "a"] });
+      expect(requests[1]?.url).toBe(
+        "http://h/api/items?q=tag%3Arust%2Cgo&sort=title&groupBy=project",
+      );
+    });
+  });
+
   describe("auth", () => {
     it("sends the key as a bearer token and omits cookies", async () => {
       const { fetch, requests } = fakeFetch(() => jsonResponse(health));

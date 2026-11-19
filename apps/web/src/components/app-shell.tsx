@@ -3,6 +3,7 @@ import { type ReactNode, useMemo, useState } from "react";
 import { OverlayContext } from "../lib/app-context.js";
 import { hako } from "../lib/hako-client.js";
 import type { SignedInSession } from "../models/signed-in-session.js";
+import type { SmartViewDialogState } from "../models/smart-view-dialog-state.js";
 import { useLibraryMutation } from "../queries/use-library-mutation.js";
 import { AddItemDialog } from "./add-item-dialog.js";
 import { AppCommandPalette } from "./app-command-palette.js";
@@ -10,6 +11,7 @@ import { AppCommands } from "./app-commands.js";
 import { NameDialog } from "./name-dialog.js";
 import { ShortcutsDialog } from "./shortcuts-dialog.js";
 import { Sidebar } from "./sidebar.js";
+import { SmartViewDialog } from "./smart-view-dialog.js";
 
 type Props = {
   session: SignedInSession;
@@ -20,6 +22,7 @@ export function AppShell({ session, children }: Props) {
   const [adding, setAdding] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [smartViewDialog, setSmartViewDialog] = useState<SmartViewDialogState>();
   const createProject = useLibraryMutation(hako.projects.create);
   const toast = useToast();
 
@@ -28,6 +31,8 @@ export function AppShell({ session, children }: Props) {
       openAddItem: () => setAdding(true),
       openPalette: () => setPaletteOpen((open) => !open),
       openShortcuts: () => setShortcutsOpen(true),
+      openNewSmartView: (query = "") => setSmartViewDialog({ mode: "create", query }),
+      openSmartViewDialog: setSmartViewDialog,
     }),
     [],
   );
@@ -52,6 +57,7 @@ export function AppShell({ session, children }: Props) {
       <AppCommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
       <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
       <AddItemDialog open={adding} onClose={() => setAdding(false)} />
+      <SmartViewDialog state={smartViewDialog} onClose={() => setSmartViewDialog(undefined)} />
       <NameDialog
         open={creatingProject}
         onOpenChange={setCreatingProject}

@@ -1,12 +1,14 @@
 import type { ItemStatus } from "./item-status.js";
 import type { ItemType } from "./item-type.js";
+import type { SourceMatch } from "./source-match.js";
 
 export type ItemFilter = { negated: boolean } & (
-  | { kind: "tag"; tagId: string }
-  | { kind: "project"; projectId: string }
+  | { kind: "tag"; tagIds: string[] }
+  | { kind: "project"; projectIds: string[] }
   | { kind: "noProject" }
-  | { kind: "status"; status: ItemStatus }
-  | { kind: "type"; type: ItemType }
+  | { kind: "status"; statuses: ItemStatus[] }
+  | { kind: "type"; types: ItemType[] }
+  | { kind: "source"; sources: SourceMatch[] }
   | { kind: "untagged" }
   | { kind: "failed" }
 );

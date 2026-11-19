@@ -1,13 +1,14 @@
-import type { ProjectSummary } from "@hako/schemas";
+import type { ProjectSummary, SmartView } from "@hako/schemas";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useCommand, useOverlays, useShortcut, useTheme } from "../lib/app-context.js";
 import type { ThemeChoice } from "../models/theme-choice.js";
-import { projectsQuery } from "../queries/library-queries.js";
+import { projectsQuery, smartViewsQuery } from "../queries/library-queries.js";
 
 type Props = { onNewProject(): void };
 type ThemeProps = { choice: ThemeChoice; label: string; icon: "sun" | "moon" | "monitor" };
 type ProjectProps = { project: ProjectSummary };
+type SmartViewProps = { view: SmartView };
 
 function ThemeCommand({ choice, label, icon }: ThemeProps) {
   const theme = useTheme();
@@ -34,10 +35,23 @@ function ProjectCommand({ project }: ProjectProps) {
   return null;
 }
 
+function SmartViewCommand({ view }: SmartViewProps) {
+  const navigate = useNavigate();
+  useCommand({
+    id: `smart-view-${view.id}`,
+    group: "Smart views",
+    label: `Go to ${view.name}`,
+    icon: view.icon,
+    run: () => void navigate({ to: "/views/$viewId", params: { viewId: view.id } }),
+  });
+  return null;
+}
+
 export function AppCommands({ onNewProject }: Props) {
   const navigate = useNavigate();
   const overlays = useOverlays();
   const projects = useQuery(projectsQuery);
+  const smartViews = useQuery(smartViewsQuery);
 
   useShortcut("a", "Add item", overlays.openAddItem);
   useShortcut("mod+k", "Command palette", overlays.openPalette, true);
@@ -57,6 +71,13 @@ export function AppCommands({ onNewProject }: Props) {
     label: "New project…",
     icon: "folder",
     run: onNewProject,
+  });
+  useCommand({
+    id: "new-smart-view",
+    group: "Actions",
+    label: "New smart view…",
+    icon: "filter",
+    run: () => overlays.openNewSmartView(),
   });
   useCommand({
     id: "shortcuts",
@@ -101,6 +122,9 @@ export function AppCommands({ onNewProject }: Props) {
       <ThemeCommand choice="system" label="System theme" icon="monitor" />
       {projects.data?.map((project) => (
         <ProjectCommand key={project.id} project={project} />
+      ))}
+      {smartViews.data?.map((view) => (
+        <SmartViewCommand key={view.id} view={view} />
       ))}
     </>
   );

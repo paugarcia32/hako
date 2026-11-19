@@ -16,6 +16,7 @@ import { items } from "./routes/items.js";
 import { me } from "./routes/me.js";
 import { projects } from "./routes/projects.js";
 import { setup } from "./routes/setup.js";
+import { smartViews } from "./routes/smart-views.js";
 import { tags } from "./routes/tags.js";
 
 export function createApp(container: Container, options: AppOptions = {}): HakoApp {
@@ -38,6 +39,7 @@ export function createApp(container: Container, options: AppOptions = {}): HakoA
   app.route("/api/items", items);
   app.route("/api/projects", projects);
   app.route("/api/tags", tags);
+  app.route("/api/smart-views", smartViews);
 
   app.onError(onError);
   app.notFound(onNotFound);
