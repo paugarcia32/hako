@@ -48,6 +48,7 @@ describe("parseQuery", () => {
     ["tag:rust,", { kind: "tag", values: ["rust"], negated: false }],
     ["tag:,rust,,go,", { kind: "tag", values: ["rust", "go"], negated: false }],
     ["tag:rust,Rust", { kind: "tag", values: ["rust"], negated: false }],
+    ["tag:TypeScript,rust", { kind: "tag", values: ["TypeScript", "rust"], negated: false }],
     ["is:failed,", { kind: "failed", negated: false }],
   ])("parses comma values in %s", (input, expected) => {
     expect(parseQuery(input)).toEqual(only(expected));
@@ -71,10 +72,10 @@ describe("parseQuery", () => {
     ]);
   });
 
-  it("accepts keys and enum values in any case and lowercases tags", () => {
+  it("accepts keys and enum values in any case and keeps tags as written", () => {
     expect(parseQuery("STATUS:Inbox Tag:Rust Project:Hako").filters).toEqual([
       { kind: "status", values: ["inbox"], negated: false },
-      { kind: "tag", values: ["rust"], negated: false },
+      { kind: "tag", values: ["Rust"], negated: false },
       { kind: "project", values: ["Hako"], negated: false },
     ]);
   });

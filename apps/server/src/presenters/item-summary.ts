@@ -11,6 +11,7 @@ export function toItemSummary(item: ItemRecord): ItemSummary {
     type: item.type,
     status: item.status,
     tags: item.tags,
+    suggestedTags: item.suggestedTags,
     source: item.source,
     fetchStatus: item.fetchStatus,
     createdAt: item.createdAt.toISOString(),

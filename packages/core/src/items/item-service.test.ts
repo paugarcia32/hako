@@ -73,7 +73,7 @@ describe("itemService.create", () => {
     expect(items.list({}).items).toEqual([]);
   });
 
-  it("trims, lowercases and dedupes tags, creating the missing ones", () => {
+  it("trims and dedupes tags case-insensitively, reusing the existing spelling", () => {
     const { items, store } = setUp();
     items.create(user, { url: "https://example.com/1", tags: ["rust"] });
 
@@ -82,10 +82,10 @@ describe("itemService.create", () => {
       tags: [" Rust ", "TypeScript", "typescript"],
     });
 
-    expect(item.tags).toEqual(["rust", "typescript"]);
-    expect(store.tags.listWithCounts().map((t) => [t.name, t.itemCount])).toEqual([
+    expect(item.tags).toEqual(["rust", "TypeScript"]);
+    expect(store.tags.listWithStats().map((t) => [t.name, t.itemCount])).toEqual([
       ["rust", 2],
-      ["typescript", 1],
+      ["TypeScript", 1],
     ]);
   });
 

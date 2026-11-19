@@ -84,6 +84,20 @@ export function AppCommands({ onNewProject }: Props) {
     run: () => overlays.openNewSmartView(),
   });
   useCommand({
+    id: "new-tag",
+    group: "Actions",
+    label: "New tag…",
+    icon: "tag",
+    run: () => void navigate({ to: "/tags", search: { create: true } }),
+  });
+  useCommand({
+    id: "review-duplicate-tags",
+    group: "Actions",
+    label: "Review duplicate tags…",
+    icon: "sparkle",
+    run: () => void navigate({ to: "/tags", search: { review: true } }),
+  });
+  useCommand({
     id: "undo",
     group: "Actions",
     label: "Undo last action",
@@ -132,6 +146,13 @@ export function AppCommands({ onNewProject }: Props) {
     label: "Trash",
     icon: "trash",
     run: () => void navigate({ to: "/trash", search: {} }),
+  });
+  useCommand({
+    id: "manage-tags",
+    group: "Go to",
+    label: "Manage tags",
+    icon: "tag",
+    run: () => void navigate({ to: "/tags", search: {} }),
   });
   useCommand({
     id: "go-settings",

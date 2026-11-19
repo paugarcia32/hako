@@ -91,6 +91,10 @@ Details in the `code-style` skill.
 - Delete means move to trash: it needs `reorganize` + Can delete (`requireDelete()` / `assertCanDelete`). Purge, empty trash and undo are web-session only.
 - Scheduled jobs reschedule themselves with `JobHandler.next` and a dedupe key, and are enqueued once at startup.
 
+## Tags
+
+- Tags are looked up by `name_key` (case-insensitive); never compare tag names directly. Tags created by API keys start as `suggested`; only the web session confirms or rejects them.
+
 ## Composition
 
 `apps/server/src/container.ts` is the only place that creates the DB, repositories, services and the logger, and wires them together. Tests build their own container with a temp DB.

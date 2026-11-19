@@ -24,7 +24,7 @@ export function parseFilter(
   if (values.length === 0) return undefined;
   switch (key.toLowerCase()) {
     case "tag":
-      return { kind: "tag", values: values.map((v) => v.toLowerCase()), negated };
+      return { kind: "tag", values, negated };
     case "project":
       return { kind: "project", values, negated };
     case "source":

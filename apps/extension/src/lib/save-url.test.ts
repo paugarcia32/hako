@@ -10,6 +10,7 @@ const item: ItemSummary = {
   type: "link",
   status: "inbox",
   tags: [],
+  suggestedTags: [],
   source: "apiKey:Browser extension",
   fetchStatus: "pending",
   createdAt: "2026-11-18T10:00:00.000Z",

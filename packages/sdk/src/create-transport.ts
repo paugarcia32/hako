@@ -12,8 +12,11 @@ async function toApiError(res: Response): Promise<HakoApiError> {
   if (!parsed.success) {
     return new HakoApiError(res.status, undefined, `Server answered ${res.status}`);
   }
-  const body = "error" in parsed.data ? parsed.data.error : parsed.data;
-  return new HakoApiError(res.status, body.code, body.message);
+  if ("error" in parsed.data) {
+    const { code, message, details } = parsed.data.error;
+    return new HakoApiError(res.status, code, message, details);
+  }
+  return new HakoApiError(res.status, parsed.data.code, parsed.data.message);
 }
 
 function isAbort(err: unknown): boolean {

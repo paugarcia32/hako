@@ -66,7 +66,7 @@ export function Sidebar({ session, onSearch, onAddItem, onNewProject }: Props) {
   }
 
   async function remove(target: LibraryTarget) {
-    await deleteTagMutation.mutateAsync(target.id);
+    await deleteTagMutation.mutateAsync([target.id]);
     if (params.tagName === target.name) await navigate({ to: "/" });
   }
 
@@ -110,7 +110,18 @@ export function Sidebar({ session, onSearch, onAddItem, onNewProject }: Props) {
 
       <ProjectsSection onNewProject={onNewProject} />
 
-      <SidebarSection label="Tags" collapsible>
+      <SidebarSection
+        label="Tags"
+        collapsible
+        action={
+          <IconButton
+            icon="settings"
+            label="Manage tags"
+            size="sm"
+            onClick={() => void navigate({ to: "/tags", search: {} })}
+          />
+        }
+      >
         {tags.isError && <p className="px-2 text-danger text-xs">{tags.error.message}</p>}
         {tags.data?.length === 0 && <p className="px-2 text-tertiary text-xs">No tags yet</p>}
         {tags.data?.map((tag) => (
@@ -120,7 +131,18 @@ export function Sidebar({ session, onSearch, onAddItem, onNewProject }: Props) {
             onRename={() => setRenaming({ kind: "tag", id: tag.id, name: tag.name })}
             onDelete={() => setDeleting({ kind: "tag", id: tag.id, name: tag.name })}
           >
-            <SidebarItem asChild icon="tag" label={tag.name} count={tag.itemCount}>
+            <SidebarItem
+              asChild
+              icon={tag.status === "suggested" ? "sparkle" : "tag"}
+              label={
+                tag.status === "suggested" ? (
+                  <span className="text-tertiary">{tag.name}</span>
+                ) : (
+                  tag.name
+                )
+              }
+              count={tag.itemCount}
+            >
               <Link to="/tags/$tagName" params={{ tagName: tag.name }} />
             </SidebarItem>
           </EditableRow>

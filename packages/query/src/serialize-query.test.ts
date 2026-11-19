@@ -35,6 +35,8 @@ const syntaxRows = [
   "tag:rust,",
   "tag:a tag:b",
   "STATUS:Inbox Tag:Rust",
+  "tag:TypeScript,Rust",
+  '-tag:"Machine Learning",go',
   'sqlite tag:database "write ahead" status:inbox -project:work wal',
   "color:red status:done tag: tag:, is:untagged,failed",
   'foo"bar baz" -"x" -"a b"',
@@ -50,7 +52,7 @@ describe("serializeQuery", () => {
   });
 
   it.each([
-    ["wal tag:Rust sqlite", "wal sqlite tag:rust"],
+    ["wal tag:Rust sqlite", "wal sqlite tag:Rust"],
     ['tag:docker status:inbox "a phrase" word', 'word "a phrase" tag:docker status:inbox'],
     ['project:"side projects",infra', 'project:"side projects",infra'],
     ['project:"a, b"', 'project:"a, b"'],

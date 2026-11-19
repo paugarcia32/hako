@@ -1,4 +1,4 @@
-import type { ItemListQuery } from "@hako/schemas";
+import type { ItemListQuery, TagListFilter, TagListSort } from "@hako/schemas";
 import { infiniteQueryOptions, type QueryClient, queryOptions } from "@tanstack/react-query";
 
 const pendingPollMs = 3000;
@@ -18,8 +18,29 @@ export const projectsQuery = queryOptions({
 
 export const tagsQuery = queryOptions({
   queryKey: ["tags"],
-  queryFn: ({ signal }) => hako.tags.list(signal),
+  queryFn: ({ signal }) => hako.tags.list({ sort: "name" }, signal),
 });
+
+export function tagListQuery(filter: TagListFilter, sort: TagListSort) {
+  return queryOptions({
+    queryKey: ["tags", "list", filter, sort],
+    queryFn: ({ signal }) => hako.tags.list({ filter, sort }, signal),
+  });
+}
+
+export const tagDuplicatesQuery = queryOptions({
+  queryKey: ["tags", "duplicates"],
+  queryFn: ({ signal }) => hako.tags.duplicates(signal),
+});
+
+export function similarTagsQuery(name: string) {
+  return queryOptions({
+    queryKey: ["tags", "similar", name],
+    queryFn: ({ signal }) => hako.tags.similar(name, signal),
+    enabled: name.length > 0,
+    staleTime: 30_000,
+  });
+}
 
 export const smartViewsQuery = queryOptions({
   queryKey: ["smart-views"],

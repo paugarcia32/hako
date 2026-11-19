@@ -121,7 +121,7 @@ export function createProjectService(deps: ProjectServiceDeps): ProjectService {
         if (data.name) {
           rewriteSmartViews(op, {
             key: "project",
-            from: current.name,
+            from: [current.name],
             to: next.name,
             reason: "project.renamed",
           });

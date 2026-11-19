@@ -13,6 +13,7 @@ import { deletionKinds } from "../models/deletion-kind.js";
 import { fetchStatuses } from "../models/fetch-status.js";
 import { itemStatuses } from "../models/item-status.js";
 import { itemTypes } from "../models/item-type.js";
+import { tagStatuses } from "../models/tag-status.js";
 import { titleSources } from "../models/title-source.js";
 
 const timestamp = (name: string) => integer(name, { mode: "timestamp_ms" });
@@ -137,10 +138,30 @@ export const chunks = sqliteTable(
 
 export const tags = sqliteTable("tags", {
   id: text("id").primaryKey(),
-  name: text("name").notNull().unique(),
+  name: text("name").notNull(),
+  // The lowercased name: tags are unique and looked up case-insensitively through it.
+  nameKey: text("name_key").notNull().unique(),
   description: text("description"),
+  createdBy: text("created_by").notNull(),
+  status: text("status", { enum: tagStatuses }).notNull(),
   createdAt: timestamp("created_at").notNull(),
+  updatedAt: timestamp("updated_at").notNull(),
 });
+
+// One row per pair the user marked "Not a duplicate", stored with tag_a_id < tag_b_id.
+export const tagDuplicateDismissals = sqliteTable(
+  "tag_duplicate_dismissals",
+  {
+    tagAId: text("tag_a_id")
+      .notNull()
+      .references(() => tags.id, { onDelete: "cascade" }),
+    tagBId: text("tag_b_id")
+      .notNull()
+      .references(() => tags.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.tagAId, t.tagBId] })],
+);
 
 export const itemTags = sqliteTable(
   "item_tags",

@@ -1,4 +1,14 @@
-import { and, count, countDistinct, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
+import {
+  and,
+  count,
+  countDistinct,
+  eq,
+  inArray,
+  isNull,
+  notInArray,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import type { DbExecutor } from "../models/db-executor.js";
 import type { ItemCountQuery } from "../models/item-count-query.js";
 import { type ItemGroupCount, noProjectGroupKey } from "../models/item-group-count.js";
@@ -163,11 +173,19 @@ export function createItemsRepository(db: DbExecutor): ItemsRepository {
         .run();
     },
 
+    // Links the item keeps keep their created_at, which "last used" on tags is based on.
     setTags(itemId, tagIds, createdAt) {
-      db.delete(itemTags).where(eq(itemTags.itemId, itemId)).run();
+      db.delete(itemTags)
+        .where(
+          tagIds.length === 0
+            ? eq(itemTags.itemId, itemId)
+            : and(eq(itemTags.itemId, itemId), notInArray(itemTags.tagId, tagIds)),
+        )
+        .run();
       if (tagIds.length === 0) return;
       db.insert(itemTags)
         .values(tagIds.map((tagId) => ({ itemId, tagId, createdAt })))
+        .onConflictDoNothing()
         .run();
     },
 

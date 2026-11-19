@@ -7,6 +7,7 @@ import type {
   ItemRow,
   SearchText,
 } from "@hako/db";
+import { tagNameKey } from "@hako/db";
 import { hasText, parseQuery, type QueryFilter } from "@hako/query";
 import { actorRef } from "../activity/actor-ref.js";
 import { recordActivity } from "../activity/record-activity.js";
@@ -17,8 +18,9 @@ import { quote } from "../operations/quote.js";
 import { withOperation } from "../operations/with-operation.js";
 import { decodeRelevanceCursor, encodeRelevanceCursor } from "../search/relevance-cursor.js";
 import { resolveFilters } from "../search/resolve-filters.js";
+import { acceptTags } from "../tags/accept-tags.js";
 import { normalizeTagNames } from "../tags/normalize-tag-names.js";
-import { resolveTagIds } from "../tags/resolve-tags.js";
+import { resolveTagIds, resolveTagNames } from "../tags/resolve-tags.js";
 import { restoreItems } from "../trash/trash-actions.js";
 import { defaultTitle } from "./default-title.js";
 import { decodeCursor, encodeCursor } from "./item-cursor.js";
@@ -118,9 +120,11 @@ export function createItemService(deps: ItemServiceDeps): ItemService {
         }
 
         if (input.projectId) requireProjectId(repos, input.projectId);
-        const tagNames = normalizeTagNames(input.tags ?? []);
-        const existingTags = new Set(repos.tags.findByNames(tagNames).map((t) => t.name));
-        const createdTags = tagNames.filter((t) => !existingTags.has(t));
+        const {
+          names: tagNames,
+          existing: existingTags,
+          missing: createdTags,
+        } = resolveTagNames(repos, input.tags ?? []);
         const now = deps.now();
         const row: ItemRow = {
           id: deps.newId(),
@@ -138,7 +142,8 @@ export function createItemService(deps: ItemServiceDeps): ItemService {
         if (input.projectId) row.projectId = input.projectId;
 
         repos.items.insert(row);
-        repos.items.setTags(row.id, resolveTagIds(repos, deps, tagNames), now);
+        acceptTags(op, existingTags, "assigned");
+        repos.items.setTags(row.id, resolveTagIds(op, tagNames), now);
         deps.enqueue(fetchItemJob(row.id), repos.jobs);
 
         const data: ActivityData = { url: row.url };
@@ -213,9 +218,9 @@ export function createItemService(deps: ItemServiceDeps): ItemService {
         if (changes.status !== undefined) revision.status = changes.status;
         if (changes.project) revision.project = changes.project;
         if (changes.tags) {
-          const tagNames = normalizeTagNames(changes.tags);
-          revision.addTags = tagNames;
-          revision.removeTags = current.tags.filter((t) => !tagNames.includes(t));
+          const keys = new Set(normalizeTagNames(changes.tags).map(tagNameKey));
+          revision.addTags = changes.tags;
+          revision.removeTags = current.tags.filter((t) => !keys.has(tagNameKey(t)));
         }
         const { item, data } = reviseItem(op, current, revision);
         op.setLabel(itemUpdateLabel(current, item, data));

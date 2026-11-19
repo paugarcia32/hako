@@ -19,12 +19,13 @@ import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { Favicon } from "../components/favicon.js";
 import { MarkdownContent } from "../components/markdown-content.js";
+import { SimilarTagsHint } from "../components/similar-tags-hint.js";
 import { errorMessage } from "../lib/error-message.js";
 import { fetchErrorMessage } from "../lib/fetch-error-message.js";
 import { domainOf, formatDate } from "../lib/format.js";
 import { hako } from "../lib/hako-client.js";
 import { parseTags } from "../lib/parse-tags.js";
-import { itemQuery, projectsQuery } from "../queries/library-queries.js";
+import { itemQuery, projectsQuery, tagsQuery } from "../queries/library-queries.js";
 import { useLibraryMutation } from "../queries/use-library-mutation.js";
 
 type DetailProps = { item: ItemDetail; existing: boolean };
@@ -53,6 +54,8 @@ function ItemDetailView({ item, existing }: DetailProps) {
   const navigate = useNavigate();
   const toast = useToast();
   const projects = useQuery(projectsQuery);
+  const tags = useQuery(tagsQuery);
+  const accept = useLibraryMutation(hako.tags.accept, {});
   const [title, setTitle] = useState(item.title);
   const [newTags, setNewTags] = useState("");
   const update = useLibraryMutation(
@@ -81,11 +84,28 @@ function ItemDetailView({ item, existing }: DetailProps) {
     else if (trimmed !== item.title) save({ title: trimmed });
   }
 
+  function addNames(names: string[]) {
+    const current = new Set(item.tags.map((t) => t.toLowerCase()));
+    const added = names.filter((tag) => !current.has(tag.toLowerCase()));
+    if (added.length > 0) save({ tags: [...item.tags, ...added] });
+  }
+
   function addTags(event: FormEvent) {
     event.preventDefault();
-    const added = parseTags(newTags).filter((tag) => !item.tags.includes(tag));
+    addNames(parseTags(newTags));
     setNewTags("");
-    if (added.length > 0) save({ tags: [...item.tags, ...added] });
+  }
+
+  function removeTag(tag: string) {
+    save({ tags: item.tags.filter((t) => t !== tag) });
+  }
+
+  function acceptTag(name: string) {
+    const tag = tags.data?.find((t) => t.name === name);
+    if (!tag) return;
+    accept.mutate([tag.id], {
+      onError: (err) => toast.show({ message: errorMessage(err), tone: "danger" }),
+    });
   }
 
   function deleteItem() {
@@ -162,24 +182,41 @@ function ItemDetailView({ item, existing }: DetailProps) {
           />
         </Property>
         <Property label="Tags">
-          {item.tags.map((tag) => (
-            <TagChip
-              key={tag}
-              label={tag}
-              size="md"
-              onRemove={() => save({ tags: item.tags.filter((t) => t !== tag) })}
+          {item.tags.map((tag) =>
+            item.suggestedTags.includes(tag) ? (
+              <TagChip
+                key={tag}
+                label={tag}
+                size="md"
+                variant="suggested"
+                onAccept={() => acceptTag(tag)}
+                onReject={() => removeTag(tag)}
+              />
+            ) : (
+              <TagChip key={tag} label={tag} size="md" onRemove={() => removeTag(tag)} />
+            ),
+          )}
+          <div className="flex flex-col gap-1">
+            <form onSubmit={addTags}>
+              <Input
+                size="sm"
+                aria-label="Add tags"
+                placeholder="Add tag"
+                value={newTags}
+                onChange={(e) => setNewTags(e.target.value)}
+                className="w-32"
+              />
+            </form>
+            <SimilarTagsHint
+              name={parseTags(newTags).at(-1) ?? ""}
+              exclude={item.tags}
+              onPick={(tag) => {
+                const typed = parseTags(newTags).slice(0, -1);
+                setNewTags("");
+                addNames([...typed, tag.name]);
+              }}
             />
-          ))}
-          <form onSubmit={addTags}>
-            <Input
-              size="sm"
-              aria-label="Add tags"
-              placeholder="Add tag"
-              value={newTags}
-              onChange={(e) => setNewTags(e.target.value)}
-              className="w-32"
-            />
-          </form>
+          </div>
         </Property>
         <Property label="Status">
           <SegmentedControl

@@ -7,6 +7,7 @@ import {
   type CreateItemInput,
   type CreateProjectInput,
   type CreateSmartView,
+  type CreateTagInput,
   DeleteItemResponse,
   DeleteProjectResult,
   ExpiringTrashResponse,
@@ -16,6 +17,8 @@ import {
   ItemListResponse,
   ItemSummary,
   MeResponse,
+  MergePreview,
+  type MergeTagsInput,
   type ProjectDeleteMode,
   ProjectDetail,
   ProjectListResponse,
@@ -32,6 +35,8 @@ import {
   SmartView,
   SmartViewCounts,
   SmartViewListResponse,
+  TagDuplicatesResponse,
+  type TagListQuery,
   TagListResponse,
   TagSummary,
   TrashedItemDetail,
@@ -182,13 +187,49 @@ export function createHakoClient(options: HakoClientOptions) {
     },
 
     tags: {
-      async list(signal?: AbortSignal) {
-        return (await http.json("/api/tags", TagListResponse, { signal })).tags;
+      async list(query?: Partial<TagListQuery>, signal?: AbortSignal) {
+        const params = new URLSearchParams();
+        if (query?.filter) params.set("filter", query.filter);
+        if (query?.sort) params.set("sort", query.sort);
+        const search = params.size > 0 ? `?${params}` : "";
+        return (await http.json(`/api/tags${search}`, TagListResponse, { signal })).tags;
       },
+      async duplicates(signal?: AbortSignal) {
+        return (await http.json("/api/tags/duplicates", TagDuplicatesResponse, { signal }))
+          .duplicates;
+      },
+      async similar(name: string, signal?: AbortSignal) {
+        const path = `/api/tags/similar?name=${encodeURIComponent(name)}`;
+        return (await http.json(path, TagListResponse, { signal })).tags;
+      },
+      create: (input: CreateTagInput, mutation?: MutationOptions) =>
+        http.json("/api/tags", TagSummary, { method: "POST", body: input, ...mutation }),
       update: (id: string, input: UpdateTagInput, mutation?: MutationOptions) =>
         http.json(tagPath(id), TagSummary, { method: "PATCH", body: input, ...mutation }),
-      delete: (id: string, mutation?: MutationOptions) =>
-        http.empty(tagPath(id), { method: "DELETE", ...mutation }),
+      previewMerge: (input: MergeTagsInput, signal?: AbortSignal) =>
+        http.json("/api/tags/merge/preview", MergePreview, { method: "POST", body: input, signal }),
+      merge: (input: MergeTagsInput, mutation?: MutationOptions) =>
+        http.json("/api/tags/merge", TagSummary, { method: "POST", body: input, ...mutation }),
+      delete: (ids: string[], mutation?: MutationOptions) =>
+        http.empty("/api/tags/delete", { method: "POST", body: { ids }, ...mutation }),
+      async accept(ids: string[], mutation?: MutationOptions) {
+        const body = { ids };
+        return (
+          await http.json("/api/tags/accept", TagListResponse, {
+            method: "POST",
+            body,
+            ...mutation,
+          })
+        ).tags;
+      },
+      reject: (ids: string[], mutation?: MutationOptions) =>
+        http.empty("/api/tags/reject", { method: "POST", body: { ids }, ...mutation }),
+      dismissDuplicate: (tagIds: [string, string], mutation?: MutationOptions) =>
+        http.empty("/api/tags/duplicates/dismiss", {
+          method: "POST",
+          body: { tagIds },
+          ...mutation,
+        }),
     },
 
     smartViews: {

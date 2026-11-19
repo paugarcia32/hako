@@ -110,3 +110,11 @@ One line per decision not covered by a plan: what + why. Newest last.
 - **2026-11-19** — A deletion is removed by purge only when it holds neither items nor a trashed project. An item restored alone from a project deletion comes back without its project (`projectCleared` on `item.restored`, used by its undo).
 - **2026-11-19** — The check that every project icon has a glyph and every color a token in both themes lives in `apps/web` (`lib/project-appearance.test.ts`): `@hako/ui` may not import `@hako/schemas`. The web app now has a `vitest.config.ts` that resolves the `@hako/source` condition like the other packages.
 - **2026-11-19** — Group-by-project in item lists still orders groups by project name, not sidebar position.
+- **2026-11-20** — Tags: items carry `suggestedTags` (names of their suggested tags) next to `tags`, instead of turning `tags` into objects, so existing clients keep working.
+- **2026-11-20** — Tags: `name_key` is computed in JS (`tagNameKey`, `toLowerCase`) by the tags repository, not by SQLite `lower()`, which only folds ASCII.
+- **2026-11-20** — Tags: tags created on the fly while tagging an item are recorded in the item's activity (`createdTags` / `tags.created`), not with `tag.created`, so undoing the item change removes them once; `tag.created` is only for `POST /api/tags`.
+- **2026-11-20** — Tags: the duplicates review's typo rule needs both keys ≥ 6 characters; the picker's `/similar` uses ≥ 5 so `dockr` still suggests `docker` (it only asks, it flags nothing).
+- **2026-11-20** — Tags: deleted, rejected and merged-away tags store their links with each link's `created_at`, so undo brings back "last used" too. `items.setTags` keeps the links an item keeps instead of rewriting them all.
+- **2026-11-20** — Tags page: accepting the focused suggested tag is `Shift+A`, because `A` is already Add item. Reject on a suggested chip in the item detail removes the tag from that item only; rejecting the tag everywhere happens on `/tags`.
+- **2026-11-20** — Tags page: filter and sort live in the URL and the last choice is kept in `localStorage` (the only per-viewer view preference so far).
+- **2026-11-20** — Turbo's `typecheck` and `test` tasks have no dependency inputs, so a change in one package can replay a stale cached result for another; run them with `--force` after cross-package changes.

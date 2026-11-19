@@ -29,6 +29,8 @@ export { StatusPill } from "./components/status-pill.js";
 export { Switch } from "./components/switch.js";
 export { Tabs, TabsPanel } from "./components/tabs.js";
 export { TagChip } from "./components/tag-chip.js";
+export { TagOriginIcon } from "./components/tag-origin-icon.js";
+export { TagTableHeader, TagTableRow, tagTableGridClassName } from "./components/tag-table-row.js";
 export { Textarea } from "./components/textarea.js";
 export { Toast, ToastProvider } from "./components/toast.js";
 export { Tooltip } from "./components/tooltip.js";

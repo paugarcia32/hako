@@ -126,7 +126,10 @@ export function ItemRow({
                     ? { to: "/tags/$tagName", params: { tagName: tag } }
                     : { to: "/search", search: { q: appendFilter(searchQuery, "tag", tag) } })}
                 >
-                  <TagChip label={tag} />
+                  <TagChip
+                    label={tag}
+                    {...(item.suggestedTags.includes(tag) && { variant: "suggested" as const })}
+                  />
                 </Link>
               ))}
               {extraTags > 0 && <span className="text-tertiary text-xs">+{extraTags}</span>}

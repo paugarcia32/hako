@@ -1,8 +1,5 @@
-import type { ActivityData, TagRecord } from "@hako/db";
+import type { ActivityData } from "@hako/db";
 import { fieldChange } from "../activity/field-change.js";
-import { recordActivity } from "../activity/record-activity.js";
-import { DeletedGroupData } from "./models/deleted-group-data.js";
-import type { Inverse } from "./models/inverse.js";
 import type { InverseContext } from "./models/inverse-context.js";
 import { NamedChangesData } from "./models/named-changes-data.js";
 import { parseData, undoConflict } from "./undo-conflict.js";
@@ -10,7 +7,7 @@ import { parseData, undoConflict } from "./undo-conflict.js";
 type Named = { name: string; description?: string };
 
 // Reverts `{ name, description }` changes after checking both still hold their `to` value.
-function revertNamed<T extends Named>(
+export function revertNamed<T extends Named>(
   ctx: InverseContext,
   current: T | undefined,
   nameTaken: (name: string) => boolean,
@@ -36,51 +33,3 @@ function revertNamed<T extends Named>(
   }
   return { next, data };
 }
-
-export const undoTagChanged: Inverse = (ctx) => {
-  const { op, row } = ctx;
-  const { repos } = op;
-  const { next, data } = revertNamed(ctx, repos.tags.findById(row.targetId), (name) =>
-    repos.tags.findByNames([name]).some((t) => t.id !== row.targetId),
-  );
-  repos.tags.save(next);
-  recordActivity(op, {
-    action: data.name ? "tag.renamed" : "tag.updated",
-    targetType: "tag",
-    targetId: row.targetId,
-    data,
-  });
-};
-
-export const undoTagDeleted: Inverse = ({ op, row }) => {
-  const deleted = parseData(row, DeletedGroupData);
-  const { repos } = op;
-  if (repos.tags.findById(row.targetId) || repos.tags.findByNames([deleted.name]).length > 0) {
-    throw undoConflict(row, `a tag named ${deleted.name} exists again`, deleted.name);
-  }
-  const tag: TagRecord = {
-    id: row.targetId,
-    name: deleted.name,
-    createdAt: new Date(deleted.createdAt),
-  };
-  if (deleted.description) tag.description = deleted.description;
-  repos.tags.insert(tag);
-  repos.tags.addLinks(tag.id, deleted.itemIds, op.runtime.now());
-  recordActivity(op, {
-    action: "tag.created",
-    targetType: "tag",
-    targetId: tag.id,
-    data: { name: tag.name, itemIds: deleted.itemIds },
-  });
-};
-
-export const undoTagCreated: Inverse = ({ op, row }) => {
-  const { repos } = op;
-  const tag = repos.tags.findById(row.targetId);
-  if (!tag) throw undoConflict(row, "the tag was deleted since");
-  const itemIds = repos.tags.listItemIds(tag.id);
-  repos.tags.delete(tag.id);
-  const data: ActivityData = { name: tag.name, createdAt: tag.createdAt.toISOString(), itemIds };
-  if (tag.description) data.description = tag.description;
-  recordActivity(op, { action: "tag.deleted", targetType: "tag", targetId: tag.id, data });
-};

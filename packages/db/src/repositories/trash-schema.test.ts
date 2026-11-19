@@ -111,7 +111,14 @@ describe("trash repository", () => {
     insertItem(store, "i1");
     insertItem(store, "i2");
     insertDeletion(store, "d1");
-    store.tags.insert({ id: "t1", name: "rust", createdAt: at });
+    store.tags.insert({
+      id: "t1",
+      name: "rust",
+      createdBy: "user",
+      status: "confirmed",
+      createdAt: at,
+      updatedAt: at,
+    });
     store.items.setTags("i1", ["t1"], at);
     store.itemContent.upsert({ itemId: "i1", contentMd: "hello", wordCount: 1, extractedAt: at });
     store.jobs.insert({

@@ -2,10 +2,12 @@ import type { FetchPage } from "@hako/extractors";
 import {
   ItemListResponse,
   ItemSummary,
+  MergePreview,
   ProjectListResponse,
   ProjectSummary,
   SmartView,
   SmartViewCounts,
+  TagDuplicatesResponse,
   TagListResponse,
 } from "@hako/schemas";
 import { describe, expect, it } from "vitest";
@@ -96,6 +98,32 @@ describe("trashed items never leak", () => {
     expect(projects.projects[0]?.itemCount).toBe(1);
     expect(tags.tags.find((t) => t.name === "zoo")?.itemCount).toBe(1);
     expect(counts[view.id]).toBe(1);
+  });
+
+  it("leaves them out of tag filters, similar tags, duplicates and merge previews", async () => {
+    const { api } = await setUp();
+    await api.post("/api/items", { url: "https://third.example/zoos", tags: ["zoos"] });
+
+    const tags = TagListResponse.parse(await (await api.get("/api/tags?filter=unused")).json());
+    const [zoo] = TagListResponse.parse(
+      await (await api.get("/api/tags/similar?name=zoo")).json(),
+    ).tags;
+    const zoos = TagListResponse.parse(await (await api.get("/api/tags")).json()).tags.find(
+      (t) => t.name === "zoos",
+    );
+    const duplicates = TagDuplicatesResponse.parse(
+      await (await api.get("/api/tags/duplicates")).json(),
+    );
+    const preview = MergePreview.parse(
+      await (
+        await api.post("/api/tags/merge/preview", { sourceIds: [zoo?.id], targetId: zoos?.id })
+      ).json(),
+    );
+
+    expect(tags.tags).toEqual([]);
+    expect(zoo).toMatchObject({ name: "zoo", itemCount: 1 });
+    expect(duplicates.duplicates.map((d) => d.to.itemCount)).toEqual([1]);
+    expect(preview).toMatchObject({ itemsGaining: 1, itemsAlreadyHaving: 0 });
   });
 
   it("answers 404 for the item itself, to keys and to the web", async () => {

@@ -65,7 +65,7 @@ describe("smart view rewrites", () => {
 
     tags.update(user, tagId(tags, "go"), { name: "Golang" });
 
-    expect(views.get(view.id).query).toBe("tag:rust,golang -tag:golang");
+    expect(views.get(view.id).query).toBe("tag:rust,Golang -tag:Golang");
   });
 
   it("does not write views that do not mention the name", () => {
@@ -86,7 +86,7 @@ describe("smart view rewrites", () => {
     const view = views.create(user, { name: "V", query: "tag:docker,docker2 tag:docker2" });
 
     withOperation(runtime, user, "Merged tags", (op) =>
-      rewriteSmartViews(op, { key: "tag", from: "docker2", to: "docker", reason: "tag.merged" }),
+      rewriteSmartViews(op, { key: "tag", from: ["docker2"], to: "docker", reason: "tag.merged" }),
     );
 
     expect(views.get(view.id).query).toBe("tag:docker tag:docker");
@@ -102,7 +102,7 @@ describe("smart view rewrites", () => {
     items.create(user, { url: "https://a.com", tags: ["go"] });
     const view = views.create(user, { name: "V", query: "tag:go project:hako" });
 
-    tags.delete(user, tagId(tags, "go"));
+    tags.delete(user, [tagId(tags, "go")]);
     projects.delete(user, project.id, "keep");
 
     expect(views.get(view.id)).toMatchObject({

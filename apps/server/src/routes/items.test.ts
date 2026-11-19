@@ -225,7 +225,7 @@ describe("PATCH /api/items/:id", () => {
 
     expect(ItemSummary.parse(await res.json())).toMatchObject({
       status: "archived",
-      tags: ["reading"],
+      tags: ["Reading"],
       readAt: expect.any(String),
       archivedAt: expect.any(String),
     });

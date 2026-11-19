@@ -1,49 +1,118 @@
-import { and, asc, count, eq, inArray, sql } from "drizzle-orm";
+import { and, count, eq, inArray, sql } from "drizzle-orm";
 import type { DbExecutor } from "../models/db-executor.js";
+import type { TagLink } from "../models/tag-link.js";
 import type { TagRecord } from "../models/tag-record.js";
+import type { TagWithStats } from "../models/tag-with-stats.js";
 import type { TagsRepository } from "../models/tags-repository.js";
-import { items, itemTags, tags } from "../schema/items.js";
+import { items, itemTags, tagDuplicateDismissals, tags } from "../schema/items.js";
+import { tagNameKey } from "../tag-name-key.js";
 import { liveItems } from "./live-items.js";
 
 function toRecord(row: typeof tags.$inferSelect): TagRecord {
-  const record: TagRecord = { id: row.id, name: row.name, createdAt: row.createdAt };
+  const record: TagRecord = {
+    id: row.id,
+    name: row.name,
+    createdBy: row.createdBy,
+    status: row.status,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  };
   if (row.description !== null) record.description = row.description;
   return record;
 }
 
+function toRow(tag: TagRecord): typeof tags.$inferInsert {
+  return {
+    id: tag.id,
+    name: tag.name,
+    nameKey: tagNameKey(tag.name),
+    description: tag.description ?? null,
+    createdBy: tag.createdBy,
+    status: tag.status,
+    createdAt: tag.createdAt,
+    updatedAt: tag.updatedAt,
+  };
+}
+
 export function createTagsRepository(db: DbExecutor): TagsRepository {
+  function selectWithStats() {
+    return db
+      .select({
+        tag: tags,
+        itemCount: count(items.id),
+        lastUsedAt: sql<
+          number | null
+        >`max(case when ${items.id} is not null then ${itemTags.createdAt} end)`,
+      })
+      .from(tags)
+      .leftJoin(itemTags, eq(itemTags.tagId, tags.id))
+      .leftJoin(items, and(eq(items.id, itemTags.itemId), liveItems));
+  }
+
+  function withStats(row: {
+    tag: typeof tags.$inferSelect;
+    itemCount: number;
+    lastUsedAt: number | null;
+  }): TagWithStats {
+    const record: TagWithStats = { ...toRecord(row.tag), itemCount: row.itemCount };
+    if (row.lastUsedAt !== null) record.lastUsedAt = new Date(row.lastUsedAt);
+    return record;
+  }
+
+  function insertLinks(id: string, links: TagLink[]) {
+    if (links.length === 0) return;
+    const live = new Set(
+      db
+        .select({ id: items.id })
+        .from(items)
+        .where(
+          inArray(
+            items.id,
+            links.map((l) => l.itemId),
+          ),
+        )
+        .all()
+        .map((r) => r.id),
+    );
+    const rows = links
+      .filter((l) => live.has(l.itemId))
+      .map((l) => ({ itemId: l.itemId, tagId: id, createdAt: l.createdAt }));
+    if (rows.length === 0) return;
+    db.insert(itemTags).values(rows).onConflictDoNothing().run();
+  }
+
   return {
     findById(id) {
       const row = db.select().from(tags).where(eq(tags.id, id)).get();
       return row && toRecord(row);
     },
 
+    findByIds(ids) {
+      if (ids.length === 0) return [];
+      return db.select().from(tags).where(inArray(tags.id, ids)).all().map(toRecord);
+    },
+
     findByNames(names) {
       if (names.length === 0) return [];
-      return db.select().from(tags).where(inArray(tags.name, names)).all().map(toRecord);
-    },
-
-    listWithCounts() {
       return db
-        .select({ tag: tags, itemCount: count(items.id) })
+        .select()
         .from(tags)
-        .leftJoin(itemTags, eq(itemTags.tagId, tags.id))
-        .leftJoin(items, and(eq(items.id, itemTags.itemId), liveItems))
-        .groupBy(tags.id)
-        .orderBy(asc(tags.name))
+        .where(inArray(tags.nameKey, names.map(tagNameKey)))
         .all()
-        .map(({ tag, itemCount }) => ({ ...toRecord(tag), itemCount }));
+        .map(toRecord);
     },
 
-    countItems(id) {
-      return (
-        db
-          .select({ n: count() })
-          .from(itemTags)
-          .innerJoin(items, eq(items.id, itemTags.itemId))
-          .where(and(liveItems, eq(itemTags.tagId, id)))
-          .get()?.n ?? 0
-      );
+    listWithStats() {
+      return selectWithStats()
+        .groupBy(tags.id)
+        .orderBy(tags.nameKey)
+        .all()
+        .map((row) => withStats(row));
+    },
+
+    findWithStats(id) {
+      const row = selectWithStats().where(eq(tags.id, id)).groupBy(tags.id).get();
+      return row && withStats(row);
     },
 
     // Trashed items included: undoing a tag deletion links them all again.
@@ -56,36 +125,80 @@ export function createTagsRepository(db: DbExecutor): TagsRepository {
         .map((r) => r.itemId);
     },
 
+    listLinks(id) {
+      return db
+        .select({ itemId: itemTags.itemId, createdAt: itemTags.createdAt })
+        .from(itemTags)
+        .where(eq(itemTags.tagId, id))
+        .orderBy(itemTags.itemId)
+        .all();
+    },
+
+    liveItemIds(ids) {
+      if (ids.length === 0) return [];
+      return db
+        .selectDistinct({ itemId: itemTags.itemId })
+        .from(itemTags)
+        .innerJoin(items, eq(items.id, itemTags.itemId))
+        .where(and(liveItems, inArray(itemTags.tagId, ids)))
+        .all()
+        .map((r) => r.itemId);
+    },
+
+    insertLinks,
+
     addLinks(id, itemIds, createdAt) {
+      insertLinks(
+        id,
+        itemIds.map((itemId) => ({ itemId, createdAt })),
+      );
+    },
+
+    removeLinks(id, itemIds) {
       if (itemIds.length === 0) return;
-      db.insert(itemTags)
-        .select(
-          db
-            .select({
-              itemId: items.id,
-              tagId: sql`${id}`.as("tag_id"),
-              createdAt: sql`${createdAt.getTime()}`.as("created_at"),
-            })
-            .from(items)
-            .where(inArray(items.id, itemIds)),
-        )
-        .onConflictDoNothing()
+      db.delete(itemTags)
+        .where(and(eq(itemTags.tagId, id), inArray(itemTags.itemId, itemIds)))
         .run();
     },
 
     insert(tag) {
-      db.insert(tags).values(tag).run();
+      db.insert(tags).values(toRow(tag)).run();
     },
 
     save(tag) {
-      db.update(tags)
-        .set({ name: tag.name, description: tag.description ?? null })
-        .where(eq(tags.id, tag.id))
-        .run();
+      const { id: _id, createdAt: _c, ...changes } = toRow(tag);
+      db.update(tags).set(changes).where(eq(tags.id, tag.id)).run();
+    },
+
+    setStatus(ids, status, updatedAt) {
+      if (ids.length === 0) return;
+      db.update(tags).set({ status, updatedAt }).where(inArray(tags.id, ids)).run();
     },
 
     delete(id) {
       db.delete(tags).where(eq(tags.id, id)).run();
+    },
+
+    listDismissals() {
+      return db
+        .select({ tagAId: tagDuplicateDismissals.tagAId, tagBId: tagDuplicateDismissals.tagBId })
+        .from(tagDuplicateDismissals)
+        .all();
+    },
+
+    insertDismissal(dismissal, createdAt) {
+      db.insert(tagDuplicateDismissals)
+        .values({ ...dismissal, createdAt })
+        .onConflictDoNothing()
+        .run();
+    },
+
+    deleteDismissal({ tagAId, tagBId }) {
+      db.delete(tagDuplicateDismissals)
+        .where(
+          and(eq(tagDuplicateDismissals.tagAId, tagAId), eq(tagDuplicateDismissals.tagBId, tagBId)),
+        )
+        .run();
     },
   };
 }

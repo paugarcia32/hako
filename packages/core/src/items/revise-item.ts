@@ -1,10 +1,17 @@
-import type { ActivityData, ItemRecord, ItemRow, Repositories } from "@hako/db";
+import {
+  type ActivityData,
+  type ItemRecord,
+  type ItemRow,
+  type Repositories,
+  tagNameKey,
+} from "@hako/db";
 import { fieldChange } from "../activity/field-change.js";
 import { recordActivity } from "../activity/record-activity.js";
 import { NotFoundError } from "../errors.js";
 import type { OperationScope } from "../operations/models/operation-scope.js";
+import { acceptTags } from "../tags/accept-tags.js";
 import { normalizeTagNames } from "../tags/normalize-tag-names.js";
-import { resolveTagIds } from "../tags/resolve-tags.js";
+import { resolveTagIds, resolveTagNames } from "../tags/resolve-tags.js";
 import type { ItemRevision } from "./models/item-revision.js";
 import { statusTimestamps } from "./status-timestamps.js";
 
@@ -58,18 +65,28 @@ export function reviseItem(
     }
   }
 
-  const removing = new Set(normalizeTagNames(revision.removeTags ?? []));
-  const adding = normalizeTagNames(revision.addTags ?? []);
-  const added = adding.filter((t) => !current.tags.includes(t));
-  const removed = current.tags.filter((t) => removing.has(t) && !adding.includes(t));
+  const adding = resolveTagNames(repos, revision.addTags ?? []);
+  const addingKeys = new Set(adding.names.map(tagNameKey));
+  const removingKeys = new Set(normalizeTagNames(revision.removeTags ?? []).map(tagNameKey));
+  const currentKeys = new Set(current.tags.map(tagNameKey));
+  const added = adding.names.filter((t) => !currentKeys.has(tagNameKey(t)));
+  const removed = current.tags.filter(
+    (t) => removingKeys.has(tagNameKey(t)) && !addingKeys.has(tagNameKey(t)),
+  );
   if (added.length > 0 || removed.length > 0) {
-    const existing = new Set(repos.tags.findByNames(added).map((t) => t.name));
-    const created = added.filter((t) => !existing.has(t));
+    const missing = new Set(adding.missing.map(tagNameKey));
+    const created = added.filter((t) => missing.has(tagNameKey(t)));
     const tagNames = normalizeTagNames([
       ...current.tags.filter((t) => !removed.includes(t)),
       ...added,
     ]);
-    repos.items.setTags(current.id, resolveTagIds(repos, runtime, tagNames), now);
+    const addedKeys = new Set(added.map(tagNameKey));
+    acceptTags(
+      op,
+      adding.existing.filter((t) => addedKeys.has(tagNameKey(t.name))),
+      "assigned",
+    );
+    repos.items.setTags(current.id, resolveTagIds(op, tagNames), now);
     data.tags = created.length > 0 ? { added, removed, created } : { added, removed };
   }
 

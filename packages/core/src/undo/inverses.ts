@@ -1,5 +1,4 @@
 import type { ActivityAction } from "../activity/models/activity-action.js";
-import { undoTagChanged, undoTagCreated, undoTagDeleted } from "./group-inverses.js";
 import {
   undoItemCreated,
   undoItemDeleted,
@@ -20,6 +19,14 @@ import {
   undoSmartViewReordered,
   undoSmartViewUpdated,
 } from "./smart-view-inverses.js";
+import {
+  undoDuplicateDismissed,
+  undoTagAccepted,
+  undoTagChanged,
+  undoTagCreated,
+  undoTagDeleted,
+  undoTagMerged,
+} from "./tag-inverses.js";
 
 export const notUndoable = "not_undoable";
 
@@ -41,6 +48,10 @@ export const inverses: Record<ActivityAction, Inverse | typeof notUndoable> = {
   "tag.renamed": undoTagChanged,
   "tag.updated": undoTagChanged,
   "tag.deleted": undoTagDeleted,
+  "tag.merged": undoTagMerged,
+  "tag.accepted": undoTagAccepted,
+  "tag.rejected": undoTagDeleted,
+  "tag.duplicate_dismissed": undoDuplicateDismissed,
   "smart_view.created": undoSmartViewCreated,
   "smart_view.updated": undoSmartViewUpdated,
   "smart_view.deleted": undoSmartViewDeleted,

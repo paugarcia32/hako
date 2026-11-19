@@ -2,6 +2,7 @@ import { eq, inArray, type SQL } from "drizzle-orm";
 import type { DbExecutor } from "../models/db-executor.js";
 import type { ItemRecord } from "../models/item-record.js";
 import type { ItemSelectRow } from "../models/item-select-row.js";
+import type { ItemTags } from "../models/item-tags.js";
 import { items, itemTags, projects, tags } from "../schema/items.js";
 
 export const itemWithProject = {
@@ -20,18 +21,21 @@ export function createItemReader(db: DbExecutor) {
       .where(where);
   }
 
-  function tagsByItem(itemIds: string[]): Map<string, string[]> {
-    const byItem = new Map<string, string[]>();
+  function tagsByItem(itemIds: string[]): Map<string, ItemTags> {
+    const byItem = new Map<string, ItemTags>();
     if (itemIds.length === 0) return byItem;
     const rows = db
-      .select({ itemId: itemTags.itemId, name: tags.name })
+      .select({ itemId: itemTags.itemId, name: tags.name, status: tags.status })
       .from(itemTags)
       .innerJoin(tags, eq(itemTags.tagId, tags.id))
       .where(inArray(itemTags.itemId, itemIds))
-      .orderBy(tags.name)
+      .orderBy(tags.nameKey)
       .all();
-    for (const { itemId, name } of rows) {
-      byItem.set(itemId, [...(byItem.get(itemId) ?? []), name]);
+    for (const { itemId, name, status } of rows) {
+      const entry = byItem.get(itemId) ?? { tags: [], suggestedTags: [] };
+      entry.tags.push(name);
+      if (status === "suggested") entry.suggestedTags.push(name);
+      byItem.set(itemId, entry);
     }
     return byItem;
   }
@@ -47,7 +51,8 @@ export function createItemReader(db: DbExecutor) {
         titleSource: item.titleSource,
         type: item.type,
         status: item.status,
-        tags: tagMap.get(item.id) ?? [],
+        tags: tagMap.get(item.id)?.tags ?? [],
+        suggestedTags: tagMap.get(item.id)?.suggestedTags ?? [],
         source: item.source,
         fetchStatus: item.fetchStatus,
         createdAt: item.createdAt,

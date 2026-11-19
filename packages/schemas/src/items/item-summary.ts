@@ -14,6 +14,7 @@ export const ItemSummary = z.object({
   status: ItemStatus,
   project: ProjectRef.optional(),
   tags: z.array(z.string()),
+  suggestedTags: z.array(z.string()),
   source: z.string(),
   fetchStatus: FetchStatus,
   fetchError: z.string().optional(),

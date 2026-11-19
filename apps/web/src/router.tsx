@@ -11,6 +11,7 @@ import { RequireSession } from "./components/require-session.js";
 import { ItemDetailSearch } from "./models/item-detail-search.js";
 import { SearchPageSearch } from "./models/search-page-search.js";
 import { StatusSearch } from "./models/status-search.js";
+import { TagsPageSearch } from "./models/tags-page-search.js";
 import { TrashPageSearch } from "./models/trash-page-search.js";
 import { ItemDetailPage } from "./pages/item-detail-page.js";
 import { ProjectPage } from "./pages/project-page.js";
@@ -19,6 +20,7 @@ import { SettingsPage } from "./pages/settings-page.js";
 import { SmartViewPage } from "./pages/smart-view-page.js";
 import { StatusPage } from "./pages/status-page.js";
 import { TagPage } from "./pages/tag-page.js";
+import { TagsPage } from "./pages/tags-page.js";
 import { TrashPage } from "./pages/trash-page.js";
 import { TrashedItemPage } from "./pages/trashed-item-page.js";
 
@@ -79,6 +81,12 @@ const routeTree = rootRoute.addChildren([
     path: "/projects/$projectId",
     validateSearch: (search) => StatusSearch.parse(search),
     component: ProjectPage,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/tags",
+    validateSearch: (search) => TagsPageSearch.parse(search),
+    component: TagsPage,
   }),
   createRoute({
     getParentRoute: () => rootRoute,

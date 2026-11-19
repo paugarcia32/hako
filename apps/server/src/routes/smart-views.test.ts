@@ -70,11 +70,11 @@ describe("/api/smart-views", () => {
     expect(res.status).toBe(201);
     const view = SmartView.parse(await res.json());
     expect(view).toMatchObject({
-      query: "tag:rust,go -status:archived",
+      query: "tag:Rust,go -status:archived",
       layout: "list",
       position: 5,
       brokenRefs: [
-        { key: "tag", value: "rust" },
+        { key: "tag", value: "Rust" },
         { key: "tag", value: "go" },
       ],
     });

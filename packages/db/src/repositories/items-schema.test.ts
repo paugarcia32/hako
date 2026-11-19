@@ -33,7 +33,11 @@ describe("items migration", () => {
         "INSERT INTO projects (id, name, description, created_at, updated_at) VALUES ('p1', 'Work', NULL, ?, ?)",
       )
       .run(at, at);
-    sql.prepare("INSERT INTO tags VALUES ('t1', 'a', NULL, ?)").run(at);
+    sql
+      .prepare(
+        "INSERT INTO tags (id, name, name_key, created_by, status, created_at, updated_at) VALUES ('t1', 'a', 'a', 'user', 'confirmed', ?, ?)",
+      )
+      .run(at, at);
     sql
       .prepare(
         `INSERT INTO items (id, url, url_normalized, title, type, status, project_id, source, created_at, updated_at)

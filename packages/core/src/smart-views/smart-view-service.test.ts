@@ -47,7 +47,7 @@ describe("smartViewService.create", () => {
 
     expect(view).toMatchObject({
       name: "Rust",
-      query: "wal tag:rust,go -status:archived",
+      query: "wal tag:Rust,go -status:archived",
       icon: "filter",
       color: "neutral",
       layout: "list",
@@ -100,11 +100,11 @@ describe("smartViewService.update", () => {
       layout: "board",
     });
 
-    expect(updated).toMatchObject({ query: "tag:b status:inbox", layout: "board" });
+    expect(updated).toMatchObject({ query: "tag:B status:inbox", layout: "board" });
     expect(viewActivity(store).at(-1)).toEqual({
       action: "smart_view.updated",
       data: {
-        query: { from: "tag:a", to: "tag:b status:inbox" },
+        query: { from: "tag:a", to: "tag:B status:inbox" },
         layout: { from: "list", to: "board" },
       },
     });

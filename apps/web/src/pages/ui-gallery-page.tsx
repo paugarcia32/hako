@@ -32,6 +32,9 @@ import {
   Tabs,
   TabsPanel,
   TagChip,
+  TagOriginIcon,
+  TagTableHeader,
+  TagTableRow,
   Textarea,
   Tooltip,
   TrashEntryRow,
@@ -436,6 +439,39 @@ function ThemePanel({ theme }: PanelProps) {
         </Line>
       </Section>
 
+      <Section title="Tag table">
+        <div className="flex flex-col">
+          <TagTableHeader />
+          <ul className="flex flex-col gap-px pt-1">
+            <TagTableRow
+              name="docker"
+              nameCell="docker"
+              descriptionCell="Containers and images"
+              countCell="12"
+              lastUsedLabel="Yesterday"
+              selected={false}
+              onSelectedChange={() => undefined}
+              actions={<IconButton icon="more" label="docker actions" size="sm" />}
+            />
+            <TagTableRow
+              name="k8s"
+              nameCell={
+                <>
+                  k8s <TagOriginIcon agent="research-bot" />
+                </>
+              }
+              descriptionCell="—"
+              countCell="3"
+              lastUsedLabel="2h"
+              selected
+              suggested
+              active
+              onSelectedChange={() => undefined}
+            />
+          </ul>
+        </div>
+      </Section>
+
       <Section title="Item parts">
         <Line>
           <TagChip label="rust" />
@@ -446,6 +482,7 @@ function ThemePanel({ theme }: PanelProps) {
             onAccept={() => undefined}
             onReject={() => undefined}
           />
+          <TagOriginIcon agent="research-bot" />
           <ProjectBadge name="Research" color="project-teal" />
           <ProjectBadge name="Inbox zero" color="project-sand" />
           <ProjectBadge name="No color" />

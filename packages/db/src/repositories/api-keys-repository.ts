@@ -1,4 +1,4 @@
-import { isNotNull } from "drizzle-orm";
+import { inArray, isNotNull } from "drizzle-orm";
 import type { ApiKeyRef } from "../models/api-key-ref.js";
 import type { ApiKeysRepository } from "../models/api-keys-repository.js";
 import type { DbExecutor } from "../models/db-executor.js";
@@ -17,6 +17,16 @@ export function createApiKeysRepository(db: DbExecutor): ApiKeysRepository {
         .flatMap(({ id, name }): ApiKeyRef[] =>
           name !== null && lowered.includes(name.toLowerCase()) ? [{ id, name }] : [],
         );
+    },
+
+    findByIds(ids) {
+      if (ids.length === 0) return [];
+      return db
+        .select({ id: apikey.id, name: apikey.name })
+        .from(apikey)
+        .where(inArray(apikey.id, ids))
+        .all()
+        .map(({ id, name }) => ({ id, name: name ?? "" }));
     },
   };
 }

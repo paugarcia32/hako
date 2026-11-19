@@ -1,11 +1,11 @@
 import type { Repositories } from "@hako/db";
 import { agentSource, parseQuery, userSource } from "@hako/query";
 import type { BrokenRef } from "@hako/schemas";
-import { normalizeTagName } from "../tags/normalize-tag-names.js";
+import { normalizeTagName, sameTagName } from "../tags/normalize-tag-names.js";
 
 function missingTags(repos: Repositories, names: string[]): string[] {
-  const found = new Set(repos.tags.findByNames(names.map(normalizeTagName)).map((t) => t.name));
-  return names.filter((name) => !found.has(normalizeTagName(name)));
+  const found = repos.tags.findByNames(names.map(normalizeTagName));
+  return names.filter((name) => !found.some((t) => sameTagName(t.name, name)));
 }
 
 function missingKeys(repos: Repositories, values: string[]): string[] {

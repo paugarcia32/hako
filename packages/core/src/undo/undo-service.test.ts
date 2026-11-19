@@ -36,6 +36,8 @@ function setUp() {
 
 type Ctx = ReturnType<typeof setUp>;
 
+const agent = keyActor("reorganize", true);
+
 function snapshot({ store }: Ctx) {
   return {
     items: store.items
@@ -43,8 +45,9 @@ function snapshot({ store }: Ctx) {
       .items.map(({ updatedAt: _u, readAt: _r, archivedAt: _a, ...item }) => item),
     trashed: store.trash.allItemIds().sort(),
     projects: store.projects.listWithCounts().map(({ updatedAt: _u, ...p }) => p),
-    tags: store.tags.listWithCounts(),
+    tags: store.tags.listWithStats().map(({ updatedAt: _u, lastUsedAt: _l, ...t }) => t),
     views: store.smartViews.list().map(({ updatedAt: _u, ...v }) => v),
+    dismissals: store.tags.listDismissals(),
   };
 }
 
@@ -104,7 +107,48 @@ const cases: Case[] = [
     name: "tag.updated",
     mutate: (c) => c.op(() => c.tags.update(user, c.tagId("rust"), { description: "d" })),
   },
-  { name: "tag.deleted", mutate: (c) => c.op(() => c.tags.delete(user, c.tagId("rust"))) },
+  { name: "tag.deleted", mutate: (c) => c.op(() => c.tags.delete(user, [c.tagId("rust")])) },
+  {
+    name: "tag.deleted in bulk",
+    mutate: (c) => c.op(() => c.tags.delete(user, [c.tagId("rust"), c.tagId("ux")])),
+  },
+  { name: "tag.created", mutate: (c) => c.op(() => c.tags.create(user, { name: "Fresh" })) },
+  {
+    name: "tag.merged with its views rewritten and the target accepted",
+    prepare: (c) => {
+      c.items.create(agent, { url: "https://c.com", tags: ["rusty"] });
+      c.tags.update(user, c.tagId("ux"), { description: "Design" });
+    },
+    mutate: (c) =>
+      c.op(() =>
+        c.tags.merge(user, {
+          sourceIds: [c.tagId("rust"), c.tagId("ux")],
+          targetId: c.tagId("rusty"),
+        }),
+      ),
+  },
+  {
+    name: "tag.accepted",
+    prepare: (c) => c.items.create(agent, { url: "https://c.com", tags: ["k8s", "ml"] }),
+    mutate: (c) => c.op(() => c.tags.accept(user, [c.tagId("k8s"), c.tagId("ml")])),
+  },
+  {
+    name: "tag.accepted by assigning it",
+    prepare: (c) => c.items.create(agent, { url: "https://c.com", tags: ["k8s"] }),
+    mutate: (c) => {
+      const item = c.store.items.findByNormalizedUrl("https://a.com/");
+      return c.op(() => c.items.update(user, item?.id ?? "", { tags: ["rust", "K8S"] }));
+    },
+  },
+  {
+    name: "tag.rejected",
+    prepare: (c) => c.items.create(agent, { url: "https://c.com", tags: ["k8s"] }),
+    mutate: (c) => c.op(() => c.tags.reject(user, [c.tagId("k8s")])),
+  },
+  {
+    name: "tag.duplicate_dismissed",
+    mutate: (c) => c.op(() => c.tags.dismissDuplicate(user, [c.tagId("rust"), c.tagId("ux")])),
+  },
   {
     name: "smart_view.created",
     mutate: (c) => c.op(() => c.views.create(user, { name: "New", query: "tag:x" })),
@@ -178,6 +222,35 @@ describe("undoService.undo", () => {
       "settings.updated",
       "trash.purged",
     ]);
+  });
+
+  it("brings back a merged tag with its id, links and their dates", () => {
+    const ctx = setUp();
+    seed(ctx);
+    const rust = ctx.tagId("rust");
+    const links = ctx.store.tags.listLinks(rust);
+    ctx.advance();
+    const merge = ctx.op(() =>
+      ctx.tags.merge(user, { sourceIds: [rust], targetId: ctx.tagId("ux") }),
+    );
+
+    ctx.undo.undo(user, merge);
+
+    expect(ctx.store.tags.listLinks(rust)).toEqual(links);
+    expect(ctx.store.tags.findById(rust)?.name).toBe("rust");
+  });
+
+  it("refuses to undo a merge when a source name was taken again", () => {
+    const ctx = setUp();
+    seed(ctx);
+    const merge = ctx.op(() =>
+      ctx.tags.merge(user, { sourceIds: [ctx.tagId("rust")], targetId: ctx.tagId("ux") }),
+    );
+    ctx.tags.create(user, { name: "Rust" });
+
+    expect(() => ctx.undo.undo(user, merge)).toThrow(
+      expect.objectContaining({ code: "undo_conflict" }),
+    );
   });
 
   it("records the undo as its own operation pointing at the original", () => {

@@ -15,6 +15,7 @@ export type ItemRecord = ItemMetadata & {
   status: ItemStatus;
   project?: ProjectRef;
   tags: string[];
+  suggestedTags: string[];
   source: string;
   fetchStatus: FetchStatus;
   fetchError?: string;
