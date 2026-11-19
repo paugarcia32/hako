@@ -14,5 +14,4 @@ export type ItemService = {
   getWithContent(id: string): ItemWithContent;
   update(actor: Actor, id: string, changes: ItemChanges): ItemRecord;
   refetch(actor: Actor, id: string): ItemRecord;
-  delete(actor: Actor, id: string): void;
 };

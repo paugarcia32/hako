@@ -21,8 +21,8 @@ export function SmartViewsSection() {
   const navigate = useNavigate();
   const params = useParams({ strict: false });
   const toast = useToast();
-  const reorder = useLibraryMutation(hako.smartViews.reorder);
-  const remove = useLibraryMutation(hako.smartViews.delete);
+  const reorder = useLibraryMutation(hako.smartViews.reorder, {});
+  const remove = useLibraryMutation(hako.smartViews.delete, {});
   const [deleting, setDeleting] = useState<SmartView>();
   const [dropTarget, setDropTarget] = useState<string>();
   const ids = views.data?.map((v) => v.id) ?? [];
@@ -44,7 +44,6 @@ export function SmartViewsSection() {
 
   async function confirmDelete(view: SmartView) {
     await remove.mutateAsync(view.id);
-    toast.show({ message: `Deleted smart view "${view.name}"`, tone: "success" });
     if (params.viewId === view.id) await navigate({ to: "/" });
   }
 

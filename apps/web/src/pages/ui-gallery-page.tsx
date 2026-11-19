@@ -31,6 +31,7 @@ import {
   TagChip,
   Textarea,
   Tooltip,
+  TrashEntryRow,
   TypeIcon,
   useToast,
 } from "@hako/ui";
@@ -51,6 +52,40 @@ function Section({ title, children }: SectionProps) {
       <h2 className="text-tertiary text-xs-medium uppercase tracking-wide">{title}</h2>
       {children}
     </section>
+  );
+}
+
+function TrashRowsDemo() {
+  const [selected, setSelected] = useState(false);
+  const [expanded, setExpanded] = useState(true);
+  return (
+    <ul className="flex flex-col gap-px">
+      <TrashEntryRow
+        icon="article"
+        name="Designing software that stays out of the way"
+        label="Designing software that stays out of the way"
+        deletedLabel="Deleted 2 h ago"
+        purgeLabel="deleted forever in 30 days"
+        selected={selected}
+        onSelectedChange={setSelected}
+        onRestore={() => undefined}
+      />
+      <TrashEntryRow
+        icon="layers"
+        name="8 items"
+        label="8 items"
+        origin={<OriginMarker origin="agent" label="Deleted by an agent" compact />}
+        deletedLabel="Deleted Nov 12"
+        purgeLabel="deleted forever in 23 days"
+        selected={!selected}
+        onSelectedChange={(on) => setSelected(!on)}
+        onRestore={() => undefined}
+        expanded={expanded}
+        onExpandedChange={setExpanded}
+      >
+        <p className="py-2 text-tertiary text-xs">The items of the deletion are listed here.</p>
+      </TrashEntryRow>
+    </ul>
   );
 }
 
@@ -199,6 +234,18 @@ function Interactive() {
             }
           >
             Toast
+          </Button>
+          <Button
+            onClick={() =>
+              toast.show({
+                message: "Archived “Designing software”",
+                tone: "success",
+                duration: 8000,
+                action: { label: "Undo", onClick: () => undefined },
+              })
+            }
+          >
+            Undo toast
           </Button>
           <Button
             onClick={() => toast.show({ message: "Couldn't reach the server", tone: "danger" })}
@@ -405,6 +452,7 @@ function ThemePanel({ theme }: PanelProps) {
           <Skeleton variant="card" />
           <Skeleton variant="text" lines={4} />
         </div>
+        <TrashRowsDemo />
       </Section>
 
       <Interactive />

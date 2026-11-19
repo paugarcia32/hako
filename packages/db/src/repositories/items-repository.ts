@@ -1,10 +1,9 @@
-import { and, count, countDistinct, eq, inArray, type SQL, sql } from "drizzle-orm";
+import { and, count, countDistinct, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
 import type { DbExecutor } from "../models/db-executor.js";
 import type { ItemCountQuery } from "../models/item-count-query.js";
 import { type ItemGroupCount, noProjectGroupKey } from "../models/item-group-count.js";
-import type { ItemRecord } from "../models/item-record.js";
 import type { ItemsRepository } from "../models/items-repository.js";
-import { items, itemTags, projects, tags } from "../schema/items.js";
+import { items, itemTags, projects } from "../schema/items.js";
 import { itemFilterConditions } from "./item-filter-condition.js";
 import {
   afterCursor,
@@ -14,74 +13,27 @@ import {
   orderBy,
   parseCursorKey,
 } from "./item-order.js";
+import { createItemReader, itemWithProject } from "./item-reader.js";
+import { liveItems } from "./live-items.js";
 import { textMatchConditions } from "./text-match.js";
 
-const itemWithProject = { item: items, projectName: projects.name };
-
 export function createItemsRepository(db: DbExecutor): ItemsRepository {
+  const reader = createItemReader(db);
+
   function selectItems(where: SQL | undefined) {
-    return db
-      .select(itemWithProject)
-      .from(items)
-      .leftJoin(projects, eq(items.projectId, projects.id))
-      .where(where);
+    return reader.select(and(liveItems, where));
   }
 
-  function tagsByItem(itemIds: string[]): Map<string, string[]> {
-    const byItem = new Map<string, string[]>();
-    if (itemIds.length === 0) return byItem;
-    const rows = db
-      .select({ itemId: itemTags.itemId, name: tags.name })
-      .from(itemTags)
-      .innerJoin(tags, eq(itemTags.tagId, tags.id))
-      .where(inArray(itemTags.itemId, itemIds))
-      .orderBy(tags.name)
-      .all();
-    for (const { itemId, name } of rows) {
-      byItem.set(itemId, [...(byItem.get(itemId) ?? []), name]);
-    }
-    return byItem;
-  }
-
-  function toRecords(rows: { item: typeof items.$inferSelect; projectName: string | null }[]) {
-    const tagMap = tagsByItem(rows.map((r) => r.item.id));
-    return rows.map(({ item, projectName }): ItemRecord => {
-      const record: ItemRecord = {
-        id: item.id,
-        url: item.url,
-        urlNormalized: item.urlNormalized,
-        title: item.title,
-        titleSource: item.titleSource,
-        type: item.type,
-        status: item.status,
-        tags: tagMap.get(item.id) ?? [],
-        source: item.source,
-        fetchStatus: item.fetchStatus,
-        createdAt: item.createdAt,
-        updatedAt: item.updatedAt,
-      };
-      if (item.description) record.description = item.description;
-      if (item.siteName) record.siteName = item.siteName;
-      if (item.faviconUrl) record.faviconUrl = item.faviconUrl;
-      if (item.imageUrl) record.imageUrl = item.imageUrl;
-      if (item.lang) record.lang = item.lang;
-      if (item.fetchError) record.fetchError = item.fetchError;
-      if (item.fetchedAt) record.fetchedAt = item.fetchedAt;
-      if (item.projectId && projectName !== null) {
-        record.project = { id: item.projectId, name: projectName };
-      }
-      if (item.readAt) record.readAt = item.readAt;
-      if (item.archivedAt) record.archivedAt = item.archivedAt;
-      return record;
-    });
-  }
+  const toRecords = reader.toRecords;
 
   // Undefined when the free text has nothing searchable: nothing can match.
   function where({ filters, text }: ItemCountQuery): SQL[] | undefined {
     const textConditions = text ? textMatchConditions(text) : [];
     if (!textConditions) return undefined;
     const filterCondition = itemFilterConditions(db, filters);
-    return filterCondition ? [filterCondition, ...textConditions] : textConditions;
+    return filterCondition
+      ? [liveItems, filterCondition, ...textConditions]
+      : [liveItems, ...textConditions];
   }
 
   return {
@@ -159,7 +111,7 @@ export function createItemsRepository(db: DbExecutor): ItemsRepository {
       return db
         .select({ id: items.id })
         .from(items)
-        .where(eq(items.fetchStatus, status))
+        .where(and(liveItems, eq(items.fetchStatus, status)))
         .orderBy(items.createdAt)
         .all()
         .map((r) => r.id);
@@ -217,6 +169,24 @@ export function createItemsRepository(db: DbExecutor): ItemsRepository {
       db.insert(itemTags)
         .values(tagIds.map((tagId) => ({ itemId, tagId, createdAt })))
         .run();
+    },
+
+    assignProject(ids, projectId) {
+      if (ids.length === 0) return;
+      db.update(items)
+        .set({ projectId })
+        .where(and(inArray(items.id, ids), isNull(items.projectId)))
+        .run();
+    },
+
+    // Trashed items included: undoing a project deletion puts them all back in the project.
+    listIdsInProject(projectId) {
+      return db
+        .select({ id: items.id })
+        .from(items)
+        .where(eq(items.projectId, projectId))
+        .all()
+        .map((r) => r.id);
     },
 
     delete(id) {

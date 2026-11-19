@@ -37,7 +37,7 @@ export function createAuth({ config, db, log, secret, setup, smartViews }: AuthD
           },
           // Only the first account gets here: "before" rejects every later sign-up.
           async after() {
-            smartViews.seedDefaults({ kind: "user" });
+            smartViews.seedDefaults({ kind: "system" });
           },
         },
       },

@@ -91,7 +91,15 @@ describe("projectService", () => {
       { action: "project.created", data: { name: "Work" } },
       { action: "project.renamed", data: { name: { from: "Work", to: "Job" } } },
       { action: "project.updated", data: { description: { to: "paid" } } },
-      { action: "project.deleted", data: { name: "Job", itemCount: 1 } },
+      {
+        action: "project.deleted",
+        data: {
+          name: "Job",
+          description: "paid",
+          createdAt: "2026-01-01T00:00:00.000Z",
+          itemIds: [expect.any(String)],
+        },
+      },
     ]);
   });
 });

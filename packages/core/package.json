@@ -24,6 +24,11 @@
       "types": "./dist/items/index.d.ts",
       "default": "./dist/items/index.js"
     },
+    "./operations": {
+      "@hako/source": "./src/operations/index.ts",
+      "types": "./dist/operations/index.d.ts",
+      "default": "./dist/operations/index.js"
+    },
     "./projects": {
       "@hako/source": "./src/projects/index.ts",
       "types": "./dist/projects/index.d.ts",
@@ -33,6 +38,11 @@
       "@hako/source": "./src/search/index.ts",
       "types": "./dist/search/index.d.ts",
       "default": "./dist/search/index.js"
+    },
+    "./settings": {
+      "@hako/source": "./src/settings/index.ts",
+      "types": "./dist/settings/index.d.ts",
+      "default": "./dist/settings/index.js"
     },
     "./setup": {
       "@hako/source": "./src/setup/index.ts",
@@ -48,6 +58,16 @@
       "@hako/source": "./src/tags/index.ts",
       "types": "./dist/tags/index.d.ts",
       "default": "./dist/tags/index.js"
+    },
+    "./trash": {
+      "@hako/source": "./src/trash/index.ts",
+      "types": "./dist/trash/index.d.ts",
+      "default": "./dist/trash/index.js"
+    },
+    "./undo": {
+      "@hako/source": "./src/undo/index.ts",
+      "types": "./dist/undo/index.d.ts",
+      "default": "./dist/undo/index.js"
     }
   },
   "files": [
@@ -65,7 +85,8 @@
     "@hako/jobs": "workspace:*",
     "@hako/query": "workspace:*",
     "@hako/schemas": "workspace:*",
-    "pino": "catalog:"
+    "pino": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@hako/config": "workspace:*",

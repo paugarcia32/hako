@@ -4,7 +4,7 @@ import { hasLevel } from "./has-level.js";
 import type { Actor } from "./models/actor.js";
 
 function keyWith(level: AccessLevel): Actor {
-  return { kind: "apiKey", id: "key-1", name: "cli", level };
+  return { kind: "apiKey", id: "key-1", name: "cli", level, canDelete: false };
 }
 
 describe("hasLevel", () => {

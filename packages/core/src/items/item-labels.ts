@@ -1,0 +1,32 @@
+import type { ActivityData, ItemRecord } from "@hako/db";
+import { countLabel, quote } from "../operations/quote.js";
+
+export function itemsLabel(verb: string, items: Pick<ItemRecord, "title">[]): string {
+  const [only] = items;
+  return items.length === 1 && only
+    ? `${verb} ${quote(only.title)}`
+    : `${verb} ${countLabel(items.length, "item")}`;
+}
+
+export function itemUpdateLabel(before: ItemRecord, after: ItemRecord, data: ActivityData): string {
+  const fields = Object.keys(data).filter((key) => key !== "titleSource");
+  const title = quote(before.title);
+  if (fields.length !== 1) return `Edited ${title}`;
+  switch (fields[0]) {
+    case "status":
+      if (after.status === "archived") return `Archived ${title}`;
+      if (after.status === "read")
+        return before.status === "archived" ? `Unarchived ${title}` : `Marked ${title} read`;
+      return `Moved ${title} to Inbox`;
+    case "projectId":
+      return after.project
+        ? `Moved ${title} to ${after.project.name}`
+        : `Removed ${title} from ${before.project?.name ?? "its project"}`;
+    case "tags":
+      return `Changed tags of ${title}`;
+    case "title":
+      return `Renamed ${title}`;
+    default:
+      return `Edited ${title}`;
+  }
+}

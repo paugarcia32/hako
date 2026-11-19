@@ -21,5 +21,8 @@ export type ItemsRepository = {
   saveFetchResult(id: string, result: ItemFetchResult): void;
   setFetchStatus(id: string, status: FetchStatus, error?: string): void;
   setTags(itemId: string, tagIds: string[], createdAt: Date): void;
+  // Only items without a project: one moved elsewhere since keeps its new project.
+  assignProject(ids: string[], projectId: string): void;
+  listIdsInProject(projectId: string): string[];
   delete(id: string): void;
 };

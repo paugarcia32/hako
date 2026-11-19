@@ -1,0 +1,186 @@
+import {
+  and,
+  count,
+  desc,
+  eq,
+  inArray,
+  isNull,
+  lt,
+  notExists,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
+import type { DbExecutor } from "../models/db-executor.js";
+import type { ItemSelectRow } from "../models/item-select-row.js";
+import type { TrashCursor } from "../models/trash-cursor.js";
+import type { TrashRepository } from "../models/trash-repository.js";
+import type { TrashedItemRecord } from "../models/trashed-item-record.js";
+import { deletions, items } from "../schema/items.js";
+import { createItemReader } from "./item-reader.js";
+import { trashedItems } from "./live-items.js";
+
+function olderThan(
+  createdAt: typeof items.createdAt | typeof deletions.createdAt,
+  id: typeof items.id | typeof deletions.id,
+  cursor: TrashCursor | undefined,
+): SQL | undefined {
+  if (!cursor) return undefined;
+  return or(
+    lt(createdAt, cursor.createdAt),
+    and(eq(createdAt, cursor.createdAt), lt(id, cursor.id)),
+  );
+}
+
+export function createTrashRepository(db: DbExecutor): TrashRepository {
+  const reader = createItemReader(db);
+
+  function toTrashed(rows: ItemSelectRow[]): TrashedItemRecord[] {
+    const records = reader.toRecords(rows);
+    return rows.flatMap(({ item }, i) => {
+      const record = records[i];
+      if (!record || !item.deletedAt || !item.deletionId) return [];
+      return [{ ...record, deletedAt: item.deletedAt, deletionId: item.deletionId }];
+    });
+  }
+
+  function selectTrashed(where: SQL | undefined) {
+    return reader.select(and(trashedItems, where));
+  }
+
+  return {
+    insertDeletion(deletion) {
+      db.insert(deletions).values(deletion).run();
+    },
+
+    findDeletion(id) {
+      return db.select().from(deletions).where(eq(deletions.id, id)).get();
+    },
+
+    listDeletions({ after, limit }) {
+      const rows = db
+        .select({ deletion: deletions, itemCount: count(items.id) })
+        .from(deletions)
+        .innerJoin(items, and(eq(items.deletionId, deletions.id), trashedItems))
+        .where(olderThan(deletions.createdAt, deletions.id, after))
+        .groupBy(deletions.id)
+        .orderBy(desc(deletions.createdAt), desc(deletions.id))
+        .limit(limit + 1)
+        .all();
+      const page = rows
+        .slice(0, limit)
+        .map(({ deletion, itemCount }) => ({ ...deletion, itemCount }));
+      const last = page.at(-1);
+      return rows.length > limit && last
+        ? { deletions: page, next: { createdAt: last.createdAt, id: last.id } }
+        : { deletions: page };
+    },
+
+    listItems(deletionId, { after, limit }) {
+      const rows = selectTrashed(
+        and(eq(items.deletionId, deletionId), olderThan(items.createdAt, items.id, after)),
+      )
+        .orderBy(desc(items.createdAt), desc(items.id))
+        .limit(limit + 1)
+        .all();
+      const page = toTrashed(rows.slice(0, limit));
+      const last = page.at(-1);
+      return rows.length > limit && last
+        ? { items: page, next: { createdAt: last.createdAt, id: last.id } }
+        : { items: page };
+    },
+
+    findItem(id) {
+      return toTrashed(selectTrashed(eq(items.id, id)).all())[0];
+    },
+
+    findItems(ids) {
+      if (ids.length === 0) return [];
+      return toTrashed(selectTrashed(inArray(items.id, ids)).all());
+    },
+
+    findItemByNormalizedUrl(urlNormalized) {
+      return toTrashed(selectTrashed(eq(items.urlNormalized, urlNormalized)).all())[0];
+    },
+
+    itemIdsInDeletions(deletionIds) {
+      if (deletionIds.length === 0) return [];
+      return db
+        .select({ id: items.id })
+        .from(items)
+        .where(and(trashedItems, inArray(items.deletionId, deletionIds)))
+        .all()
+        .map((r) => r.id);
+    },
+
+    deletionIdsCreatedBefore(cutoff) {
+      return db
+        .select({ id: deletions.id })
+        .from(deletions)
+        .where(lt(deletions.createdAt, cutoff))
+        .all()
+        .map((r) => r.id);
+    },
+
+    allItemIds() {
+      return db
+        .select({ id: items.id })
+        .from(items)
+        .where(trashedItems)
+        .all()
+        .map((r) => r.id);
+    },
+
+    countItems() {
+      return db.select({ n: count() }).from(items).where(trashedItems).get()?.n ?? 0;
+    },
+
+    countItemsInDeletionsCreatedBefore(cutoff) {
+      return (
+        db
+          .select({ n: count() })
+          .from(items)
+          .innerJoin(deletions, eq(deletions.id, items.deletionId))
+          .where(and(trashedItems, lt(deletions.createdAt, cutoff)))
+          .get()?.n ?? 0
+      );
+    },
+
+    trash(ids, deletionId, at) {
+      if (ids.length === 0) return [];
+      return db
+        .update(items)
+        .set({ deletedAt: at, deletionId })
+        .where(and(inArray(items.id, ids), isNull(items.deletedAt)))
+        .returning({ id: items.id })
+        .all()
+        .map((r) => r.id);
+    },
+
+    restore(ids) {
+      if (ids.length === 0) return;
+      db.update(items)
+        .set({ deletedAt: null, deletionId: null })
+        .where(and(inArray(items.id, ids), trashedItems))
+        .run();
+    },
+
+    purge(ids) {
+      if (ids.length === 0) return;
+      db.delete(items)
+        .where(and(inArray(items.id, ids), trashedItems))
+        .run();
+    },
+
+    deleteEmptyDeletions() {
+      return db
+        .delete(deletions)
+        .where(
+          notExists(
+            db.select({ one: sql`1` }).from(items).where(eq(items.deletionId, deletions.id)),
+          ),
+        )
+        .run().changes;
+    },
+  };
+}

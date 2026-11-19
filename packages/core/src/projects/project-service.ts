@@ -3,6 +3,7 @@ import { fieldChange } from "../activity/field-change.js";
 import { recordActivity } from "../activity/record-activity.js";
 import { assertLevel } from "../auth/assert-level.js";
 import { ConflictError, NotFoundError } from "../errors.js";
+import { withOperation } from "../operations/with-operation.js";
 import { rewriteSmartViews } from "../smart-views/rewrite-smart-views.js";
 import type { ProjectService } from "./models/project-service.js";
 import type { ProjectServiceDeps } from "./models/project-service-deps.js";
@@ -42,7 +43,8 @@ export function createProjectService(deps: ProjectServiceDeps): ProjectService {
     create(actor, input) {
       assertLevel(actor, "reorganize");
 
-      return store.transaction((repos) => {
+      return withOperation(deps, actor, `Created project ${input.name.trim()}`, (op) => {
+        const { repos } = op;
         const name = input.name.trim();
         assertNameFree(repos, name);
         const now = deps.now();
@@ -51,8 +53,7 @@ export function createProjectService(deps: ProjectServiceDeps): ProjectService {
         if (description) project.description = description;
 
         repos.projects.insert(project);
-        recordActivity(repos, deps, {
-          actor,
+        recordActivity(op, {
           action: "project.created",
           targetType: "project",
           targetId: project.id,
@@ -65,7 +66,8 @@ export function createProjectService(deps: ProjectServiceDeps): ProjectService {
     update(actor, id, input) {
       assertLevel(actor, "reorganize");
 
-      return store.transaction((repos) => {
+      return withOperation(deps, actor, "Edited project", (op) => {
+        const { repos } = op;
         const current = requireProject(repos, id);
         const next: ProjectRecord = { ...current };
         const data: ActivityData = {};
@@ -90,15 +92,19 @@ export function createProjectService(deps: ProjectServiceDeps): ProjectService {
         next.updatedAt = deps.now();
         repos.projects.save(next);
         if (data.name) {
-          rewriteSmartViews(repos, deps, actor, {
+          rewriteSmartViews(op, {
             key: "project",
             from: current.name,
             to: next.name,
             reason: "project.renamed",
           });
         }
-        recordActivity(repos, deps, {
-          actor,
+        op.setLabel(
+          data.name
+            ? `Renamed project ${current.name} to ${next.name}`
+            : `Edited project ${current.name}`,
+        );
+        recordActivity(op, {
           action: data.name ? "project.renamed" : "project.updated",
           targetType: "project",
           targetId: id,
@@ -111,16 +117,23 @@ export function createProjectService(deps: ProjectServiceDeps): ProjectService {
     delete(actor, id) {
       assertLevel(actor, "reorganize");
 
-      store.transaction((repos) => {
+      withOperation(deps, actor, "Deleted project", (op) => {
+        const { repos } = op;
         const project = requireProject(repos, id);
-        const itemCount = repos.projects.countItems(id);
+        op.setLabel(`Deleted project ${project.name}`);
+        const itemIds = repos.items.listIdsInProject(id);
         repos.projects.delete(id);
-        recordActivity(repos, deps, {
-          actor,
+        const data: ActivityData = {
+          name: project.name,
+          createdAt: project.createdAt.toISOString(),
+          itemIds,
+        };
+        if (project.description) data.description = project.description;
+        recordActivity(op, {
           action: "project.deleted",
           targetType: "project",
           targetId: id,
-          data: { name: project.name, itemCount },
+          data,
         });
       });
     },

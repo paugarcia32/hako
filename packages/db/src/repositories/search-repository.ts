@@ -6,6 +6,7 @@ import { items, projects } from "../schema/items.js";
 import { ftsMatch } from "./fts-match.js";
 import { itemFilterConditions } from "./item-filter-condition.js";
 import { groupColumns, orderBy } from "./item-order.js";
+import { liveItems } from "./live-items.js";
 import { matchEnd, matchStart, parseSnippet } from "./parse-snippet.js";
 import { textMatchConditions } from "./text-match.js";
 
@@ -29,7 +30,7 @@ export function createSearchRepository(db: DbExecutor): SearchRepository {
       const match = ftsMatch(query.text);
       const textConditions = textMatchConditions(query.text);
       if (!match || !textConditions) return [];
-      const where = and(...textConditions, itemFilterConditions(db, query.filters));
+      const where = and(liveItems, ...textConditions, itemFilterConditions(db, query.filters));
       const groups = groupColumns(query.groupBy);
       const groupOrder = groups.length > 0 ? sql`${orderBy(groups)}, ` : sql``;
       return db

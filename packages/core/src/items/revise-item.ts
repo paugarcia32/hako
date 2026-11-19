@@ -1,0 +1,87 @@
+import type { ActivityData, ItemRecord, ItemRow, Repositories } from "@hako/db";
+import { fieldChange } from "../activity/field-change.js";
+import { recordActivity } from "../activity/record-activity.js";
+import { NotFoundError } from "../errors.js";
+import type { OperationScope } from "../operations/models/operation-scope.js";
+import { normalizeTagNames } from "../tags/normalize-tag-names.js";
+import { resolveTagIds } from "../tags/resolve-tags.js";
+import type { ItemRevision } from "./models/item-revision.js";
+import { statusTimestamps } from "./status-timestamps.js";
+
+function toRow({ project, tags: _tags, ...item }: ItemRecord): ItemRow {
+  return project ? { ...item, projectId: project.id } : item;
+}
+
+export function requireLiveItem(repos: Repositories, id: string): ItemRecord {
+  const item = repos.items.findById(id);
+  if (!item) throw new NotFoundError("item_not_found", "Item not found", { id });
+  return item;
+}
+
+export function requireProjectId(repos: Repositories, id: string): void {
+  if (!repos.projects.findById(id)) {
+    throw new NotFoundError("project_not_found", "Project not found", { id });
+  }
+}
+
+// Applies the changes that differ from the item and records one `item.updated` row with
+// `{ from, to }` per field and `{ added, removed }` for tags, so the change can be undone.
+export function reviseItem(
+  op: OperationScope,
+  current: ItemRecord,
+  revision: ItemRevision,
+): { item: ItemRecord; data: ActivityData } {
+  const { repos, runtime } = op;
+  const now = runtime.now();
+  const next = toRow(current);
+  const data: ActivityData = {};
+
+  if (revision.title !== undefined && revision.title !== current.title) {
+    next.title = revision.title;
+    next.titleSource = revision.titleSource ?? "user";
+    data.title = fieldChange(current.title, next.title);
+    data.titleSource = fieldChange(current.titleSource, next.titleSource);
+  }
+
+  if (revision.status !== undefined && revision.status !== current.status) {
+    next.status = revision.status;
+    Object.assign(next, statusTimestamps(current, revision.status, now));
+    data.status = fieldChange(current.status, revision.status);
+  }
+
+  if (revision.project) {
+    const to = revision.project.kind === "set" ? revision.project.id : undefined;
+    if (to !== current.project?.id) {
+      if (to) requireProjectId(repos, to);
+      next.projectId = to;
+      data.projectId = fieldChange(current.project?.id, to);
+    }
+  }
+
+  const removing = new Set(normalizeTagNames(revision.removeTags ?? []));
+  const adding = normalizeTagNames(revision.addTags ?? []);
+  const added = adding.filter((t) => !current.tags.includes(t));
+  const removed = current.tags.filter((t) => removing.has(t) && !adding.includes(t));
+  if (added.length > 0 || removed.length > 0) {
+    const existing = new Set(repos.tags.findByNames(added).map((t) => t.name));
+    const created = added.filter((t) => !existing.has(t));
+    const tagNames = normalizeTagNames([
+      ...current.tags.filter((t) => !removed.includes(t)),
+      ...added,
+    ]);
+    repos.items.setTags(current.id, resolveTagIds(repos, runtime, tagNames), now);
+    data.tags = created.length > 0 ? { added, removed, created } : { added, removed };
+  }
+
+  if (Object.keys(data).length === 0) return { item: current, data };
+
+  next.updatedAt = now;
+  repos.items.save(next);
+  recordActivity(op, {
+    action: "item.updated",
+    targetType: "item",
+    targetId: current.id,
+    data,
+  });
+  return { item: requireLiveItem(repos, current.id), data };
+}

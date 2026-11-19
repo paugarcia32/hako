@@ -5,6 +5,7 @@ import { pino } from "pino";
 import { describe, expect, it } from "vitest";
 import { createItemService } from "../items/item-service.js";
 import { createTestRuntime, user } from "../testing/index.js";
+import { createTrashService } from "../trash/trash-service.js";
 import { enqueuePendingFetches } from "./enqueue-pending-fetches.js";
 import { createFetchItemHandler } from "./fetch-item-handler.js";
 
@@ -141,10 +142,11 @@ describe("fetch_item handler", () => {
     });
   });
 
-  it("finishes quietly when the item was deleted", async () => {
-    const { items, handler, fetched } = setUp();
+  it("finishes quietly when the item is in the trash", async () => {
+    const runtime = setUp();
+    const { items, handler, fetched } = runtime;
     const { item } = items.create(user, { url: "https://notes.example/wal" });
-    items.delete(user, item.id);
+    createTrashService(runtime).trashOne(user, item.id);
 
     await expect(handler.run({ itemId: item.id }, ctx)).resolves.toBeUndefined();
     expect(fetched).toEqual([]);

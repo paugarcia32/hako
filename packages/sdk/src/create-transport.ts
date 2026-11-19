@@ -5,6 +5,7 @@ import { HakoNetworkError } from "./hako-network-error.js";
 import { joinUrl } from "./join-url.js";
 import type { HakoClientOptions } from "./models/hako-client-options.js";
 import type { RequestOptions } from "./models/request-options.js";
+import { readOperation } from "./read-operation.js";
 
 async function toApiError(res: Response): Promise<HakoApiError> {
   const parsed = ApiErrorBody.safeParse(await res.json().catch(() => undefined));
@@ -23,7 +24,7 @@ export function createTransport(options: HakoClientOptions) {
   const fetchFn: typeof fetch = options.fetch ?? ((input, init) => globalThis.fetch(input, init));
   const { auth } = options;
 
-  async function send(path: string, { method = "GET", body, signal }: RequestOptions) {
+  async function send(path: string, { method = "GET", body, signal, onOperation }: RequestOptions) {
     const headers: Record<string, string> = {};
     if (body !== undefined) headers["Content-Type"] = "application/json";
     if (auth.kind === "bearer") headers.Authorization = `Bearer ${auth.apiKey}`;
@@ -42,6 +43,8 @@ export function createTransport(options: HakoClientOptions) {
       throw new HakoNetworkError("The Hako server could not be reached", { cause: err });
     }
     if (!res.ok) throw await toApiError(res);
+    const operation = onOperation && readOperation(res.headers);
+    if (operation) onOperation?.(operation);
     return res;
   }
 

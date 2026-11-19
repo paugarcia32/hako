@@ -5,8 +5,9 @@ import type { ItemSort } from "@hako/schemas";
 import { fieldChange } from "../activity/field-change.js";
 import { recordActivity } from "../activity/record-activity.js";
 import { assertLevel } from "../auth/assert-level.js";
-import type { Actor } from "../auth/models/actor.js";
 import { ConflictError, NotFoundError, ValidationError } from "../errors.js";
+import type { OperationScope } from "../operations/models/operation-scope.js";
+import { withOperation } from "../operations/with-operation.js";
 import { resolveFilters } from "../search/resolve-filters.js";
 import { defaultSmartViews } from "./default-smart-views.js";
 import { findBrokenRefs } from "./find-broken-refs.js";
@@ -69,10 +70,9 @@ function countView(repos: Repositories, query: string): number {
 export function createSmartViewService(deps: SmartViewServiceDeps): SmartViewService {
   const { store } = deps;
 
-  function insertView(repos: Repositories, view: SmartViewRecord, actor: Actor): void {
-    repos.smartViews.insert(view);
-    recordActivity(repos, deps, {
-      actor,
+  function insertView(op: OperationScope, view: SmartViewRecord): void {
+    op.repos.smartViews.insert(view);
+    recordActivity(op, {
       action: "smart_view.created",
       targetType: "smart_view",
       targetId: view.id,
@@ -91,7 +91,8 @@ export function createSmartViewService(deps: SmartViewServiceDeps): SmartViewSer
 
     create(actor, input) {
       assertLevel(actor, "reorganize");
-      return store.transaction((repos) => {
+      return withOperation(deps, actor, `Created view ${input.name.trim()}`, (op) => {
+        const { repos } = op;
         const name = input.name.trim();
         assertNameFree(repos, name);
         const query = normalizeViewQuery(input.query);
@@ -111,15 +112,17 @@ export function createSmartViewService(deps: SmartViewServiceDeps): SmartViewSer
           createdAt: now,
           updatedAt: now,
         };
-        insertView(repos, view, actor);
+        insertView(op, view);
         return withRefs(repos, view);
       });
     },
 
     update(actor, id, input) {
       assertLevel(actor, "reorganize");
-      return store.transaction((repos) => {
+      return withOperation(deps, actor, "Edited view", (op) => {
+        const { repos } = op;
         const current = requireView(repos, id);
+        op.setLabel(`Edited view ${current.name}`);
         const next: SmartViewRecord = { ...current };
         if (input.name !== undefined) {
           next.name = input.name.trim();
@@ -146,8 +149,7 @@ export function createSmartViewService(deps: SmartViewServiceDeps): SmartViewSer
         if (Object.keys(data).length === 0) return withRefs(repos, current);
         next.updatedAt = deps.now();
         repos.smartViews.save(next);
-        recordActivity(repos, deps, {
-          actor,
+        recordActivity(op, {
           action: "smart_view.updated",
           targetType: "smart_view",
           targetId: id,
@@ -159,22 +161,34 @@ export function createSmartViewService(deps: SmartViewServiceDeps): SmartViewSer
 
     delete(actor, id) {
       assertLevel(actor, "reorganize");
-      store.transaction((repos) => {
+      withOperation(deps, actor, "Deleted view", (op) => {
+        const { repos } = op;
         const view = requireView(repos, id);
+        op.setLabel(`Deleted view ${view.name}`);
         repos.smartViews.delete(id);
-        recordActivity(repos, deps, {
-          actor,
+        recordActivity(op, {
           action: "smart_view.deleted",
           targetType: "smart_view",
           targetId: id,
-          data: { name: view.name, query: view.query },
+          data: {
+            name: view.name,
+            query: view.query,
+            icon: view.icon,
+            color: view.color,
+            layout: view.layout,
+            sort: view.sort,
+            groupBy: view.groupBy,
+            position: view.position,
+            createdAt: view.createdAt.toISOString(),
+          },
         });
       });
     },
 
     reorder(actor, ids) {
       assertLevel(actor, "reorganize");
-      return store.transaction((repos) => {
+      return withOperation(deps, actor, "Reordered views", (op) => {
+        const { repos } = op;
         const current = repos.smartViews.list().map((v) => v.id);
         const sameSet =
           ids.length === current.length &&
@@ -189,8 +203,7 @@ export function createSmartViewService(deps: SmartViewServiceDeps): SmartViewSer
         }
         if (ids.join(",") !== current.join(",")) {
           repos.smartViews.setPositions(ids, deps.now());
-          recordActivity(repos, deps, {
-            actor,
+          recordActivity(op, {
             action: "smart_view.reordered",
             targetType: "smart_view",
             targetId: "order",
@@ -225,27 +238,24 @@ export function createSmartViewService(deps: SmartViewServiceDeps): SmartViewSer
     },
 
     seedDefaults(actor) {
-      store.transaction((repos) => {
+      withOperation(deps, actor, "Added the default views", (op) => {
+        const { repos } = op;
         if (repos.smartViews.list().length > 0) return;
         const now = deps.now();
         defaultSmartViews.forEach((preset, position) => {
-          insertView(
-            repos,
-            {
-              id: deps.newId(),
-              name: preset.name,
-              query: normalizeViewQuery(preset.query),
-              icon: preset.icon,
-              color: "neutral",
-              layout: "list",
-              sort: "newest",
-              groupBy: "none",
-              position,
-              createdAt: now,
-              updatedAt: now,
-            },
-            actor,
-          );
+          insertView(op, {
+            id: deps.newId(),
+            name: preset.name,
+            query: normalizeViewQuery(preset.query),
+            icon: preset.icon,
+            color: "neutral",
+            layout: "list",
+            sort: "newest",
+            groupBy: "none",
+            position,
+            createdAt: now,
+            updatedAt: now,
+          });
         });
       });
     },

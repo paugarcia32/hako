@@ -1,7 +1,10 @@
-import { asc } from "drizzle-orm";
+import { asc, count, eq, sql } from "drizzle-orm";
 import type { ActivityLogRepository } from "../models/activity-log-repository.js";
 import type { DbExecutor } from "../models/db-executor.js";
 import { activityLog } from "../schema/items.js";
+
+// Rows written in the same millisecond keep their insertion order through the rowid.
+const writeOrder = [asc(activityLog.createdAt), asc(sql`rowid`)];
 
 export function createActivityLogRepository(db: DbExecutor): ActivityLogRepository {
   return {
@@ -10,7 +13,30 @@ export function createActivityLogRepository(db: DbExecutor): ActivityLogReposito
     },
 
     list() {
-      return db.select().from(activityLog).orderBy(asc(activityLog.createdAt)).all();
+      return db
+        .select()
+        .from(activityLog)
+        .orderBy(...writeOrder)
+        .all();
+    },
+
+    listForOperation(operationId) {
+      return db
+        .select()
+        .from(activityLog)
+        .where(eq(activityLog.operationId, operationId))
+        .orderBy(...writeOrder)
+        .all();
+    },
+
+    countForOperation(operationId) {
+      return (
+        db
+          .select({ n: count() })
+          .from(activityLog)
+          .where(eq(activityLog.operationId, operationId))
+          .get()?.n ?? 0
+      );
     },
   };
 }

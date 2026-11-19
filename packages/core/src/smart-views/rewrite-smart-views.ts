@@ -1,8 +1,6 @@
-import type { Repositories } from "@hako/db";
 import { parseQuery, type QueryFilter, serializeQuery } from "@hako/query";
 import { recordActivity } from "../activity/record-activity.js";
-import type { Actor } from "../auth/models/actor.js";
-import type { RuntimeDeps } from "../common/models/runtime-deps.js";
+import type { OperationScope } from "../operations/models/operation-scope.js";
 import type { QueryRewrite } from "./models/query-rewrite.js";
 
 function renameValues(values: string[], { from, to }: QueryRewrite): string[] {
@@ -23,12 +21,8 @@ function rewriteFilter(filter: QueryFilter, change: QueryRewrite): QueryFilter {
 }
 
 // Runs inside the transaction of the rename or merge, so views never point to the old name.
-export function rewriteSmartViews(
-  repos: Repositories,
-  runtime: RuntimeDeps,
-  actor: Actor,
-  change: QueryRewrite,
-): void {
+export function rewriteSmartViews(op: OperationScope, change: QueryRewrite): void {
+  const { repos, runtime } = op;
   for (const view of repos.smartViews.list()) {
     const parsed = parseQuery(view.query);
     const query = serializeQuery({
@@ -37,8 +31,7 @@ export function rewriteSmartViews(
     });
     if (query === view.query) continue;
     repos.smartViews.save({ ...view, query, updatedAt: runtime.now() });
-    recordActivity(repos, runtime, {
-      actor,
+    recordActivity(op, {
       action: "smart_view.updated",
       targetType: "smart_view",
       targetId: view.id,

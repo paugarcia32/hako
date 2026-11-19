@@ -29,6 +29,7 @@ export { TagChip } from "./components/tag-chip.js";
 export { Textarea } from "./components/textarea.js";
 export { Toast, ToastProvider } from "./components/toast.js";
 export { Tooltip } from "./components/tooltip.js";
+export { TrashEntryRow } from "./components/trash-entry-row.js";
 export { TypeIcon } from "./components/type-icon.js";
 export { VisuallyHidden } from "./components/visually-hidden.js";
 export { iconGlyphs } from "./icons/icon-glyphs.js";

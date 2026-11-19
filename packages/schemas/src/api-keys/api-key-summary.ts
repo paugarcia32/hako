@@ -5,6 +5,7 @@ export const ApiKeySummary = z.object({
   id: z.string(),
   name: z.string(),
   level: AccessLevel,
+  canDelete: z.boolean(),
   start: z.string().optional(),
   createdAt: z.iso.datetime(),
   lastUsedAt: z.iso.datetime().optional(),

@@ -1,13 +1,18 @@
 import {
   CreateItemInput,
+  type DeleteItemResponse,
   ItemListQuery,
   type ItemListResponse,
+  type SaveItemResponse,
+  TrashItemsInput,
+  type TrashItemsResponse,
   UpdateItemInput,
 } from "@hako/schemas";
 import { Hono } from "hono";
 import { currentActor } from "../http/current-actor.js";
 import { parseJson } from "../http/parse-json.js";
 import { parseQuery } from "../http/parse-query.js";
+import { requireDelete } from "../http/require-delete.js";
 import { requireLevel } from "../http/require-level.js";
 import type { AppEnv } from "../models/app-env.js";
 import { toItemDetail, toItemSummary, toListedItem } from "../presenters/item-summary.js";
@@ -16,9 +21,24 @@ import { toItemChanges, toItemListFilter } from "./item-filters.js";
 export const items = new Hono<AppEnv>()
   .post("/", requireLevel("add"), async (c) => {
     const input = await parseJson(c, CreateItemInput);
-    const { item, created } = c.var.container.services.items.create(currentActor(c), input);
+    const saved = c.var.container.services.items.create(currentActor(c), input);
+    const { item, created, restoredFromTrash } = saved;
     if (created) c.var.log.info({ itemId: item.id, url: item.url }, "item saved");
-    return c.json(toItemSummary(item), created ? 201 : 200);
+    if (restoredFromTrash) c.var.log.info({ itemId: item.id }, "item restored by saving it again");
+    const body: SaveItemResponse = toItemSummary(item);
+    if (restoredFromTrash) body.restoredFromTrash = true;
+    return c.json(body, created ? 201 : 200);
+  })
+  .post("/trash", requireDelete(), async (c) => {
+    const { ids } = await parseJson(c, TrashItemsInput);
+    const result = c.var.container.services.trash.trash(currentActor(c), ids);
+    const body: TrashItemsResponse = { trashed: result.trashed, ignored: result.ignored };
+    if (result.deletionId) body.deletionId = result.deletionId;
+    c.var.log.info(
+      { trashed: result.trashed.length, ignored: result.ignored.length },
+      "items moved to trash",
+    );
+    return c.json(body);
   })
   .get("/", requireLevel("read"), (c) => {
     const filter = toItemListFilter(parseQuery(c, ItemListQuery));
@@ -42,9 +62,11 @@ export const items = new Hono<AppEnv>()
     c.var.log.info({ itemId: item.id, url: item.url }, "item refetch requested");
     return c.json(toItemSummary(item), 202);
   })
-  .delete("/:id", requireLevel("reorganize"), (c) => {
+  .delete("/:id", requireDelete(), (c) => {
     const id = c.req.param("id");
-    c.var.container.services.items.delete(currentActor(c), id);
-    c.var.log.info({ itemId: id }, "item deleted");
-    return c.body(null, 204);
+    const body: DeleteItemResponse = {
+      deletionId: c.var.container.services.trash.trashOne(currentActor(c), id),
+    };
+    c.var.log.info({ itemId: id }, "item moved to trash");
+    return c.json(body);
   });

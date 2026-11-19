@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Actor } from "@hako/core/auth";
+import type { Db } from "@hako/db";
 import type { FetchPage } from "@hako/extractors";
 import { describe, expect, it, onTestFinished } from "vitest";
 import { createApp } from "./app.js";
@@ -99,5 +100,32 @@ describe("container restart", () => {
 
     const found = second.container.services.items.list({ q: "durable" });
     expect(found.items.map((i) => i.id)).toEqual([item.id]);
+  });
+
+  it("keeps one purge_trash job queued across restarts", async () => {
+    const dataDir = mkdtempSync(join(tmpdir(), "hako-restart-"));
+    onTestFinished(() => rmSync(dataDir, { recursive: true, force: true }));
+    const purgeJobStatuses = (db: Db) =>
+      db.$client
+        .prepare("SELECT status FROM jobs WHERE type = 'purge_trash' ORDER BY created_at")
+        .all();
+
+    const first = bootFrom(dataDir);
+    first.container.start();
+    await first.container.jobs.runDue();
+    expect(purgeJobStatuses(first.container.db)).toEqual([
+      { status: "done" },
+      { status: "queued" },
+    ]);
+    await first.container.close();
+
+    const second = bootFrom(dataDir, noNetwork);
+    onTestFinished(() => second.container.close());
+    second.container.start();
+
+    expect(purgeJobStatuses(second.container.db)).toEqual([
+      { status: "done" },
+      { status: "queued" },
+    ]);
   });
 });

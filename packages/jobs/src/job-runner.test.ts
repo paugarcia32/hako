@@ -159,6 +159,35 @@ describe("jobRunner", () => {
     expect(runner.enqueue(request)).toBe(false);
   });
 
+  it("enqueues a handler's next job after it is done, reusing the dedupe key", async () => {
+    const { runner, store, advance } = setUp();
+    const day = 24 * 60 * 60 * 1000;
+    const runs: number[] = [];
+    runner.register("daily", {
+      payload: Payload,
+      run: async ({ n }) => {
+        runs.push(n);
+      },
+      next: ({ n }) => ({
+        type: "daily",
+        payload: { n: n + 1 },
+        dedupeKey: "daily",
+        runAt: new Date(Date.parse("2026-01-01T00:00:00.000Z") + (n + 1) * day),
+      }),
+    });
+
+    runner.enqueue({ type: "daily", payload: { n: 0 }, dedupeKey: "daily" });
+    await runner.runDue();
+    expect(runs).toEqual([0]);
+    expect(runner.enqueue({ type: "daily", payload: { n: 9 }, dedupeKey: "daily" })).toBe(false);
+
+    advance(day);
+    await runner.runDue();
+
+    expect(runs).toEqual([0, 1]);
+    expect(store.jobs.findById("job-4")).toMatchObject({ status: "queued", payload: { n: 2 } });
+  });
+
   it("runs at most `concurrency` jobs at the same time", async () => {
     const { runner } = setUp({ concurrency: 2 });
     let running = 0;

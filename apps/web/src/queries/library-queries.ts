@@ -31,6 +31,37 @@ export const smartViewCountsQuery = queryOptions({
   queryFn: ({ signal }) => hako.smartViews.counts(signal),
 });
 
+export const settingsQuery = queryOptions({
+  queryKey: ["settings"],
+  queryFn: ({ signal }) => hako.settings.get(signal),
+});
+
+export const trashSummaryQuery = queryOptions({
+  queryKey: ["trash", "summary"],
+  queryFn: async ({ signal }) => (await hako.trash.list(undefined, signal)).itemCount,
+});
+
+export const trashQuery = infiniteQueryOptions({
+  queryKey: ["trash", "list"],
+  queryFn: ({ pageParam, signal }) => hako.trash.list(pageParam || undefined, signal),
+  initialPageParam: "",
+  getNextPageParam: (last) => last.nextCursor,
+});
+
+export function trashEntryItemsQuery(deletionId: string) {
+  return queryOptions({
+    queryKey: ["trash", "entry", deletionId],
+    queryFn: ({ signal }) => hako.trash.items(deletionId, undefined, signal),
+  });
+}
+
+export function trashedItemQuery(id: string) {
+  return queryOptions({
+    queryKey: ["trash", "item", id],
+    queryFn: ({ signal }) => hako.trash.item(id, signal),
+  });
+}
+
 export function itemQuery(id: string) {
   return queryOptions({
     queryKey: ["item", id],
@@ -59,7 +90,7 @@ export function itemsQuery(filter: ItemListQuery) {
 export function invalidateLibrary(queryClient: QueryClient) {
   return Promise.all(
     // "smart-views" covers the counts and the views, whose queries a rename may rewrite.
-    ["items", "item", "projects", "tags", "smart-views"].map((key) =>
+    ["items", "item", "projects", "tags", "smart-views", "trash"].map((key) =>
       queryClient.invalidateQueries({ queryKey: [key] }),
     ),
   );

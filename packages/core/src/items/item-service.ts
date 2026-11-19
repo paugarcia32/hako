@@ -4,56 +4,39 @@ import type {
   ItemFilter,
   ItemGroupBy,
   ItemListSort,
-  ItemRecord,
   ItemRow,
-  Repositories,
   SearchText,
 } from "@hako/db";
 import { hasText, parseQuery, type QueryFilter } from "@hako/query";
 import { actorRef } from "../activity/actor-ref.js";
-import { fieldChange } from "../activity/field-change.js";
 import { recordActivity } from "../activity/record-activity.js";
 import { assertLevel } from "../auth/assert-level.js";
 import { NotFoundError, ValidationError } from "../errors.js";
 import { fetchItemJob } from "../ingestion/fetch-item-job.js";
+import { quote } from "../operations/quote.js";
+import { withOperation } from "../operations/with-operation.js";
 import { decodeRelevanceCursor, encodeRelevanceCursor } from "../search/relevance-cursor.js";
 import { resolveFilters } from "../search/resolve-filters.js";
 import { normalizeTagNames } from "../tags/normalize-tag-names.js";
 import { resolveTagIds } from "../tags/resolve-tags.js";
+import { restoreItems } from "../trash/trash-actions.js";
 import { defaultTitle } from "./default-title.js";
 import { decodeCursor, encodeCursor } from "./item-cursor.js";
 import { groupOf, toGroupCount } from "./item-groups.js";
+import { itemUpdateLabel } from "./item-labels.js";
 import type { ItemListFilter } from "./models/item-list-filter.js";
 import type { ItemPage } from "./models/item-page.js";
+import type { ItemRevision } from "./models/item-revision.js";
 import type { ItemService } from "./models/item-service.js";
 import type { ItemServiceDeps } from "./models/item-service-deps.js";
+import type { SavedItem } from "./models/saved-item.js";
 import { normalizeUrl } from "./normalize-url.js";
-import { statusTimestamps } from "./status-timestamps.js";
+import { requireLiveItem, requireProjectId, reviseItem } from "./revise-item.js";
 
 const defaultPageSize = 50;
 
 function itemNotFound(id: string) {
   return new NotFoundError("item_not_found", "Item not found", { id });
-}
-
-function requireItem(repos: Repositories, id: string): ItemRecord {
-  const item = repos.items.findById(id);
-  if (!item) throw itemNotFound(id);
-  return item;
-}
-
-function requireProject(repos: Repositories, id: string): void {
-  if (!repos.projects.findById(id)) {
-    throw new NotFoundError("project_not_found", "Project not found", { id });
-  }
-}
-
-function toRow({ project, tags: _tags, ...item }: ItemRecord): ItemRow {
-  return project ? { ...item, projectId: project.id } : item;
-}
-
-function sameList(a: string[], b: string[]): boolean {
-  return a.length === b.length && a.every((v, i) => v === b[i]);
 }
 
 function directFilters({ status, project }: ItemListFilter): ItemFilter[] {
@@ -117,12 +100,27 @@ export function createItemService(deps: ItemServiceDeps): ItemService {
       assertLevel(actor, "add");
       const urlNormalized = normalizeUrl(input.url);
 
-      return store.transaction((repos) => {
+      return withOperation(deps, actor, `Saved ${quote(input.url.trim())}`, (op): SavedItem => {
+        const { repos } = op;
         const existing = repos.items.findByNormalizedUrl(urlNormalized);
         if (existing) return { item: existing, created: false };
 
-        if (input.projectId) requireProject(repos, input.projectId);
+        const trashed = repos.trash.findItemByNormalizedUrl(urlNormalized);
+        if (trashed) {
+          if (input.projectId) requireProjectId(repos, input.projectId);
+          restoreItems(op, deps.enqueue, [trashed], "resaved");
+          const { item } = reviseItem(op, requireLiveItem(repos, trashed.id), {
+            ...(input.projectId && { project: { kind: "set", id: input.projectId } }),
+            addTags: input.tags ?? [],
+          });
+          op.setLabel(`Restored ${quote(item.title)} from trash`);
+          return { item, created: false, restoredFromTrash: true };
+        }
+
+        if (input.projectId) requireProjectId(repos, input.projectId);
         const tagNames = normalizeTagNames(input.tags ?? []);
+        const existingTags = new Set(repos.tags.findByNames(tagNames).map((t) => t.name));
+        const createdTags = tagNames.filter((t) => !existingTags.has(t));
         const now = deps.now();
         const row: ItemRow = {
           id: deps.newId(),
@@ -146,15 +144,15 @@ export function createItemService(deps: ItemServiceDeps): ItemService {
         const data: ActivityData = { url: row.url };
         if (row.projectId) data.projectId = row.projectId;
         if (tagNames.length > 0) data.tags = tagNames;
-        recordActivity(repos, deps, {
-          actor,
+        if (createdTags.length > 0) data.createdTags = createdTags;
+        recordActivity(op, {
           action: "item.created",
           targetType: "item",
           targetId: row.id,
           data,
         });
 
-        return { item: requireItem(repos, row.id), created: true };
+        return { item: requireLiveItem(repos, row.id), created: true };
       });
     },
 
@@ -208,86 +206,38 @@ export function createItemService(deps: ItemServiceDeps): ItemService {
     update(actor, id, changes) {
       assertLevel(actor, "reorganize");
 
-      return store.transaction((repos) => {
-        const current = requireItem(repos, id);
-        const now = deps.now();
-        const next = toRow(current);
-        const data: ActivityData = {};
-
-        if (changes.title !== undefined && changes.title !== current.title) {
-          next.title = changes.title;
-          next.titleSource = "user";
-          data.title = fieldChange(current.title, changes.title);
-        }
-
-        if (changes.status !== undefined && changes.status !== current.status) {
-          next.status = changes.status;
-          Object.assign(next, statusTimestamps(current, changes.status, now));
-          data.status = fieldChange(current.status, changes.status);
-        }
-
-        if (changes.project) {
-          const to = changes.project.kind === "set" ? changes.project.id : undefined;
-          if (to !== current.project?.id) {
-            if (to) requireProject(repos, to);
-            next.projectId = to;
-            data.projectId = fieldChange(current.project?.id, to);
-          }
-        }
-
+      return withOperation(deps, actor, "Edited item", (op) => {
+        const current = requireLiveItem(op.repos, id);
+        const revision: ItemRevision = {};
+        if (changes.title !== undefined) revision.title = changes.title;
+        if (changes.status !== undefined) revision.status = changes.status;
+        if (changes.project) revision.project = changes.project;
         if (changes.tags) {
           const tagNames = normalizeTagNames(changes.tags);
-          if (!sameList(tagNames, current.tags)) {
-            repos.items.setTags(id, resolveTagIds(repos, deps, tagNames), now);
-            data.tags = fieldChange(current.tags, tagNames);
-          }
+          revision.addTags = tagNames;
+          revision.removeTags = current.tags.filter((t) => !tagNames.includes(t));
         }
-
-        if (Object.keys(data).length === 0) return current;
-
-        next.updatedAt = now;
-        repos.items.save(next);
-        recordActivity(repos, deps, {
-          actor,
-          action: "item.updated",
-          targetType: "item",
-          targetId: id,
-          data,
-        });
-        return requireItem(repos, id);
+        const { item, data } = reviseItem(op, current, revision);
+        op.setLabel(itemUpdateLabel(current, item, data));
+        return item;
       });
     },
 
     refetch(actor, id) {
       assertLevel(actor, "reorganize");
-      return store.transaction((repos) => {
-        const item = requireItem(repos, id);
+      return withOperation(deps, actor, "Refetched item", (op) => {
+        const { repos } = op;
+        const item = requireLiveItem(repos, id);
+        op.setLabel(`Refetched ${quote(item.title)}`);
         repos.items.setFetchStatus(id, "pending");
         deps.enqueue(fetchItemJob(id), repos.jobs);
-        recordActivity(repos, deps, {
-          actor,
+        recordActivity(op, {
           action: "item.refetch_requested",
           targetType: "item",
           targetId: id,
           data: { url: item.url },
         });
-        return requireItem(repos, id);
-      });
-    },
-
-    delete(actor, id) {
-      assertLevel(actor, "reorganize");
-
-      store.transaction((repos) => {
-        const item = requireItem(repos, id);
-        repos.items.delete(id);
-        recordActivity(repos, deps, {
-          actor,
-          action: "item.deleted",
-          targetType: "item",
-          targetId: id,
-          data: { url: item.url },
-        });
+        return requireLiveItem(repos, id);
       });
     },
   };

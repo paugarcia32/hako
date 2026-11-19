@@ -1,10 +1,12 @@
 import type { ItemListQuery, ItemSummary, SmartViewLayout } from "@hako/schemas";
-import { Button, EmptyState, type EmptyStateTone, Icon, Skeleton } from "@hako/ui";
+import { Button, EmptyState, type EmptyStateTone, Icon, Skeleton, useToast } from "@hako/ui";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { errorMessage } from "../lib/error-message.js";
 import { groupItems } from "../lib/group-items.js";
+import { hako } from "../lib/hako-client.js";
 import { itemsQuery } from "../queries/library-queries.js";
+import { useLibraryMutation } from "../queries/use-library-mutation.js";
 import { ItemCard } from "./item-card.js";
 import { ItemRow } from "./item-row.js";
 
@@ -27,7 +29,26 @@ export function ItemList({
 }: Props) {
   const query = useInfiniteQuery(itemsQuery(filter));
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  const toast = useToast();
+  const trash = useLibraryMutation(hako.items.trash, { openTrash: true });
   const items = query.data?.pages.flatMap((page) => page.items) ?? [];
+  const selectedIds = items.filter((item) => selected.has(item.id)).map((item) => item.id);
+  const selecting = selectedIds.length > 0;
+
+  function select(id: string, on: boolean) {
+    const next = new Set(selected);
+    if (on) next.add(id);
+    else next.delete(id);
+    setSelected(next);
+  }
+
+  function trashSelected() {
+    trash.mutate(selectedIds, {
+      onSuccess: () => setSelected(new Set()),
+      onError: (err) => toast.show({ message: errorMessage(err), tone: "danger" }),
+    });
+  }
   const totals = query.data?.pages[0]?.groups;
 
   if (query.isPending) return <Skeleton variant={layout === "board" ? "card" : "row"} count={8} />;
@@ -68,6 +89,9 @@ export function ItemList({
             item={item}
             showStatus={filter.status === undefined && filter.groupBy !== "status"}
             searchQuery={searchQuery}
+            selected={selected.has(item.id)}
+            selecting={selecting}
+            onSelectedChange={(on) => select(item.id, on)}
           />
         ))}
       </ul>
@@ -85,6 +109,32 @@ export function ItemList({
 
   return (
     <div className="flex flex-col gap-4">
+      {selecting && layout === "list" && (
+        <div className="sticky top-2 z-10 flex flex-wrap items-center gap-2 rounded-md border bg-raised px-3 py-2 shadow-float">
+          <span className="flex-1 text-secondary text-sm">
+            {selectedIds.length} item{selectedIds.length === 1 ? "" : "s"} selected
+          </span>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => setSelected(new Set(items.map((i) => i.id)))}
+          >
+            Select all
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>
+            Clear
+          </Button>
+          <Button
+            size="sm"
+            variant="danger"
+            icon="trash"
+            loading={trash.isPending}
+            onClick={trashSelected}
+          >
+            Delete
+          </Button>
+        </div>
+      )}
       {grouped
         ? groupItems(items, totals).map((group) => {
             const open = !collapsed.has(group.key);

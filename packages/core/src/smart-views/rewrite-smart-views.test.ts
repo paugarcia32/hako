@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createItemService } from "../items/item-service.js";
+import { withOperation } from "../operations/with-operation.js";
 import { createProjectService } from "../projects/project-service.js";
 import { createTagService } from "../tags/tag-service.js";
 import { createTestRuntime, keyActor, user } from "../testing/index.js";
@@ -84,13 +85,8 @@ describe("smart view rewrites", () => {
     const { views, store } = runtime;
     const view = views.create(user, { name: "V", query: "tag:docker,docker2 tag:docker2" });
 
-    store.transaction((repos) =>
-      rewriteSmartViews(repos, runtime, user, {
-        key: "tag",
-        from: "docker2",
-        to: "docker",
-        reason: "tag.merged",
-      }),
+    withOperation(runtime, user, "Merged tags", (op) =>
+      rewriteSmartViews(op, { key: "tag", from: "docker2", to: "docker", reason: "tag.merged" }),
     );
 
     expect(views.get(view.id).query).toBe("tag:docker tag:docker");

@@ -1,5 +1,11 @@
 import type { FetchPage } from "@hako/extractors";
-import { ItemDetail, ItemListResponse, ItemSummary, ProjectSummary } from "@hako/schemas";
+import {
+  DeleteItemResponse,
+  ItemDetail,
+  ItemListResponse,
+  ItemSummary,
+  ProjectSummary,
+} from "@hako/schemas";
 import { describe, expect, it } from "vitest";
 import { apiClient, createTestApiKey, createTestContainer, signUpOwner } from "../testing/index.js";
 
@@ -255,12 +261,16 @@ describe("POST /api/items/:id/refetch", () => {
 });
 
 describe("DELETE /api/items/:id", () => {
-  it("answers 204 and the item is gone", async () => {
+  it("moves the item to the trash and answers its deletion", async () => {
     const { api } = await setUp();
     const { item } = await saveItem(api, { url: "https://a.com" });
 
-    expect((await api.delete(`/api/items/${item.id}`)).status).toBe(204);
+    const res = await api.delete(`/api/items/${item.id}`);
+
+    expect(res.status).toBe(200);
+    const { deletionId } = DeleteItemResponse.parse(await res.json());
     expect((await api.get(`/api/items/${item.id}`)).status).toBe(404);
+    expect((await api.get(`/api/trash/${deletionId}`)).status).toBe(200);
   });
 });
 
@@ -289,14 +299,17 @@ describe("item routes access levels", () => {
     expect((await api.delete(`/api/items/${item.id}`)).status).toBe(403);
   });
 
-  it("a reorganize key can edit and delete", async () => {
+  it("a reorganize key can edit, and delete only with Can delete", async () => {
     const { app, cookie, api: owner } = await setUp();
     const { item } = await saveItem(owner, { url: "https://a.com" });
-    const { key } = await createTestApiKey(app, cookie, "reorganize");
-    const api = apiClient(app, key);
+    const plain = apiClient(app, (await createTestApiKey(app, cookie, "reorganize")).key);
+    const deleter = apiClient(app, (await createTestApiKey(app, cookie, "reorganize", true)).key);
 
-    expect((await api.patch(`/api/items/${item.id}`, { title: "x" })).status).toBe(200);
-    expect((await api.delete(`/api/items/${item.id}`)).status).toBe(204);
+    expect((await plain.patch(`/api/items/${item.id}`, { title: "x" })).status).toBe(200);
+    const refused = await plain.delete(`/api/items/${item.id}`);
+    expect(refused.status).toBe(403);
+    expect(await refused.json()).toMatchObject({ error: { code: "delete_not_allowed" } });
+    expect((await deleter.delete(`/api/items/${item.id}`)).status).toBe(200);
   });
 
   it("anonymous callers get 401", async () => {

@@ -1,0 +1,300 @@
+import { describe, expect, it } from "vitest";
+import { activityActions } from "../activity/models/activity-action.js";
+import { ConflictError, ForbiddenError, NotFoundError } from "../errors.js";
+import { createItemService } from "../items/item-service.js";
+import { trackOperations } from "../operations/operation-tracking.js";
+import { createProjectService } from "../projects/project-service.js";
+import { createSettingsService } from "../settings/settings-service.js";
+import { createSmartViewService } from "../smart-views/smart-view-service.js";
+import { createTagService } from "../tags/tag-service.js";
+import { createTestRuntime, keyActor, user } from "../testing/index.js";
+import { createTrashService } from "../trash/trash-service.js";
+import { inverses, notUndoable } from "./inverses.js";
+import { createUndoService, undoWindowMs } from "./undo-service.js";
+
+function setUp() {
+  const runtime = createTestRuntime();
+  const services = {
+    items: createItemService(runtime),
+    projects: createProjectService(runtime),
+    tags: createTagService(runtime),
+    views: createSmartViewService(runtime),
+    trash: createTrashService(runtime),
+    settings: createSettingsService(runtime),
+    undo: createUndoService(runtime),
+  };
+  // Runs a mutation and returns the id of the operation it created.
+  function op(work: () => unknown): string {
+    const { operations } = trackOperations(work);
+    const last = operations.at(-1);
+    if (!last) throw new Error("The mutation created no operation");
+    return last.id;
+  }
+  const tagId = (name: string) => runtime.store.tags.findByNames([name])[0]?.id ?? "";
+  return { ...runtime, ...services, op, tagId };
+}
+
+type Ctx = ReturnType<typeof setUp>;
+
+function snapshot({ store }: Ctx) {
+  return {
+    items: store.items
+      .list({ filters: [], sort: "newest", groupBy: "none", limit: 100 })
+      .items.map(({ updatedAt: _u, readAt: _r, archivedAt: _a, ...item }) => item),
+    trashed: store.trash.allItemIds().sort(),
+    projects: store.projects.listWithCounts().map(({ updatedAt: _u, ...p }) => p),
+    tags: store.tags.listWithCounts(),
+    views: store.smartViews.list().map(({ updatedAt: _u, ...v }) => v),
+  };
+}
+
+type Case = { name: string; prepare?: (ctx: Ctx) => void; mutate: (ctx: Ctx) => string };
+
+const cases: Case[] = [
+  {
+    name: "item.created",
+    mutate: (c) => c.op(() => c.items.create(user, { url: "https://new.com", tags: ["fresh"] })),
+  },
+  {
+    name: "item.updated (title, status, project, tags)",
+    mutate: (c) => {
+      const item = c.store.items.findByNormalizedUrl("https://b.com/");
+      const project = c.projects.list()[0];
+      return c.op(() =>
+        c.items.update(user, item?.id ?? "", {
+          title: "Renamed",
+          status: "archived",
+          project: { kind: "set", id: project?.id ?? "" },
+          tags: ["rust", "go"],
+        }),
+      );
+    },
+  },
+  { name: "item.deleted", mutate: (c) => c.op(() => c.trash.trash(user, itemIds(c))) },
+  {
+    name: "item.restored",
+    prepare: (c) => c.trash.trash(user, itemIds(c)),
+    mutate: (c) => c.op(() => c.trash.restore(user, { itemIds: itemIds(c, true) })),
+  },
+  {
+    name: "item.restored by saving the URL again",
+    prepare: (c) => c.trash.trash(user, itemIds(c)),
+    mutate: (c) => c.op(() => c.items.create(user, { url: "https://a.com", tags: ["extra"] })),
+  },
+  { name: "project.created", mutate: (c) => c.op(() => c.projects.create(user, { name: "New" })) },
+  {
+    name: "project.renamed and its views rewritten",
+    mutate: (c) =>
+      c.op(() => c.projects.update(user, c.projects.list()[0]?.id ?? "", { name: "Ops" })),
+  },
+  {
+    name: "project.updated",
+    mutate: (c) =>
+      c.op(() => c.projects.update(user, c.projects.list()[0]?.id ?? "", { description: "d" })),
+  },
+  {
+    name: "project.deleted",
+    mutate: (c) => c.op(() => c.projects.delete(user, c.projects.list()[0]?.id ?? "")),
+  },
+  {
+    name: "tag.renamed and its views rewritten",
+    mutate: (c) => c.op(() => c.tags.update(user, c.tagId("rust"), { name: "rustlang" })),
+  },
+  {
+    name: "tag.updated",
+    mutate: (c) => c.op(() => c.tags.update(user, c.tagId("rust"), { description: "d" })),
+  },
+  { name: "tag.deleted", mutate: (c) => c.op(() => c.tags.delete(user, c.tagId("rust"))) },
+  {
+    name: "smart_view.created",
+    mutate: (c) => c.op(() => c.views.create(user, { name: "New", query: "tag:x" })),
+  },
+  {
+    name: "smart_view.updated",
+    mutate: (c) =>
+      c.op(() =>
+        c.views.update(user, c.views.list()[0]?.id ?? "", {
+          name: "Z",
+          color: "teal",
+          sort: "oldest",
+        }),
+      ),
+  },
+  {
+    name: "smart_view.deleted",
+    mutate: (c) => c.op(() => c.views.delete(user, c.views.list()[0]?.id ?? "")),
+  },
+  {
+    name: "smart_view.reordered",
+    mutate: (c) =>
+      c.op(() =>
+        c.views.reorder(
+          user,
+          c.views
+            .list()
+            .map((v) => v.id)
+            .reverse(),
+        ),
+      ),
+  },
+];
+
+function itemIds(c: Ctx, trashed = false): string[] {
+  return trashed
+    ? c.store.trash.allItemIds()
+    : c.store.items
+        .list({ filters: [], sort: "newest", groupBy: "none", limit: 100 })
+        .items.map((i) => i.id);
+}
+
+function seed(c: Ctx) {
+  const project = c.projects.create(user, { name: "Infra" });
+  c.items.create(user, { url: "https://a.com", tags: ["rust"], projectId: project.id });
+  c.items.create(user, { url: "https://b.com", tags: ["rust", "ux"] });
+  c.views.create(user, { name: "Rusty", query: "tag:rust project:infra" });
+  c.views.create(user, { name: "Second", query: "is:untagged" });
+}
+
+describe("undoService.undo", () => {
+  it.each(cases)("puts everything back after $name", ({ prepare, mutate }) => {
+    const ctx = setUp();
+    seed(ctx);
+    prepare?.(ctx);
+    ctx.advance();
+    const before = snapshot(ctx);
+    const operationId = mutate(ctx);
+    ctx.advance();
+    expect(snapshot(ctx)).not.toEqual(before);
+
+    ctx.undo.undo(user, operationId);
+
+    expect(snapshot(ctx)).toEqual(before);
+  });
+
+  it("has an inverse, or an explicit not-undoable entry, for every activity action", () => {
+    for (const action of activityActions) expect(inverses[action]).toBeDefined();
+    expect(activityActions.filter((action) => inverses[action] === notUndoable).sort()).toEqual([
+      "item.refetch_requested",
+      "settings.updated",
+      "trash.purged",
+    ]);
+  });
+
+  it("records the undo as its own operation pointing at the original", () => {
+    const ctx = setUp();
+    seed(ctx);
+    const original = ctx.op(() => ctx.trash.trash(user, itemIds(ctx)));
+
+    const undoId = ctx.undo.undo(user, original);
+
+    expect(ctx.store.operations.findById(undoId)).toMatchObject({
+      undoOf: original,
+      label: "Undid: Deleted 2 items",
+    });
+    expect(ctx.store.operations.findById(original)?.undoneAt).toBeInstanceOf(Date);
+  });
+
+  it("reverts the rows of an operation in reverse order", () => {
+    const ctx = setUp();
+    seed(ctx);
+    const rename = ctx.op(() => ctx.tags.update(user, ctx.tagId("rust"), { name: "rustlang" }));
+    const actions = ctx.store.activity.listForOperation(rename).map((r) => r.action);
+    expect(actions).toEqual(["smart_view.updated", "tag.renamed"]);
+
+    const undoId = ctx.undo.undo(user, rename);
+
+    expect(ctx.store.activity.listForOperation(undoId).map((r) => r.action)).toEqual([
+      "tag.renamed",
+      "smart_view.updated",
+    ]);
+  });
+
+  it("still undoes a tag rename after an item with that tag was edited", () => {
+    const ctx = setUp();
+    seed(ctx);
+    const rename = ctx.op(() => ctx.tags.update(user, ctx.tagId("rust"), { name: "rustlang" }));
+    const item = ctx.store.items.findByNormalizedUrl("https://b.com/");
+    ctx.items.update(user, item?.id ?? "", { title: "Edited" });
+
+    ctx.undo.undo(user, rename);
+
+    expect(ctx.store.items.findById(item?.id ?? "")).toMatchObject({
+      title: "Edited",
+      tags: ["rust", "ux"],
+    });
+  });
+
+  it("refuses with undo_conflict and changes nothing when a target changed since", () => {
+    const ctx = setUp();
+    seed(ctx);
+    const rename = ctx.op(() => ctx.tags.update(user, ctx.tagId("rust"), { name: "rustlang" }));
+    ctx.tags.update(user, ctx.tagId("rustlang"), { name: "rusty" });
+    const before = snapshot(ctx);
+
+    expect(() => ctx.undo.undo(user, rename)).toThrow(
+      expect.objectContaining({
+        code: "undo_conflict",
+        details: expect.objectContaining({ targetType: "tag" }),
+      }),
+    );
+    expect(snapshot(ctx)).toEqual(before);
+    expect(ctx.store.operations.findById(rename)?.undoneAt).toBeUndefined();
+  });
+
+  it("refuses an item change when the field was edited again", () => {
+    const ctx = setUp();
+    seed(ctx);
+    const item = ctx.store.items.findByNormalizedUrl("https://a.com/");
+    const archive = ctx.op(() => ctx.items.update(user, item?.id ?? "", { status: "archived" }));
+    ctx.items.update(user, item?.id ?? "", { status: "read" });
+
+    expect(() => ctx.undo.undo(user, archive)).toThrow(ConflictError);
+  });
+
+  it("undoes an operation only once and never an undo", () => {
+    const ctx = setUp();
+    seed(ctx);
+    const original = ctx.op(() => ctx.trash.trash(user, itemIds(ctx)));
+    const undoId = ctx.undo.undo(user, original);
+
+    expect(() => ctx.undo.undo(user, original)).toThrow(
+      expect.objectContaining({ code: "already_undone" }),
+    );
+    expect(() => ctx.undo.undo(user, undoId)).toThrow(
+      expect.objectContaining({ code: "undo_not_supported" }),
+    );
+  });
+
+  it("refuses operations older than an hour", () => {
+    const ctx = setUp();
+    seed(ctx);
+    const original = ctx.op(() => ctx.trash.trash(user, itemIds(ctx)));
+    ctx.advance(undoWindowMs + 1);
+
+    expect(() => ctx.undo.undo(user, original)).toThrow(
+      expect.objectContaining({ code: "undo_expired" }),
+    );
+  });
+
+  it("is for the web session and its own operations only", () => {
+    const ctx = setUp();
+    seed(ctx);
+    const byKey = ctx.op(() => ctx.items.create(keyActor("add"), { url: "https://agent.example" }));
+    const byUser = ctx.op(() => ctx.trash.trash(user, itemIds(ctx)));
+
+    expect(() => ctx.undo.undo(keyActor("reorganize", true), byUser)).toThrow(ForbiddenError);
+    expect(() => ctx.undo.undo(user, byKey)).toThrow(
+      expect.objectContaining({ code: "undo_not_allowed" }),
+    );
+    expect(() => ctx.undo.undo(user, "missing")).toThrow(NotFoundError);
+  });
+
+  it("refuses operations that hold a change that can't be undone", () => {
+    const ctx = setUp();
+    const change = ctx.op(() => ctx.settings.update(user, { trashRetention: 7 }));
+
+    expect(() => ctx.undo.undo(user, change)).toThrow(
+      expect.objectContaining({ code: "not_undoable" }),
+    );
+  });
+});

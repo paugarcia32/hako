@@ -1,10 +1,14 @@
 import type { z } from "zod";
 import type { JobContext } from "./job-context.js";
 import type { JobFailure } from "./job-failure.js";
+import type { JobRequest } from "./job-request.js";
 
 export type JobHandler<T> = {
   payload: z.ZodType<T>;
   run(payload: T, ctx: JobContext): Promise<void>;
   // Called once, when the job will not be retried any more.
   onFailed?(payload: T, failure: JobFailure, ctx: JobContext): void;
+  // Scheduled jobs: the job to enqueue once this one is done or failed for good (e.g. runAt = tomorrow).
+  // It runs after the job's row is finished, so it can reuse the same dedupe key.
+  next?(payload: T, ctx: JobContext): JobRequest | undefined;
 };

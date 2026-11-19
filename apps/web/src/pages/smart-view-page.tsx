@@ -27,8 +27,9 @@ function SmartViewScreen({ view }: Props) {
   const toast = useToast();
   const overlays = useOverlays();
   const [draft, setDraft] = useState<string>();
-  const update = useLibraryMutation((changes: UpdateSmartView) =>
-    hako.smartViews.update(view.id, changes),
+  const update = useLibraryMutation(
+    (changes: UpdateSmartView, mutation) => hako.smartViews.update(view.id, changes, mutation),
+    {},
   );
   const query = draft ?? view.query;
   const dirty = draft !== undefined;
@@ -44,11 +45,10 @@ function SmartViewScreen({ view }: Props) {
     setDraft(normalizeQuery(next) === view.query ? undefined : next);
   }
 
-  function save(changes: UpdateSmartView, done?: string) {
+  function save(changes: UpdateSmartView) {
     update.mutate(changes, {
       onSuccess: () => {
         if (changes.query !== undefined) setDraft(undefined);
-        if (done) toast.show({ message: done, tone: "success" });
       },
       onError: (err) => toast.show({ message: errorMessage(err), tone: "danger" }),
     });
@@ -99,7 +99,7 @@ function SmartViewScreen({ view }: Props) {
               size="sm"
               variant="primary"
               loading={update.isPending}
-              onClick={() => save({ query }, `Saved smart view "${view.name}"`)}
+              onClick={() => save({ query })}
             >
               Save
             </Button>

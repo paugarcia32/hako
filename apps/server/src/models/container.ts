@@ -1,8 +1,11 @@
 import type { ItemService } from "@hako/core/items";
 import type { ProjectService } from "@hako/core/projects";
+import type { SettingsService } from "@hako/core/settings";
 import type { SetupService } from "@hako/core/setup";
 import type { SmartViewService } from "@hako/core/smart-views";
 import type { TagService } from "@hako/core/tags";
+import type { TrashService } from "@hako/core/trash";
+import type { UndoService } from "@hako/core/undo";
 import type { Db } from "@hako/db";
 import type { FetchPage } from "@hako/extractors";
 import type { JobRunner } from "@hako/jobs";
@@ -24,6 +27,9 @@ export type Container = {
     projects: ProjectService;
     tags: TagService;
     smartViews: SmartViewService;
+    trash: TrashService;
+    undo: UndoService;
+    settings: SettingsService;
   };
   version: string;
   // Recovers interrupted jobs and starts the job runner.

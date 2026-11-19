@@ -1,8 +1,9 @@
-import { eq, isNull, lt, or } from "drizzle-orm";
+import { and, eq, isNull, lt, or } from "drizzle-orm";
 import type { DbExecutor } from "../models/db-executor.js";
 import type { ItemContentRecord } from "../models/item-content-record.js";
 import type { ItemContentRepository } from "../models/item-content-repository.js";
-import { itemContent } from "../schema/items.js";
+import { itemContent, items } from "../schema/items.js";
+import { liveItems } from "./live-items.js";
 
 function toRecord({ indexVersion, ...row }: typeof itemContent.$inferSelect): ItemContentRecord {
   return indexVersion === null ? row : { ...row, indexVersion };
@@ -19,7 +20,13 @@ export function createItemContentRepository(db: DbExecutor): ItemContentReposito
       return db
         .select({ itemId: itemContent.itemId })
         .from(itemContent)
-        .where(or(isNull(itemContent.indexVersion), lt(itemContent.indexVersion, version)))
+        .innerJoin(items, eq(items.id, itemContent.itemId))
+        .where(
+          and(
+            liveItems,
+            or(isNull(itemContent.indexVersion), lt(itemContent.indexVersion, version)),
+          ),
+        )
         .all()
         .map((r) => r.itemId);
     },

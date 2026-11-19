@@ -80,6 +80,19 @@ export function createJobsRepository(db: DbExecutor): JobsRepository {
         .run().changes;
     },
 
+    deleteQueuedForItems(itemIds) {
+      if (itemIds.length === 0) return 0;
+      return db
+        .delete(jobs)
+        .where(
+          and(
+            eq(jobs.status, "queued"),
+            inArray(sql`json_extract(${jobs.payload}, '$.itemId')`, itemIds),
+          ),
+        )
+        .run().changes;
+    },
+
     deleteDoneBefore(cutoff) {
       return db
         .delete(jobs)

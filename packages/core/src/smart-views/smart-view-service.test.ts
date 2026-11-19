@@ -192,7 +192,20 @@ describe("smartViewService activity and permissions", () => {
     expect(viewActivity(store)).toEqual([
       { action: "smart_view.created", data: { name: "A", query: "tag:a" } },
       { action: "smart_view.updated", data: { color: { from: "neutral", to: "teal" } } },
-      { action: "smart_view.deleted", data: { name: "A", query: "tag:a" } },
+      {
+        action: "smart_view.deleted",
+        data: {
+          name: "A",
+          query: "tag:a",
+          icon: "filter",
+          color: "teal",
+          layout: "list",
+          sort: "newest",
+          groupBy: "none",
+          position: 0,
+          createdAt: "2026-01-01T00:00:00.000Z",
+        },
+      },
     ]);
     expect(views.list()).toEqual([]);
   });

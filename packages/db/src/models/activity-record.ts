@@ -7,5 +7,6 @@ export type ActivityRecord = {
   targetType: string;
   targetId: string;
   data: ActivityData;
+  operationId: string;
   createdAt: Date;
 };

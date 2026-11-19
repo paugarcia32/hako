@@ -17,7 +17,7 @@ export function createFetchItemHandler(deps: FetchItemHandlerDeps): JobHandler<F
     async run({ itemId }, { log }) {
       const item = store.items.findById(itemId);
       if (!item) {
-        log.debug({ itemId }, "item deleted before fetch");
+        log.debug({ itemId }, "item deleted or in the trash, not fetched");
         return;
       }
 

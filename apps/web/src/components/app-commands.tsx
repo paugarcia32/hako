@@ -4,6 +4,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useCommand, useOverlays, useShortcut, useTheme } from "../lib/app-context.js";
 import type { ThemeChoice } from "../models/theme-choice.js";
 import { projectsQuery, smartViewsQuery } from "../queries/library-queries.js";
+import { useOperationToast } from "../queries/use-operation-toast.js";
 
 type Props = { onNewProject(): void };
 type ThemeProps = { choice: ThemeChoice; label: string; icon: "sun" | "moon" | "monitor" };
@@ -52,8 +53,11 @@ export function AppCommands({ onNewProject }: Props) {
   const overlays = useOverlays();
   const projects = useQuery(projectsQuery);
   const smartViews = useQuery(smartViewsQuery);
+  const operations = useOperationToast();
+  const undoLast = () => void operations.undoLast();
 
   useShortcut("a", "Add item", overlays.openAddItem);
+  useShortcut("mod+z", "Undo last action", undoLast);
   useShortcut("mod+k", "Command palette", overlays.openPalette, true);
   useShortcut("?", "Keyboard shortcuts", overlays.openShortcuts);
 
@@ -78,6 +82,21 @@ export function AppCommands({ onNewProject }: Props) {
     label: "New smart view…",
     icon: "filter",
     run: () => overlays.openNewSmartView(),
+  });
+  useCommand({
+    id: "undo",
+    group: "Actions",
+    label: "Undo last action",
+    icon: "undo",
+    keys: "mod+z",
+    run: undoLast,
+  });
+  useCommand({
+    id: "empty-trash",
+    group: "Actions",
+    label: "Empty trash…",
+    icon: "trash",
+    run: () => void navigate({ to: "/trash", search: { confirm: "empty" } }),
   });
   useCommand({
     id: "shortcuts",
@@ -106,6 +125,13 @@ export function AppCommands({ onNewProject }: Props) {
     label: "Archive",
     icon: "archive",
     run: () => void navigate({ to: "/archived" }),
+  });
+  useCommand({
+    id: "go-trash",
+    group: "Go to",
+    label: "Trash",
+    icon: "trash",
+    run: () => void navigate({ to: "/trash", search: {} }),
   });
   useCommand({
     id: "go-settings",

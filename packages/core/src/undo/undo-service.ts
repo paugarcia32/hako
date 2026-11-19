@@ -1,0 +1,82 @@
+import type { ActivityRecord, OperationRecord, Repositories } from "@hako/db";
+import { userRef } from "../activity/actor-ref.js";
+import { activityActions } from "../activity/models/activity-action.js";
+import { assertUser } from "../auth/assert-user.js";
+import { ConflictError, ForbiddenError, NotFoundError } from "../errors.js";
+import { withOperation } from "../operations/with-operation.js";
+import { createDeletion } from "../trash/trash-actions.js";
+import { inverses, notUndoable } from "./inverses.js";
+import type { Inverse } from "./models/inverse.js";
+import type { UndoService } from "./models/undo-service.js";
+import type { UndoServiceDeps } from "./models/undo-service-deps.js";
+
+export const undoWindowMs = 60 * 60 * 1000;
+
+function inverseOf(row: ActivityRecord): Inverse | undefined {
+  const action = activityActions.find((a) => a === row.action);
+  const inverse = action && inverses[action];
+  return inverse === notUndoable ? undefined : inverse;
+}
+
+function assertUndoable(repos: Repositories, operation: OperationRecord, now: Date): void {
+  if (operation.actor !== userRef) {
+    throw new ForbiddenError(
+      "undo_not_allowed",
+      "Only changes made in the web app can be undone here",
+      { id: operation.id },
+    );
+  }
+  if (operation.undoOf) {
+    throw new ConflictError("undo_not_supported", "An undo can't be undone", { id: operation.id });
+  }
+  if (operation.undoneAt) {
+    throw new ConflictError("already_undone", "This change was already undone", {
+      id: operation.id,
+    });
+  }
+  if (now.getTime() - operation.createdAt.getTime() > undoWindowMs) {
+    throw new ConflictError("undo_expired", "Changes can only be undone for an hour", {
+      id: operation.id,
+    });
+  }
+  const rows = repos.activity.listForOperation(operation.id);
+  if (rows.length === 0 || rows.some((row) => !inverseOf(row))) {
+    throw new ConflictError("not_undoable", "This change can't be undone", { id: operation.id });
+  }
+}
+
+export function createUndoService(deps: UndoServiceDeps): UndoService {
+  const { store } = deps;
+
+  return {
+    undo(actor, operationId) {
+      assertUser(actor);
+      const operation = store.operations.findById(operationId);
+      if (!operation) {
+        throw new NotFoundError("operation_not_found", "Operation not found", { id: operationId });
+      }
+      return withOperation(
+        deps,
+        actor,
+        `Undid: ${operation.label}`,
+        (op) => {
+          const { repos } = op;
+          const current = repos.operations.findById(operationId) ?? operation;
+          assertUndoable(repos, current, deps.now());
+          let fallback: string | undefined;
+          const fallbackDeletion = () => {
+            fallback ??= createDeletion(op);
+            return fallback;
+          };
+          const rows = repos.activity.listForOperation(operationId).reverse();
+          for (const row of rows) {
+            inverseOf(row)?.({ op, row, enqueue: deps.enqueue, fallbackDeletion });
+          }
+          repos.operations.markUndone(operationId, deps.now());
+          return op.id;
+        },
+        { undoOf: operationId },
+      );
+    },
+  };
+}

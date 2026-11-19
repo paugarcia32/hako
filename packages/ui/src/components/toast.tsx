@@ -30,6 +30,7 @@ export function Toast({
   icon,
   action,
   secondaryAction,
+  duration = 5000,
   open,
   onOpenChange,
 }: ToastProps) {
@@ -38,7 +39,7 @@ export function Toast({
     <ToastPrimitive.Root
       open={open}
       onOpenChange={onOpenChange}
-      duration={5000}
+      duration={duration}
       className="inline-flex min-h-11 w-max max-w-120 items-center gap-3 rounded-md border bg-surface py-2 pr-2 pl-4 text-primary text-sm shadow-float data-[state=open]:animate-rise"
     >
       {iconName && <Icon name={iconName} className={toneClass[tone]} />}

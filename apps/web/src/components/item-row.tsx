@@ -1,46 +1,99 @@
 import type { ItemStatus, ItemSummary } from "@hako/schemas";
-import { FetchIndicator, IconButton, ProjectBadge, StatusPill, TagChip, useToast } from "@hako/ui";
+import {
+  Checkbox,
+  cx,
+  FetchIndicator,
+  IconButton,
+  ProjectBadge,
+  StatusPill,
+  TagChip,
+  useToast,
+} from "@hako/ui";
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
 import { appendFilter } from "../lib/append-filter.js";
 import { errorMessage } from "../lib/error-message.js";
 import { fetchErrorMessage } from "../lib/fetch-error-message.js";
 import { domainOf, formatRowDate } from "../lib/format.js";
 import { hako } from "../lib/hako-client.js";
 import { useLibraryMutation } from "../queries/use-library-mutation.js";
-import { ConfirmDialog } from "./confirm-dialog.js";
 import { Favicon } from "./favicon.js";
 import { SnippetText } from "./snippet-text.js";
 
-type Props = { item: ItemSummary; showStatus: boolean; searchQuery?: string | undefined };
+type Props = {
+  item: ItemSummary;
+  showStatus: boolean;
+  searchQuery?: string | undefined;
+  selected?: boolean;
+  // Some row of the list is selected: checkboxes stay visible.
+  selecting?: boolean;
+  onSelectedChange?(selected: boolean): void;
+};
 
 const maxTags = 2;
 const metaLinkClass = "inline-flex rounded-sm no-underline";
 
-export function ItemRow({ item, showStatus, searchQuery }: Props) {
+export function ItemRow({
+  item,
+  showStatus,
+  searchQuery,
+  selected = false,
+  selecting = false,
+  onSelectedChange,
+}: Props) {
   const toast = useToast();
-  const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const setStatus = useLibraryMutation((status: ItemStatus) =>
-    hako.items.update(item.id, { status }),
+  const setStatus = useLibraryMutation(
+    (status: ItemStatus, mutation) => hako.items.update(item.id, { status }, mutation),
+    {},
   );
-  const remove = useLibraryMutation(() => hako.items.delete(item.id));
+  const remove = useLibraryMutation(
+    (_: undefined, mutation) => hako.items.delete(item.id, mutation),
+    {
+      openTrash: true,
+    },
+  );
   const busy = setStatus.isPending || remove.isPending;
   const pending = item.fetchStatus === "pending";
   const unread = item.status === "inbox";
   const extraTags = item.tags.length - maxTags;
 
-  function changeStatus(status: ItemStatus, done: string) {
-    setStatus.mutate(status, {
-      onSuccess: () => toast.show({ message: done, tone: "success" }),
-      onError: (err) => toast.show({ message: errorMessage(err), tone: "danger" }),
-    });
+  const showError = (err: Error) => toast.show({ message: errorMessage(err), tone: "danger" });
+
+  function changeStatus(status: ItemStatus) {
+    setStatus.mutate(status, { onError: showError });
   }
 
   return (
-    <li className="group/row relative flex flex-col justify-center gap-1 rounded-md px-3 py-2 transition-colors duration-fast ease-out focus-within:bg-hover hover:bg-hover">
+    <li
+      className={cx(
+        "group/row relative flex flex-col justify-center gap-1 rounded-md px-3 py-2 transition-colors duration-fast ease-out focus-within:bg-hover hover:bg-hover",
+        selected && "bg-accent-soft",
+      )}
+    >
       <div className="flex min-h-5 items-center gap-3">
         <span className="grid size-4 shrink-0 place-items-center">
-          <Favicon url={item.faviconUrl} type={item.type} />
+          {onSelectedChange && (
+            <Checkbox
+              checked={selected}
+              onCheckedChange={onSelectedChange}
+              label={`Select ${item.title}`}
+              hideLabel
+              className={cx(
+                "col-start-1 row-start-1",
+                !selecting && "opacity-0 focus-within:opacity-100 group-hover/row:opacity-100",
+              )}
+            />
+          )}
+          <span
+            className={cx(
+              "col-start-1 row-start-1 grid place-items-center",
+              onSelectedChange &&
+                (selecting
+                  ? "invisible"
+                  : "group-hover/row:invisible group-focus-within/row:invisible"),
+            )}
+          >
+            <Favicon url={item.faviconUrl} type={item.type} />
+          </span>
         </span>
         <div className="flex min-w-0 flex-1 items-baseline gap-2">
           <Link
@@ -113,7 +166,7 @@ export function ItemRow({ item, showStatus, searchQuery }: Props) {
             icon="check"
             label="Mark read"
             disabled={busy}
-            onClick={() => changeStatus("read", "Marked read")}
+            onClick={() => changeStatus("read")}
           />
         )}
         {item.status === "archived" ? (
@@ -121,31 +174,23 @@ export function ItemRow({ item, showStatus, searchQuery }: Props) {
             icon="inbox"
             label="Unarchive"
             disabled={busy}
-            onClick={() => changeStatus("read", "Unarchived")}
+            onClick={() => changeStatus("read")}
           />
         ) : (
           <IconButton
             icon="archive"
             label="Archive"
             disabled={busy}
-            onClick={() => changeStatus("archived", "Archived")}
+            onClick={() => changeStatus("archived")}
           />
         )}
         <IconButton
           icon="trash"
           label="Delete"
           disabled={busy}
-          onClick={() => setConfirmingDelete(true)}
+          onClick={() => remove.mutate(undefined, { onError: showError })}
         />
       </div>
-      <ConfirmDialog
-        open={confirmingDelete}
-        onOpenChange={setConfirmingDelete}
-        title={`Delete "${item.title}"?`}
-        description="This removes the item and its saved content. It cannot be undone."
-        confirmLabel="Delete item"
-        onConfirm={() => remove.mutateAsync()}
-      />
     </li>
   );
 }

@@ -73,7 +73,10 @@ describe("tagService", () => {
     const rows = store.activity.list().filter((r) => r.targetType === "tag");
     expect(rows.map(({ action, data }) => ({ action, data }))).toEqual([
       { action: "tag.renamed", data: { name: { from: "a", to: "z" } } },
-      { action: "tag.deleted", data: { name: "z", itemCount: 1 } },
+      {
+        action: "tag.deleted",
+        data: { name: "z", createdAt: "2026-01-01T00:00:00.000Z", itemIds: [expect.any(String)] },
+      },
     ]);
   });
 });

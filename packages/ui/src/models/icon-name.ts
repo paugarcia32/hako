@@ -42,4 +42,5 @@ export type IconName =
   | "activity"
   | "note"
   | "play"
-  | "warning";
+  | "warning"
+  | "undo";

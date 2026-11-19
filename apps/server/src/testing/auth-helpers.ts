@@ -42,11 +42,12 @@ export async function createTestApiKey(
   app: HakoApp,
   cookie: string,
   level: AccessLevel,
+  canDelete = false,
 ): Promise<CreatedApiKey> {
   const res = await app.request(`${testBaseUrl}/api/api-keys`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Origin: testBaseUrl, Cookie: cookie },
-    body: JSON.stringify({ name: `${level} key`, level }),
+    body: JSON.stringify({ name: `${level} key`, level, canDelete }),
   });
   if (res.status !== 201) throw new Error(`Key creation failed with ${res.status}`);
   return CreatedApiKey.parse(await res.json());

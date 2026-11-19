@@ -11,6 +11,10 @@ export function createIndexItemHandler({
     payload: IndexItemPayload,
 
     async run({ itemId }, { log }) {
+      if (!store.items.findById(itemId)) {
+        log.debug({ itemId }, "item deleted or in the trash, not indexed");
+        return;
+      }
       const chunkCount = store.transaction((repos) => {
         const content = repos.itemContent.find(itemId);
         if (!content) {

@@ -221,25 +221,6 @@ describe("itemService.update title source", () => {
   });
 });
 
-describe("itemService.delete", () => {
-  it("removes the item", () => {
-    const { items } = setUp();
-    const { item } = items.create(user, { url: "https://example.com", tags: ["a"] });
-
-    items.delete(user, item.id);
-
-    expect(() => items.get(item.id)).toThrow(NotFoundError);
-  });
-
-  it("needs the reorganize level and an existing item", () => {
-    const { items } = setUp();
-    const { item } = items.create(user, { url: "https://example.com" });
-
-    expect(() => items.delete(keyActor("add"), item.id)).toThrow(ForbiddenError);
-    expect(() => items.delete(user, "missing")).toThrow(NotFoundError);
-  });
-});
-
 describe("itemService.list", () => {
   function seed() {
     const ctx = setUp();
@@ -297,7 +278,6 @@ describe("item activity log", () => {
     const { item } = items.create(keyActor("add"), { url: "https://example.com", tags: ["a"] });
     items.update(user, item.id, { title: "New", status: "inbox", tags: ["a"] });
     items.update(user, item.id, { title: "New" });
-    items.delete(user, item.id);
 
     expect(
       store.activity
@@ -308,21 +288,45 @@ describe("item activity log", () => {
         actor: "apiKey:key-add",
         action: "item.created",
         targetId: item.id,
-        data: { url: "https://example.com", tags: ["a"] },
+        data: { url: "https://example.com", tags: ["a"], createdTags: ["a"] },
       },
       {
         actor: "user",
         action: "item.updated",
         targetId: item.id,
-        data: { title: { from: "example.com", to: "New" } },
-      },
-      {
-        actor: "user",
-        action: "item.deleted",
-        targetId: item.id,
-        data: { url: "https://example.com" },
+        data: {
+          title: { from: "example.com", to: "New" },
+          titleSource: { from: "default", to: "user" },
+        },
       },
     ]);
+  });
+
+  it("stores tag changes as added and removed names", () => {
+    const { items, store } = setUp();
+    const { item } = items.create(user, { url: "https://example.com", tags: ["a", "b"] });
+
+    items.update(user, item.id, { tags: ["b", "c"] });
+
+    expect(store.activity.list().at(-1)?.data).toEqual({
+      tags: { added: ["c"], removed: ["a"], created: ["c"] },
+    });
+  });
+
+  it("runs each mutation as one labelled operation and drops operations that change nothing", () => {
+    const { items, store, db } = setUp();
+    const { item } = items.create(user, { url: "https://example.com" });
+
+    items.update(user, item.id, { status: "archived" });
+    items.update(user, item.id, { status: "archived" });
+
+    const rows = store.activity.list();
+    expect(rows).toHaveLength(2);
+    expect(store.operations.findById(rows[1]?.operationId ?? "")).toMatchObject({
+      actor: "user",
+      label: "Archived “example.com”",
+    });
+    expect(db.$client.prepare("SELECT count(*) AS n FROM operations").get()).toEqual({ n: 2 });
   });
 
   it("records a cleared project without a `to`", () => {

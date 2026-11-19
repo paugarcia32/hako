@@ -4,6 +4,7 @@ export type { ItemGroup } from "./models/item-group.js";
 export type { ItemGroupCount } from "./models/item-group-count.js";
 export type { ItemListFilter } from "./models/item-list-filter.js";
 export type { ItemPage } from "./models/item-page.js";
+export type { ItemRevision } from "./models/item-revision.js";
 export type { ItemService } from "./models/item-service.js";
 export type { ItemServiceDeps } from "./models/item-service-deps.js";
 export type { ItemWithContent } from "./models/item-with-content.js";

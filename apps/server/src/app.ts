@@ -6,6 +6,7 @@ import { requestId } from "hono/request-id";
 import { authContext } from "./http/auth-context.js";
 import { authHandler } from "./http/auth-handler.js";
 import { onError, onNotFound } from "./http/errors.js";
+import { operationHeaders } from "./http/operation-headers.js";
 import { requestLogger } from "./http/request-logger.js";
 import type { AppEnv, HakoApp } from "./models/app-env.js";
 import type { AppOptions } from "./models/app-options.js";
@@ -14,10 +15,13 @@ import { apiKeys } from "./routes/api-keys.js";
 import { health } from "./routes/health.js";
 import { items } from "./routes/items.js";
 import { me } from "./routes/me.js";
+import { operations } from "./routes/operations.js";
 import { projects } from "./routes/projects.js";
+import { settings } from "./routes/settings.js";
 import { setup } from "./routes/setup.js";
 import { smartViews } from "./routes/smart-views.js";
 import { tags } from "./routes/tags.js";
+import { trash } from "./routes/trash.js";
 
 export function createApp(container: Container, options: AppOptions = {}): HakoApp {
   const app = new Hono<AppEnv>();
@@ -31,6 +35,7 @@ export function createApp(container: Container, options: AppOptions = {}): HakoA
 
   app.on(["GET", "POST"], "/api/auth/*", authHandler);
   app.use("/api/*", authContext);
+  app.use("/api/*", operationHeaders);
 
   app.route("/api/health", health);
   app.route("/api/setup", setup);
@@ -40,6 +45,9 @@ export function createApp(container: Container, options: AppOptions = {}): HakoA
   app.route("/api/projects", projects);
   app.route("/api/tags", tags);
   app.route("/api/smart-views", smartViews);
+  app.route("/api/trash", trash);
+  app.route("/api/operations", operations);
+  app.route("/api/settings", settings);
 
   app.onError(onError);
   app.notFound(onNotFound);

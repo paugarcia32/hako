@@ -1,12 +1,15 @@
+import type { CreateItemInput, Operation } from "@hako/schemas";
 import { Button, Dialog, Input, Select, useToast } from "@hako/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
+import { useOperationStack } from "../lib/app-context.js";
 import { errorMessage } from "../lib/error-message.js";
 import { hako } from "../lib/hako-client.js";
 import { parseTags } from "../lib/parse-tags.js";
 import { projectsQuery } from "../queries/library-queries.js";
 import { useLibraryMutation } from "../queries/use-library-mutation.js";
+import { useOperationToast } from "../queries/use-operation-toast.js";
 
 type Props = { open: boolean; onClose(): void };
 
@@ -16,7 +19,16 @@ export function AddItemDialog({ open, onClose }: Props) {
   const navigate = useNavigate();
   const toast = useToast();
   const projects = useQuery(projectsQuery);
-  const save = useLibraryMutation(hako.items.save);
+  const lastOperation = useRef<Operation>(undefined);
+  const save = useLibraryMutation((input: CreateItemInput) =>
+    hako.items.save(input, {
+      onOperation: (operation) => {
+        lastOperation.current = operation;
+      },
+    }),
+  );
+  const operations = useOperationToast();
+  const stack = useOperationStack();
   const [url, setUrl] = useState("");
   const [projectId, setProjectId] = useState(noProject);
   const [tags, setTags] = useState("");
@@ -32,16 +44,23 @@ export function AddItemDialog({ open, onClose }: Props) {
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     const tagList = parseTags(tags);
-    const { item, created } = await save.mutateAsync({
+    const { item, created, restoredFromTrash } = await save.mutateAsync({
       url,
       ...(projectId !== noProject && { projectId }),
       ...(tagList.length > 0 && { tags: tagList }),
     });
     close();
-    if (created) {
+    if (created || restoredFromTrash) {
+      const operation = lastOperation.current;
+      lastOperation.current = undefined;
+      if (operation) stack.push(operation);
       toast.show({
-        message: "Saved to Inbox",
+        message: restoredFromTrash ? "Restored from trash" : "Saved to Inbox",
         tone: "success",
+        duration: 8000,
+        ...(operation && {
+          action: { label: "Undo", onClick: () => void operations.undo(operation) },
+        }),
         secondaryAction: {
           label: "Open",
           onClick: () => void navigate({ to: "/items/$itemId", params: { itemId: item.id } }),

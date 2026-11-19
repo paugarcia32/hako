@@ -84,6 +84,13 @@ export function createItemService(deps: ItemServiceDeps) {
 
 Details in the `code-style` skill.
 
+## Trash, operations and undo
+
+- Item queries go through the live-item helpers (`liveItems` in `db/src/repositories/live-items.ts`); only the trash repository reads trashed rows. A new listing or count endpoint must be added to the trash leak test suite (`apps/server/src/routes/trash-leak.test.ts`).
+- Every mutating service runs in `withOperation`, and every new activity action needs invertible `data` and an inverse in the undo service (`core/src/undo/inverses.ts`), or an explicit `notUndoable` entry.
+- Delete means move to trash: it needs `reorganize` + Can delete (`requireDelete()` / `assertCanDelete`). Purge, empty trash and undo are web-session only.
+- Scheduled jobs reschedule themselves with `JobHandler.next` and a dedupe key, and are enqueued once at startup.
+
 ## Composition
 
 `apps/server/src/container.ts` is the only place that creates the DB, repositories, services and the logger, and wires them together. Tests build their own container with a temp DB.

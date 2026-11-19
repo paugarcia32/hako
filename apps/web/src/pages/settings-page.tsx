@@ -6,6 +6,7 @@ import {
 } from "@hako/schemas";
 import {
   Button,
+  Checkbox,
   Dialog,
   EmptyState,
   Input,
@@ -13,11 +14,13 @@ import {
   SettingsRow,
   SettingsSection,
   Skeleton,
+  Switch,
   useToast,
 } from "@hako/ui";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { ConnectExtension } from "../components/connect-extension.js";
 import { CopyField } from "../components/copy-field.js";
+import { TrashRetentionSetting } from "../components/trash-retention-setting.js";
 import { errorMessage } from "../lib/error-message.js";
 import { hako } from "../lib/hako-client.js";
 import type { ApiKeysState } from "../models/api-keys-state.js";
@@ -34,6 +37,7 @@ const levelDescriptions: Record<AccessLevel, string> = {
 const levelOptions = accessLevels.map((value) => ({ value, label: levelDescriptions[value] }));
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
+const canDeleteHelp = "Lets this key move items to the trash. It can never delete them forever.";
 
 function describeKey(key: ApiKeySummary): string {
   return [
@@ -49,6 +53,7 @@ function describeKey(key: ApiKeySummary): string {
 function CreateKeyDialog({ open, onOpenChange, onCreated }: CreateProps) {
   const [name, setName] = useState("");
   const [level, setLevel] = useState<AccessLevel>("read");
+  const [canDelete, setCanDelete] = useState(false);
   const [created, setCreated] = useState<CreatedApiKey>();
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -57,6 +62,7 @@ function CreateKeyDialog({ open, onOpenChange, onCreated }: CreateProps) {
     if (!next) {
       setName("");
       setLevel("read");
+      setCanDelete(false);
       setCreated(undefined);
       setError(undefined);
     }
@@ -68,7 +74,9 @@ function CreateKeyDialog({ open, onOpenChange, onCreated }: CreateProps) {
     setBusy(true);
     setError(undefined);
     try {
-      setCreated(await hako.apiKeys.create({ name, level }));
+      setCreated(
+        await hako.apiKeys.create({ name, level, canDelete: level === "reorganize" && canDelete }),
+      );
       await onCreated();
     } catch (err) {
       setError(errorMessage(err));
@@ -117,6 +125,12 @@ function CreateKeyDialog({ open, onOpenChange, onCreated }: CreateProps) {
           value={level}
           onValueChange={(next) => setLevel(accessLevels.find((l) => l === next) ?? "read")}
         />
+        {level === "reorganize" && (
+          <div className="flex flex-col gap-1">
+            <Checkbox checked={canDelete} onCheckedChange={setCanDelete} label="Can delete" />
+            <p className="pl-6 text-tertiary text-xs">{canDeleteHelp}</p>
+          </div>
+        )}
         {error && (
           <p role="alert" className="text-danger text-sm">
             {error}
@@ -200,6 +214,21 @@ export function SettingsPage() {
     return () => controller.abort();
   }, [reload]);
 
+  async function setCanDelete(key: ApiKeySummary, canDelete: boolean) {
+    try {
+      await hako.apiKeys.update(key.id, { canDelete });
+      toast.show({
+        message: canDelete
+          ? `${key.name} can delete items`
+          : `${key.name} can no longer delete items`,
+        tone: "success",
+      });
+    } catch (err) {
+      toast.show({ message: errorMessage(err), tone: "danger" });
+    }
+    await reload();
+  }
+
   async function handleRevoked(revoked: boolean) {
     const name = revoking?.name;
     setRevoking(undefined);
@@ -237,11 +266,28 @@ export function SettingsPage() {
         {state.kind === "ready" &&
           state.keys.map((key) => (
             <SettingsRow key={key.id} label={key.name} description={describeKey(key)}>
+              {key.level === "reorganize" && (
+                <span
+                  title={canDeleteHelp}
+                  className="flex items-center gap-2 text-secondary text-sm"
+                >
+                  Can delete
+                  <Switch
+                    aria-label={`${key.name} can delete`}
+                    checked={key.canDelete}
+                    onCheckedChange={(next) => void setCanDelete(key, next)}
+                  />
+                </span>
+              )}
               <Button variant="danger" size="sm" onClick={() => setRevoking(key)}>
                 Revoke
               </Button>
             </SettingsRow>
           ))}
+      </SettingsSection>
+
+      <SettingsSection title="Data">
+        <TrashRetentionSetting />
       </SettingsSection>
 
       <SettingsSection title="Connections">

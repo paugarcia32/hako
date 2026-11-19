@@ -3,6 +3,7 @@ import { fieldChange } from "../activity/field-change.js";
 import { recordActivity } from "../activity/record-activity.js";
 import { assertLevel } from "../auth/assert-level.js";
 import { ConflictError, NotFoundError } from "../errors.js";
+import { withOperation } from "../operations/with-operation.js";
 import { rewriteSmartViews } from "../smart-views/rewrite-smart-views.js";
 import type { TagService } from "./models/tag-service.js";
 import type { TagServiceDeps } from "./models/tag-service-deps.js";
@@ -29,7 +30,8 @@ export function createTagService(deps: TagServiceDeps): TagService {
     update(actor, id, input) {
       assertLevel(actor, "reorganize");
 
-      return store.transaction((repos) => {
+      return withOperation(deps, actor, "Edited tag", (op) => {
+        const { repos } = op;
         const current = requireTag(repos, id);
         const next: TagRecord = { ...current };
         const data: ActivityData = {};
@@ -59,15 +61,17 @@ export function createTagService(deps: TagServiceDeps): TagService {
         repos.tags.save(next);
         if (data.name) {
           // TODO(tag-merge): merging tags must call rewriteSmartViews with reason "tag.merged".
-          rewriteSmartViews(repos, deps, actor, {
+          rewriteSmartViews(op, {
             key: "tag",
             from: current.name,
             to: next.name,
             reason: "tag.renamed",
           });
         }
-        recordActivity(repos, deps, {
-          actor,
+        op.setLabel(
+          data.name ? `Renamed tag ${current.name} to ${next.name}` : `Edited tag ${current.name}`,
+        );
+        recordActivity(op, {
           action: data.name ? "tag.renamed" : "tag.updated",
           targetType: "tag",
           targetId: id,
@@ -80,17 +84,19 @@ export function createTagService(deps: TagServiceDeps): TagService {
     delete(actor, id) {
       assertLevel(actor, "reorganize");
 
-      store.transaction((repos) => {
+      withOperation(deps, actor, "Deleted tag", (op) => {
+        const { repos } = op;
         const tag = requireTag(repos, id);
-        const itemCount = repos.tags.countItems(id);
+        op.setLabel(`Deleted tag ${tag.name}`);
+        const itemIds = repos.tags.listItemIds(id);
         repos.tags.delete(id);
-        recordActivity(repos, deps, {
-          actor,
-          action: "tag.deleted",
-          targetType: "tag",
-          targetId: id,
-          data: { name: tag.name, itemCount },
-        });
+        const data: ActivityData = {
+          name: tag.name,
+          createdAt: tag.createdAt.toISOString(),
+          itemIds,
+        };
+        if (tag.description) data.description = tag.description;
+        recordActivity(op, { action: "tag.deleted", targetType: "tag", targetId: id, data });
       });
     },
   };

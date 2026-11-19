@@ -1,8 +1,9 @@
-import { asc, count, eq, sql } from "drizzle-orm";
+import { and, asc, count, eq, sql } from "drizzle-orm";
 import type { DbExecutor } from "../models/db-executor.js";
 import type { ProjectRecord } from "../models/project-record.js";
 import type { ProjectsRepository } from "../models/projects-repository.js";
 import { items, projects } from "../schema/items.js";
+import { liveItems } from "./live-items.js";
 
 function toRecord(row: typeof projects.$inferSelect): ProjectRecord {
   const record: ProjectRecord = {
@@ -35,7 +36,7 @@ export function createProjectsRepository(db: DbExecutor): ProjectsRepository {
       return db
         .select({ project: projects, itemCount: count(items.id) })
         .from(projects)
-        .leftJoin(items, eq(items.projectId, projects.id))
+        .leftJoin(items, and(eq(items.projectId, projects.id), liveItems))
         .groupBy(projects.id)
         .orderBy(asc(sql`lower(${projects.name})`))
         .all()
@@ -43,7 +44,13 @@ export function createProjectsRepository(db: DbExecutor): ProjectsRepository {
     },
 
     countItems(id) {
-      return db.select({ n: count() }).from(items).where(eq(items.projectId, id)).get()?.n ?? 0;
+      return (
+        db
+          .select({ n: count() })
+          .from(items)
+          .where(and(liveItems, eq(items.projectId, id)))
+          .get()?.n ?? 0
+      );
     },
 
     insert(project) {

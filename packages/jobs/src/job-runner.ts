@@ -61,6 +61,15 @@ export function createJobRunner(deps: JobRunnerDeps): JobRunner {
     }
   }
 
+  function enqueueNext(job: JobRecord, handler: RegisteredHandler, ctx: JobContext) {
+    try {
+      const next = handler.next(job.payload, ctx);
+      if (next) runner.enqueue(next);
+    } catch (err) {
+      ctx.log.error({ err }, "next job could not be scheduled");
+    }
+  }
+
   async function execute(job: JobRecord, handler: RegisteredHandler) {
     const ctx: JobContext = {
       jobId: job.id,
@@ -79,10 +88,12 @@ export function createJobRunner(deps: JobRunnerDeps): JobRunner {
         ctx.log.info({ err, retryAt: runAt.toISOString() }, "job failed, will retry");
       } else {
         failFinally(job, handler, ctx, err);
+        enqueueNext(job, handler, ctx);
       }
       return;
     }
     jobs.complete(job.id, now());
+    enqueueNext(job, handler, ctx);
     ctx.log.debug({ durationMs: Math.round(performance.now() - startedAt) }, "job done");
   }
 
@@ -108,7 +119,7 @@ export function createJobRunner(deps: JobRunnerDeps): JobRunner {
     }
   }
 
-  return {
+  const runner: JobRunner = {
     register(type, handler) {
       handlers.set(type, {
         async run(payload, ctx) {
@@ -123,6 +134,10 @@ export function createJobRunner(deps: JobRunnerDeps): JobRunner {
         onFailed(payload, failure, ctx) {
           const parsed = handler.payload.safeParse(payload);
           if (parsed.success) handler.onFailed?.(parsed.data, failure, ctx);
+        },
+        next(payload, ctx) {
+          const parsed = handler.payload.safeParse(payload);
+          return parsed.success ? handler.next?.(parsed.data, ctx) : undefined;
         },
       });
     },
@@ -184,4 +199,6 @@ export function createJobRunner(deps: JobRunnerDeps): JobRunner {
       }
     },
   };
+
+  return runner;
 }

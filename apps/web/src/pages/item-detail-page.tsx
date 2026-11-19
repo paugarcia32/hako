@@ -17,7 +17,6 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { type FormEvent, type ReactNode, useState } from "react";
-import { ConfirmDialog } from "../components/confirm-dialog.js";
 import { Favicon } from "../components/favicon.js";
 import { MarkdownContent } from "../components/markdown-content.js";
 import { errorMessage } from "../lib/error-message.js";
@@ -56,10 +55,19 @@ function ItemDetailView({ item, existing }: DetailProps) {
   const projects = useQuery(projectsQuery);
   const [title, setTitle] = useState(item.title);
   const [newTags, setNewTags] = useState("");
-  const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const update = useLibraryMutation((patch: UpdateItemInput) => hako.items.update(item.id, patch));
-  const retry = useLibraryMutation(() => hako.items.refetch(item.id));
-  const remove = useLibraryMutation(() => hako.items.delete(item.id));
+  const update = useLibraryMutation(
+    (patch: UpdateItemInput, mutation) => hako.items.update(item.id, patch, mutation),
+    {},
+  );
+  const retry = useLibraryMutation((_: undefined, mutation) =>
+    hako.items.refetch(item.id, mutation),
+  );
+  const remove = useLibraryMutation(
+    (_: undefined, mutation) => hako.items.delete(item.id, mutation),
+    {
+      openTrash: true,
+    },
+  );
 
   function save(patch: UpdateItemInput) {
     update.mutate(patch, {
@@ -80,10 +88,11 @@ function ItemDetailView({ item, existing }: DetailProps) {
     if (added.length > 0) save({ tags: [...item.tags, ...added] });
   }
 
-  async function deleteItem() {
-    await remove.mutateAsync();
-    toast.show({ message: `Deleted "${item.title}"`, tone: "success" });
-    await navigate({ to: "/" });
+  function deleteItem() {
+    remove.mutate(undefined, {
+      onSuccess: () => void navigate({ to: "/" }),
+      onError: (err) => toast.show({ message: errorMessage(err), tone: "danger" }),
+    });
   }
 
   const projectOptions = [
@@ -107,7 +116,7 @@ function ItemDetailView({ item, existing }: DetailProps) {
             <Icon name="external" />
           </a>
         </Tooltip>
-        <IconButton icon="trash" label="Delete" onClick={() => setConfirmingDelete(true)} />
+        <IconButton icon="trash" label="Delete" disabled={remove.isPending} onClick={deleteItem} />
       </div>
 
       {existing && (
@@ -214,15 +223,6 @@ function ItemDetailView({ item, existing }: DetailProps) {
       ) : (
         item.fetchStatus === "pending" && <Skeleton variant="text" lines={6} />
       )}
-
-      <ConfirmDialog
-        open={confirmingDelete}
-        onOpenChange={setConfirmingDelete}
-        title={`Delete "${item.title}"?`}
-        description="This removes the item and its saved content. It cannot be undone."
-        confirmLabel="Delete item"
-        onConfirm={deleteItem}
-      />
     </article>
   );
 }

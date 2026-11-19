@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  type AnySQLiteColumn,
   index,
   integer,
   primaryKey,
@@ -8,6 +9,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
 import type { ActivityData } from "../models/activity-data.js";
+import { deletionKinds } from "../models/deletion-kind.js";
 import { fetchStatuses } from "../models/fetch-status.js";
 import { itemStatuses } from "../models/item-status.js";
 import { itemTypes } from "../models/item-type.js";
@@ -25,6 +27,35 @@ export const projects = sqliteTable(
     updatedAt: timestamp("updated_at").notNull(),
   },
   (t) => [uniqueIndex("projects_name_unique").on(sql`lower(${t.name})`)],
+);
+
+export const operations = sqliteTable(
+  "operations",
+  {
+    id: text("id").primaryKey(),
+    actor: text("actor").notNull(),
+    label: text("label").notNull(),
+    undoOf: text("undo_of").references((): AnySQLiteColumn => operations.id, {
+      onDelete: "set null",
+    }),
+    undoneAt: timestamp("undone_at"),
+    createdAt: timestamp("created_at").notNull(),
+  },
+  (t) => [index("operations_created_idx").on(t.createdAt)],
+);
+
+export const deletions = sqliteTable(
+  "deletions",
+  {
+    id: text("id").primaryKey(),
+    kind: text("kind", { enum: deletionKinds }).notNull(),
+    actor: text("actor").notNull(),
+    operationId: text("operation_id")
+      .notNull()
+      .references(() => operations.id),
+    createdAt: timestamp("created_at").notNull(),
+  },
+  (t) => [index("deletions_created_idx").on(t.createdAt, t.id)],
 );
 
 export const items = sqliteTable(
@@ -52,12 +83,16 @@ export const items = sqliteTable(
     updatedAt: timestamp("updated_at").notNull(),
     readAt: timestamp("read_at"),
     archivedAt: timestamp("archived_at"),
+    deletedAt: timestamp("deleted_at"),
+    deletionId: text("deletion_id").references(() => deletions.id),
   },
   (t) => [
     index("items_created_idx").on(t.createdAt, t.id),
     index("items_status_created_idx").on(t.status, t.createdAt, t.id),
     index("items_project_idx").on(t.projectId),
     index("items_fetch_status_idx").on(t.fetchStatus),
+    index("items_deleted_at_idx").on(t.deletedAt),
+    index("items_deletion_idx").on(t.deletionId),
   ],
 );
 
@@ -116,9 +151,13 @@ export const activityLog = sqliteTable(
     targetType: text("target_type").notNull(),
     targetId: text("target_id").notNull(),
     data: text("data", { mode: "json" }).$type<ActivityData>().notNull(),
+    operationId: text("operation_id")
+      .notNull()
+      .references(() => operations.id),
     createdAt: timestamp("created_at").notNull(),
   },
   (t) => [
+    index("activity_log_operation_idx").on(t.operationId),
     index("activity_log_target_idx").on(t.targetType, t.targetId),
     index("activity_log_created_idx").on(t.createdAt),
   ],

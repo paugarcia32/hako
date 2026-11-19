@@ -66,6 +66,42 @@ describe("createHakoClient", () => {
     });
   });
 
+  describe("operations", () => {
+    it("hands a mutation's operation to onOperation, with its label decoded", async () => {
+      const { fetch } = fakeFetch(
+        () =>
+          new Response(JSON.stringify(item), {
+            headers: {
+              "Content-Type": "application/json",
+              "Hako-Operation-Id": "op-1",
+              "Hako-Operation-Label": encodeURIComponent("Archived “a”"),
+            },
+          }),
+      );
+      const hako = createHakoClient({ baseUrl: "http://h", auth: bearer, fetch });
+      const seen: unknown[] = [];
+
+      await hako.items.update(
+        "item-1",
+        { status: "archived" },
+        { onOperation: (op) => seen.push(op) },
+      );
+
+      expect(seen).toEqual([{ id: "op-1", label: "Archived “a”" }]);
+    });
+
+    it("tells when saving a URL restored it from the trash", async () => {
+      const { fetch } = fakeFetch(() => jsonResponse({ ...item, restoredFromTrash: true }));
+      const hako = createHakoClient({ baseUrl: "http://h", auth: bearer, fetch });
+
+      expect(await hako.items.save({ url: item.url })).toEqual({
+        item,
+        created: false,
+        restoredFromTrash: true,
+      });
+    });
+  });
+
   describe("auth", () => {
     it("sends the key as a bearer token and omits cookies", async () => {
       const { fetch, requests } = fakeFetch(() => jsonResponse(health));
@@ -132,7 +168,7 @@ describe("createHakoClient", () => {
         fetch,
       }).items.save({ url: "https://example.com/" });
 
-      expect(result).toEqual({ item, created });
+      expect(result).toEqual({ item, created, restoredFromTrash: false });
       expect(requests[0]?.method).toBe("POST");
     });
   });

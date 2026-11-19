@@ -1,0 +1,68 @@
+import { eq, inArray, type SQL } from "drizzle-orm";
+import type { DbExecutor } from "../models/db-executor.js";
+import type { ItemRecord } from "../models/item-record.js";
+import type { ItemSelectRow } from "../models/item-select-row.js";
+import { items, itemTags, projects, tags } from "../schema/items.js";
+
+export const itemWithProject = { item: items, projectName: projects.name };
+
+export function createItemReader(db: DbExecutor) {
+  function select(where: SQL | undefined) {
+    return db
+      .select(itemWithProject)
+      .from(items)
+      .leftJoin(projects, eq(items.projectId, projects.id))
+      .where(where);
+  }
+
+  function tagsByItem(itemIds: string[]): Map<string, string[]> {
+    const byItem = new Map<string, string[]>();
+    if (itemIds.length === 0) return byItem;
+    const rows = db
+      .select({ itemId: itemTags.itemId, name: tags.name })
+      .from(itemTags)
+      .innerJoin(tags, eq(itemTags.tagId, tags.id))
+      .where(inArray(itemTags.itemId, itemIds))
+      .orderBy(tags.name)
+      .all();
+    for (const { itemId, name } of rows) {
+      byItem.set(itemId, [...(byItem.get(itemId) ?? []), name]);
+    }
+    return byItem;
+  }
+
+  function toRecords(rows: ItemSelectRow[]): ItemRecord[] {
+    const tagMap = tagsByItem(rows.map((r) => r.item.id));
+    return rows.map(({ item, projectName }): ItemRecord => {
+      const record: ItemRecord = {
+        id: item.id,
+        url: item.url,
+        urlNormalized: item.urlNormalized,
+        title: item.title,
+        titleSource: item.titleSource,
+        type: item.type,
+        status: item.status,
+        tags: tagMap.get(item.id) ?? [],
+        source: item.source,
+        fetchStatus: item.fetchStatus,
+        createdAt: item.createdAt,
+        updatedAt: item.updatedAt,
+      };
+      if (item.description) record.description = item.description;
+      if (item.siteName) record.siteName = item.siteName;
+      if (item.faviconUrl) record.faviconUrl = item.faviconUrl;
+      if (item.imageUrl) record.imageUrl = item.imageUrl;
+      if (item.lang) record.lang = item.lang;
+      if (item.fetchError) record.fetchError = item.fetchError;
+      if (item.fetchedAt) record.fetchedAt = item.fetchedAt;
+      if (item.projectId && projectName !== null) {
+        record.project = { id: item.projectId, name: projectName };
+      }
+      if (item.readAt) record.readAt = item.readAt;
+      if (item.archivedAt) record.archivedAt = item.archivedAt;
+      return record;
+    });
+  }
+
+  return { select, toRecords };
+}

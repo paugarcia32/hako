@@ -11,4 +11,5 @@ export type JobsRepository = {
   fail(id: string, error: string, now: Date): void;
   requeueRunning(now: Date): number;
   deleteDoneBefore(cutoff: Date): number;
+  deleteQueuedForItems(itemIds: string[]): number;
 };

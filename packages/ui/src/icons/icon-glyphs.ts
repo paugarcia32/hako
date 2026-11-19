@@ -40,6 +40,7 @@ import {
   Sun03Icon,
   Tag01Icon,
   Tick02Icon,
+  Undo02Icon,
   Upload04Icon,
   UserIcon,
   Video01Icon,
@@ -93,4 +94,5 @@ export const iconGlyphs: Record<IconName, IconSvgElement> = {
   note: Note01Icon,
   play: PlayIcon,
   warning: AlertDiamondIcon,
+  undo: Undo02Icon,
 };

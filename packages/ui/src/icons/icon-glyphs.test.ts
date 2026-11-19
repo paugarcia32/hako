@@ -46,6 +46,7 @@ const designSystemNames = [
   "note",
   "play",
   "warning",
+  "undo",
 ];
 
 describe("iconGlyphs", () => {

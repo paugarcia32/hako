@@ -1,4 +1,3 @@
-import { useToast } from "@hako/ui";
 import { type ReactNode, useMemo, useState } from "react";
 import { OverlayContext } from "../lib/app-context.js";
 import { hako } from "../lib/hako-client.js";
@@ -23,8 +22,7 @@ export function AppShell({ session, children }: Props) {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [smartViewDialog, setSmartViewDialog] = useState<SmartViewDialogState>();
-  const createProject = useLibraryMutation(hako.projects.create);
-  const toast = useToast();
+  const createProject = useLibraryMutation(hako.projects.create, {});
 
   const overlays = useMemo(
     () => ({
@@ -66,7 +64,6 @@ export function AppShell({ session, children }: Props) {
         submitLabel="Create project"
         onSubmit={async (name) => {
           await createProject.mutateAsync({ name });
-          toast.show({ message: `Created project "${name}"`, tone: "success" });
         }}
       />
     </OverlayContext.Provider>

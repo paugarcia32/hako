@@ -1,5 +1,5 @@
 import { type SmartViewColor, smartViewColors, smartViewIcons } from "@hako/schemas";
-import { Button, cx, Dialog, Icon, Input, useToast } from "@hako/ui";
+import { Button, cx, Dialog, Icon, Input } from "@hako/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { type FormEvent, useEffect, useState } from "react";
 import { errorMessage } from "../lib/error-message.js";
@@ -30,14 +30,13 @@ function colorLabel(color: SmartViewColor): string {
 
 export function SmartViewDialog({ state, onClose }: Props) {
   const navigate = useNavigate();
-  const toast = useToast();
   const [values, setValues] = useState(blank);
   const [error, setError] = useState<string>();
-  const create = useLibraryMutation(hako.smartViews.create);
-  const update = useLibraryMutation((input: SmartViewFormValues & { id: string }) => {
+  const create = useLibraryMutation(hako.smartViews.create, {});
+  const update = useLibraryMutation((input: SmartViewFormValues & { id: string }, mutation) => {
     const { id, ...changes } = input;
-    return hako.smartViews.update(id, changes);
-  });
+    return hako.smartViews.update(id, changes, mutation);
+  }, {});
   const busy = create.isPending || update.isPending;
   const editing = state?.mode === "edit" ? state.view : undefined;
 
@@ -52,7 +51,6 @@ export function SmartViewDialog({ state, onClose }: Props) {
     try {
       if (editing) {
         await update.mutateAsync({ id: editing.id, ...values });
-        toast.show({ message: `Saved smart view "${values.name.trim()}"`, tone: "success" });
         onClose();
         return;
       }
@@ -61,7 +59,6 @@ export function SmartViewDialog({ state, onClose }: Props) {
         ...values,
         ...(source && { layout: source.layout, sort: source.sort, groupBy: source.groupBy }),
       });
-      toast.show({ message: `Created smart view "${view.name}"`, tone: "success" });
       onClose();
       await navigate({ to: "/views/$viewId", params: { viewId: view.id } });
     } catch (err) {

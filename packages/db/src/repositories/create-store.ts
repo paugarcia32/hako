@@ -8,10 +8,13 @@ import { createChunksRepository } from "./chunks-repository.js";
 import { createItemContentRepository } from "./item-content-repository.js";
 import { createItemsRepository } from "./items-repository.js";
 import { createJobsRepository } from "./jobs-repository.js";
+import { createOperationsRepository } from "./operations-repository.js";
 import { createProjectsRepository } from "./projects-repository.js";
 import { createSearchRepository } from "./search-repository.js";
+import { createSettingsRepository } from "./settings-repository.js";
 import { createSmartViewsRepository } from "./smart-views-repository.js";
 import { createTagsRepository } from "./tags-repository.js";
+import { createTrashRepository } from "./trash-repository.js";
 
 function createRepositories(db: DbExecutor): Repositories {
   return {
@@ -25,6 +28,9 @@ function createRepositories(db: DbExecutor): Repositories {
     apiKeys: createApiKeysRepository(db),
     activity: createActivityLogRepository(db),
     jobs: createJobsRepository(db),
+    operations: createOperationsRepository(db),
+    trash: createTrashRepository(db),
+    settings: createSettingsRepository(db),
   };
 }
 

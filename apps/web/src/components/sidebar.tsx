@@ -1,4 +1,4 @@
-import { IconButton, Kbd, Menu, SidebarItem, SidebarSection, useToast } from "@hako/ui";
+import { IconButton, Kbd, Menu, SidebarItem, SidebarSection } from "@hako/ui";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
@@ -6,7 +6,12 @@ import { formatKeys } from "../lib/format-keys.js";
 import { hako } from "../lib/hako-client.js";
 import type { LibraryTarget } from "../models/library-target.js";
 import type { SignedInSession } from "../models/signed-in-session.js";
-import { healthQuery, projectsQuery, tagsQuery } from "../queries/library-queries.js";
+import {
+  healthQuery,
+  projectsQuery,
+  tagsQuery,
+  trashSummaryQuery,
+} from "../queries/library-queries.js";
 import { useLibraryMutation } from "../queries/use-library-mutation.js";
 import { ConfirmDialog } from "./confirm-dialog.js";
 import { NameDialog } from "./name-dialog.js";
@@ -46,16 +51,20 @@ export function Sidebar({ session, onSearch, onAddItem, onNewProject }: Props) {
   const health = useQuery(healthQuery);
   const navigate = useNavigate();
   const params = useParams({ strict: false });
-  const toast = useToast();
 
-  const renameProjectMutation = useLibraryMutation(({ id, name }: { id: string; name: string }) =>
-    hako.projects.update(id, { name }),
+  const renameProjectMutation = useLibraryMutation(
+    ({ id, name }: { id: string; name: string }, mutation) =>
+      hako.projects.update(id, { name }, mutation),
+    {},
   );
-  const deleteProjectMutation = useLibraryMutation(hako.projects.delete);
-  const renameTagMutation = useLibraryMutation(({ id, name }: { id: string; name: string }) =>
-    hako.tags.update(id, { name }),
+  const deleteProjectMutation = useLibraryMutation(hako.projects.delete, {});
+  const renameTagMutation = useLibraryMutation(
+    ({ id, name }: { id: string; name: string }, mutation) =>
+      hako.tags.update(id, { name }, mutation),
+    {},
   );
-  const deleteTagMutation = useLibraryMutation(hako.tags.delete);
+  const deleteTagMutation = useLibraryMutation(hako.tags.delete, {});
+  const trashCount = useQuery(trashSummaryQuery);
 
   const [renaming, setRenaming] = useState<LibraryTarget>();
   const [deleting, setDeleting] = useState<LibraryTarget>();
@@ -76,7 +85,6 @@ export function Sidebar({ session, onSearch, onAddItem, onNewProject }: Props) {
       target.kind === "project" ? params.projectId === target.id : params.tagName === target.name;
     if (target.kind === "project") await deleteProjectMutation.mutateAsync(target.id);
     else await deleteTagMutation.mutateAsync(target.id);
-    toast.show({ message: `Deleted ${target.kind} "${target.name}"`, tone: "success" });
     if (viewing) await navigate({ to: "/" });
   }
 
@@ -105,6 +113,14 @@ export function Sidebar({ session, onSearch, onAddItem, onNewProject }: Props) {
         </SidebarItem>
         <SidebarItem asChild icon="archive" label="Archive">
           <Link to="/archived" />
+        </SidebarItem>
+        <SidebarItem
+          asChild
+          icon="trash"
+          label="Trash"
+          {...(trashCount.data ? { count: trashCount.data } : {})}
+        >
+          <Link to="/trash" />
         </SidebarItem>
       </nav>
 
@@ -184,8 +200,8 @@ export function Sidebar({ session, onSearch, onAddItem, onNewProject }: Props) {
         title={`Delete ${deleting?.kind ?? ""} "${deleting?.name ?? ""}"?`}
         description={
           deleting?.kind === "project"
-            ? "Its items stay, without a project."
-            : "The tag is removed from its items."
+            ? "Its items stay, without a project. You can undo this for a while."
+            : "The tag is removed from its items. You can undo this for a while."
         }
         confirmLabel={`Delete ${deleting?.kind ?? ""}`}
         onConfirm={async () => {

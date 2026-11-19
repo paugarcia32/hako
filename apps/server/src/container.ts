@@ -8,9 +8,17 @@ import {
 import { createItemService } from "@hako/core/items";
 import { createProjectService } from "@hako/core/projects";
 import { createIndexItemHandler, enqueueStaleIndexes, indexItemJobType } from "@hako/core/search";
+import { createSettingsService } from "@hako/core/settings";
 import { createSetupService } from "@hako/core/setup";
 import { createSmartViewService } from "@hako/core/smart-views";
 import { createTagService } from "@hako/core/tags";
+import {
+  createPurgeTrashHandler,
+  createTrashService,
+  purgeTrashJob,
+  purgeTrashJobType,
+} from "@hako/core/trash";
+import { createUndoService } from "@hako/core/undo";
 import { closeDb, createStore, createUsersRepository, openDb, runMigrations } from "@hako/db";
 import { createPageFetcher, extractArticle } from "@hako/extractors";
 import { createJobRunner } from "@hako/jobs";
@@ -64,6 +72,8 @@ export function createContainer(deps: ContainerDeps): Container {
   jobs.register(indexItemJobType, createIndexItemHandler({ store }));
 
   const runtime = { store, now, newId, enqueue: jobs.enqueue };
+  const trash = createTrashService(runtime);
+  jobs.register(purgeTrashJobType, createPurgeTrashHandler({ trash, now }));
 
   return {
     config,
@@ -78,6 +88,9 @@ export function createContainer(deps: ContainerDeps): Container {
       projects: createProjectService(runtime),
       tags: createTagService(runtime),
       smartViews,
+      trash,
+      undo: createUndoService(runtime),
+      settings: createSettingsService(runtime),
     },
     version,
     start() {
@@ -86,6 +99,8 @@ export function createContainer(deps: ContainerDeps): Container {
       if (enqueued > 0) log.info({ enqueued }, "pending fetches enqueued");
       const reindexed = enqueueStaleIndexes({ store, enqueue: jobs.enqueue });
       if (reindexed > 0) log.info({ enqueued: reindexed }, "stale search indexes enqueued");
+      // The dedupe key keeps a single purge job queued; each run queues the next one a day later.
+      jobs.enqueue(purgeTrashJob());
       jobs.start();
     },
     async close() {

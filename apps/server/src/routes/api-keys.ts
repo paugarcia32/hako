@@ -1,4 +1,4 @@
-import { type ApiKeyListResponse, CreateApiKeyInput } from "@hako/schemas";
+import { type ApiKeyListResponse, CreateApiKeyInput, UpdateApiKeyInput } from "@hako/schemas";
 import { Hono } from "hono";
 import { parseJson } from "../http/parse-json.js";
 import { requireSession } from "../http/require-session.js";
@@ -17,6 +17,13 @@ export const apiKeys = new Hono<AppEnv>()
     const created = await c.var.container.apiKeys.create(c.req.raw.headers, input);
     c.var.log.info({ apiKeyId: created.id, accessLevel: created.level }, "api key created");
     return c.json(created, 201);
+  })
+  .patch("/:id", async (c) => {
+    const id = c.req.param("id");
+    const input = await parseJson(c, UpdateApiKeyInput);
+    const updated = await c.var.container.apiKeys.update(c.req.raw.headers, id, input);
+    c.var.log.info({ apiKeyId: id, canDelete: updated.canDelete }, "api key updated");
+    return c.json(updated);
   })
   .delete("/:id", async (c) => {
     const id = c.req.param("id");
