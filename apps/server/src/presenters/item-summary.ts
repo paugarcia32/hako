@@ -1,6 +1,7 @@
 import type { ItemPage, ItemWithContent } from "@hako/core/items";
 import type { ItemRecord } from "@hako/db";
 import type { ItemDetail, ItemSummary } from "@hako/schemas";
+import { toProjectRef } from "./project-ref.js";
 
 export function toItemSummary(item: ItemRecord): ItemSummary {
   const summary: ItemSummary = {
@@ -15,7 +16,7 @@ export function toItemSummary(item: ItemRecord): ItemSummary {
     createdAt: item.createdAt.toISOString(),
     updatedAt: item.updatedAt.toISOString(),
   };
-  if (item.project) summary.project = item.project;
+  if (item.project) summary.project = toProjectRef(item.project);
   if (item.fetchError) summary.fetchError = item.fetchError;
   if (item.description) summary.description = item.description;
   if (item.siteName) summary.siteName = item.siteName;

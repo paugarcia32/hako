@@ -1,12 +1,5 @@
 import type { ActivityAction } from "../activity/models/activity-action.js";
-import {
-  undoProjectChanged,
-  undoProjectCreated,
-  undoProjectDeleted,
-  undoTagChanged,
-  undoTagCreated,
-  undoTagDeleted,
-} from "./group-inverses.js";
+import { undoTagChanged, undoTagCreated, undoTagDeleted } from "./group-inverses.js";
 import {
   undoItemCreated,
   undoItemDeleted,
@@ -14,6 +7,13 @@ import {
   undoItemUpdated,
 } from "./item-inverses.js";
 import type { Inverse } from "./models/inverse.js";
+import {
+  undoProjectChanged,
+  undoProjectCreated,
+  undoProjectDeleted,
+  undoProjectReordered,
+  undoProjectRestored,
+} from "./project-inverses.js";
 import {
   undoSmartViewCreated,
   undoSmartViewDeleted,
@@ -35,6 +35,8 @@ export const inverses: Record<ActivityAction, Inverse | typeof notUndoable> = {
   "project.renamed": undoProjectChanged,
   "project.updated": undoProjectChanged,
   "project.deleted": undoProjectDeleted,
+  "project.restored": undoProjectRestored,
+  "project.reordered": undoProjectReordered,
   "tag.created": undoTagCreated,
   "tag.renamed": undoTagChanged,
   "tag.updated": undoTagChanged,

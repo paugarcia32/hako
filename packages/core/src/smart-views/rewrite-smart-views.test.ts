@@ -103,7 +103,7 @@ describe("smart view rewrites", () => {
     const view = views.create(user, { name: "V", query: "tag:go project:hako" });
 
     tags.delete(user, tagId(tags, "go"));
-    projects.delete(user, project.id);
+    projects.delete(user, project.id, "keep");
 
     expect(views.get(view.id)).toMatchObject({
       query: "tag:go project:hako",

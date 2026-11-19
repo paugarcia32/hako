@@ -1,4 +1,4 @@
-import { asc, count, eq, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, sql } from "drizzle-orm";
 import type { ActivityLogRepository } from "../models/activity-log-repository.js";
 import type { DbExecutor } from "../models/db-executor.js";
 import { activityLog } from "../schema/items.js";
@@ -27,6 +27,16 @@ export function createActivityLogRepository(db: DbExecutor): ActivityLogReposito
         .where(eq(activityLog.operationId, operationId))
         .orderBy(...writeOrder)
         .all();
+    },
+
+    findLatest(action, targetId) {
+      return db
+        .select()
+        .from(activityLog)
+        .where(and(eq(activityLog.action, action), eq(activityLog.targetId, targetId)))
+        .orderBy(desc(activityLog.createdAt), desc(sql`rowid`))
+        .limit(1)
+        .get();
     },
 
     countForOperation(operationId) {

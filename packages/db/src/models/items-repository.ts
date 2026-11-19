@@ -24,5 +24,7 @@ export type ItemsRepository = {
   // Only items without a project: one moved elsewhere since keeps its new project.
   assignProject(ids: string[], projectId: string): void;
   listIdsInProject(projectId: string): string[];
+  listLiveIdsInProject(projectId: string): string[];
+  clearProject(ids: string[]): void;
   delete(id: string): void;
 };

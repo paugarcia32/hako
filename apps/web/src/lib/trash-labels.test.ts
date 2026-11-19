@@ -8,6 +8,10 @@ describe("trash labels", () => {
   it("names a single item by its title and several by their number", () => {
     expect(entryLabel({ itemCount: 1, preview: [item] })).toBe("A long read");
     expect(entryLabel({ itemCount: 8, preview: [item] })).toBe("8 items");
+    expect(entryLabel({ itemCount: 12, preview: [item], project: { name: "Infra" } })).toBe(
+      "Infra · 12 items",
+    );
+    expect(entryLabel({ itemCount: 0, preview: [], project: { name: "Infra" } })).toBe("Infra");
   });
 
   it("says when an entry was deleted and when it goes for good", () => {

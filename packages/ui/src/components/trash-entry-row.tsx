@@ -8,6 +8,8 @@ import { IconButton } from "./icon-button.js";
 
 type Props = {
   icon: IconName;
+  // Replaces `icon`, e.g. a project icon in its color.
+  leading?: ReactNode;
   // A text or a link to the read-only item.
   label: ReactNode;
   // Plain text for the checkbox and the expand button.
@@ -27,6 +29,7 @@ type Props = {
 
 export function TrashEntryRow({
   icon,
+  leading,
   label,
   name,
   origin,
@@ -58,7 +61,9 @@ export function TrashEntryRow({
             aria-expanded={expanded}
             onClick={() => onExpandedChange(!expanded)}
           />
-        ) : (
+        ) : null}
+        {leading && <span className="-ml-1 grid shrink-0 place-items-center">{leading}</span>}
+        {!onExpandedChange && !leading && (
           <span className="grid size-6 shrink-0 place-items-center text-tertiary">
             <Icon name={icon} size="nav" />
           </span>

@@ -2,6 +2,7 @@ import type { TrashEntry as TrashEntryModel, TrashedItemWithContent } from "@hak
 import type { TrashedItemRecord } from "@hako/db";
 import type { TrashEntry, TrashedItem, TrashedItemDetail } from "@hako/schemas";
 import { toItemSummary } from "./item-summary.js";
+import { toProjectRef } from "./project-ref.js";
 
 export function toTrashedItem(item: TrashedItemRecord): TrashedItem {
   return {
@@ -31,5 +32,6 @@ export function toTrashEntry(entry: TrashEntryModel): TrashEntry {
     createdAt: entry.createdAt.toISOString(),
   };
   if (entry.purgeAt) body.purgeAt = entry.purgeAt.toISOString();
+  if (entry.project) body.project = toProjectRef(entry.project);
   return body;
 }

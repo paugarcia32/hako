@@ -17,6 +17,7 @@ import { MarkdownContent } from "../components/markdown-content.js";
 import { errorMessage } from "../lib/error-message.js";
 import { domainOf } from "../lib/format.js";
 import { hako } from "../lib/hako-client.js";
+import { colorToken } from "../lib/smart-view-color.js";
 import { deletedLabel, purgeLabel } from "../lib/trash-labels.js";
 import { settingsQuery, trashedItemQuery } from "../queries/library-queries.js";
 import { useLibraryMutation } from "../queries/use-library-mutation.js";
@@ -77,7 +78,13 @@ function TrashedItemView({ item }: Props) {
       <div className="flex flex-wrap items-center gap-2">
         <TypeIcon type={item.type} showLabel />
         <StatusPill status={item.status} />
-        {item.project && <ProjectBadge name={item.project.name} />}
+        {item.project && (
+          <ProjectBadge
+            name={item.project.name}
+            color={colorToken(item.project.color)}
+            icon={item.project.icon}
+          />
+        )}
         {item.tags.map((tag) => (
           <TagChip key={tag} label={tag} />
         ))}

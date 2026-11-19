@@ -1,13 +1,14 @@
+import type { ProjectSummary } from "@hako/schemas";
 import { type ReactNode, useMemo, useState } from "react";
 import { OverlayContext } from "../lib/app-context.js";
-import { hako } from "../lib/hako-client.js";
+import type { ProjectDialogState } from "../models/project-dialog-state.js";
 import type { SignedInSession } from "../models/signed-in-session.js";
 import type { SmartViewDialogState } from "../models/smart-view-dialog-state.js";
-import { useLibraryMutation } from "../queries/use-library-mutation.js";
 import { AddItemDialog } from "./add-item-dialog.js";
 import { AppCommandPalette } from "./app-command-palette.js";
 import { AppCommands } from "./app-commands.js";
-import { NameDialog } from "./name-dialog.js";
+import { DeleteProjectDialog } from "./delete-project-dialog.js";
+import { ProjectDialog } from "./project-dialog.js";
 import { ShortcutsDialog } from "./shortcuts-dialog.js";
 import { Sidebar } from "./sidebar.js";
 import { SmartViewDialog } from "./smart-view-dialog.js";
@@ -22,7 +23,8 @@ export function AppShell({ session, children }: Props) {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [smartViewDialog, setSmartViewDialog] = useState<SmartViewDialogState>();
-  const createProject = useLibraryMutation(hako.projects.create, {});
+  const [projectDialog, setProjectDialog] = useState<ProjectDialogState>();
+  const [deletingProject, setDeletingProject] = useState<ProjectSummary>();
 
   const overlays = useMemo(
     () => ({
@@ -31,12 +33,13 @@ export function AppShell({ session, children }: Props) {
       openShortcuts: () => setShortcutsOpen(true),
       openNewSmartView: (query = "") => setSmartViewDialog({ mode: "create", query }),
       openSmartViewDialog: setSmartViewDialog,
+      openProjectDialog: setProjectDialog,
+      openDeleteProject: setDeletingProject,
     }),
     [],
   );
 
-  const [creatingProject, setCreatingProject] = useState(false);
-  const handleNewProject = () => setCreatingProject(true);
+  const handleNewProject = () => setProjectDialog({ mode: "create" });
 
   return (
     <OverlayContext.Provider value={overlays}>
@@ -56,15 +59,10 @@ export function AppShell({ session, children }: Props) {
       <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
       <AddItemDialog open={adding} onClose={() => setAdding(false)} />
       <SmartViewDialog state={smartViewDialog} onClose={() => setSmartViewDialog(undefined)} />
-      <NameDialog
-        open={creatingProject}
-        onOpenChange={setCreatingProject}
-        title="New project"
-        label="Name"
-        submitLabel="Create project"
-        onSubmit={async (name) => {
-          await createProject.mutateAsync({ name });
-        }}
+      <ProjectDialog state={projectDialog} onClose={() => setProjectDialog(undefined)} />
+      <DeleteProjectDialog
+        project={deletingProject}
+        onClose={() => setDeletingProject(undefined)}
       />
     </OverlayContext.Provider>
   );

@@ -8,6 +8,7 @@ import {
   type CreateProjectInput,
   type CreateSmartView,
   DeleteItemResponse,
+  DeleteProjectResult,
   ExpiringTrashResponse,
   HealthResponse,
   ItemDetail,
@@ -15,6 +16,8 @@ import {
   ItemListResponse,
   ItemSummary,
   MeResponse,
+  type ProjectDeleteMode,
+  ProjectDetail,
   ProjectListResponse,
   ProjectSummary,
   type PurgeRequest,
@@ -160,8 +163,22 @@ export function createHakoClient(options: HakoClientOptions) {
         http.json("/api/projects", ProjectSummary, { method: "POST", body: input, ...mutation }),
       update: (id: string, input: UpdateProjectInput, mutation?: MutationOptions) =>
         http.json(projectPath(id), ProjectSummary, { method: "PATCH", body: input, ...mutation }),
-      delete: (id: string, mutation?: MutationOptions) =>
-        http.empty(projectPath(id), { method: "DELETE", ...mutation }),
+      get: (id: string, signal?: AbortSignal) =>
+        http.json(projectPath(id), ProjectDetail, { signal }),
+      delete: (id: string, items: ProjectDeleteMode, mutation?: MutationOptions) =>
+        http.json(`${projectPath(id)}?items=${items}`, DeleteProjectResult, {
+          method: "DELETE",
+          ...mutation,
+        }),
+      async reorder(ids: string[], mutation?: MutationOptions) {
+        return (
+          await http.json("/api/projects/order", ProjectListResponse, {
+            method: "PUT",
+            body: { ids },
+            ...mutation,
+          })
+        ).projects;
+      },
     },
 
     tags: {

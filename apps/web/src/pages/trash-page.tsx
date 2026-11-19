@@ -4,6 +4,7 @@ import {
   EmptyState,
   Icon,
   OriginMarker,
+  ProjectIcon,
   Skeleton,
   TrashEntryRow,
   TypeIcon,
@@ -15,6 +16,7 @@ import { useState } from "react";
 import { ConfirmDialog } from "../components/confirm-dialog.js";
 import { errorMessage } from "../lib/error-message.js";
 import { hako } from "../lib/hako-client.js";
+import { colorToken } from "../lib/smart-view-color.js";
 import { deletedLabel, entryLabel, purgeLabel } from "../lib/trash-labels.js";
 import { settingsQuery, trashEntryItemsQuery, trashQuery } from "../queries/library-queries.js";
 import { useLibraryMutation } from "../queries/use-library-mutation.js";
@@ -63,11 +65,15 @@ function EntryItems({
 function Entry({ entry, selected, onSelectedChange, onRestore, restoring }: EntryProps) {
   const [expanded, setExpanded] = useState(false);
   const [first] = entry.preview;
-  const single = entry.itemCount === 1 && first;
+  const { project } = entry;
+  const single = !project && entry.itemCount === 1 && first;
   const name = entryLabel(entry);
   return (
     <TrashEntryRow
       icon={single ? (first.type === "article" ? "article" : "link") : "layers"}
+      {...(project && {
+        leading: <ProjectIcon icon={project.icon} color={colorToken(project.color)} />,
+      })}
       name={name}
       label={
         single ? (
@@ -87,7 +93,7 @@ function Entry({ entry, selected, onSelectedChange, onRestore, restoring }: Entr
       onSelectedChange={onSelectedChange}
       onRestore={() => onRestore({ deletionIds: [entry.id] })}
       restoring={restoring}
-      {...(!single && { expanded, onExpandedChange: setExpanded })}
+      {...(!single && entry.itemCount > 0 && { expanded, onExpandedChange: setExpanded })}
     >
       <EntryItems deletionId={entry.id} onRestore={(id) => onRestore({ itemIds: [id] })} />
     </TrashEntryRow>

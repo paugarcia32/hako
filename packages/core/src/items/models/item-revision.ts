@@ -8,4 +8,6 @@ export type ItemRevision = {
   project?: ProjectChange;
   addTags?: string[];
   removeTags?: string[];
+  // Recorded on the row, e.g. "project.deleted" when a project deletion unassigns the item.
+  reason?: string;
 };

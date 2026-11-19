@@ -22,8 +22,8 @@ describe("projectService", () => {
     items.create(user, { url: "https://b.com", projectId: work.id });
 
     expect(projects.list().map((p) => [p.name, p.description, p.itemCount])).toEqual([
-      ["home", undefined, 0],
       ["Work", "Day job", 2],
+      ["home", undefined, 0],
     ]);
   });
 
@@ -55,7 +55,7 @@ describe("projectService", () => {
     const work = projects.create(user, { name: "Work" });
     const { item } = items.create(user, { url: "https://a.com", projectId: work.id });
 
-    projects.delete(user, work.id);
+    projects.delete(user, work.id, "keep");
 
     expect(projects.list()).toEqual([]);
     expect(items.get(item.id).project).toBeUndefined();
@@ -68,14 +68,14 @@ describe("projectService", () => {
 
     expect(() => projects.create(add, { name: "X" })).toThrow(ForbiddenError);
     expect(() => projects.update(add, work.id, { name: "X" })).toThrow(ForbiddenError);
-    expect(() => projects.delete(add, work.id)).toThrow(ForbiddenError);
+    expect(() => projects.delete(add, work.id, "keep")).toThrow(ForbiddenError);
   });
 
   it("throws NotFoundError for an unknown project", () => {
     const { projects } = setUp();
 
     expect(() => projects.update(user, "missing", { name: "X" })).toThrow(NotFoundError);
-    expect(() => projects.delete(user, "missing")).toThrow(NotFoundError);
+    expect(() => projects.delete(user, "missing", "keep")).toThrow(NotFoundError);
   });
 
   it("logs creation, rename and deletion", () => {
@@ -84,20 +84,21 @@ describe("projectService", () => {
     items.create(user, { url: "https://a.com", projectId: work.id });
     projects.update(user, work.id, { name: "Job" });
     projects.update(user, work.id, { description: "paid" });
-    projects.delete(user, work.id);
+    projects.delete(user, work.id, "keep");
 
     const rows = store.activity.list().filter((r) => r.targetType === "project");
     expect(rows.map(({ action, data }) => ({ action, data }))).toEqual([
-      { action: "project.created", data: { name: "Work" } },
+      { action: "project.created", data: { name: "Work", color: "slate", icon: "dot" } },
       { action: "project.renamed", data: { name: { from: "Work", to: "Job" } } },
       { action: "project.updated", data: { description: { to: "paid" } } },
       {
         action: "project.deleted",
         data: {
-          name: "Job",
-          description: "paid",
-          createdAt: "2026-01-01T00:00:00.000Z",
+          items: "keep",
+          count: 1,
+          deletionId: expect.any(String),
           itemIds: [expect.any(String)],
+          name: "Job",
         },
       },
     ]);

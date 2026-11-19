@@ -9,6 +9,8 @@ type Props = Omit<ComponentProps<"button">, "children"> & {
   icon?: IconName;
   iconColor?: string;
   dot?: string;
+  // Custom leading visual (e.g. a project icon) instead of `icon` or `dot`.
+  leading?: ReactNode;
   count?: number | string;
   unread?: boolean;
   active?: boolean;
@@ -23,6 +25,7 @@ export function SidebarItem({
   icon,
   iconColor,
   dot,
+  leading,
   count,
   unread,
   active,
@@ -46,6 +49,7 @@ export function SidebarItem({
       {...rest}
     >
       {asChild && <Slot.Slottable>{children}</Slot.Slottable>}
+      {leading}
       {icon && iconColor && (
         <span className="inline-flex" style={{ color: `var(--${iconColor})` }}>
           <Icon name={icon} size="nav" spin={spin} />

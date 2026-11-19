@@ -75,6 +75,7 @@ export function reviseItem(
 
   if (Object.keys(data).length === 0) return { item: current, data };
 
+  if (revision.reason) data.reason = revision.reason;
   next.updatedAt = now;
   repos.items.save(next);
   recordActivity(op, {

@@ -7,6 +7,7 @@ import { restoreItems, trashItems } from "../trash/trash-actions.js";
 import { DeletionRefData } from "./models/deletion-ref-data.js";
 import type { Inverse } from "./models/inverse.js";
 import { ItemCreatedData } from "./models/item-created-data.js";
+import { ItemRestoredData } from "./models/item-restored-data.js";
 import { ItemUpdatedData } from "./models/item-updated-data.js";
 import { parseData, undoConflict } from "./undo-conflict.js";
 
@@ -32,7 +33,13 @@ export const undoItemCreated: Inverse = ({ op, row }) => {
   removeUnusedTags(op, createdTags ?? []);
 };
 
+// Rows a project deletion or restore wrote for its items are undone by the project row.
+function byProjectDeletion(row: { data: Record<string, unknown> }): boolean {
+  return row.data.reason === "project.deleted" || row.data.reason === "project.restored";
+}
+
 export const undoItemUpdated: Inverse = ({ op, row }) => {
+  if (byProjectDeletion(row)) return;
   const data = parseData(row, ItemUpdatedData);
   const current = op.repos.items.findById(row.targetId);
   if (!current) throw undoConflict(row, "the item was deleted since");
@@ -69,6 +76,7 @@ export const undoItemUpdated: Inverse = ({ op, row }) => {
 };
 
 export const undoItemDeleted: Inverse = ({ op, row, enqueue }) => {
+  if (byProjectDeletion(row)) return;
   const { deletionId } = parseData(row, DeletionRefData);
   const item = op.repos.trash.findItem(row.targetId);
   if (!item || item.deletionId !== deletionId) {
@@ -78,9 +86,15 @@ export const undoItemDeleted: Inverse = ({ op, row, enqueue }) => {
 };
 
 export const undoItemRestored: Inverse = ({ op, row, fallbackDeletion }) => {
-  const { deletionId } = parseData(row, DeletionRefData);
-  const item = op.repos.items.findById(row.targetId);
+  if (byProjectDeletion(row)) return;
+  const { deletionId, projectCleared } = parseData(row, ItemRestoredData);
+  const { repos } = op;
+  const item = repos.items.findById(row.targetId);
   if (!item) throw undoConflict(row, "the item was deleted since");
-  const target = op.repos.trash.findDeletion(deletionId) ? deletionId : fallbackDeletion();
+  const target = repos.trash.findDeletion(deletionId) ? deletionId : fallbackDeletion();
   trashItems(op, [item.id], target);
+  // Back in its project's deletion, it points to the project again.
+  if (projectCleared && repos.trash.findProject(projectCleared)?.deletionId === target) {
+    repos.items.assignProject([item.id], projectCleared);
+  }
 };

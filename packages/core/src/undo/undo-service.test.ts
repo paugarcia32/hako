@@ -94,7 +94,7 @@ const cases: Case[] = [
   },
   {
     name: "project.deleted",
-    mutate: (c) => c.op(() => c.projects.delete(user, c.projects.list()[0]?.id ?? "")),
+    mutate: (c) => c.op(() => c.projects.delete(user, c.projects.list()[0]?.id ?? "", "keep")),
   },
   {
     name: "tag.renamed and its views rewritten",

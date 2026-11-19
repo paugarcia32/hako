@@ -3,11 +3,12 @@ import type { DeletionRecord } from "./deletion-record.js";
 import type { TrashPageQuery } from "./trash-page-query.js";
 import type { TrashedItemPage } from "./trashed-item-page.js";
 import type { TrashedItemRecord } from "./trashed-item-record.js";
+import type { TrashedProjectRecord } from "./trashed-project-record.js";
 
 export type TrashRepository = {
   insertDeletion(deletion: DeletionRecord): void;
   findDeletion(id: string): DeletionRecord | undefined;
-  // Deletions that still hold items, newest first.
+  // Deletions that still hold items or a project, newest first.
   listDeletions(query: TrashPageQuery): DeletionPage;
   listItems(deletionId: string, query: TrashPageQuery): TrashedItemPage;
   findItem(id: string): TrashedItemRecord | undefined;
@@ -22,5 +23,12 @@ export type TrashRepository = {
   trash(ids: string[], deletionId: string, at: Date): string[];
   restore(ids: string[]): void;
   purge(ids: string[]): void;
+  findProject(id: string): TrashedProjectRecord | undefined;
+  trashProject(id: string, deletionId: string, at: Date): void;
+  restoreProject(id: string, name: string, at: Date): void;
+  projectIdsInDeletions(deletionIds: string[]): string[];
+  allProjectIds(): string[];
+  purgeProjects(ids: string[]): void;
+  // Deletions holding neither items nor a project.
   deleteEmptyDeletions(): number;
 };

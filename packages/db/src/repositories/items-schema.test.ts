@@ -28,7 +28,11 @@ describe("items migration", () => {
   it("nulls the project and cascades item tags on delete", () => {
     const { db } = createTestDb();
     const sql = db.$client;
-    sql.prepare("INSERT INTO projects VALUES ('p1', 'Work', NULL, ?, ?)").run(at, at);
+    sql
+      .prepare(
+        "INSERT INTO projects (id, name, description, created_at, updated_at) VALUES ('p1', 'Work', NULL, ?, ?)",
+      )
+      .run(at, at);
     sql.prepare("INSERT INTO tags VALUES ('t1', 'a', NULL, ?)").run(at);
     sql
       .prepare(

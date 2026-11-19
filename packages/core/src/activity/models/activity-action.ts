@@ -9,6 +9,8 @@ export const activityActions = [
   "project.renamed",
   "project.updated",
   "project.deleted",
+  "project.restored",
+  "project.reordered",
   "tag.created",
   "tag.renamed",
   "tag.updated",

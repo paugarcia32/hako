@@ -107,4 +107,16 @@ describe("trashed items never leak", () => {
     expect((await api.patch(`/api/items/${trashed.id}`, { title: "x" })).status).toBe(404);
     expect((await api.get(`/api/trash/items/${trashed.id}`)).status).toBe(200);
   });
+
+  it("hides a trashed project from the project list and item filters", async () => {
+    const { api, project, live } = await setUp();
+
+    expect((await api.delete(`/api/projects/${project.id}?items=delete`)).status).toBe(200);
+
+    const projects = ProjectListResponse.parse(await (await api.get("/api/projects")).json());
+    expect(projects.projects).toEqual([]);
+    expect((await api.get(`/api/projects/${project.id}`)).status).toBe(404);
+    expect(await listIds(api, "?q=project:wildlife")).toEqual([]);
+    expect(await listIds(api, `?project=${project.id}`)).not.toContain(live.id);
+  });
 });

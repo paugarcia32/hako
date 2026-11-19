@@ -29,8 +29,8 @@ function ProjectCommand({ project }: ProjectProps) {
   useCommand({
     id: `project-${project.id}`,
     group: "Projects",
-    label: project.name,
-    icon: "folder",
+    label: `Go to ${project.name}`,
+    icon: project.icon === "dot" ? "folder" : project.icon,
     run: () => void navigate({ to: "/projects/$projectId", params: { projectId: project.id } }),
   });
   return null;

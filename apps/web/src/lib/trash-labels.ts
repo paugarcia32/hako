@@ -4,7 +4,16 @@ const minute = 60_000;
 const hour = 60 * minute;
 const day = 24 * hour;
 
-export function entryLabel(entry: { itemCount: number; preview: { title: string }[] }): string {
+export function entryLabel(entry: {
+  itemCount: number;
+  preview: { title: string }[];
+  project?: { name: string };
+}): string {
+  if (entry.project) {
+    return entry.itemCount > 0
+      ? `${entry.project.name} · ${entry.itemCount} item${entry.itemCount === 1 ? "" : "s"}`
+      : entry.project.name;
+  }
   const [first] = entry.preview;
   return entry.itemCount === 1 && first ? first.title : `${entry.itemCount} items`;
 }

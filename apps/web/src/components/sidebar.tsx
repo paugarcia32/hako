@@ -6,15 +6,11 @@ import { formatKeys } from "../lib/format-keys.js";
 import { hako } from "../lib/hako-client.js";
 import type { LibraryTarget } from "../models/library-target.js";
 import type { SignedInSession } from "../models/signed-in-session.js";
-import {
-  healthQuery,
-  projectsQuery,
-  tagsQuery,
-  trashSummaryQuery,
-} from "../queries/library-queries.js";
+import { healthQuery, tagsQuery, trashSummaryQuery } from "../queries/library-queries.js";
 import { useLibraryMutation } from "../queries/use-library-mutation.js";
 import { ConfirmDialog } from "./confirm-dialog.js";
 import { NameDialog } from "./name-dialog.js";
+import { ProjectsSection } from "./projects-section.js";
 import { SmartViewsSection } from "./smart-views-section.js";
 
 type Props = {
@@ -46,18 +42,11 @@ function EditableRow({ label, onRename, onDelete, children }: RowProps) {
 }
 
 export function Sidebar({ session, onSearch, onAddItem, onNewProject }: Props) {
-  const projects = useQuery(projectsQuery);
   const tags = useQuery(tagsQuery);
   const health = useQuery(healthQuery);
   const navigate = useNavigate();
   const params = useParams({ strict: false });
 
-  const renameProjectMutation = useLibraryMutation(
-    ({ id, name }: { id: string; name: string }, mutation) =>
-      hako.projects.update(id, { name }, mutation),
-    {},
-  );
-  const deleteProjectMutation = useLibraryMutation(hako.projects.delete, {});
   const renameTagMutation = useLibraryMutation(
     ({ id, name }: { id: string; name: string }, mutation) =>
       hako.tags.update(id, { name }, mutation),
@@ -70,10 +59,6 @@ export function Sidebar({ session, onSearch, onAddItem, onNewProject }: Props) {
   const [deleting, setDeleting] = useState<LibraryTarget>();
 
   async function rename(target: LibraryTarget, name: string) {
-    if (target.kind === "project") {
-      await renameProjectMutation.mutateAsync({ id: target.id, name });
-      return;
-    }
     const tag = await renameTagMutation.mutateAsync({ id: target.id, name });
     if (params.tagName === target.name) {
       await navigate({ to: "/tags/$tagName", params: { tagName: tag.name } });
@@ -81,11 +66,8 @@ export function Sidebar({ session, onSearch, onAddItem, onNewProject }: Props) {
   }
 
   async function remove(target: LibraryTarget) {
-    const viewing =
-      target.kind === "project" ? params.projectId === target.id : params.tagName === target.name;
-    if (target.kind === "project") await deleteProjectMutation.mutateAsync(target.id);
-    else await deleteTagMutation.mutateAsync(target.id);
-    if (viewing) await navigate({ to: "/" });
+    await deleteTagMutation.mutateAsync(target.id);
+    if (params.tagName === target.name) await navigate({ to: "/" });
   }
 
   return (
@@ -126,27 +108,7 @@ export function Sidebar({ session, onSearch, onAddItem, onNewProject }: Props) {
 
       <SmartViewsSection />
 
-      <SidebarSection
-        label="Projects"
-        action={<IconButton icon="plus" label="New project" size="sm" onClick={onNewProject} />}
-      >
-        {projects.isError && <p className="px-2 text-danger text-xs">{projects.error.message}</p>}
-        {projects.data?.length === 0 && (
-          <p className="px-2 text-tertiary text-xs">No projects yet</p>
-        )}
-        {projects.data?.map((project) => (
-          <EditableRow
-            key={project.id}
-            label={`Project ${project.name}`}
-            onRename={() => setRenaming({ kind: "project", id: project.id, name: project.name })}
-            onDelete={() => setDeleting({ kind: "project", id: project.id, name: project.name })}
-          >
-            <SidebarItem asChild icon="folder" label={project.name} count={project.itemCount}>
-              <Link to="/projects/$projectId" params={{ projectId: project.id }} />
-            </SidebarItem>
-          </EditableRow>
-        ))}
-      </SidebarSection>
+      <ProjectsSection onNewProject={onNewProject} />
 
       <SidebarSection label="Tags" collapsible>
         {tags.isError && <p className="px-2 text-danger text-xs">{tags.error.message}</p>}
@@ -198,11 +160,7 @@ export function Sidebar({ session, onSearch, onAddItem, onNewProject }: Props) {
           if (!open) setDeleting(undefined);
         }}
         title={`Delete ${deleting?.kind ?? ""} "${deleting?.name ?? ""}"?`}
-        description={
-          deleting?.kind === "project"
-            ? "Its items stay, without a project. You can undo this for a while."
-            : "The tag is removed from its items. You can undo this for a while."
-        }
+        description="The tag is removed from its items. You can undo this for a while."
         confirmLabel={`Delete ${deleting?.kind ?? ""}`}
         onConfirm={async () => {
           if (deleting) await remove(deleting);

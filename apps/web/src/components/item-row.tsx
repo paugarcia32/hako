@@ -15,6 +15,7 @@ import { errorMessage } from "../lib/error-message.js";
 import { fetchErrorMessage } from "../lib/fetch-error-message.js";
 import { domainOf, formatRowDate } from "../lib/format.js";
 import { hako } from "../lib/hako-client.js";
+import { colorToken } from "../lib/smart-view-color.js";
 import { useLibraryMutation } from "../queries/use-library-mutation.js";
 import { Favicon } from "./favicon.js";
 import { SnippetText } from "./snippet-text.js";
@@ -141,7 +142,11 @@ export function ItemRow({
                     search: { q: appendFilter(searchQuery, "project", item.project.name) },
                   })}
             >
-              <ProjectBadge name={item.project.name} />
+              <ProjectBadge
+                name={item.project.name}
+                color={colorToken(item.project.color)}
+                icon={item.project.icon}
+              />
             </Link>
           )}
           {showStatus && <StatusPill status={item.status} />}

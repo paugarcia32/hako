@@ -4,7 +4,12 @@ import type { ItemRecord } from "../models/item-record.js";
 import type { ItemSelectRow } from "../models/item-select-row.js";
 import { items, itemTags, projects, tags } from "../schema/items.js";
 
-export const itemWithProject = { item: items, projectName: projects.name };
+export const itemWithProject = {
+  item: items,
+  projectName: projects.name,
+  projectColor: projects.color,
+  projectIcon: projects.icon,
+};
 
 export function createItemReader(db: DbExecutor) {
   function select(where: SQL | undefined) {
@@ -33,7 +38,7 @@ export function createItemReader(db: DbExecutor) {
 
   function toRecords(rows: ItemSelectRow[]): ItemRecord[] {
     const tagMap = tagsByItem(rows.map((r) => r.item.id));
-    return rows.map(({ item, projectName }): ItemRecord => {
+    return rows.map(({ item, projectName, projectColor, projectIcon }): ItemRecord => {
       const record: ItemRecord = {
         id: item.id,
         url: item.url,
@@ -56,7 +61,12 @@ export function createItemReader(db: DbExecutor) {
       if (item.fetchError) record.fetchError = item.fetchError;
       if (item.fetchedAt) record.fetchedAt = item.fetchedAt;
       if (item.projectId && projectName !== null) {
-        record.project = { id: item.projectId, name: projectName };
+        record.project = {
+          id: item.projectId,
+          name: projectName,
+          color: projectColor ?? "neutral",
+          icon: projectIcon ?? "dot",
+        };
       }
       if (item.readAt) record.readAt = item.readAt;
       if (item.archivedAt) record.archivedAt = item.archivedAt;

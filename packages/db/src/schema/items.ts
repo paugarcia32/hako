@@ -23,10 +23,21 @@ export const projects = sqliteTable(
     id: text("id").primaryKey(),
     name: text("name").notNull(),
     description: text("description"),
+    color: text("color").notNull().default("neutral"),
+    icon: text("icon").notNull().default("dot"),
+    position: integer("position").notNull().default(0),
     createdAt: timestamp("created_at").notNull(),
     updatedAt: timestamp("updated_at").notNull(),
+    deletedAt: timestamp("deleted_at"),
+    deletionId: text("deletion_id").references((): AnySQLiteColumn => deletions.id),
   },
-  (t) => [uniqueIndex("projects_name_unique").on(sql`lower(${t.name})`)],
+  (t) => [
+    // Names are unique among live projects only, so a trashed name can be reused.
+    uniqueIndex("projects_name_unique")
+      .on(sql`lower(${t.name})`)
+      .where(sql`${t.deletedAt} IS NULL`),
+    index("projects_position_idx").on(t.position),
+  ],
 );
 
 export const operations = sqliteTable(
@@ -53,6 +64,9 @@ export const deletions = sqliteTable(
     operationId: text("operation_id")
       .notNull()
       .references(() => operations.id),
+    projectId: text("project_id").references((): AnySQLiteColumn => projects.id, {
+      onDelete: "set null",
+    }),
     createdAt: timestamp("created_at").notNull(),
   },
   (t) => [index("deletions_created_idx").on(t.createdAt, t.id)],

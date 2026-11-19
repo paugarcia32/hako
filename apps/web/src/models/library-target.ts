@@ -1,1 +1,1 @@
-export type LibraryTarget = { kind: "project" | "tag"; id: string; name: string };
+export type LibraryTarget = { kind: "tag"; id: string; name: string };

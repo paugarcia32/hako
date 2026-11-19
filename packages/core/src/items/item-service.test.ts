@@ -61,7 +61,7 @@ describe("itemService.create", () => {
 
     const { item } = items.create(user, { url: "https://example.com", projectId: project.id });
 
-    expect(item.project).toEqual({ id: project.id, name: "Research" });
+    expect(item.project).toMatchObject({ id: project.id, name: "Research" });
   });
 
   it("throws NotFoundError for an unknown project and saves nothing", () => {

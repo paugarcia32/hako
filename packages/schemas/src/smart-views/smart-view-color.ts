@@ -1,6 +1,6 @@
-import { z } from "zod";
+import type { z } from "zod";
+import { ProjectColor, projectColors } from "../projects/project-color.js";
 
-// "neutral" plus the project-* palette of the design tokens.
-export const smartViewColors = ["neutral", "slate", "teal", "sky", "rose", "sand", "moss"] as const;
-export const SmartViewColor = z.enum(smartViewColors);
+export const smartViewColors = projectColors;
+export const SmartViewColor = ProjectColor;
 export type SmartViewColor = z.infer<typeof SmartViewColor>;

@@ -3,6 +3,7 @@ import { FetchIndicator, ProjectBadge, TagChip, TypeIcon } from "@hako/ui";
 import { Link } from "@tanstack/react-router";
 import { fetchErrorMessage } from "../lib/fetch-error-message.js";
 import { domainOf, formatRowDate } from "../lib/format.js";
+import { colorToken } from "../lib/smart-view-color.js";
 
 type Props = { item: ItemSummary };
 
@@ -62,7 +63,11 @@ export function ItemCard({ item }: Props) {
             {item.project && (
               <>
                 <span aria-hidden>·</span>
-                <ProjectBadge name={item.project.name} />
+                <ProjectBadge
+                  name={item.project.name}
+                  color={colorToken(item.project.color)}
+                  icon={item.project.icon}
+                />
               </>
             )}
           </div>

@@ -6,10 +6,12 @@ import { assertUser } from "../auth/assert-user.js";
 import type { Actor } from "../auth/models/actor.js";
 import { NotFoundError } from "../errors.js";
 import { itemsLabel } from "../items/item-labels.js";
-import { countLabel } from "../operations/quote.js";
+import { countLabel, quote } from "../operations/quote.js";
 import { withOperation } from "../operations/with-operation.js";
+import { restoreProjectDeletion } from "../projects/project-trash.js";
 import { purgeDate, readTrashRetention, retentionCutoff } from "../settings/trash-retention.js";
 import type { PurgeReason } from "./models/purge-reason.js";
+import type { PurgeTargets } from "./models/purge-targets.js";
 import type { TrashService } from "./models/trash-service.js";
 import type { TrashServiceDeps } from "./models/trash-service-deps.js";
 import { createDeletion, purgeItems, restoreItems, trashItems } from "./trash-actions.js";
@@ -52,13 +54,21 @@ export function createTrashService(deps: TrashServiceDeps): TrashService {
     });
   }
 
-  function purgeSelection(actor: Actor, itemIds: string[], reason: PurgeReason): number {
+  function purgeSelection(actor: Actor, targets: PurgeTargets, reason: PurgeReason): number {
     return withOperation(
       deps,
       actor,
-      `Deleted ${countLabel(itemIds.length, "item")} forever`,
-      (op) => purgeItems(op, itemIds, reason),
+      `Deleted ${countLabel(targets.itemIds.length, "item")} forever`,
+      (op) => purgeItems(op, targets, reason),
     );
+  }
+
+  // Items of the selection, plus the projects of the selected project deletions.
+  function purgeTargets(repos: Repositories, selection: TrashSelection): PurgeTargets {
+    return {
+      itemIds: selectedItems(repos, selection).map((item) => item.id),
+      projectIds: repos.trash.projectIdsInDeletions(selection.deletionIds ?? []),
+    };
   }
 
   return {
@@ -128,30 +138,55 @@ export function createTrashService(deps: TrashServiceDeps): TrashService {
     restore(actor, selection) {
       assertLevel(actor, "reorganize");
       return withOperation(deps, actor, "Restored items", (op) => {
-        const items = selectedItems(op.repos, selection);
-        op.setLabel(itemsLabel("Restored", items));
+        const { repos } = op;
+        let restored = 0;
+        const projectNames: string[] = [];
+        const itemDeletions: string[] = [];
+        for (const deletionId of unique(selection.deletionIds ?? [])) {
+          const deletion = repos.trash.findDeletion(deletionId);
+          const project = deletion?.projectId && repos.trash.findProject(deletion.projectId);
+          if (deletion?.projectId && project) {
+            projectNames.push(project.name);
+            restored += restoreProjectDeletion(op, deps.enqueue, deletionId, deletion.projectId);
+          } else {
+            itemDeletions.push(deletionId);
+          }
+        }
+        const items = selectedItems(repos, {
+          deletionIds: itemDeletions,
+          itemIds: selection.itemIds ?? [],
+        });
         restoreItems(op, deps.enqueue, items);
-        return items.length;
+        restored += items.length;
+        const [onlyProject] = projectNames;
+        if (projectNames.length === 0) op.setLabel(itemsLabel("Restored", items));
+        else if (projectNames.length === 1 && onlyProject && items.length === 0) {
+          op.setLabel(`Restored project ${quote(onlyProject)}`);
+        } else op.setLabel(`Restored ${countLabel(projectNames.length, "project")}`);
+        return restored;
       });
     },
 
     purge(actor, selection) {
       assertUser(actor);
-      const ids = selectedItems(store, selection).map((item) => item.id);
-      return purgeSelection(actor, ids, "manual");
+      return purgeSelection(actor, purgeTargets(store, selection), "manual");
     },
 
     empty(actor) {
       assertUser(actor);
-      return purgeSelection(actor, store.trash.allItemIds(), "empty");
+      return purgeSelection(
+        actor,
+        { itemIds: store.trash.allItemIds(), projectIds: store.trash.allProjectIds() },
+        "empty",
+      );
     },
 
     purgeExpired() {
       const retention = readTrashRetention(store);
       if (retention === "never") return 0;
       const cutoff = retentionCutoff(retention, deps.now());
-      const ids = store.trash.itemIdsInDeletions(store.trash.deletionIdsCreatedBefore(cutoff));
-      return purgeSelection(systemActor, ids, "retention");
+      const deletionIds = store.trash.deletionIdsCreatedBefore(cutoff);
+      return purgeSelection(systemActor, purgeTargets(store, { deletionIds }), "retention");
     },
 
     countExpiring(actor, retention) {

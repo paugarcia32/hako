@@ -4,6 +4,7 @@ import {
   desc,
   eq,
   inArray,
+  isNotNull,
   isNull,
   lt,
   notExists,
@@ -12,13 +13,28 @@ import {
   sql,
 } from "drizzle-orm";
 import type { DbExecutor } from "../models/db-executor.js";
+import type { DeletionRecord } from "../models/deletion-record.js";
+import type { DeletionSummary } from "../models/deletion-summary.js";
 import type { ItemSelectRow } from "../models/item-select-row.js";
 import type { TrashCursor } from "../models/trash-cursor.js";
 import type { TrashRepository } from "../models/trash-repository.js";
 import type { TrashedItemRecord } from "../models/trashed-item-record.js";
-import { deletions, items } from "../schema/items.js";
+import type { TrashedProjectRecord } from "../models/trashed-project-record.js";
+import { deletions, items, projects } from "../schema/items.js";
 import { createItemReader } from "./item-reader.js";
 import { trashedItems } from "./live-items.js";
+import { toProjectRecord } from "./projects-repository.js";
+
+const trashedProjects = isNotNull(projects.deletedAt);
+
+function toDeletion({ projectId, ...row }: typeof deletions.$inferSelect): DeletionRecord {
+  return projectId === null ? row : { ...row, projectId };
+}
+
+function toTrashedProject(row: typeof projects.$inferSelect): TrashedProjectRecord | undefined {
+  if (!row.deletedAt || !row.deletionId) return undefined;
+  return { ...toProjectRecord(row), deletedAt: row.deletedAt, deletionId: row.deletionId };
+}
 
 function olderThan(
   createdAt: typeof items.createdAt | typeof deletions.createdAt,
@@ -54,22 +70,35 @@ export function createTrashRepository(db: DbExecutor): TrashRepository {
     },
 
     findDeletion(id) {
-      return db.select().from(deletions).where(eq(deletions.id, id)).get();
+      const row = db.select().from(deletions).where(eq(deletions.id, id)).get();
+      return row && toDeletion(row);
     },
 
     listDeletions({ after, limit }) {
+      const itemCount = count(items.id);
       const rows = db
-        .select({ deletion: deletions, itemCount: count(items.id) })
+        .select({ deletion: deletions, itemCount, project: projects })
         .from(deletions)
-        .innerJoin(items, and(eq(items.deletionId, deletions.id), trashedItems))
+        .leftJoin(items, and(eq(items.deletionId, deletions.id), trashedItems))
+        .leftJoin(projects, and(eq(projects.deletionId, deletions.id), trashedProjects))
         .where(olderThan(deletions.createdAt, deletions.id, after))
         .groupBy(deletions.id)
+        .having(or(sql`${itemCount} > 0`, isNotNull(projects.id)))
         .orderBy(desc(deletions.createdAt), desc(deletions.id))
         .limit(limit + 1)
         .all();
-      const page = rows
-        .slice(0, limit)
-        .map(({ deletion, itemCount }) => ({ ...deletion, itemCount }));
+      const page = rows.slice(0, limit).map(({ deletion, itemCount, project }) => {
+        const summary: DeletionSummary = { ...toDeletion(deletion), itemCount };
+        if (project) {
+          summary.project = {
+            id: project.id,
+            name: project.name,
+            color: project.color,
+            icon: project.icon,
+          };
+        }
+        return summary;
+      });
       const last = page.at(-1);
       return rows.length > limit && last
         ? { deletions: page, next: { createdAt: last.createdAt, id: last.id } }
@@ -172,12 +201,69 @@ export function createTrashRepository(db: DbExecutor): TrashRepository {
         .run();
     },
 
+    findProject(id) {
+      const row = db
+        .select()
+        .from(projects)
+        .where(and(trashedProjects, eq(projects.id, id)))
+        .get();
+      return row && toTrashedProject(row);
+    },
+
+    trashProject(id, deletionId, at) {
+      db.update(projects)
+        .set({ deletedAt: at, deletionId, updatedAt: at })
+        .where(and(eq(projects.id, id), isNull(projects.deletedAt)))
+        .run();
+    },
+
+    restoreProject(id, name, at) {
+      db.update(projects)
+        .set({ deletedAt: null, deletionId: null, name, updatedAt: at })
+        .where(and(eq(projects.id, id), trashedProjects))
+        .run();
+    },
+
+    projectIdsInDeletions(deletionIds) {
+      if (deletionIds.length === 0) return [];
+      return db
+        .select({ id: projects.id })
+        .from(projects)
+        .where(and(trashedProjects, inArray(projects.deletionId, deletionIds)))
+        .all()
+        .map((r) => r.id);
+    },
+
+    allProjectIds() {
+      return db
+        .select({ id: projects.id })
+        .from(projects)
+        .where(trashedProjects)
+        .all()
+        .map((r) => r.id);
+    },
+
+    purgeProjects(ids) {
+      if (ids.length === 0) return;
+      db.delete(projects)
+        .where(and(inArray(projects.id, ids), trashedProjects))
+        .run();
+    },
+
     deleteEmptyDeletions() {
       return db
         .delete(deletions)
         .where(
-          notExists(
-            db.select({ one: sql`1` }).from(items).where(eq(items.deletionId, deletions.id)),
+          and(
+            notExists(
+              db.select({ one: sql`1` }).from(items).where(eq(items.deletionId, deletions.id)),
+            ),
+            notExists(
+              db
+                .select({ one: sql`1` })
+                .from(projects)
+                .where(eq(projects.deletionId, deletions.id)),
+            ),
           ),
         )
         .run().changes;

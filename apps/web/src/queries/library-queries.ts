@@ -31,6 +31,13 @@ export const smartViewCountsQuery = queryOptions({
   queryFn: ({ signal }) => hako.smartViews.counts(signal),
 });
 
+export function projectQuery(id: string) {
+  return queryOptions({
+    queryKey: ["projects", id],
+    queryFn: ({ signal }) => hako.projects.get(id, signal),
+  });
+}
+
 export const settingsQuery = queryOptions({
   queryKey: ["settings"],
   queryFn: ({ signal }) => hako.settings.get(signal),

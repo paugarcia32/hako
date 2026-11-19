@@ -1,28 +1,97 @@
+import { Button, EmptyState, ProjectIcon } from "@hako/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { ItemList } from "../components/item-list.js";
-import { PageHeader } from "../components/page-header.js";
+import { SearchBar } from "../components/search-bar.js";
 import { StatusFilter } from "../components/status-filter.js";
+import { useCommand, useOverlays } from "../lib/app-context.js";
+import { colorToken } from "../lib/smart-view-color.js";
 import { projectsQuery } from "../queries/library-queries.js";
 
 export function ProjectPage() {
   const { projectId } = useParams({ from: "/projects/$projectId" });
   const { status } = useSearch({ from: "/projects/$projectId" });
   const navigate = useNavigate({ from: "/projects/$projectId" });
-  const project = useQuery(projectsQuery).data?.find((p) => p.id === projectId);
+  const overlays = useOverlays();
+  const projects = useQuery(projectsQuery);
+  const project = projects.data?.find((p) => p.id === projectId);
+
+  useCommand({
+    id: "edit-project",
+    group: "Actions",
+    label: "Edit project…",
+    icon: "settings",
+    run: () => {
+      if (project) overlays.openProjectDialog({ mode: "edit", project });
+    },
+  });
+  useCommand({
+    id: "delete-project",
+    group: "Actions",
+    label: "Delete project…",
+    icon: "trash",
+    run: () => {
+      if (project) overlays.openDeleteProject(project);
+    },
+  });
+
+  if (projects.isSuccess && !project) {
+    return (
+      <EmptyState
+        icon="folder"
+        title="Project not found"
+        description="It was deleted. Deleted projects wait in the trash."
+      />
+    );
+  }
 
   return (
     <section>
-      <PageHeader
-        title={project?.name ?? "Project"}
-        subtitle={project?.description}
-        filters={
+      <header className="mb-6 flex flex-col gap-4">
+        <div className="flex items-start gap-3">
+          {project && (
+            <ProjectIcon
+              icon={project.icon}
+              color={colorToken(project.color)}
+              size="card"
+              className="mt-1"
+            />
+          )}
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <h1 className="truncate text-primary text-xl">{project?.name ?? "Project"}</h1>
+            {project?.description ? (
+              <p className="whitespace-pre-line text-secondary text-sm">{project.description}</p>
+            ) : (
+              project && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="-ml-2 w-fit text-tertiary"
+                  onClick={() => overlays.openProjectDialog({ mode: "edit", project })}
+                >
+                  Add a description
+                </Button>
+              )
+            )}
+          </div>
+          {project && (
+            <Button
+              icon="settings"
+              size="sm"
+              onClick={() => overlays.openProjectDialog({ mode: "edit", project })}
+            >
+              Edit
+            </Button>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <SearchBar />
           <StatusFilter
             value={status}
             onChange={(next) => void navigate({ search: { status: next } })}
           />
-        }
-      />
+        </div>
+      </header>
       <ItemList
         filter={{ project: projectId, ...(status && { status }) }}
         emptyTitle="No items in this project"

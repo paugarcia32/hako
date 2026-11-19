@@ -1,4 +1,4 @@
-import type { ActivityData, ProjectRecord, TagRecord } from "@hako/db";
+import type { ActivityData, TagRecord } from "@hako/db";
 import { fieldChange } from "../activity/field-change.js";
 import { recordActivity } from "../activity/record-activity.js";
 import { DeletedGroupData } from "./models/deleted-group-data.js";
@@ -83,66 +83,4 @@ export const undoTagCreated: Inverse = ({ op, row }) => {
   const data: ActivityData = { name: tag.name, createdAt: tag.createdAt.toISOString(), itemIds };
   if (tag.description) data.description = tag.description;
   recordActivity(op, { action: "tag.deleted", targetType: "tag", targetId: tag.id, data });
-};
-
-export const undoProjectChanged: Inverse = (ctx) => {
-  const { op, row } = ctx;
-  const { repos } = op;
-  const { next, data } = revertNamed(ctx, repos.projects.findById(row.targetId), (name) => {
-    const taken = repos.projects.findByName(name);
-    return taken !== undefined && taken.id !== row.targetId;
-  });
-  repos.projects.save({ ...next, updatedAt: op.runtime.now() });
-  recordActivity(op, {
-    action: data.name ? "project.renamed" : "project.updated",
-    targetType: "project",
-    targetId: row.targetId,
-    data,
-  });
-};
-
-export const undoProjectCreated: Inverse = ({ op, row }) => {
-  const { repos } = op;
-  const project = repos.projects.findById(row.targetId);
-  if (!project) throw undoConflict(row, "the project was deleted since");
-  if (repos.projects.countItems(project.id) > 0) {
-    throw undoConflict(row, `${project.name} has items now`, project.name);
-  }
-  const itemIds = repos.items.listIdsInProject(project.id);
-  repos.projects.delete(project.id);
-  const data: ActivityData = {
-    name: project.name,
-    createdAt: project.createdAt.toISOString(),
-    itemIds,
-  };
-  if (project.description) data.description = project.description;
-  recordActivity(op, {
-    action: "project.deleted",
-    targetType: "project",
-    targetId: project.id,
-    data,
-  });
-};
-
-export const undoProjectDeleted: Inverse = ({ op, row }) => {
-  const deleted = parseData(row, DeletedGroupData);
-  const { repos } = op;
-  if (repos.projects.findById(row.targetId) || repos.projects.findByName(deleted.name)) {
-    throw undoConflict(row, `a project named ${deleted.name} exists again`, deleted.name);
-  }
-  const project: ProjectRecord = {
-    id: row.targetId,
-    name: deleted.name,
-    createdAt: new Date(deleted.createdAt),
-    updatedAt: op.runtime.now(),
-  };
-  if (deleted.description) project.description = deleted.description;
-  repos.projects.insert(project);
-  repos.items.assignProject(deleted.itemIds, project.id);
-  recordActivity(op, {
-    action: "project.created",
-    targetType: "project",
-    targetId: project.id,
-    data: { name: project.name },
-  });
 };

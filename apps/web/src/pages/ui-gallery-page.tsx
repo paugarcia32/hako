@@ -1,6 +1,7 @@
 import {
   Button,
   Checkbox,
+  ColorPicker,
   CommandPalette,
   Dialog,
   EmptyState,
@@ -8,12 +9,14 @@ import {
   Icon,
   IconButton,
   type IconName,
+  IconPicker,
   Input,
   iconGlyphs,
   Kbd,
   Menu,
   OriginMarker,
   ProjectBadge,
+  type ProjectIconName,
   SearchInput,
   SegmentedControl,
   Select,
@@ -52,6 +55,35 @@ function Section({ title, children }: SectionProps) {
       <h2 className="text-tertiary text-xs-medium uppercase tracking-wide">{title}</h2>
       {children}
     </section>
+  );
+}
+
+function ProjectPickersDemo() {
+  const [color, setColor] = useState("teal");
+  const [icon, setIcon] = useState<ProjectIconName>("dot");
+  const token = color === "neutral" ? undefined : `project-${color}`;
+  return (
+    <div className="flex flex-col gap-3">
+      <ColorPicker
+        label="Color"
+        value={color}
+        onValueChange={setColor}
+        options={[
+          { value: "neutral", label: "No color" },
+          { value: "teal", label: "Teal", token: "project-teal" },
+          { value: "sky", label: "Sky", token: "project-sky" },
+          { value: "rose", label: "Rose", token: "project-rose" },
+        ]}
+      />
+      <IconPicker
+        label="Icon"
+        value={icon}
+        onValueChange={setIcon}
+        color={token}
+        icons={["dot", "folder", "code", "rocket", "book", "star", "leaf", "coffee"]}
+      />
+      <ProjectBadge name="Preview" color={token} icon={icon} />
+    </div>
   );
 }
 
@@ -417,6 +449,8 @@ function ThemePanel({ theme }: PanelProps) {
           <ProjectBadge name="Research" color="project-teal" />
           <ProjectBadge name="Inbox zero" color="project-sand" />
           <ProjectBadge name="No color" />
+          <ProjectBadge name="Hako" color="project-sky" icon="code" />
+          <ProjectBadge name="Compact" color="project-rose" icon="rocket" compact />
         </Line>
         <Line>
           <StatusPill status="inbox" />
@@ -453,6 +487,7 @@ function ThemePanel({ theme }: PanelProps) {
           <Skeleton variant="text" lines={4} />
         </div>
         <TrashRowsDemo />
+        <ProjectPickersDemo />
       </Section>
 
       <Interactive />

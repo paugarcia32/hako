@@ -180,6 +180,20 @@ export function createItemsRepository(db: DbExecutor): ItemsRepository {
     },
 
     // Trashed items included: undoing a project deletion puts them all back in the project.
+    listLiveIdsInProject(projectId) {
+      return db
+        .select({ id: items.id })
+        .from(items)
+        .where(and(liveItems, eq(items.projectId, projectId)))
+        .all()
+        .map((r) => r.id);
+    },
+
+    clearProject(ids) {
+      if (ids.length === 0) return;
+      db.update(items).set({ projectId: null }).where(inArray(items.id, ids)).run();
+    },
+
     listIdsInProject(projectId) {
       return db
         .select({ id: items.id })

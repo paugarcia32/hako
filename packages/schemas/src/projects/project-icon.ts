@@ -1,0 +1,42 @@
+import { z } from "zod";
+
+// "dot" is drawn as a filled circle; every other name has a glyph in the Icon map of @hako/ui.
+export const projectIcons = [
+  "dot",
+  "folder",
+  "book",
+  "code",
+  "terminal",
+  "briefcase",
+  "building",
+  "star",
+  "heart",
+  "home",
+  "rocket",
+  "lightbulb",
+  "music",
+  "film",
+  "camera",
+  "palette",
+  "globe",
+  "plane",
+  "location",
+  "graduation",
+  "wrench",
+  "chart",
+  "flask",
+  "game",
+  "dumbbell",
+  "coffee",
+  "leaf",
+  "money",
+  "calendar",
+  "shopping",
+  "shield",
+  "chat",
+  "note",
+  "sparkle",
+  "user",
+] as const;
+export const ProjectIcon = z.enum(projectIcons);
+export type ProjectIcon = z.infer<typeof ProjectIcon>;

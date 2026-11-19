@@ -6,4 +6,5 @@ export type ActivityLogRepository = {
   // In the order they were written.
   listForOperation(operationId: string): ActivityRecord[];
   countForOperation(operationId: string): number;
+  findLatest(action: string, targetId: string): ActivityRecord | undefined;
 };
