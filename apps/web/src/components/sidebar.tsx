@@ -10,6 +10,7 @@ import { healthQuery, tagsQuery, trashSummaryQuery } from "../queries/library-qu
 import { useLibraryMutation } from "../queries/use-library-mutation.js";
 import { ConfirmDialog } from "./confirm-dialog.js";
 import { NameDialog } from "./name-dialog.js";
+import { NewTagDialog } from "./new-tag-dialog.js";
 import { ProjectsSection } from "./projects-section.js";
 import { SmartViewsSection } from "./smart-views-section.js";
 
@@ -57,6 +58,7 @@ export function Sidebar({ session, onSearch, onAddItem, onNewProject }: Props) {
 
   const [renaming, setRenaming] = useState<LibraryTarget>();
   const [deleting, setDeleting] = useState<LibraryTarget>();
+  const [creatingTag, setCreatingTag] = useState(false);
 
   async function rename(target: LibraryTarget, name: string) {
     const tag = await renameTagMutation.mutateAsync({ id: target.id, name });
@@ -114,12 +116,20 @@ export function Sidebar({ session, onSearch, onAddItem, onNewProject }: Props) {
         label="Tags"
         collapsible
         action={
-          <IconButton
-            icon="settings"
-            label="Manage tags"
-            size="sm"
-            onClick={() => void navigate({ to: "/tags", search: {} })}
-          />
+          <span className="inline-flex gap-0.5">
+            <IconButton
+              icon="settings"
+              label="Manage tags"
+              size="sm"
+              onClick={() => void navigate({ to: "/tags", search: {} })}
+            />
+            <IconButton
+              icon="plus"
+              label="New tag"
+              size="sm"
+              onClick={() => setCreatingTag(true)}
+            />
+          </span>
         }
       >
         {tags.isError && <p className="px-2 text-danger text-xs">{tags.error.message}</p>}
@@ -163,6 +173,13 @@ export function Sidebar({ session, onSearch, onAddItem, onNewProject }: Props) {
         )}
       </div>
 
+      <NewTagDialog
+        open={creatingTag}
+        onOpenChange={setCreatingTag}
+        onUseExisting={(tag) =>
+          void navigate({ to: "/tags/$tagName", params: { tagName: tag.name }, search: {} })
+        }
+      />
       <NameDialog
         open={renaming !== undefined}
         onOpenChange={(open) => {
