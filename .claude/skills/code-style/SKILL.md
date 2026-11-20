@@ -37,6 +37,14 @@ Every named `type` or `interface` is declared in a models folder and imported fr
 - **`null`: not in our types.** Absence is `undefined` / optional properties. The only `null`s are nullable DB columns, and the repository converts them to `undefined` before returning.
 - No `as` casts to silence the compiler. Parse with zod instead (`HealthResponse.parse(json)`).
 
+## Reuse: one owner for each piece of logic
+
+- Before writing a helper, search for it (by name and by the logic it does). If it exists, import it.
+- Logic needed in two places goes to the layer that owns it, and both callers import it. Examples already in the code: `notFound(resource, id)` in `@hako/errors` (not a local `feedNotFound`, `itemNotFound`…), and `flagFilters` in `@hako/query` (the `no:project` / `is:…` syntax lives in one table).
+- A local function that only forwards to a shared one is noise: call the shared function directly.
+- The same `switch` on a union copied into several files means the union needs one owner with a table. Lookups by code or kind use a `Map` or a `Record` typed with `satisfies`, not a `switch` repeated per file. A `switch` inside one function is fine.
+- Abstract on the second real repetition, not on a guess. Don't add a factory, strategy or base class without a concrete second user; prefer plain functions and data tables to classes and inheritance.
+
 ## Comments
 
 - **None by default.** Clear names, small functions and types say _what_ the code does.

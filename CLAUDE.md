@@ -18,6 +18,7 @@ Self-hosted, single-user app to save, organize and search links, articles, video
 - **Validation** happens at the edges (HTTP input, env config, job payloads, external data) with zod. Inside `core`, types are trusted.
 - **TypeScript**: strict, ESM, no default exports, named files in `kebab-case.ts`. No `any`, ever. `unknown` and `null` only where strictly necessary (see the `code-style` skill).
 - **Models and DTOs**: every `type`/`interface` lives in a models folder (`schemas` for API DTOs, `<pkg>/src/models/` or `core/src/<domain>/models/` for the rest). Routes, services, repositories and components import types; they never declare them. See the `code-style` skill.
+- **Reuse**: before writing a helper, search for one that already exists and import it. The same logic in two places moves to the one layer that owns it. Never copy a helper into a second file. See the `code-style` skill.
 - **Comments**: none by default; names explain the _what_. Only a non-obvious _why_ or a `TODO(<topic>)`.
 - **Scope**: implement what the current plan asks. Leave `TODO(<topic>)` for anything else; don't add features "while you're there".
 - **Decisions** not covered by a plan go in `docs/decisions.md` (one line: what + why).
