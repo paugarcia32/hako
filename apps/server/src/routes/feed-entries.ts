@@ -1,4 +1,4 @@
-import { NotFoundError } from "@hako/core/errors";
+import { notFound } from "@hako/core/errors";
 import {
   type EntryUpdateResponse,
   FeedEntryIds,
@@ -70,7 +70,7 @@ export const feedEntries = new Hono<AppEnv>()
       [id],
       input?.projectId,
     );
-    if (!saved) throw new NotFoundError("feed_entry_not_found", "Feed entry not found", { id });
+    if (!saved) throw notFound("feed_entry", id);
     const body: SavedEntry = toSavedEntry(saved);
     return c.json(body);
   });

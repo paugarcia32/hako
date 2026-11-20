@@ -5,6 +5,8 @@ export {
   ExternalError,
   ForbiddenError,
   NotFoundError,
+  type NotFoundResource,
+  notFound,
   UnauthorizedError,
   ValidationError,
 } from "@hako/errors";

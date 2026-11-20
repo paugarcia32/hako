@@ -9,7 +9,7 @@ import {
 import type { EnqueueJob } from "@hako/jobs";
 import { fieldChange } from "../activity/field-change.js";
 import { recordActivity } from "../activity/record-activity.js";
-import { ConflictError, NotFoundError } from "../errors.js";
+import { ConflictError, notFound } from "../errors.js";
 import { fetchItemJob } from "../ingestion/fetch-item-job.js";
 import type { OperationScope } from "../operations/models/operation-scope.js";
 import { acceptTags } from "../tags/accept-tags.js";
@@ -26,7 +26,7 @@ function toRow({ project, tags: _tags, ...item }: ItemRecord): ItemRow {
 
 export function requireLiveItem(repos: Repositories, id: string): ItemRecord {
   const item = repos.items.findById(id);
-  if (!item) throw new NotFoundError("item_not_found", "Item not found", { id });
+  if (!item) throw notFound("item", id);
   return item;
 }
 
@@ -46,7 +46,7 @@ function assertUrlFree(repos: Repositories, urlNormalized: string): void {
 
 export function requireProjectId(repos: Repositories, id: string): void {
   if (!repos.projects.findById(id)) {
-    throw new NotFoundError("project_not_found", "Project not found", { id });
+    throw notFound("project", id);
   }
 }
 

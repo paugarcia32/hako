@@ -2,7 +2,7 @@ import type { ActivityRecord, OperationRecord, Repositories } from "@hako/db";
 import { userRef } from "../activity/actor-ref.js";
 import { activityActions } from "../activity/models/activity-action.js";
 import { assertUser } from "../auth/assert-user.js";
-import { ConflictError, ForbiddenError, NotFoundError } from "../errors.js";
+import { ConflictError, ForbiddenError, notFound } from "../errors.js";
 import { withOperation } from "../operations/with-operation.js";
 import { createDeletion } from "../trash/trash-actions.js";
 import { inverses, notUndoable } from "./inverses.js";
@@ -53,7 +53,7 @@ export function createUndoService(deps: UndoServiceDeps): UndoService {
       assertUser(actor);
       const operation = store.operations.findById(operationId);
       if (!operation) {
-        throw new NotFoundError("operation_not_found", "Operation not found", { id: operationId });
+        throw notFound("operation", operationId);
       }
       return withOperation(
         deps,

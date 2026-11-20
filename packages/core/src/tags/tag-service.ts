@@ -5,7 +5,7 @@ import { recordActivity } from "../activity/record-activity.js";
 import { assertCanDelete } from "../auth/assert-can-delete.js";
 import { assertLevel } from "../auth/assert-level.js";
 import { assertUser } from "../auth/assert-user.js";
-import { ConflictError, NotFoundError, ValidationError } from "../errors.js";
+import { ConflictError, notFound, ValidationError } from "../errors.js";
 import type { OperationScope } from "../operations/models/operation-scope.js";
 import { withOperation } from "../operations/with-operation.js";
 import { planSmartViewRewrites, rewriteSmartViews } from "../smart-views/rewrite-smart-views.js";
@@ -23,13 +23,9 @@ import { newTagStatus } from "./tag-creator.js";
 import { withCreators } from "./tag-creators.js";
 import { tagSnapshot } from "./tag-snapshot.js";
 
-function tagNotFound(id: string) {
-  return new NotFoundError("tag_not_found", "Tag not found", { id });
-}
-
 function requireTag(repos: Repositories, id: string): TagRecord {
   const tag = repos.tags.findById(id);
-  if (!tag) throw tagNotFound(id);
+  if (!tag) throw notFound("tag", id);
   return tag;
 }
 
@@ -38,7 +34,7 @@ function requireTags(repos: Repositories, ids: string[]): TagRecord[] {
   const byId = new Map(repos.tags.findByIds(unique).map((t) => [t.id, t]));
   return unique.map((id) => {
     const tag = byId.get(id);
-    if (!tag) throw tagNotFound(id);
+    if (!tag) throw notFound("tag", id);
     return tag;
   });
 }
@@ -51,9 +47,9 @@ function tagExists(existing: TagRecord): ConflictError {
 
 function details(repos: Repositories, id: string): TagDetails {
   const tag = repos.tags.findWithStats(id);
-  if (!tag) throw tagNotFound(id);
+  if (!tag) throw notFound("tag", id);
   const [withCreator] = withCreators(repos, [tag]);
-  if (!withCreator) throw tagNotFound(id);
+  if (!withCreator) throw notFound("tag", id);
   return withCreator;
 }
 

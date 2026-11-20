@@ -4,7 +4,7 @@ import { assertCanDelete } from "../auth/assert-can-delete.js";
 import { assertLevel } from "../auth/assert-level.js";
 import { assertUser } from "../auth/assert-user.js";
 import type { Actor } from "../auth/models/actor.js";
-import { NotFoundError } from "../errors.js";
+import { NotFoundError, notFound } from "../errors.js";
 import { itemsLabel } from "../items/item-labels.js";
 import { countLabel, quote } from "../operations/quote.js";
 import { withOperation } from "../operations/with-operation.js";
@@ -87,7 +87,7 @@ export function createTrashService(deps: TrashServiceDeps): TrashService {
       const { deletionId } = trashLive(actor, [id]);
       if (deletionId) return deletionId;
       const already = store.trash.findItem(id);
-      if (!already) throw new NotFoundError("item_not_found", "Item not found", { id });
+      if (!already) throw notFound("item", id);
       return already.deletionId;
     },
 
@@ -130,7 +130,7 @@ export function createTrashService(deps: TrashServiceDeps): TrashService {
     getItem(actor, id) {
       assertUser(actor);
       const item = store.trash.findItem(id);
-      if (!item) throw new NotFoundError("item_not_found", "Item not found in the trash", { id });
+      if (!item) throw notFound("item", id, { message: "Item not found in the trash" });
       const content = store.itemContent.find(id);
       return content ? { item, content } : { item };
     },

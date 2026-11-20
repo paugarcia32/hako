@@ -1,4 +1,4 @@
-import { NotFoundError, UnauthorizedError } from "@hako/core/errors";
+import { notFound, UnauthorizedError } from "@hako/core/errors";
 import type { ApiKeySummary } from "@hako/schemas";
 import { isAPIError } from "better-auth/api";
 import type { ApiKeyManager } from "../models/api-key-manager.js";
@@ -19,10 +19,6 @@ function toSummary(raw: unknown): ApiKeySummary | undefined {
     createdAt: key.createdAt.toISOString(),
     lastUsedAt: key.lastRequest?.toISOString(),
   };
-}
-
-function notFound(id: string, cause: unknown) {
-  return new NotFoundError("api_key_not_found", "API key not found", { id }, { cause });
 }
 
 export function createApiKeyManager(auth: Auth): ApiKeyManager {
@@ -54,7 +50,7 @@ export function createApiKeyManager(auth: Auth): ApiKeyManager {
     async update(headers, id, { canDelete }) {
       const userId = await sessionUserId(headers);
       const current = (await list(headers)).find((key) => key.id === id);
-      if (!current) throw notFound(id, undefined);
+      if (!current) throw notFound("api_key", id);
       try {
         const updated = await auth.api.updateApiKey({
           body: { keyId: id, userId, permissions: permissionsFor(current.level, canDelete) },
@@ -63,7 +59,8 @@ export function createApiKeyManager(auth: Auth): ApiKeyManager {
         if (!summary) throw new Error("Updated API key has no Hako level");
         return summary;
       } catch (err) {
-        if (isAPIError(err) && err.status === "NOT_FOUND") throw notFound(id, err);
+        if (isAPIError(err) && err.status === "NOT_FOUND")
+          throw notFound("api_key", id, { cause: err });
         throw err;
       }
     },
@@ -72,7 +69,8 @@ export function createApiKeyManager(auth: Auth): ApiKeyManager {
       try {
         await auth.api.deleteApiKey({ headers, body: { keyId: id } });
       } catch (err) {
-        if (isAPIError(err) && err.status === "NOT_FOUND") throw notFound(id, err);
+        if (isAPIError(err) && err.status === "NOT_FOUND")
+          throw notFound("api_key", id, { cause: err });
         throw err;
       }
     },

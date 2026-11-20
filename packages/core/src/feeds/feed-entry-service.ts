@@ -1,7 +1,7 @@
 import type { FeedEntryState } from "@hako/db";
 import { recordActivity } from "../activity/record-activity.js";
 import { assertLevel } from "../auth/assert-level.js";
-import { NotFoundError } from "../errors.js";
+import { notFound } from "../errors.js";
 import { requireProjectId } from "../items/revise-item.js";
 import { quote } from "../operations/quote.js";
 import { withOperation } from "../operations/with-operation.js";
@@ -126,7 +126,7 @@ export function createFeedEntryService(deps: FeedEntryServiceDeps): FeedEntrySer
         const found = new Map(repos.feedEntries.findByIds(ids).map((e) => [e.id, e]));
         const missing = ids.find((id) => !found.has(id));
         if (missing) {
-          throw new NotFoundError("feed_entry_not_found", "Feed entry not found", { id: missing });
+          throw notFound("feed_entry", missing);
         }
         if (projectId) requireProjectId(repos, projectId);
         const ordered = ids.flatMap((id) => found.get(id) ?? []);

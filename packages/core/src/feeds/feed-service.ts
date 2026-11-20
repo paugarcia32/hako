@@ -11,7 +11,7 @@ import { fieldChange } from "../activity/field-change.js";
 import { recordActivity } from "../activity/record-activity.js";
 import { assertCanDelete } from "../auth/assert-can-delete.js";
 import { assertLevel } from "../auth/assert-level.js";
-import { ConflictError, NotFoundError, ValidationError } from "../errors.js";
+import { ConflictError, notFound, ValidationError } from "../errors.js";
 import { requireProjectId } from "../items/revise-item.js";
 import { quote } from "../operations/quote.js";
 import { withOperation } from "../operations/with-operation.js";
@@ -24,10 +24,6 @@ import type { OpmlImport } from "./models/opml-import.js";
 import { storeEntries } from "./store-entries.js";
 
 const maxOpmlOutlines = 1000;
-
-function feedNotFound(id: string) {
-  return new NotFoundError("feed_not_found", "Feed not found", { id });
-}
 
 function feedExists(id: string) {
   return new ConflictError("feed_exists", "You already follow this feed", { id });
@@ -52,7 +48,7 @@ function isYoutubeUrl(url: string): boolean {
 
 function requireFeed(repos: Pick<Repositories, "feeds">, id: string): FeedRecord {
   const feed = repos.feeds.findById(id);
-  if (!feed) throw feedNotFound(id);
+  if (!feed) throw notFound("feed", id);
   return feed;
 }
 
@@ -77,7 +73,7 @@ export function createFeedService(deps: FeedServiceDeps): FeedService {
 
   function withUnread(id: string) {
     const feed = store.feeds.list().find((f) => f.id === id);
-    if (!feed) throw feedNotFound(id);
+    if (!feed) throw notFound("feed", id);
     return feed;
   }
 

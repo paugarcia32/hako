@@ -1,0 +1,24 @@
+import { NotFoundError } from "./app-error.js";
+import type { AppErrorOptions } from "./models/app-error-options.js";
+import type { NotFoundResource } from "./models/not-found-resource.js";
+
+const labels: Record<NotFoundResource, string> = {
+  api_key: "API key",
+  feed: "Feed",
+  feed_entry: "Feed entry",
+  item: "Item",
+  job: "Job",
+  operation: "Operation",
+  project: "Project",
+  smart_view: "Smart view",
+  tag: "Tag",
+};
+
+export function notFound(
+  resource: NotFoundResource,
+  id: string,
+  options?: AppErrorOptions & { message?: string },
+): NotFoundError {
+  const { message = `${labels[resource]} not found`, ...errorOptions } = options ?? {};
+  return new NotFoundError(`${resource}_not_found`, message, { id }, errorOptions);
+}

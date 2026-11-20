@@ -4,7 +4,7 @@ import { fieldChange } from "../activity/field-change.js";
 import { recordActivity } from "../activity/record-activity.js";
 import { assertCanDelete } from "../auth/assert-can-delete.js";
 import { assertLevel } from "../auth/assert-level.js";
-import { ConflictError, NotFoundError, ValidationError } from "../errors.js";
+import { ConflictError, notFound, ValidationError } from "../errors.js";
 import { countLabel } from "../operations/quote.js";
 import { withOperation } from "../operations/with-operation.js";
 import { rewriteSmartViews } from "../smart-views/rewrite-smart-views.js";
@@ -17,7 +17,7 @@ const editableFields = ["name", "description", "color", "icon"] as const;
 
 function requireProject(repos: Repositories, id: string): ProjectRecord {
   const project = repos.projects.findById(id);
-  if (!project) throw new NotFoundError("project_not_found", "Project not found", { id });
+  if (!project) throw notFound("project", id);
   return project;
 }
 

@@ -5,7 +5,7 @@ import type { ItemSort } from "@hako/schemas";
 import { fieldChange } from "../activity/field-change.js";
 import { recordActivity } from "../activity/record-activity.js";
 import { assertLevel } from "../auth/assert-level.js";
-import { ConflictError, NotFoundError, ValidationError } from "../errors.js";
+import { ConflictError, notFound, ValidationError } from "../errors.js";
 import type { OperationScope } from "../operations/models/operation-scope.js";
 import { withOperation } from "../operations/with-operation.js";
 import { resolveFilters } from "../search/resolve-filters.js";
@@ -20,7 +20,7 @@ const editableFields = ["name", "query", "icon", "color", "layout", "sort", "gro
 
 function requireView(repos: Repositories, id: string): SmartViewRecord {
   const view = repos.smartViews.findById(id);
-  if (!view) throw new NotFoundError("smart_view_not_found", "Smart view not found", { id });
+  if (!view) throw notFound("smart_view", id);
   return view;
 }
 

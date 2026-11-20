@@ -4,7 +4,7 @@ import { hasText, parseQuery, type QueryFilter } from "@hako/query";
 import { maxPastedTextLength } from "@hako/schemas";
 import { recordActivity } from "../activity/record-activity.js";
 import { assertLevel } from "../auth/assert-level.js";
-import { NotFoundError, ValidationError } from "../errors.js";
+import { notFound, ValidationError } from "../errors.js";
 import { fetchItemJob, fetchItemJobType } from "../ingestion/fetch-item-job.js";
 import { countLabel, quote } from "../operations/quote.js";
 import { withOperation } from "../operations/with-operation.js";
@@ -26,10 +26,6 @@ import { requireLiveItem, reviseItem } from "./revise-item.js";
 import { saveUrl } from "./save-url.js";
 
 const defaultPageSize = 50;
-
-function itemNotFound(id: string) {
-  return new NotFoundError("item_not_found", "Item not found", { id });
-}
 
 function directFilters({ status, project }: ItemListFilter): ItemFilter[] {
   const filters: ItemFilter[] = [];
@@ -131,13 +127,13 @@ export function createItemService(deps: ItemServiceDeps): ItemService {
 
     get(id) {
       const item = store.items.findById(id);
-      if (!item) throw itemNotFound(id);
+      if (!item) throw notFound("item", id);
       return item;
     },
 
     getWithContent(id) {
       const item = store.items.findById(id);
-      if (!item) throw itemNotFound(id);
+      if (!item) throw notFound("item", id);
       const found: ItemWithContent = { item };
       const content = store.itemContent.find(id);
       if (content) found.content = content;

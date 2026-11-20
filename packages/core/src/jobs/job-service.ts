@@ -1,7 +1,7 @@
 import type { JobRecord, JobView, Repositories } from "@hako/db";
 import { recordActivity } from "../activity/record-activity.js";
 import { assertLevel } from "../auth/assert-level.js";
-import { ConflictError, NotFoundError } from "../errors.js";
+import { ConflictError, notFound } from "../errors.js";
 import type { OperationScope } from "../operations/models/operation-scope.js";
 import { countLabel, quote } from "../operations/quote.js";
 import { withOperation } from "../operations/with-operation.js";
@@ -12,17 +12,13 @@ import type { JobServiceDeps } from "./models/job-service-deps.js";
 
 const defaultPageSize = 50;
 
-function jobNotFound(id: string) {
-  return new NotFoundError("job_not_found", "Job not found", { id });
-}
-
 export function createJobService(deps: JobServiceDeps): JobService {
   const { store, catalog } = deps;
 
   // Internal jobs are never shown, so they don't exist as far as the API is concerned.
   function requireView(repos: Repositories, id: string): JobView {
     const job = repos.jobs.findView(id, deps.now());
-    if (!job || !catalog.userTypes().includes(job.type)) throw jobNotFound(id);
+    if (!job || !catalog.userTypes().includes(job.type)) throw notFound("job", id);
     return job;
   }
 
