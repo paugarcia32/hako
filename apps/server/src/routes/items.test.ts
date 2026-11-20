@@ -5,6 +5,7 @@ import {
   ItemListResponse,
   ItemSummary,
   ProjectSummary,
+  RefetchItemsResponse,
 } from "@hako/schemas";
 import { describe, expect, it } from "vitest";
 import { apiClient, createTestApiKey, createTestContainer, signUpOwner } from "../testing/index.js";
@@ -257,6 +258,57 @@ describe("POST /api/items/:id/refetch", () => {
     expect((await add.post(`/api/items/${item.id}/refetch`, {})).status).toBe(403);
     expect((await reorganize.post(`/api/items/${item.id}/refetch`, {})).status).toBe(202);
     expect((await owner.post("/api/items/missing/refetch", {})).status).toBe(404);
+  });
+});
+
+describe("POST /api/items/refetch", () => {
+  it("fetches several items again and lists the ids it ignored", async () => {
+    const { api } = await setUp();
+    const { item: a } = await saveItem(api, { url: "https://a.example/x" });
+    const { item: b } = await saveItem(api, { url: "https://b.example/y" });
+
+    const res = await api.post("/api/items/refetch", { ids: [a.id, b.id, "missing"] });
+
+    expect(res.status).toBe(202);
+    expect(RefetchItemsResponse.parse(await res.json())).toEqual({
+      refetched: [a.id, b.id],
+      ignored: ["missing"],
+    });
+  });
+
+  it("needs the reorganize level and at least one id", async () => {
+    const { app, cookie, api } = await setUp();
+    const { item } = await saveItem(api, { url: "https://a.example/x" });
+    const add = apiClient(app, (await createTestApiKey(app, cookie, "add")).key);
+
+    expect((await add.post("/api/items/refetch", { ids: [item.id] })).status).toBe(403);
+    expect((await api.post("/api/items/refetch", { ids: [] })).status).toBe(400);
+  });
+});
+
+describe("items that only kept the link", () => {
+  const placeholder = async (url: string) => ({
+    url,
+    html: "<html><head><title>Reddit</title></head><body><p>Please wait</p></body></html>",
+  });
+
+  it("are limited, say what was tried and are found with is:limited", async () => {
+    const { api, container } = await setUp(placeholder);
+    const { item } = await saveItem(api, {
+      url: "https://www.reddit.com/r/keebs/comments/1/corne/",
+    });
+    await container.jobs.runDue();
+
+    const detail = ItemDetail.parse(await (await api.get(`/api/items/${item.id}`)).json());
+    const limited = ItemListResponse.parse(await (await api.get("/api/items?q=is:limited")).json());
+
+    expect(detail).toMatchObject({
+      fetchStatus: "limited",
+      fetchError: "generic_page",
+      fetchedVia: "page",
+      fetchTried: ["reddit", "page", "oembed", "metadata"],
+    });
+    expect(limited.items.map((i) => i.id)).toEqual([item.id]);
   });
 });
 

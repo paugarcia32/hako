@@ -20,9 +20,49 @@ const httpStatusNames: Record<number, string> = {
 };
 
 const stepTexts: Record<string, string> = {
+  trying_site: "Asking the site",
   fetching_page: "Fetching page",
   extracting_text: "Extracting text",
+  reading_metadata: "Reading the page's metadata",
+  trying_archive: "Looking in the Wayback Machine",
 };
+
+const strategyLabels: Record<string, string> = {
+  page: "the page",
+  reddit: "Reddit's embed",
+  hacker_news: "the Hacker News API",
+  github: "GitHub's API",
+  x: "X's embed",
+  oembed: "oEmbed",
+  metadata: "the page's metadata",
+  archive: "the Wayback Machine",
+};
+
+const limitedLines: Record<string, (site: string) => JobErrorText> = {
+  generic_page: (site) => ({
+    line: "The site only showed a generic page",
+    explanation: `${site} only showed a generic page, so Hako has the link but not the content.`,
+  }),
+  login_wall: (site) => ({
+    line: "The site asks to log in first",
+    explanation: `${site} asks to log in before showing the content, so Hako has the link but not the content.`,
+  }),
+  challenge_page: (site) => ({
+    line: "The site asked for a browser check",
+    explanation: `${site} asked for a browser check, so Hako has the link but not the content.`,
+  }),
+};
+
+export function strategyLabel(name: string): string {
+  return strategyLabels[name] ?? name.replaceAll("_", " ");
+}
+
+// For items whose fetch worked but only got a generic page (`fetchStatus = limited`).
+export function limitedText(reason: string | undefined, url: string): JobErrorText {
+  const site = URL.canParse(url) ? new URL(url).hostname.replace(/^www\./, "") : "The site";
+  const text = (reason && limitedLines[reason]) ?? limitedLines.generic_page;
+  return text ? text(site) : fallback;
+}
 
 const typeLabels: Record<string, { verb: string; one: string; many: string }> = {
   fetch_item: { verb: "Fetching", one: "item", many: "items" },

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { ValidationError } from "../errors.js";
 import { createFetchItemHandler } from "../ingestion/fetch-item-handler.js";
 import { createProjectService } from "../projects/project-service.js";
-import { createTestRuntime, testJobContext, user } from "../testing/index.js";
+import { createTestRuntime, pageItemFetcher, testJobContext, user } from "../testing/index.js";
 import { createItemService } from "./item-service.js";
 
 const { ctx } = testJobContext();
@@ -24,8 +24,10 @@ function setUp() {
     const handler = createFetchItemHandler({
       store: runtime.store,
       now: runtime.now,
-      fetchPage: async (pageUrl) => ({ url: pageUrl, html: "" }),
-      extractArticle: async () => ({ contentMd: "", wordCount: 0, ...article }),
+      fetchItem: pageItemFetcher(
+        async (pageUrl) => ({ url: pageUrl, html: "" }),
+        async () => ({ contentMd: "", wordCount: 0, ...article }),
+      ),
     });
     await handler.run({ itemId: item.id }, ctx);
     runtime.advance();
@@ -95,6 +97,18 @@ describe("itemService.list with a text query", () => {
     expect(ids("kafka")).toEqual([item.id]);
     expect(ids("kafka is:failed")).toEqual([item.id]);
     expect(ids("kafka -is:failed")).toEqual([]);
+  });
+
+  it("finds items that only kept the link with is:limited", () => {
+    const { items, ids, store } = setUp();
+    const { item } = items.create(user, {
+      url: "https://www.reddit.com/r/keebs/comments/1/corne/",
+    });
+    items.create(user, { url: "https://notes.example/corne" });
+    store.items.setFetchStatus(item.id, "limited", "challenge_page");
+
+    expect(ids("corne is:limited")).toEqual([item.id]);
+    expect(ids("corne -is:limited")).toHaveLength(1);
   });
 
   it("ranks a title match above a single mention deep in the body", async () => {

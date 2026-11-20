@@ -43,6 +43,7 @@ export function parseFilter(
       const flag = single(values);
       if (flag === "untagged") return { kind: "untagged", negated };
       if (flag === "failed") return { kind: "failed", negated };
+      if (flag === "limited") return { kind: "limited", negated };
       return undefined;
     }
     default:

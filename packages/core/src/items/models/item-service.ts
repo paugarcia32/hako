@@ -5,6 +5,7 @@ import type { ItemChanges } from "./item-changes.js";
 import type { ItemListFilter } from "./item-list-filter.js";
 import type { ItemPage } from "./item-page.js";
 import type { ItemWithContent } from "./item-with-content.js";
+import type { RefetchResult } from "./refetch-result.js";
 import type { SavedItem } from "./saved-item.js";
 
 export type ItemService = {
@@ -14,4 +15,6 @@ export type ItemService = {
   getWithContent(id: string): ItemWithContent;
   update(actor: Actor, id: string, changes: ItemChanges): ItemRecord;
   refetch(actor: Actor, id: string): ItemRecord;
+  // Live items only; unknown or trashed ids come back in `ignored`.
+  refetchMany(actor: Actor, ids: string[]): RefetchResult;
 };

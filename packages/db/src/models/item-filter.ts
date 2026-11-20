@@ -11,4 +11,5 @@ export type ItemFilter = { negated: boolean } & (
   | { kind: "source"; sources: SourceMatch[] }
   | { kind: "untagged" }
   | { kind: "failed" }
+  | { kind: "limited" }
 );

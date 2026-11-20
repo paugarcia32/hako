@@ -218,6 +218,33 @@ describe("itemService.refetch", () => {
   });
 });
 
+describe("itemService.refetchMany", () => {
+  it("fetches live items again in one operation and ignores the rest", () => {
+    const { items, store, enqueued } = setUp();
+    const a = items.create(user, { url: "https://a.example/x" }).item;
+    const b = items.create(user, { url: "https://b.example/y" }).item;
+    store.items.setFetchStatus(a.id, "limited", "generic_page");
+    enqueued.length = 0;
+
+    const result = items.refetchMany(user, [a.id, b.id, a.id, "missing"]);
+
+    expect(result).toEqual({ refetched: [a.id, b.id], ignored: ["missing"] });
+    expect(items.get(a.id)).toMatchObject({ fetchStatus: "pending" });
+    expect(items.get(a.id).fetchError).toBeUndefined();
+    expect(enqueued.map((j) => j.payload)).toEqual([{ itemId: a.id }, { itemId: b.id }]);
+    const rows = store.activity.list().filter((r) => r.action === "item.refetch_requested");
+    expect(rows).toHaveLength(2);
+    expect(new Set(rows.map((r) => r.operationId)).size).toBe(1);
+  });
+
+  it("needs the reorganize level", () => {
+    const { items } = setUp();
+    const { item } = items.create(user, { url: "https://example.com" });
+
+    expect(() => items.refetchMany(keyActor("add"), [item.id])).toThrow(ForbiddenError);
+  });
+});
+
 describe("itemService.update title source", () => {
   it("marks an edited title as set by the user", () => {
     const { items } = setUp();

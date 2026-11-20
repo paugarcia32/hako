@@ -21,6 +21,7 @@ function draftAsFilter({ kind, values, negated }: FilterDraft): QueryFilter {
     case "noProject":
     case "untagged":
     case "failed":
+    case "limited":
       return { kind, negated };
     case "status":
       return { kind, negated, values: values.flatMap((v) => QueryStatus.safeParse(v).data ?? []) };

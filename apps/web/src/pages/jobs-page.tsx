@@ -8,6 +8,7 @@ import { errorMessage } from "../lib/error-message.js";
 import { jobErrorText, jobTypeLabel } from "../lib/job-messages.js";
 import { jobPagesQuery, jobsSummaryQuery } from "../queries/job-queries.js";
 import { useJobActions } from "../queries/use-job-actions.js";
+import { useRetryLimited } from "../queries/use-retry-limited.js";
 
 type ListProps = { status: JobListStatus; type: string | undefined };
 type DetailsProps = { job: Job };
@@ -111,6 +112,7 @@ export function JobsPage() {
   const navigate = useNavigate({ from: "/settings/jobs" });
   const summary = useQuery(jobsSummaryQuery);
   const actions = useJobActions();
+  const retryLimited = useRetryLimited();
   const status = search.status ?? "active";
   const counts = summary.data;
 
@@ -155,6 +157,16 @@ export function JobsPage() {
               onClick={() => actions.retryFailed(search.type)}
             >
               Retry failed
+            </Button>
+          )}
+          {retryLimited.visible && (
+            <Button
+              size="sm"
+              icon="refresh"
+              loading={retryLimited.pending}
+              onClick={retryLimited.run}
+            >
+              Retry all limited
             </Button>
           )}
         </div>

@@ -579,6 +579,8 @@ function ThemePanel({ theme }: PanelProps) {
           <FetchIndicator state="ok" showOk />
           <FetchIndicator state="pending" compact />
           <FetchIndicator state="failed" reason="403 Forbidden" compact />
+          <FetchIndicator state="limited" reason="The site asked for a browser check" />
+          <FetchIndicator state="limited" reason="The site asked for a browser check" compact />
           <OriginMarker origin="agent" agent="research-bot" />
           <OriginMarker origin="agent" agent="research-bot" compact />
           <OriginMarker origin="user" showUser />
@@ -650,6 +652,17 @@ function ThemePanel({ theme }: PanelProps) {
               <Button variant="ghost">Keep as link only</Button>
             </>
           }
+        />
+        <FetchErrorCard
+          className="max-w-panel-width"
+          state="limited"
+          title="Only the link was saved"
+          explanation="reddit.com asked for a browser check, so Hako has the link but not the content."
+          facts={[
+            { label: "Tried", value: "Reddit's embed, the page, oEmbed, the page's metadata" },
+            { label: "Last try", value: "Today 15:40" },
+          ]}
+          actions={<Button icon="refresh">Try again</Button>}
         />
         <FetchErrorCard
           className="max-w-panel-width"

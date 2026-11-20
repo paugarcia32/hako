@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { activityLabel, jobErrorText, jobStepText } from "./job-messages.js";
+import {
+  activityLabel,
+  jobErrorText,
+  jobStepText,
+  limitedText,
+  strategyLabel,
+} from "./job-messages.js";
 
 const summary = { running: 0, queued: 0, retrying: 0, failed: 0, workers: 2 };
 
@@ -51,5 +57,31 @@ describe("activityLabel", () => {
     expect(activityLabel({ ...summary, byType: { fetch_item: { active: 0, failed: 2 } } })).toBe(
       undefined,
     );
+  });
+});
+
+describe("limitedText", () => {
+  it("explains each reason with the site's host", () => {
+    expect(
+      limitedText("challenge_page", "https://www.reddit.com/r/keebs/comments/1/corne/"),
+    ).toEqual({
+      line: "The site asked for a browser check",
+      explanation:
+        "reddit.com asked for a browser check, so Hako has the link but not the content.",
+    });
+    expect(limitedText("login_wall", "https://instagram.com/p/1").line).toBe(
+      "The site asks to log in first",
+    );
+    expect(limitedText(undefined, "https://a.example/x").line).toBe(
+      "The site only showed a generic page",
+    );
+  });
+});
+
+describe("strategyLabel", () => {
+  it("names known strategies and falls back for others", () => {
+    expect(strategyLabel("reddit")).toBe("Reddit's embed");
+    expect(strategyLabel("archive")).toBe("the Wayback Machine");
+    expect(strategyLabel("new_site")).toBe("new site");
   });
 });

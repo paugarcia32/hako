@@ -37,6 +37,7 @@ import {
   ProjectSummary,
   type PurgeRequest,
   PurgeResponse,
+  RefetchItemsResponse,
   type RestoreRequest,
   RestoreResponse,
   RetryFailedResponse,
@@ -133,6 +134,12 @@ export function createHakoClient(options: HakoClientOptions) {
         http.json(`${itemPath(id)}/refetch`, ItemSummary, {
           method: "POST",
           body: {},
+          ...mutation,
+        }),
+      refetchMany: (ids: string[], mutation?: MutationOptions) =>
+        http.json("/api/items/refetch", RefetchItemsResponse, {
+          method: "POST",
+          body: { ids },
           ...mutation,
         }),
       delete: (id: string, mutation?: MutationOptions) =>

@@ -1,7 +1,8 @@
-import type { Repositories } from "@hako/db";
+import type { JsonValue, Repositories } from "@hako/db";
 import { recordActivity } from "../activity/record-activity.js";
 import { assertUser } from "../auth/assert-user.js";
 import { withOperation } from "../operations/with-operation.js";
+import { archiveFallbackKey, readArchiveFallback } from "./archive-fallback.js";
 import { feedRefreshKey, readFeedRefreshMinutes } from "./feed-refresh.js";
 import type { AppSettingsValues } from "./models/app-settings-values.js";
 import type { SettingsService } from "./models/settings-service.js";
@@ -12,6 +13,7 @@ function read(repos: Pick<Repositories, "settings">): AppSettingsValues {
   return {
     trashRetention: readTrashRetention(repos),
     feedRefreshMinutes: readFeedRefreshMinutes(repos),
+    archiveFallback: readArchiveFallback(repos),
   };
 }
 
@@ -30,7 +32,7 @@ export function createSettingsService(deps: SettingsServiceDeps): SettingsServic
         const current = read(repos);
         const now = deps.now();
         const changed: string[] = [];
-        const record = (key: string, from: string | number, to: string | number) => {
+        const record = (key: string, from: JsonValue, to: JsonValue) => {
           repos.settings.set(key, to, now);
           recordActivity(op, {
             action: "settings.updated",
@@ -50,6 +52,11 @@ export function createSettingsService(deps: SettingsServiceDeps): SettingsServic
           record(feedRefreshKey, current.feedRefreshMinutes, minutes);
           repos.feeds.reschedule(minutes * 60 * 1000, now);
           changed.push("feed refresh interval");
+        }
+        const archive = update.archiveFallback;
+        if (archive !== undefined && archive !== current.archiveFallback) {
+          record(archiveFallbackKey, current.archiveFallback, archive);
+          changed.push("archive fallback");
         }
         if (changed.length > 0) op.setLabel(`Changed ${changed.join(" and ")}`);
         return read(repos);

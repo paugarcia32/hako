@@ -1,3 +1,4 @@
+export { assessPage, isGenericTitle } from "./assess/assess-page.js";
 export {
   chunkerVersion,
   chunkMarkdown,
@@ -8,21 +9,36 @@ export { extractArticle } from "./extract/extract-article.js";
 export { discoverFeeds, fetchFeedAt } from "./feeds/discover-feeds.js";
 export { buildOpml, parseOpml } from "./feeds/opml.js";
 export { parseFeed } from "./feeds/parse-feed.js";
-export { createFeedFetcher, createPageFetcher } from "./fetch/create-page-fetcher.js";
+export {
+  createFeedFetcher,
+  createJsonFetcher,
+  createPageFetcher,
+} from "./fetch/create-page-fetcher.js";
+export { createItemFetcher } from "./item-fetch/create-item-fetcher.js";
 export type { ConditionalRequest } from "./models/conditional-request.js";
 export type { ExtractArticle } from "./models/extract-article.js";
 export type { ExtractedArticle } from "./models/extracted-article.js";
 export type { FeedCandidate } from "./models/feed-candidate.js";
 export { type FeedKind, feedKinds } from "./models/feed-kind.js";
 export type { FetchFeed } from "./models/fetch-feed.js";
+export type { FetchItem } from "./models/fetch-item.js";
+export type { FetchJson } from "./models/fetch-json.js";
 export type { FetchPage } from "./models/fetch-page.js";
+export type { FetchStep } from "./models/fetch-step.js";
 export type { FetchedFeed } from "./models/fetched-feed.js";
 export type { FetchedPage } from "./models/fetched-page.js";
 export type { HttpResponse } from "./models/http-response.js";
 export type { HttpTransport } from "./models/http-transport.js";
+export type { ItemFetchOptions } from "./models/item-fetch-options.js";
+export type { ItemFetchOutcome } from "./models/item-fetch-outcome.js";
+export type { ItemFetcherDeps } from "./models/item-fetcher-deps.js";
+export { type LimitedReason, limitedReasons } from "./models/limited-reason.js";
 export type { MarkdownChunk } from "./models/markdown-chunk.js";
 export type { OpmlFeed } from "./models/opml-feed.js";
 export type { PageFetcherOptions } from "./models/page-fetcher-options.js";
 export type { ParsedFeed } from "./models/parsed-feed.js";
 export type { ParsedFeedEntry } from "./models/parsed-feed-entry.js";
 export type { ResolveHost } from "./models/resolve-host.js";
+export type { SiteAdapter } from "./models/site-adapter.js";
+export { type StrategyName, strategyNames } from "./models/strategy-name.js";
+export type { StrategyResult } from "./models/strategy-result.js";

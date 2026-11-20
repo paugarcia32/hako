@@ -67,6 +67,7 @@ describe("trashed items never leak", () => {
     "?q=crossing",
     "?q=quokka&sort=newest",
     "?q=quokka&groupBy=project",
+    "?q=is:limited",
   ])("hides them from GET /api/items%s", async (query) => {
     const { api, trashed } = await setUp();
 

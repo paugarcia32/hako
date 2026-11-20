@@ -5,7 +5,7 @@ import { describe, expect, it, onTestFinished } from "vitest";
 import type { HttpResponse } from "../models/http-response.js";
 import type { HttpTransport } from "../models/http-transport.js";
 import type { ResolveHost } from "../models/resolve-host.js";
-import { createFeedFetcher, createPageFetcher } from "./create-page-fetcher.js";
+import { createFeedFetcher, createJsonFetcher, createPageFetcher } from "./create-page-fetcher.js";
 
 async function localServer(handler: RequestListener): Promise<string> {
   const server = createServer(handler);
@@ -344,6 +344,30 @@ describe("fetchFeed", () => {
     });
 
     await expect(fetchFeed("http://intranet.example/feed")).rejects.toMatchObject({
+      code: "fetch_blocked",
+    });
+  });
+});
+
+describe("fetchJson", () => {
+  it("parses JSON answers and refuses other content", async () => {
+    const base = await localServer((req, res) => {
+      if (req.url === "/data") {
+        res.writeHead(200, { "Content-Type": "application/json" }).end('{"title":"Hi"}');
+      } else res.writeHead(200, { "Content-Type": "text/html" }).end("<p>no</p>");
+    });
+    const fetchJson = createJsonFetcher({ allowPrivate: true });
+
+    expect(await fetchJson(`${base}/data`)).toEqual({ title: "Hi" });
+    await expect(fetchJson(`${base}/page`)).rejects.toMatchObject({
+      code: "fetch_unsupported_type",
+    });
+  });
+
+  it("refuses private addresses like pages do", async () => {
+    const fetchJson = createJsonFetcher({ allowPrivate: false, resolveHost: fakeDns({}) });
+
+    await expect(fetchJson("http://127.0.0.1/oembed")).rejects.toMatchObject({
       code: "fetch_blocked",
     });
   });

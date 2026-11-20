@@ -1,3 +1,4 @@
+export { archiveFallbackKey, readArchiveFallback } from "./archive-fallback.js";
 export {
   defaultFeedRefreshMinutes,
   feedRefreshIntervalMs,

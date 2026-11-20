@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { errorMessage } from "../lib/error-message.js";
 import { formatDateTime } from "../lib/format.js";
 import { hako } from "../lib/hako-client.js";
-import { jobErrorText } from "../lib/job-messages.js";
+import { jobErrorText, limitedText, strategyLabel } from "../lib/job-messages.js";
 import { jobStatusLine } from "../lib/job-row-text.js";
 import { itemActiveJobQuery, jobsSummaryQuery } from "../queries/job-queries.js";
 import { useLibraryMutation } from "../queries/use-library-mutation.js";
@@ -79,8 +79,47 @@ function FailedCard({ item }: Props) {
   );
 }
 
+function LimitedCard({ item }: Props) {
+  const toast = useToast();
+  const retry = useLibraryMutation((_: undefined, mutation) =>
+    hako.items.refetch(item.id, mutation),
+  );
+  const text = limitedText(item.fetchError, item.url);
+  const facts: FetchErrorFact[] = [];
+  if (item.fetchTried?.length) {
+    facts.push({ label: "Tried", value: item.fetchTried.map(strategyLabel).join(", ") });
+  }
+  if (item.fetch?.lastAttemptAt) {
+    facts.push({ label: "Last try", value: formatDateTime(item.fetch.lastAttemptAt) });
+  }
+
+  return (
+    <FetchErrorCard
+      state="limited"
+      title="Only the link was saved"
+      explanation={text.explanation}
+      facts={facts}
+      actions={
+        // TODO(item-editing): "Edit item" and "Paste the text…".
+        <Button
+          icon="refresh"
+          loading={retry.isPending}
+          onClick={() =>
+            retry.mutate(undefined, {
+              onError: (err) => toast.show({ message: errorMessage(err), tone: "danger" }),
+            })
+          }
+        >
+          Try again
+        </Button>
+      }
+    />
+  );
+}
+
 export function ItemFetchCard({ item }: Props) {
   if (item.fetchStatus === "pending") return <PendingCard item={item} />;
   if (item.fetchStatus === "failed") return <FailedCard item={item} />;
+  if (item.fetchStatus === "limited") return <LimitedCard item={item} />;
   return null;
 }

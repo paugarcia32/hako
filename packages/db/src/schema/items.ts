@@ -97,6 +97,8 @@ export const items = sqliteTable(
     // Existing rows become pending when the column is added, so they get fetched at startup.
     fetchStatus: text("fetch_status", { enum: fetchStatuses }).notNull().default("pending"),
     fetchError: text("fetch_error"),
+    fetchedVia: text("fetched_via"),
+    fetchTried: text("fetch_tried", { mode: "json" }).$type<string[]>(),
     fetchedAt: timestamp("fetched_at"),
     createdAt: timestamp("created_at").notNull(),
     updatedAt: timestamp("updated_at").notNull(),

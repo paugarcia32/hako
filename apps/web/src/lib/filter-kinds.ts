@@ -10,6 +10,7 @@ export const filterKinds: FilterKindOption[] = [
   { kind: "untagged", label: "Untagged", input: "flag" },
   { kind: "noProject", label: "No project", input: "flag" },
   { kind: "failed", label: "Failed to fetch", input: "flag" },
+  { kind: "limited", label: "Only the link", input: "flag" },
 ];
 
 export function filterKind(kind: string): FilterKindOption {

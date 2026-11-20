@@ -11,7 +11,7 @@ import { createJobRunner } from "@hako/jobs";
 import { pino } from "pino";
 import { describe, expect, it } from "vitest";
 import { createItemService } from "../items/item-service.js";
-import { createTestRuntime, testJobContext, user } from "../testing/index.js";
+import { createTestRuntime, pageItemFetcher, testJobContext, user } from "../testing/index.js";
 import { createTrashService } from "../trash/trash-service.js";
 import { enqueuePendingFetches } from "./enqueue-pending-fetches.js";
 import { createFetchItemHandler } from "./fetch-item-handler.js";
@@ -40,8 +40,7 @@ function setUp(article: ExtractedArticle = longArticle) {
   const handler = createFetchItemHandler({
     store: runtime.store,
     now: runtime.now,
-    fetchPage,
-    extractArticle: async () => article,
+    fetchItem: pageItemFetcher(fetchPage, async () => article),
   });
   const items = createItemService(runtime);
   return { ...runtime, items, handler, fetched };
@@ -109,14 +108,18 @@ describe("fetch_item handler", () => {
     const rewritten = createFetchItemHandler({
       store: runtime.store,
       now: runtime.now,
-      fetchPage: async (url) => ({ url, html: "" }),
-      extractArticle: async () => ({ ...longArticle, contentMd: "Rewritten body" }),
+      fetchItem: pageItemFetcher(
+        async (url) => ({ url, html: "" }),
+        async () => ({ ...longArticle, contentMd: "Rewritten body" }),
+      ),
     });
     const stub = createFetchItemHandler({
       store: runtime.store,
       now: runtime.now,
-      fetchPage: async (url) => ({ url, html: "" }),
-      extractArticle: async () => ({ title: "Gone", contentMd: "Moved", wordCount: 1 }),
+      fetchItem: pageItemFetcher(
+        async (url) => ({ url, html: "" }),
+        async () => ({ title: "Gone", contentMd: "Moved", wordCount: 1 }),
+      ),
     });
 
     await rewritten.run({ itemId: item.id }, ctx);
@@ -166,10 +169,12 @@ describe("fetch_item handler", () => {
     const failing = createFetchItemHandler({
       store,
       now: () => new Date(),
-      fetchPage: async () => {
-        throw new ExternalError("fetch_http_4xx", "Not found", {}, { retryable: false });
-      },
-      extractArticle: async () => longArticle,
+      fetchItem: pageItemFetcher(
+        async () => {
+          throw new ExternalError("fetch_http_4xx", "Not found", {}, { retryable: false });
+        },
+        async () => longArticle,
+      ),
     });
 
     await expect(failing.run({ itemId: item.id }, ctx)).rejects.toMatchObject({
@@ -261,8 +266,7 @@ describe("fetch_item progress and errors", () => {
         createFetchItemHandler({
           store: runtime.store,
           now: runtime.now,
-          fetchPage,
-          extractArticle: async () => longArticle,
+          fetchItem: pageItemFetcher(fetchPage, async () => longArticle),
         }),
       );
       const items = createItemService({ ...runtime, enqueue: runner.enqueue });
@@ -274,6 +278,106 @@ describe("fetch_item progress and errors", () => {
       expect(job?.error).toEqual(error);
     },
   );
+});
+
+describe("fetch_item with a page that hides its content", () => {
+  const placeholder =
+    "<html><head><title>notes.example</title></head><body><p>Please wait</p></body></html>";
+
+  function limitedSetUp() {
+    const runtime = createTestRuntime();
+    const handler = createFetchItemHandler({
+      store: runtime.store,
+      now: runtime.now,
+      fetchItem: pageItemFetcher(async (url) => ({ url, html: placeholder })),
+    });
+    return { ...runtime, handler, items: createItemService(runtime) };
+  }
+
+  it("saves the item as limited with the reason and what was tried", async () => {
+    const { items, handler } = limitedSetUp();
+    const { item } = items.create(user, { url: "https://notes.example/wal" });
+    const { ctx: tracked, progress } = testJobContext();
+
+    await handler.run({ itemId: item.id }, tracked);
+
+    expect(items.get(item.id)).toMatchObject({
+      fetchStatus: "limited",
+      fetchError: "generic_page",
+      fetchedVia: "page",
+      fetchTried: ["page", "oembed", "metadata"],
+      type: "link",
+    });
+    expect(progress).toEqual([
+      { step: "fetching_page" },
+      { step: "extracting_text" },
+      { step: "reading_metadata" },
+    ]);
+  });
+
+  it("keeps a title the user edited", async () => {
+    const { items, handler } = limitedSetUp();
+    const { item } = items.create(user, { url: "https://notes.example/wal" });
+    items.update(user, item.id, { title: "My own title" });
+
+    await handler.run({ itemId: item.id }, ctx);
+
+    expect(items.get(item.id)).toMatchObject({ fetchStatus: "limited", title: "My own title" });
+  });
+
+  it("is not fetched again by itself at startup", async () => {
+    const { items, handler, store, enqueue } = limitedSetUp();
+    const { item } = items.create(user, { url: "https://notes.example/wal" });
+    await handler.run({ itemId: item.id }, ctx);
+
+    expect(enqueuePendingFetches({ store, enqueue })).toBe(0);
+  });
+
+  it("keeps the favicon it had when the new result has none", async () => {
+    const { items, store, now } = limitedSetUp();
+    const { item } = items.create(user, { url: "https://notes.example/wal" });
+    const withIcon = createFetchItemHandler({
+      store,
+      now,
+      fetchItem: pageItemFetcher(
+        async (url) => ({ url, html: "" }),
+        async () => longArticle,
+      ),
+    });
+    const withoutIcon = createFetchItemHandler({
+      store,
+      now,
+      fetchItem: pageItemFetcher(
+        async (url) => ({ url, html: "" }),
+        async () => ({ ...longArticle, faviconUrl: undefined }),
+      ),
+    });
+
+    await withIcon.run({ itemId: item.id }, ctx);
+    await withoutIcon.run({ itemId: item.id }, ctx);
+
+    expect(items.get(item.id).faviconUrl).toBe("https://notes.example/favicon.png");
+  });
+
+  it("clears the limited state when a later fetch reads the page", async () => {
+    const { items, handler, store, now } = limitedSetUp();
+    const { item } = items.create(user, { url: "https://notes.example/wal" });
+    await handler.run({ itemId: item.id }, ctx);
+    const readable = createFetchItemHandler({
+      store,
+      now,
+      fetchItem: pageItemFetcher(
+        async (url) => ({ url, html: "" }),
+        async () => longArticle,
+      ),
+    });
+
+    await readable.run({ itemId: item.id }, ctx);
+
+    const fetched = items.get(item.id);
+    expect(fetched).toMatchObject({ fetchStatus: "ok", fetchedVia: "page" });
+    expect(fetched.fetchError).toBeUndefined();
+  });
 });
 
 describe("enqueuePendingFetches", () => {

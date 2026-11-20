@@ -15,6 +15,7 @@ export function toJob(view: JobView): Job {
   if (view.target.id) job.target.id = view.target.id;
   if (view.targetTitle) job.target.title = view.targetTitle;
   if (view.targetUrl) job.target.url = view.targetUrl;
+  if (view.targetFetchStatus === "limited") job.target.limited = true;
   if (view.queuePosition !== undefined && view.state === "queued") {
     job.queuePosition = view.queuePosition;
   }

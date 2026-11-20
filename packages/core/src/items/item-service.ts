@@ -5,7 +5,7 @@ import { recordActivity } from "../activity/record-activity.js";
 import { assertLevel } from "../auth/assert-level.js";
 import { NotFoundError, ValidationError } from "../errors.js";
 import { fetchItemJob, fetchItemJobType } from "../ingestion/fetch-item-job.js";
-import { quote } from "../operations/quote.js";
+import { countLabel, quote } from "../operations/quote.js";
 import { withOperation } from "../operations/with-operation.js";
 import { decodeRelevanceCursor, encodeRelevanceCursor } from "../search/relevance-cursor.js";
 import { resolveFilters } from "../search/resolve-filters.js";
@@ -178,6 +178,33 @@ export function createItemService(deps: ItemServiceDeps): ItemService {
           data: { url: item.url },
         });
         return requireLiveItem(repos, id);
+      });
+    },
+
+    refetchMany(actor, ids) {
+      assertLevel(actor, "reorganize");
+      return withOperation(deps, actor, "Fetched items again", (op) => {
+        const { repos } = op;
+        const refetched: string[] = [];
+        const ignored: string[] = [];
+        for (const id of new Set(ids)) {
+          const item = repos.items.findById(id);
+          if (!item) {
+            ignored.push(id);
+            continue;
+          }
+          repos.items.setFetchStatus(id, "pending");
+          deps.enqueue(fetchItemJob(id), repos.jobs);
+          recordActivity(op, {
+            action: "item.refetch_requested",
+            targetType: "item",
+            targetId: id,
+            data: { url: item.url },
+          });
+          refetched.push(id);
+        }
+        op.setLabel(`Fetching ${countLabel(refetched.length, "item")} again`);
+        return { refetched, ignored };
       });
     },
   };

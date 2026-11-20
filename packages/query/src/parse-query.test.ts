@@ -27,6 +27,8 @@ describe("parseQuery", () => {
     ["type:video", only({ kind: "type", values: ["video"], negated: false })],
     ["is:untagged", only({ kind: "untagged", negated: false })],
     ["is:failed", only({ kind: "failed", negated: false })],
+    ["is:limited", only({ kind: "limited", negated: false })],
+    ["-is:limited", only({ kind: "limited", negated: true })],
     ["source:user", only({ kind: "source", values: ["user"], negated: false })],
     ["source:agent", only({ kind: "source", values: ["agent"], negated: false })],
     ["source:cli", only({ kind: "source", values: ["cli"], negated: false })],

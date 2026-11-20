@@ -11,6 +11,8 @@ function filterKey(filter: QueryFilter): string {
       return "is:untagged";
     case "failed":
       return "is:failed";
+    case "limited":
+      return "is:limited";
     default:
       return `${filter.kind}:${filter.values.map(quoteFilterValue).join(",")}`;
   }

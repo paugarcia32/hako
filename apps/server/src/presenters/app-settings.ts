@@ -9,6 +9,7 @@ export function toAppSettings(values: AppSettingsValues): AppSettings {
   return {
     trashRetentionDays: toDays(values.trashRetention),
     feedRefreshMinutes: values.feedRefreshMinutes,
+    archiveFallback: values.archiveFallback,
   };
 }
 
@@ -19,5 +20,6 @@ export function toSettingsUpdate(input: UpdateAppSettings): SettingsUpdate {
     update.trashRetention = input.trashRetentionDays ?? "never";
   }
   if (input.feedRefreshMinutes !== undefined) update.feedRefreshMinutes = input.feedRefreshMinutes;
+  if (input.archiveFallback !== undefined) update.archiveFallback = input.archiveFallback;
   return update;
 }

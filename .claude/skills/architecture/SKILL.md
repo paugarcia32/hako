@@ -96,6 +96,11 @@ Details in the `code-style` skill.
 - Every job type is registered with `visibility`. User-visible jobs set a `target` on enqueue, report progress with step codes, and fail with `AppError`s that have stable codes and public `details` (`publicFields`). Add the text for new codes and steps to the web's message map (`apps/web/src/lib/job-messages.ts`).
 - Job hooks (`onRetry`, `onCancel`, `onDismiss`) keep the target's domain state in sync; the runner itself never touches domain tables.
 
+## Fetching items
+
+- New ways of reading a site are `SiteAdapter`s in `extractors` (one file per site in `src/sites/`, registered in `site-adapters.ts`, with recorded fixtures). They only use `fetchPage` / `fetchJson`, never `fetch` directly, and never get around bot detection (no solving challenge pages, no crawler User-Agents).
+- A fetch that works but brings nothing useful is `limited` with a reason (`generic_page`, `login_wall`, `challenge_page`), not `ok` and not `failed`. Detection lives in `assessPage`; new placeholder pages get a fixture there.
+
 ## Tags
 
 - Tags are looked up by `name_key` (case-insensitive); never compare tag names directly. Tags created by API keys start as `suggested`; only the web session confirms or rejects them.

@@ -4,8 +4,8 @@ import type { FetchErrorFact } from "../models/fetch-error-fact.js";
 import { Icon } from "./icon.js";
 
 type Props = {
-  // `pending` shows what the fetch is doing right now instead of an error.
-  state?: "failed" | "pending";
+  // `pending` shows what the fetch is doing right now; `limited` is quiet (only the link).
+  state?: "failed" | "pending" | "limited";
   title: string;
   explanation?: string;
   facts?: FetchErrorFact[];
@@ -28,10 +28,14 @@ export function FetchErrorCard({
       className={cx("flex flex-col gap-3 rounded-lg border px-4 py-4", className)}
     >
       <div className="flex items-start gap-3">
-        {failed ? (
+        {state === "failed" && (
           <Icon name="alert" size="button" className="mt-0.5 shrink-0 text-danger" />
-        ) : (
+        )}
+        {state === "pending" && (
           <Icon name="loader" size="button" spin className="mt-0.5 shrink-0 text-warning" />
+        )}
+        {state === "limited" && (
+          <Icon name="link" size="button" className="mt-0.5 shrink-0 text-tertiary" />
         )}
         <div className="flex min-w-0 flex-col gap-1">
           <h2 className="text-base-medium text-primary">{title}</h2>

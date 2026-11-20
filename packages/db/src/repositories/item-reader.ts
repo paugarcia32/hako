@@ -68,6 +68,8 @@ export function createItemReader(db: DbExecutor) {
         if (item.imageUrl) record.imageUrl = item.imageUrl;
         if (item.lang) record.lang = item.lang;
         if (item.fetchError) record.fetchError = item.fetchError;
+        if (item.fetchedVia) record.fetchedVia = item.fetchedVia;
+        if (item.fetchTried) record.fetchTried = item.fetchTried;
         if (item.fetchedAt) record.fetchedAt = item.fetchedAt;
         if (item.projectId && projectName !== null) {
           record.project = {

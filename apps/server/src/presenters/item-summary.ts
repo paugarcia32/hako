@@ -21,6 +21,7 @@ export function toItemSummary(item: ItemRecord): ItemSummary {
   if (item.project) summary.project = toProjectRef(item.project);
   if (item.sourceFeed) summary.sourceFeed = item.sourceFeed;
   if (item.fetchError) summary.fetchError = item.fetchError;
+  if (item.fetchedVia) summary.fetchedVia = item.fetchedVia;
   if (item.description) summary.description = item.description;
   if (item.siteName) summary.siteName = item.siteName;
   if (item.faviconUrl) summary.faviconUrl = item.faviconUrl;
@@ -37,6 +38,7 @@ export function toItemDetail({ item, content, fetchJob }: ItemWithContent): Item
     detail.wordCount = content.wordCount;
   }
   if (fetchJob) detail.fetch = toItemFetch(fetchJob);
+  if (item.fetchTried) detail.fetchTried = item.fetchTried;
   return detail;
 }
 

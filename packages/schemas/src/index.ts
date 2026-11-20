@@ -62,6 +62,8 @@ export { ItemSummary } from "./items/item-summary.js";
 export { ItemTitle } from "./items/item-title.js";
 export { ItemType } from "./items/item-type.js";
 export { ItemUrl } from "./items/item-url.js";
+export { RefetchItemsInput } from "./items/refetch-items-input.js";
+export { RefetchItemsResponse } from "./items/refetch-items-response.js";
 export { SaveItemResponse } from "./items/save-item-response.js";
 export { SearchSnippet } from "./items/search-snippet.js";
 export { SnippetMatch } from "./items/snippet-match.js";

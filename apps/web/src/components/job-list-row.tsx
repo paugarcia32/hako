@@ -64,6 +64,7 @@ export function JobListRow({ job, running, now, actions, canCancel, details }: P
       title={title}
       mono={mono}
       {...(job.status !== "done" && { status: jobStatusLine(job, running, now) })}
+      {...(job.status === "done" && job.target.limited && { status: "Only the link" })}
       {...((!failed || details) && { time: jobTime(job, now) })}
       {...(progress !== undefined && job.status === "running" && { progress })}
       {...(buttons && { actions: buttons })}

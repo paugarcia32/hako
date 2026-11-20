@@ -6,6 +6,7 @@
       "**",
       "!**/dist",
       "!**/migrations/meta",
+      "!**/__fixtures__",
       "!**/*.md",
       "!packages/ui/src/styles/tokens.css",
       "!.design-sync"

@@ -20,6 +20,8 @@ export const ItemSummary = z.object({
   sourceFeed: SourceFeedRef.optional(),
   fetchStatus: FetchStatus,
   fetchError: z.string().optional(),
+  // How the content was obtained: `page`, `reddit`, `oembed`, `metadata`, `archive`…
+  fetchedVia: z.string().optional(),
   description: z.string().optional(),
   siteName: z.string().optional(),
   faviconUrl: z.string().optional(),

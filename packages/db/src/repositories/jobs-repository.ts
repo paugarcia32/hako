@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, inArray, isNull, lt, lte, ne, or, type SQL, sql } from "drizzle-orm";
 import type { DbExecutor } from "../models/db-executor.js";
+import type { FetchStatus } from "../models/fetch-status.js";
 import type { JobCounts } from "../models/job-counts.js";
 import type { JobCursor } from "../models/job-cursor.js";
 import type { JobListQuery } from "../models/job-list-query.js";
@@ -96,7 +97,7 @@ function cursorOf(query: JobListQuery, job: JobRecord): JobCursor {
 export function createJobsRepository(db: DbExecutor): JobsRepository {
   function viewSelect() {
     return db
-      .select({ job: jobs, title: items.title, url: items.url })
+      .select({ job: jobs, title: items.title, url: items.url, fetchStatus: items.fetchStatus })
       .from(jobs)
       .leftJoin(items, targetItem);
   }
@@ -113,7 +114,12 @@ export function createJobsRepository(db: DbExecutor): JobsRepository {
   }
 
   function toViews(
-    rows: { job: JobRow; title: string | null; url: string | null }[],
+    rows: {
+      job: JobRow;
+      title: string | null;
+      url: string | null;
+      fetchStatus: FetchStatus | null;
+    }[],
     now: Date,
   ): JobView[] {
     const due = rows.some((r) => r.job.status === "queued" && r.job.runAt <= now);
@@ -125,6 +131,7 @@ export function createJobsRepository(db: DbExecutor): JobsRepository {
       if (position !== undefined) view.queuePosition = position;
       if (row.title !== null) view.targetTitle = row.title;
       if (row.url !== null) view.targetUrl = row.url;
+      if (row.fetchStatus !== null) view.targetFetchStatus = row.fetchStatus;
       return view;
     });
   }

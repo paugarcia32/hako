@@ -10,7 +10,7 @@ import { fetchItemJobType } from "../ingestion/fetch-item-job.js";
 import { createItemService } from "../items/item-service.js";
 import { createIndexItemHandler } from "../search/index-item-handler.js";
 import { indexItemJob, indexItemJobType } from "../search/index-item-job.js";
-import { createTestRuntime, keyActor, user } from "../testing/index.js";
+import { createTestRuntime, keyActor, pageItemFetcher, user } from "../testing/index.js";
 import { createTrashService } from "../trash/trash-service.js";
 import { createJobService } from "./job-service.js";
 
@@ -32,18 +32,20 @@ function setUp() {
     createFetchItemHandler({
       store,
       now: runtime.now,
-      fetchPage: async (url) => {
-        if (blocked.has(url)) {
-          throw new ExternalError(
-            "fetch_http_4xx",
-            "Refused",
-            { httpStatus: 403 },
-            { retryable: false, publicFields: ["httpStatus"] },
-          );
-        }
-        return { url, html: "" };
-      },
-      extractArticle: async () => article,
+      fetchItem: pageItemFetcher(
+        async (url) => {
+          if (blocked.has(url)) {
+            throw new ExternalError(
+              "fetch_http_4xx",
+              "Refused",
+              { httpStatus: 403 },
+              { retryable: false, publicFields: ["httpStatus"] },
+            );
+          }
+          return { url, html: "" };
+        },
+        async () => article,
+      ),
     }),
   );
   runner.register(indexItemJobType, createIndexItemHandler({ store }));

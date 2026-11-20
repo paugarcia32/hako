@@ -3,6 +3,7 @@ import { Button, EmptyState, type EmptyStateTone, Icon, Skeleton, useToast } fro
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { errorMessage } from "../lib/error-message.js";
+import { fetchingAgainMessage } from "../lib/fetching-again-message.js";
 import { groupItems } from "../lib/group-items.js";
 import { hako } from "../lib/hako-client.js";
 import { itemsQuery } from "../queries/library-queries.js";
@@ -32,6 +33,7 @@ export function ItemList({
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const toast = useToast();
   const trash = useLibraryMutation(hako.items.trash, { openTrash: true });
+  const refetch = useLibraryMutation(hako.items.refetchMany);
   const items = query.data?.pages.flatMap((page) => page.items) ?? [];
   const selectedIds = items.filter((item) => selected.has(item.id)).map((item) => item.id);
   const selecting = selectedIds.length > 0;
@@ -41,6 +43,16 @@ export function ItemList({
     if (on) next.add(id);
     else next.delete(id);
     setSelected(next);
+  }
+
+  function refetchSelected() {
+    refetch.mutate(selectedIds, {
+      onSuccess: ({ refetched }) => {
+        setSelected(new Set());
+        toast.show({ message: fetchingAgainMessage(refetched.length) });
+      },
+      onError: (err) => toast.show({ message: errorMessage(err), tone: "danger" }),
+    });
   }
 
   function trashSelected() {
@@ -123,6 +135,9 @@ export function ItemList({
           </Button>
           <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>
             Clear
+          </Button>
+          <Button size="sm" icon="refresh" loading={refetch.isPending} onClick={refetchSelected}>
+            Fetch again
           </Button>
           <Button
             size="sm"

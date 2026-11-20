@@ -21,6 +21,8 @@ export type ItemRecord = ItemMetadata & {
   sourceFeed?: SourceFeedRef;
   fetchStatus: FetchStatus;
   fetchError?: string;
+  fetchedVia?: string;
+  fetchTried?: string[];
   fetchedAt?: Date;
   createdAt: Date;
   updatedAt: Date;

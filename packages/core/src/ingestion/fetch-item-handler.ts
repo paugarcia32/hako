@@ -3,6 +3,7 @@ import { chunkerVersion } from "@hako/extractors";
 import type { JobHandler } from "@hako/jobs";
 import { FetchItemPayload } from "@hako/schemas";
 import { toNewChunks } from "../search/to-new-chunks.js";
+import { readArchiveFallback } from "../settings/archive-fallback.js";
 import type { FetchItemHandlerDeps } from "./models/fetch-item-handler-deps.js";
 
 // Below this, what Defuddle finds is a landing page or a stub, not something to read.
@@ -34,10 +35,11 @@ export function createFetchItemHandler(deps: FetchItemHandlerDeps): JobHandler<F
         return;
       }
 
-      progress({ step: "fetching_page" });
-      const page = await deps.fetchPage(item.url);
-      progress({ step: "extracting_text" });
-      const article = await deps.extractArticle(page.html, page.url);
+      const outcome = await deps.fetchItem(item.url, {
+        archiveFallback: readArchiveFallback(store),
+        progress: (step) => progress({ step }),
+      });
+      const article = outcome.result;
       const isArticle = article.wordCount >= minArticleWords;
       const chunks = isArticle ? toNewChunks(article.contentMd) : [];
 
@@ -45,16 +47,22 @@ export function createFetchItemHandler(deps: FetchItemHandlerDeps): JobHandler<F
         const current = repos.items.findById(itemId);
         if (!current) return false;
         const now = deps.now();
-        const { contentMd, wordCount, title: extracted, ...metadata } = article;
+        const { contentMd, wordCount, title: extracted, via, ...metadata } = article;
         const title = current.titleSource === "user" ? undefined : extracted;
         const result: ItemFetchResult = {
           ...metadata,
           title: title ?? current.title,
           titleSource: title ? "extracted" : current.titleSource,
           type: isArticle ? "article" : "link",
+          fetchStatus: outcome.status,
+          fetchedVia: via,
+          fetchTried: outcome.tried,
           fetchedAt: now,
           updatedAt: now,
         };
+        if (outcome.status === "limited") result.fetchError = outcome.reason;
+        // Site APIs (e.g. Reddit's oEmbed) carry no icon; the site's icon is still right.
+        if (!result.faviconUrl && current.faviconUrl) result.faviconUrl = current.faviconUrl;
         repos.items.saveFetchResult(itemId, result);
         if (isArticle) {
           repos.itemContent.upsert({
@@ -78,8 +86,11 @@ export function createFetchItemHandler(deps: FetchItemHandlerDeps): JobHandler<F
             url: item.url,
             type: isArticle ? "article" : "link",
             wordCount: article.wordCount,
+            via: article.via,
+            tried: outcome.tried,
+            ...(outcome.status === "limited" && { limited: outcome.reason }),
           },
-          "item fetched",
+          outcome.status === "limited" ? "item fetched, only the link" : "item fetched",
         );
       }
     },

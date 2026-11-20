@@ -8,15 +8,32 @@ describe("settingsService", () => {
     const runtime = createTestRuntime();
     const settings = createSettingsService(runtime);
 
-    expect(settings.get()).toEqual({ trashRetention: 30, feedRefreshMinutes: 60 });
+    expect(settings.get()).toEqual({
+      trashRetention: 30,
+      feedRefreshMinutes: 60,
+      archiveFallback: false,
+    });
     expect(settings.update(user, { trashRetention: "never" })).toEqual({
       trashRetention: "never",
       feedRefreshMinutes: 60,
+      archiveFallback: false,
     });
     expect(settings.get()).toMatchObject({ trashRetention: "never" });
     expect(runtime.store.activity.list().at(-1)).toMatchObject({
       action: "settings.updated",
       data: { "trash.retentionDays": { from: 30, to: "never" } },
+    });
+  });
+
+  it("keeps the archive fallback off until the user turns it on", () => {
+    const runtime = createTestRuntime();
+    const settings = createSettingsService(runtime);
+
+    expect(settings.update(user, { archiveFallback: true }).archiveFallback).toBe(true);
+    expect(settings.get().archiveFallback).toBe(true);
+    expect(runtime.store.activity.list().at(-1)).toMatchObject({
+      action: "settings.updated",
+      data: { "fetch.archiveFallback": { from: false, to: true } },
     });
   });
 

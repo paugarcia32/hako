@@ -1,5 +1,6 @@
 import { AppError } from "@hako/errors";
 import type { FetchFeed } from "../models/fetch-feed.js";
+import type { FetchJson } from "../models/fetch-json.js";
 import type { FetchPage } from "../models/fetch-page.js";
 import type { FetchedFeed } from "../models/fetched-feed.js";
 import type { HttpResponse } from "../models/http-response.js";
@@ -32,6 +33,10 @@ const pageHeaders = {
   Accept: "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8",
   "Accept-Language": "en;q=0.9,*;q=0.5",
 };
+
+const jsonTypes = new Set(["application/json", "application/feed+json", "text/json"]);
+
+const jsonHeaders = { ...pageHeaders, Accept: "application/json;q=1,*/*;q=0.5" };
 
 const feedHeaders = {
   ...pageHeaders,
@@ -192,6 +197,32 @@ export function createPageFetcher(options: PageFetcherOptions): FetchPage {
       });
     }
     return { url: res.url, html: res.text };
+  };
+}
+
+// For public JSON APIs (oEmbed, site APIs): same guard, timeout and size limit as pages.
+export function createJsonFetcher(options: PageFetcherOptions): FetchJson {
+  const fetcher = createFetcher(options);
+  return async (input) => {
+    const res = await fetcher(input, jsonHeaders, jsonTypes);
+    if (res.kind === "not_modified") {
+      throw fetchError("fetch_http_4xx", "The site refused the request", {
+        url: input,
+        host: hostOf(input),
+        httpStatus: 304,
+      });
+    }
+    try {
+      const parsed: unknown = JSON.parse(res.text);
+      return parsed;
+    } catch (err) {
+      throw fetchError(
+        "fetch_unsupported_type",
+        "The answer is not valid JSON",
+        { url: input },
+        err,
+      );
+    }
   };
 }
 

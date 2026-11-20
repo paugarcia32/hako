@@ -33,7 +33,13 @@ import {
 } from "@hako/core/trash";
 import { createUndoService } from "@hako/core/undo";
 import { closeDb, createStore, createUsersRepository, openDb, runMigrations } from "@hako/db";
-import { createFeedFetcher, createPageFetcher, extractArticle } from "@hako/extractors";
+import {
+  createFeedFetcher,
+  createItemFetcher,
+  createJsonFetcher,
+  createPageFetcher,
+  extractArticle,
+} from "@hako/extractors";
 import { createJobRunner } from "@hako/jobs";
 import { createApiKeyManager } from "./auth/api-key-manager.js";
 import { resolveAuthSecret } from "./auth/auth-secret.js";
@@ -77,8 +83,11 @@ export function createContainer(deps: ContainerDeps): Container {
     createFetchItemHandler({
       store,
       now,
-      fetchPage: deps.fetchPage ?? createPageFetcher({ allowPrivate: config.fetchAllowPrivate }),
-      extractArticle,
+      fetchItem: createItemFetcher({
+        fetchPage: deps.fetchPage ?? createPageFetcher({ allowPrivate: config.fetchAllowPrivate }),
+        fetchJson: deps.fetchJson ?? createJsonFetcher({ allowPrivate: config.fetchAllowPrivate }),
+        extractArticle,
+      }),
     }),
   );
 

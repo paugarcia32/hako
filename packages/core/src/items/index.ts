@@ -10,5 +10,6 @@ export type { ItemServiceDeps } from "./models/item-service-deps.js";
 export type { ItemWithContent } from "./models/item-with-content.js";
 export type { ProjectChange } from "./models/project-change.js";
 export type { ProjectFilter } from "./models/project-filter.js";
+export type { RefetchResult } from "./models/refetch-result.js";
 export type { SavedItem } from "./models/saved-item.js";
 export { normalizeUrl } from "./normalize-url.js";

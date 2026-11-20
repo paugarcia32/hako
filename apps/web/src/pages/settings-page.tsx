@@ -20,6 +20,7 @@ import {
 } from "@hako/ui";
 import { Link } from "@tanstack/react-router";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { ArchiveFallbackSetting } from "../components/archive-fallback-setting.js";
 import { ConnectExtension } from "../components/connect-extension.js";
 import { CopyField } from "../components/copy-field.js";
 import { FeedList, FeedRefreshSetting, OpmlSetting } from "../components/feed-settings.js";
@@ -297,6 +298,7 @@ export function SettingsPage() {
       <SettingsSection title="Data">
         <TrashRetentionSetting />
         <OpmlSetting />
+        <ArchiveFallbackSetting />
         <SettingsRow
           label="Background jobs"
           description="What the workers are doing, what failed and why. Kept for 7 days."

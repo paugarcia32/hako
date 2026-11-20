@@ -156,12 +156,16 @@ describe("settings", () => {
     expect(AppSettings.parse(await (await api.get("/api/settings")).json())).toEqual({
       trashRetentionDays: 30,
       feedRefreshMinutes: 60,
+      archiveFallback: false,
     });
     const res = await api.patch("/api/settings", { trashRetentionDays: null });
     expect(AppSettings.parse(await res.json())).toEqual({
       trashRetentionDays: null,
       feedRefreshMinutes: 60,
+      archiveFallback: false,
     });
+    const archive = await api.patch("/api/settings", { archiveFallback: true });
+    expect(AppSettings.parse(await archive.json()).archiveFallback).toBe(true);
     const feeds = await api.patch("/api/settings", { feedRefreshMinutes: 180 });
     expect(AppSettings.parse(await feeds.json()).feedRefreshMinutes).toBe(180);
     expect((await api.patch("/api/settings", { feedRefreshMinutes: 45 })).status).toBe(400);

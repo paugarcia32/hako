@@ -9,6 +9,7 @@ const rows: SyntaxRow[] = [
   { syntax: "status:inbox  -status:archived", meaning: "Status" },
   { syntax: "type:article  type:link", meaning: "Type" },
   { syntax: "is:untagged  is:failed", meaning: "No tags / fetch failed" },
+  { syntax: "is:limited", meaning: "Only the link was saved" },
   { syntax: "tag:rust,go  -tag:rust,go", meaning: "Any of the values / none of them" },
   { syntax: "source:user  source:agent", meaning: "Saved by you / by any API key" },
   { syntax: 'source:"my agent"', meaning: "Saved by that API key" },

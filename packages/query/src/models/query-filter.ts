@@ -10,4 +10,5 @@ export type QueryFilter = { negated: boolean } & (
   | { kind: "noProject" }
   | { kind: "untagged" }
   | { kind: "failed" }
+  | { kind: "limited" }
 );

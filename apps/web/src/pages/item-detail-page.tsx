@@ -26,6 +26,7 @@ import { errorMessage } from "../lib/error-message.js";
 
 import { domainOf, formatDate } from "../lib/format.js";
 import { hako } from "../lib/hako-client.js";
+import { strategyLabel } from "../lib/job-messages.js";
 import { parseTags } from "../lib/parse-tags.js";
 import { itemQuery, projectsQuery, tagsQuery } from "../queries/library-queries.js";
 import { useLibraryMutation } from "../queries/use-library-mutation.js";
@@ -140,6 +141,9 @@ function ItemDetailView({ item, existing }: DetailProps) {
                 {item.sourceFeed.title}
               </Link>
             </>
+          )}
+          {item.fetchedVia && item.fetchedVia !== "page" && (
+            <> · Fetched via {strategyLabel(item.fetchedVia)}</>
           )}
         </span>
         <Tooltip label="Open original">

@@ -3,6 +3,8 @@ import {
   type DeleteItemResponse,
   ItemListQuery,
   type ItemListResponse,
+  RefetchItemsInput,
+  type RefetchItemsResponse,
   type SaveItemResponse,
   TrashItemsInput,
   type TrashItemsResponse,
@@ -39,6 +41,18 @@ export const items = new Hono<AppEnv>()
       "items moved to trash",
     );
     return c.json(body);
+  })
+  .post("/refetch", requireLevel("reorganize"), async (c) => {
+    const { ids } = await parseJson(c, RefetchItemsInput);
+    const body: RefetchItemsResponse = c.var.container.services.items.refetchMany(
+      currentActor(c),
+      ids,
+    );
+    c.var.log.info(
+      { refetched: body.refetched.length, ignored: body.ignored.length },
+      "items refetch requested",
+    );
+    return c.json(body, 202);
   })
   .get("/", requireLevel("read"), (c) => {
     const filter = toItemListFilter(parseQuery(c, ItemListQuery));

@@ -33,6 +33,8 @@ function positive(db: DbExecutor, filter: ItemFilter): SQL | undefined {
       );
     case "failed":
       return eq(items.fetchStatus, "failed");
+    case "limited":
+      return eq(items.fetchStatus, "limited");
   }
 }
 

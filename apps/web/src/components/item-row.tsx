@@ -12,7 +12,7 @@ import {
 import { Link } from "@tanstack/react-router";
 import { appendFilter } from "../lib/append-filter.js";
 import { errorMessage } from "../lib/error-message.js";
-import { fetchErrorMessage } from "../lib/fetch-error-message.js";
+import { fetchReason } from "../lib/fetch-error-message.js";
 import { domainOf, formatRowDate } from "../lib/format.js";
 import { hako } from "../lib/hako-client.js";
 import { colorToken } from "../lib/smart-view-color.js";
@@ -157,7 +157,7 @@ export function ItemRow({
         <FetchIndicator
           state={item.fetchStatus}
           compact
-          {...(item.fetchStatus === "failed" && { reason: fetchErrorMessage(item.fetchError) })}
+          {...(fetchReason(item) && { reason: fetchReason(item) })}
         />
         <span className="min-w-12 shrink-0 text-right text-tertiary text-xs tabular-nums">
           {formatRowDate(item.createdAt)}

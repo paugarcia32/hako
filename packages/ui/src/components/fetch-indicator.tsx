@@ -22,6 +22,8 @@ function describe(state: FetchState, attempt: string | undefined): string {
       return attempt ? `Retrying (${attempt})` : "Retrying…";
     case "failed":
       return "Fetch failed";
+    case "limited":
+      return "Only the link";
     case "ok":
     case "skipped":
       return "Fetched";
@@ -40,15 +42,11 @@ export function FetchIndicator({
   if (state === "skipped" || (state === "ok" && !showOk)) return null;
   const text = describe(state, attempt);
   const busy = state === "pending" || state === "retrying";
-  const icon = busy ? (
-    <Icon name="loader" size="nav" spin className="text-warning" />
-  ) : (
-    <Icon
-      name={state === "failed" ? "alert" : "checkCircle"}
-      size="nav"
-      className={state === "failed" ? "text-danger" : "text-success"}
-    />
-  );
+  let icon = <Icon name="checkCircle" size="nav" className="text-success" />;
+  if (busy) icon = <Icon name="loader" size="nav" spin className="text-warning" />;
+  if (state === "failed") icon = <Icon name="alert" size="nav" className="text-danger" />;
+  // Not an error: the item is there, only its content is missing.
+  if (state === "limited") icon = <Icon name="link" size="nav" className="text-tertiary" />;
 
   if (compact) {
     const label = reason ? `${text} · ${reason}` : text;
@@ -72,7 +70,7 @@ export function FetchIndicator({
         "inline-flex items-center gap-1.5 whitespace-nowrap text-xs",
         state === "failed" && "text-danger",
         state === "retrying" && "text-warning",
-        state === "pending" && "text-tertiary",
+        (state === "pending" || state === "limited") && "text-tertiary",
         state === "ok" && "text-success",
         className,
       )}

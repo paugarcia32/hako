@@ -21,6 +21,7 @@ const syntaxRows = [
   "is:untagged",
   "-is:untagged",
   "is:failed",
+  "is:limited",
   "tag:rust,go",
   "-tag:rust,go",
   "project:hako,infra",

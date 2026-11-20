@@ -23,7 +23,8 @@
     "defuddle": "catalog:",
     "feedsmith": "catalog:",
     "ipaddr.js": "catalog:",
-    "linkedom": "catalog:"
+    "linkedom": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@hako/config": "workspace:*",
