@@ -13,15 +13,30 @@ export function createFetchItemHandler(deps: FetchItemHandlerDeps): JobHandler<F
 
   return {
     payload: FetchItemPayload,
+    visibility: "user",
 
-    async run({ itemId }, { log }) {
+    hooks: {
+      onRetry({ itemId }, repos) {
+        repos.items.setFetchStatus(itemId, "pending");
+      },
+      onCancel({ itemId }, repos) {
+        repos.items.setFetchStatus(itemId, "skipped");
+      },
+      onDismiss({ itemId }, repos) {
+        repos.items.setFetchStatus(itemId, "skipped");
+      },
+    },
+
+    async run({ itemId }, { log, progress }) {
       const item = store.items.findById(itemId);
       if (!item) {
         log.debug({ itemId }, "item deleted or in the trash, not fetched");
         return;
       }
 
+      progress({ step: "fetching_page" });
       const page = await deps.fetchPage(item.url);
+      progress({ step: "extracting_text" });
       const article = await deps.extractArticle(page.html, page.url);
       const isArticle = article.wordCount >= minArticleWords;
       const chunks = isArticle ? toNewChunks(article.contentMd) : [];

@@ -1,4 +1,5 @@
 import {
+  ActivityIndicator,
   Button,
   Checkbox,
   ColorPicker,
@@ -8,6 +9,7 @@ import {
   EmptyState,
   FeedEntryRow,
   FeedFailingBanner,
+  FetchErrorCard,
   FetchIndicator,
   Icon,
   IconButton,
@@ -15,6 +17,7 @@ import {
   IconPicker,
   Input,
   iconGlyphs,
+  JobRow,
   Kbd,
   Menu,
   OriginMarker,
@@ -580,6 +583,80 @@ function ThemePanel({ theme }: PanelProps) {
           <OriginMarker origin="agent" agent="research-bot" compact />
           <OriginMarker origin="user" showUser />
         </Line>
+      </Section>
+
+      <Section title="Background jobs">
+        <div className="flex max-w-80 flex-col gap-px">
+          <ActivityIndicator activeLabel="Fetching 4 items…" failed={2} />
+          <ActivityIndicator failed={1} />
+        </div>
+        <ul className="flex max-w-panel-width flex-col">
+          <JobRow
+            state="queued"
+            title="https://arxiv.org/pdf/2405.11963"
+            mono
+            status="Queued · starts after the current 2"
+            time="now"
+          />
+          <JobRow
+            state="running"
+            title="https://brandur.org/postgres-queues"
+            mono
+            status="Extracting text"
+            progress={0.6}
+            time="4s"
+          />
+          <JobRow
+            state="retrying"
+            title="https://jvns.ca/blog/dns-debugging"
+            mono
+            status="Retrying (2 of 3) · timed out after 30 s"
+            time="1m"
+          />
+          <JobRow
+            state="failed"
+            title="https://medium.com/@platform-notes/zero-downtime"
+            mono
+            status="403 Forbidden · the site blocked the fetch"
+            actions={
+              <Button size="sm" icon="refresh">
+                Retry
+              </Button>
+            }
+          />
+          <JobRow state="done" title="Local-first software: you own your data" time="24m" />
+          <JobRow
+            state="cancelled"
+            title="https://example.com/skipped"
+            mono
+            status="Cancelled"
+            time="2h"
+          />
+        </ul>
+        <FetchErrorCard
+          className="max-w-panel-width"
+          title="Couldn't fetch this page"
+          explanation="medium.com answered 403 Forbidden. The site blocks automated readers, so Hako has the link but not the text."
+          facts={[
+            { label: "Response", value: "403 Forbidden", danger: true },
+            { label: "Attempts", value: "3 of 3 · gave up" },
+            { label: "Last try", value: "Yesterday 18:24" },
+          ]}
+          actions={
+            <>
+              <Button variant="primary" icon="refresh">
+                Retry
+              </Button>
+              <Button variant="ghost">Keep as link only</Button>
+            </>
+          }
+        />
+        <FetchErrorCard
+          className="max-w-panel-width"
+          state="pending"
+          title="Fetching this page…"
+          explanation="Extracting text"
+        />
       </Section>
 
       <Section title="Feedback">

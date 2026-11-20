@@ -67,6 +67,21 @@ describe("createHakoClient", () => {
     });
   });
 
+  describe("jobs", () => {
+    it("builds the job list query and posts retry-failed with its type", async () => {
+      const { fetch, requests } = fakeFetch(() => jsonResponse({ jobs: [], retried: 0 }));
+      const hako = createHakoClient({ baseUrl: "http://h", auth: bearer, fetch });
+
+      await hako.jobs.list({ status: "failed", type: "fetch_item", itemId: "i/1" });
+      await hako.jobs.retryFailed("fetch_item");
+
+      expect(requests[0]?.url).toBe("http://h/api/jobs?status=failed&type=fetch_item&itemId=i%2F1");
+      expect(requests[1]?.method).toBe("POST");
+      expect(requests[1]?.url).toBe("http://h/api/jobs/retry-failed");
+      expect(await requests[1]?.json()).toEqual({ type: "fetch_item" });
+    });
+  });
+
   describe("operations", () => {
     it("hands a mutation's operation to onOperation, with its label decoded", async () => {
       const { fetch } = fakeFetch(

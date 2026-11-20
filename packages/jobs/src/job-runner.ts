@@ -1,4 +1,4 @@
-import type { JobRecord } from "@hako/db";
+import type { JobProgress, JobRecord } from "@hako/db";
 import { AppError, ValidationError } from "@hako/errors";
 import type { JobContext } from "./models/job-context.js";
 import type { JobFailure } from "./models/job-failure.js";
@@ -7,14 +7,19 @@ import type { JobRunnerDeps } from "./models/job-runner-deps.js";
 import type { RegisteredHandler } from "./models/registered-handler.js";
 
 const defaultMaxAttempts = 3;
-const doneRetentionMs = 7 * 24 * 60 * 60 * 1000;
+const day = 24 * 60 * 60 * 1000;
+const doneRetentionMs = 7 * day;
+const failedRetentionMs = 30 * day;
 const cleanupIntervalMs = 6 * 60 * 60 * 1000;
 
 export const defaultBackoffMs = (attempt: number) => 30_000 * 2 ** (attempt - 1);
 
 function toFailure(err: unknown): JobFailure {
-  if (err instanceof AppError) return { code: err.code, message: err.message };
-  return { code: "unexpected_error", message: err instanceof Error ? err.message : String(err) };
+  if (err instanceof AppError) {
+    const details = err.publicDetails();
+    return { code: err.code, message: err.message, ...(details && { details }) };
+  }
+  return { code: "unknown", message: err instanceof Error ? err.message : String(err) };
 }
 
 // Unknown errors may be transient (a locked DB, a flaky socket), so they get retried.
@@ -27,6 +32,7 @@ export function createJobRunner(deps: JobRunnerDeps): JobRunner {
   const concurrency = deps.concurrency ?? 2;
   const pollIntervalMs = deps.pollIntervalMs ?? 1000;
   const shutdownTimeoutMs = deps.shutdownTimeoutMs ?? 10_000;
+  const progressIntervalMs = deps.progressIntervalMs ?? 1000;
   const backoffMs = deps.backoffMs ?? defaultBackoffMs;
 
   const handlers = new Map<string, RegisteredHandler>();
@@ -46,13 +52,52 @@ export function createJobRunner(deps: JobRunnerDeps): JobRunner {
   }
 
   function cleanup() {
-    const deleted = jobs.deleteDoneBefore(new Date(now().getTime() - doneRetentionMs));
-    if (deleted > 0) log.debug({ deleted }, "old jobs deleted");
+    const at = now().getTime();
+    const done = jobs.deleteDoneBefore(new Date(at - doneRetentionMs));
+    const failed = jobs.deleteFailedOrCancelledBefore(new Date(at - failedRetentionMs));
+    if (done + failed > 0) log.debug({ done, failed }, "old jobs deleted");
+  }
+
+  // Throttled to one write per interval; a call inside the interval is written at its end.
+  function progressReporter(job: JobRecord) {
+    let state: JobProgress = {};
+    let lastWriteAt = Number.NEGATIVE_INFINITY;
+    let timer: NodeJS.Timeout | undefined;
+    let stopped = false;
+
+    function write() {
+      clearTimeout(timer);
+      timer = undefined;
+      if (stopped) return;
+      lastWriteAt = now().getTime();
+      try {
+        jobs.setProgress(job.id, state);
+      } catch (err) {
+        // Progress is only informative; the job keeps running without it.
+        log.warn({ err, jobId: job.id }, "job progress could not be saved");
+      }
+    }
+
+    return {
+      report(update: JobProgress) {
+        state = { ...state, ...update };
+        const wait = lastWriteAt + progressIntervalMs - now().getTime();
+        if (wait <= 0) write();
+        else if (!timer) {
+          timer = setTimeout(write, wait);
+          timer.unref();
+        }
+      },
+      stop() {
+        stopped = true;
+        clearTimeout(timer);
+      },
+    };
   }
 
   function failFinally(job: JobRecord, handler: RegisteredHandler, ctx: JobContext, err: unknown) {
     const failure = toFailure(err);
-    jobs.fail(job.id, `${failure.code}: ${failure.message}`, now());
+    jobs.fail(job.id, failure, now());
     ctx.log.warn({ err }, "job failed");
     try {
       handler.onFailed(job.payload, failure, ctx);
@@ -71,20 +116,23 @@ export function createJobRunner(deps: JobRunnerDeps): JobRunner {
   }
 
   async function execute(job: JobRecord, handler: RegisteredHandler) {
+    const progress = progressReporter(job);
     const ctx: JobContext = {
       jobId: job.id,
       attempt: job.attempts,
       log: log.child({ jobId: job.id, jobType: job.type, attempt: job.attempts }),
+      progress: progress.report,
     };
     const startedAt = performance.now();
     ctx.log.debug("job claimed");
     try {
       await handler.run(job.payload, ctx);
     } catch (err) {
+      progress.stop();
       if (isRetryable(err) && job.attempts < job.maxAttempts) {
         const failure = toFailure(err);
         const runAt = new Date(now().getTime() + backoffMs(job.attempts));
-        jobs.retry(job.id, runAt, `${failure.code}: ${failure.message}`, now());
+        jobs.retry(job.id, runAt, failure, now());
         ctx.log.info({ err, retryAt: runAt.toISOString() }, "job failed, will retry");
       } else {
         failFinally(job, handler, ctx, err);
@@ -92,6 +140,7 @@ export function createJobRunner(deps: JobRunnerDeps): JobRunner {
       }
       return;
     }
+    progress.stop();
     jobs.complete(job.id, now());
     enqueueNext(job, handler, ctx);
     ctx.log.debug({ durationMs: Math.round(performance.now() - startedAt) }, "job done");
@@ -120,8 +169,11 @@ export function createJobRunner(deps: JobRunnerDeps): JobRunner {
   }
 
   const runner: JobRunner = {
+    workers: concurrency,
+
     register(type, handler) {
       handlers.set(type, {
+        visibility: handler.visibility,
         async run(payload, ctx) {
           const parsed = handler.payload.safeParse(payload);
           if (!parsed.success) {
@@ -139,7 +191,19 @@ export function createJobRunner(deps: JobRunnerDeps): JobRunner {
           const parsed = handler.payload.safeParse(payload);
           return parsed.success ? handler.next?.(parsed.data, ctx) : undefined;
         },
+        hook(name, payload, repos) {
+          const parsed = handler.payload.safeParse(payload);
+          if (parsed.success) handler.hooks?.[name]?.(parsed.data, repos);
+        },
       });
+    },
+
+    userTypes() {
+      return [...handlers].filter(([, h]) => h.visibility === "user").map(([type]) => type);
+    },
+
+    runHook(name, job, repos) {
+      handlers.get(job.type)?.hook(name, job.payload, repos);
     },
 
     enqueue(request, repo = jobs) {
@@ -150,11 +214,14 @@ export function createJobRunner(deps: JobRunnerDeps): JobRunner {
         type: request.type,
         payload: request.payload,
         ...(request.dedupeKey !== undefined && { dedupeKey: request.dedupeKey }),
+        ...(request.target !== undefined && { target: request.target }),
         maxAttempts: request.maxAttempts ?? defaultMaxAttempts,
         runAt: request.runAt ?? at,
         createdAt: at,
       });
       if (inserted) {
+        // A new attempt at the same work replaces its earlier failure in the failed list.
+        if (request.dedupeKey !== undefined) repo.dismissFailedWithDedupeKey(request.dedupeKey, at);
         log.debug({ jobId: id, jobType: request.type }, "job enqueued");
         // A timer instead of claiming now: inside a transaction the row is not committed yet.
         schedule(0);
@@ -167,6 +234,8 @@ export function createJobRunner(deps: JobRunnerDeps): JobRunner {
       if (requeued > 0) log.info({ requeued }, "interrupted jobs requeued");
       cleanup();
     },
+
+    cleanup,
 
     start() {
       running = true;

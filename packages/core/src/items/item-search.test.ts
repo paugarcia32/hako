@@ -1,14 +1,12 @@
 import type { ExtractedArticle } from "@hako/extractors";
-import type { JobContext } from "@hako/jobs";
-import { pino } from "pino";
 import { describe, expect, it } from "vitest";
 import { ValidationError } from "../errors.js";
 import { createFetchItemHandler } from "../ingestion/fetch-item-handler.js";
 import { createProjectService } from "../projects/project-service.js";
-import { createTestRuntime, user } from "../testing/index.js";
+import { createTestRuntime, testJobContext, user } from "../testing/index.js";
 import { createItemService } from "./item-service.js";
 
-const ctx: JobContext = { jobId: "job-1", attempt: 1, log: pino({ level: "silent" }) };
+const { ctx } = testJobContext();
 const filler = (n: number) =>
   Array.from({ length: n }, (_, i) => `Filler sentence ${i} about gardening and soil.`).join(" ");
 

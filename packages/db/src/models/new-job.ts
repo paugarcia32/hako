@@ -1,3 +1,4 @@
+import type { JobTarget } from "./job-target.js";
 import type { JsonValue } from "./json-value.js";
 
 export type NewJob = {
@@ -5,6 +6,7 @@ export type NewJob = {
   type: string;
   payload: JsonValue;
   dedupeKey?: string;
+  target?: JobTarget;
   maxAttempts: number;
   runAt: Date;
   createdAt: Date;

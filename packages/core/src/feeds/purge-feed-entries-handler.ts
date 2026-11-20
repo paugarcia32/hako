@@ -11,6 +11,7 @@ export function createPurgeFeedEntriesHandler(
 ): JobHandler<PurgeFeedEntriesPayload> {
   return {
     payload: PurgeFeedEntriesPayload,
+    visibility: "internal",
 
     async run(_payload, { log }) {
       const cutoff = new Date(deps.now().getTime() - entryRetentionDays * dayMs);

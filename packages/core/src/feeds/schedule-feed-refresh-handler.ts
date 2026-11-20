@@ -13,6 +13,7 @@ export function createScheduleFeedRefreshHandler(
 ): JobHandler<ScheduleFeedRefreshPayload> {
   return {
     payload: ScheduleFeedRefreshPayload,
+    visibility: "internal",
 
     async run(_payload, { log }) {
       const due = deps.store.feeds.listDueIds(deps.now());

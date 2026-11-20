@@ -18,6 +18,7 @@ import {
   fetchItemJobType,
 } from "@hako/core/ingestion";
 import { createItemService } from "@hako/core/items";
+import { createJobService } from "@hako/core/jobs";
 import { createProjectService } from "@hako/core/projects";
 import { createIndexItemHandler, enqueueStaleIndexes, indexItemJobType } from "@hako/core/search";
 import { createSettingsService } from "@hako/core/settings";
@@ -113,6 +114,7 @@ export function createContainer(deps: ContainerDeps): Container {
       settings: createSettingsService(runtime),
       feeds: createFeedService(feedRuntime),
       feedEntries: createFeedEntryService(runtime),
+      jobs: createJobService({ ...runtime, catalog: jobs }),
     },
     version,
     start() {

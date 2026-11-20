@@ -88,4 +88,29 @@ describe("shortcut registry", () => {
     expect(calls).toEqual(["Edit"]);
     expect(registry.list().map((s) => s.label)).toEqual(["Edit"]);
   });
+
+  it("runs a two-key sequence only when both keys come one after the other", () => {
+    const { registry, calls, add } = setup();
+    add("g j", "Background activity");
+    add("j", "Next item");
+
+    const first = keyEvent("g");
+    registry.handle(first);
+    registry.handle(keyEvent("Shift"));
+    registry.handle(keyEvent("j"));
+    registry.handle(keyEvent("j"));
+
+    expect(first.defaultPrevented).toBe(true);
+    expect(calls).toEqual(["Background activity", "Next item"]);
+  });
+
+  it("does not start a sequence while typing", () => {
+    const { registry, calls, add } = setup();
+    add("g j", "Background activity");
+
+    registry.handle(keyEvent("g", { target: field }));
+    registry.handle(keyEvent("j"));
+
+    expect(calls).toEqual([]);
+  });
 });

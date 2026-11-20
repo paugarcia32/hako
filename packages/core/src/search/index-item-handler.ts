@@ -9,6 +9,7 @@ export function createIndexItemHandler({
 }: IndexItemHandlerDeps): JobHandler<IndexItemPayload> {
   return {
     payload: IndexItemPayload,
+    visibility: "internal",
 
     async run({ itemId }, { log }) {
       if (!store.items.findById(itemId)) {

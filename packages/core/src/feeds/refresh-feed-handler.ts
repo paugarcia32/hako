@@ -19,6 +19,7 @@ export function createRefreshFeedHandler(
 
   return {
     payload: RefreshFeedPayload,
+    visibility: "internal",
 
     async run({ feedId }, { log }) {
       const feed = store.feeds.findById(feedId);

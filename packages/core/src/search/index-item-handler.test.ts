@@ -1,13 +1,11 @@
 import { chunkerVersion } from "@hako/extractors";
-import type { JobContext } from "@hako/jobs";
-import { pino } from "pino";
 import { describe, expect, it } from "vitest";
 import { createItemService } from "../items/item-service.js";
-import { createTestRuntime, user } from "../testing/index.js";
+import { createTestRuntime, testJobContext, user } from "../testing/index.js";
 import { enqueueStaleIndexes } from "./enqueue-stale-indexes.js";
 import { createIndexItemHandler } from "./index-item-handler.js";
 
-const ctx: JobContext = { jobId: "job-1", attempt: 1, log: pino({ level: "silent" }) };
+const { ctx } = testJobContext();
 
 function setUp() {
   const runtime = createTestRuntime();

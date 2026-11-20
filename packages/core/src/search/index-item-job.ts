@@ -7,5 +7,6 @@ export function indexItemJob(itemId: string): JobRequest {
     type: indexItemJobType,
     payload: { itemId },
     dedupeKey: `${indexItemJobType}:${itemId}`,
+    target: { kind: "item", id: itemId },
   };
 }

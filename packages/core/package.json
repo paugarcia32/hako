@@ -24,6 +24,11 @@
       "types": "./dist/ingestion/index.d.ts",
       "default": "./dist/ingestion/index.js"
     },
+    "./jobs": {
+      "@hako/source": "./src/jobs/index.ts",
+      "types": "./dist/jobs/index.d.ts",
+      "default": "./dist/jobs/index.js"
+    },
     "./items": {
       "@hako/source": "./src/items/index.ts",
       "types": "./dist/items/index.d.ts",

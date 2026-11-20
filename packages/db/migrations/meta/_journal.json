@@ -71,6 +71,13 @@
       "when": 1795165433243,
       "tag": "0009_feeds",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1795168457754,
+      "tag": "0010_job_visibility",
+      "breakpoints": true
     }
   ]
 }

@@ -2,6 +2,7 @@ import type { FetchPage } from "@hako/extractors";
 import {
   ItemListResponse,
   ItemSummary,
+  JobListResponse,
   MergePreview,
   ProjectListResponse,
   ProjectSummary,
@@ -70,6 +71,16 @@ describe("trashed items never leak", () => {
     const { api, trashed } = await setUp();
 
     expect(await listIds(api, query)).not.toContain(trashed.id);
+  });
+
+  it("hides the jobs of trashed items from GET /api/jobs", async () => {
+    const { api, trashed, live } = await setUp();
+
+    const res = await api.get("/api/jobs?status=done");
+    const targets = JobListResponse.parse(await res.json()).jobs.map((j) => j.target.id);
+
+    expect(targets).toContain(live.id);
+    expect(targets).not.toContain(trashed.id);
   });
 
   it("still finds the live item, so the queries above do match something", async () => {

@@ -23,6 +23,10 @@ import {
   type ItemListQuery,
   ItemListResponse,
   ItemSummary,
+  Job,
+  type JobListQuery,
+  JobListResponse,
+  JobsSummary,
   MeResponse,
   MergePreview,
   type MergeTagsInput,
@@ -35,6 +39,7 @@ import {
   PurgeResponse,
   type RestoreRequest,
   RestoreResponse,
+  RetryFailedResponse,
   SavedEntry,
   SaveEntriesResponse,
   SaveItemResponse,
@@ -81,6 +86,7 @@ const trashItemPath = resource("/api/trash/items");
 const operationPath = resource("/api/operations");
 const feedPath = resource("/api/feeds");
 const feedEntryPath = resource("/api/feed-entries");
+const jobPath = resource("/api/jobs");
 const Enqueued = z.object({ enqueued: z.number() });
 const cursorQuery = (cursor?: string) => (cursor ? `?cursor=${encodeURIComponent(cursor)}` : "");
 
@@ -303,6 +309,33 @@ export function createHakoClient(options: HakoClientOptions) {
           ...mutation,
         });
       },
+    },
+
+    jobs: {
+      summary: (signal?: AbortSignal) => http.json("/api/jobs/summary", JobsSummary, { signal }),
+      list(query: Partial<JobListQuery>, signal?: AbortSignal) {
+        const params = new URLSearchParams();
+        if (query.status) params.set("status", query.status);
+        if (query.type) params.set("type", query.type);
+        if (query.itemId) params.set("itemId", query.itemId);
+        if (query.cursor) params.set("cursor", query.cursor);
+        if (query.limit) params.set("limit", String(query.limit));
+        const search = params.size > 0 ? `?${params}` : "";
+        return http.json(`/api/jobs${search}`, JobListResponse, { signal });
+      },
+      get: (id: string, signal?: AbortSignal) => http.json(jobPath(id), Job, { signal }),
+      retry: (id: string, mutation?: MutationOptions) =>
+        http.json(`${jobPath(id)}/retry`, Job, { method: "POST", body: {}, ...mutation }),
+      retryFailed: (type?: string, mutation?: MutationOptions) =>
+        http.json("/api/jobs/retry-failed", RetryFailedResponse, {
+          method: "POST",
+          body: type ? { type } : {},
+          ...mutation,
+        }),
+      cancel: (id: string, mutation?: MutationOptions) =>
+        http.json(`${jobPath(id)}/cancel`, Job, { method: "POST", body: {}, ...mutation }),
+      dismiss: (id: string, mutation?: MutationOptions) =>
+        http.json(`${jobPath(id)}/dismiss`, Job, { method: "POST", body: {}, ...mutation }),
     },
 
     feedEntries: {

@@ -91,6 +91,11 @@ Details in the `code-style` skill.
 - Delete means move to trash: it needs `reorganize` + Can delete (`requireDelete()` / `assertCanDelete`). Purge, empty trash and undo are web-session only.
 - Scheduled jobs reschedule themselves with `JobHandler.next` and a dedupe key, and are enqueued once at startup.
 
+## Background jobs
+
+- Every job type is registered with `visibility`. User-visible jobs set a `target` on enqueue, report progress with step codes, and fail with `AppError`s that have stable codes and public `details` (`publicFields`). Add the text for new codes and steps to the web's message map (`apps/web/src/lib/job-messages.ts`).
+- Job hooks (`onRetry`, `onCancel`, `onDismiss`) keep the target's domain state in sync; the runner itself never touches domain tables.
+
 ## Tags
 
 - Tags are looked up by `name_key` (case-insensitive); never compare tag names directly. Tags created by API keys start as `suggested`; only the web session confirms or rejects them.

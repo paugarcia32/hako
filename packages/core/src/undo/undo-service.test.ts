@@ -220,6 +220,9 @@ describe("undoService.undo", () => {
     expect(activityActions.filter((action) => inverses[action] === notUndoable).sort()).toEqual([
       "feed.unsubscribed",
       "item.refetch_requested",
+      "job.cancelled",
+      "job.dismissed",
+      "job.retried",
       "settings.updated",
       "trash.purged",
     ]);

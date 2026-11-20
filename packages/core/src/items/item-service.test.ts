@@ -40,7 +40,12 @@ describe("itemService.create", () => {
     items.create(user, { url: "https://example.com/a" });
 
     expect(enqueued).toEqual([
-      { type: "fetch_item", payload: { itemId: item.id }, dedupeKey: `fetch_item:${item.id}` },
+      {
+        type: "fetch_item",
+        payload: { itemId: item.id },
+        dedupeKey: `fetch_item:${item.id}`,
+        target: { kind: "item", id: item.id },
+      },
     ]);
   });
 

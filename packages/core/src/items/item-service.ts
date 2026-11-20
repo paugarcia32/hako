@@ -4,7 +4,7 @@ import { hasText, parseQuery, type QueryFilter } from "@hako/query";
 import { recordActivity } from "../activity/record-activity.js";
 import { assertLevel } from "../auth/assert-level.js";
 import { NotFoundError, ValidationError } from "../errors.js";
-import { fetchItemJob } from "../ingestion/fetch-item-job.js";
+import { fetchItemJob, fetchItemJobType } from "../ingestion/fetch-item-job.js";
 import { quote } from "../operations/quote.js";
 import { withOperation } from "../operations/with-operation.js";
 import { decodeRelevanceCursor, encodeRelevanceCursor } from "../search/relevance-cursor.js";
@@ -18,6 +18,7 @@ import type { ItemPage } from "./models/item-page.js";
 import type { ItemRevision } from "./models/item-revision.js";
 import type { ItemService } from "./models/item-service.js";
 import type { ItemServiceDeps } from "./models/item-service-deps.js";
+import type { ItemWithContent } from "./models/item-with-content.js";
 import { requireLiveItem, reviseItem } from "./revise-item.js";
 import { saveUrl } from "./save-url.js";
 
@@ -134,8 +135,12 @@ export function createItemService(deps: ItemServiceDeps): ItemService {
     getWithContent(id) {
       const item = store.items.findById(id);
       if (!item) throw itemNotFound(id);
+      const found: ItemWithContent = { item };
       const content = store.itemContent.find(id);
-      return content ? { item, content } : { item };
+      if (content) found.content = content;
+      const fetchJob = store.jobs.latestForTarget(fetchItemJobType, "item", id);
+      if (fetchJob) found.fetchJob = fetchJob;
+      return found;
     },
 
     update(actor, id, changes) {

@@ -9,5 +9,6 @@ export type JobRunnerDeps = {
   concurrency?: number;
   pollIntervalMs?: number;
   shutdownTimeoutMs?: number;
+  progressIntervalMs?: number;
   backoffMs?(attempt: number): number;
 };

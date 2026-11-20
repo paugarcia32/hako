@@ -1,5 +1,6 @@
 import { createServer, type RequestListener } from "node:http";
 import { gzipSync } from "node:zlib";
+import { AppError } from "@hako/errors";
 import { describe, expect, it, onTestFinished } from "vitest";
 import type { HttpResponse } from "../models/http-response.js";
 import type { HttpTransport } from "../models/http-transport.js";
@@ -86,6 +87,37 @@ describe("fetchPage", () => {
     await expect(localFetcher()(base)).rejects.toMatchObject({ code, retryable });
   });
 
+  it("reports the HTTP status and host of a refused page as public details", async () => {
+    const base = await localServer((_req, res) => res.writeHead(403).end());
+
+    const err = await localFetcher()(`${base}/private`).catch((e: unknown) => e);
+
+    expect(err).toBeInstanceOf(AppError);
+    if (err instanceof AppError) {
+      expect(err.publicDetails()).toEqual({ httpStatus: 403, host: "127.0.0.1" });
+    }
+  });
+
+  it("reports a host name that does not resolve as a retryable DNS error with its host", async () => {
+    const unresolvable: ResolveHost = async () => {
+      throw Object.assign(new Error("getaddrinfo ENOTFOUND"), { code: "ENOTFOUND" });
+    };
+    const fetchPage = createPageFetcher({ allowPrivate: false, resolveHost: unresolvable });
+
+    const err = await fetchPage("http://wiki.home.lan/runbooks").catch((e: unknown) => e);
+
+    expect(err).toMatchObject({ code: "fetch_dns", retryable: true });
+    if (err instanceof AppError) expect(err.publicDetails()).toEqual({ host: "wiki.home.lan" });
+  });
+
+  it("reports a host name without addresses as a DNS error", async () => {
+    const fetchPage = createPageFetcher({ allowPrivate: false, resolveHost: fakeDns({}) });
+
+    await expect(fetchPage("https://nowhere.example/")).rejects.toMatchObject({
+      code: "fetch_dns",
+    });
+  });
+
   it("refuses content that is not HTML", async () => {
     const base = await localServer((_req, res) =>
       res.writeHead(200, { "Content-Type": "application/pdf" }).end("%PDF-1.7"),
@@ -123,13 +155,15 @@ describe("fetchPage", () => {
     });
   });
 
-  it("times out a slow site with a retryable error", async () => {
+  it("times out a slow site with a retryable error that says how long it waited", async () => {
     const base = await localServer(() => {});
 
-    await expect(localFetcher({ timeoutMs: 100 })(base)).rejects.toMatchObject({
-      code: "fetch_timeout",
-      retryable: true,
-    });
+    const err = await localFetcher({ timeoutMs: 100 })(base).catch((e: unknown) => e);
+
+    expect(err).toMatchObject({ code: "fetch_timeout", retryable: true });
+    if (err instanceof AppError) {
+      expect(err.publicDetails()).toEqual({ host: "127.0.0.1", timeoutMs: 100 });
+    }
   });
 
   it("reports an unreachable site as a retryable network error", async () => {

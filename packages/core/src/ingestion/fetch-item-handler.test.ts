@@ -1,15 +1,23 @@
 import { ExternalError } from "@hako/errors";
-import { chunkerVersion, type ExtractedArticle, type FetchPage } from "@hako/extractors";
-import type { JobContext } from "@hako/jobs";
+import {
+  chunkerVersion,
+  createPageFetcher,
+  type ExtractedArticle,
+  type FetchPage,
+  type HttpTransport,
+  type ResolveHost,
+} from "@hako/extractors";
+import { createJobRunner } from "@hako/jobs";
 import { pino } from "pino";
 import { describe, expect, it } from "vitest";
 import { createItemService } from "../items/item-service.js";
-import { createTestRuntime, user } from "../testing/index.js";
+import { createTestRuntime, testJobContext, user } from "../testing/index.js";
 import { createTrashService } from "../trash/trash-service.js";
 import { enqueuePendingFetches } from "./enqueue-pending-fetches.js";
 import { createFetchItemHandler } from "./fetch-item-handler.js";
+import { fetchItemJobType } from "./fetch-item-job.js";
 
-const ctx: JobContext = { jobId: "job-1", attempt: 1, log: pino({ level: "silent" }) };
+const { ctx } = testJobContext();
 
 const longArticle: ExtractedArticle = {
   title: "Understanding WAL",
@@ -188,6 +196,86 @@ describe("fetch_item handler", () => {
   });
 });
 
+describe("fetch_item progress and errors", () => {
+  it("reports fetching the page, then extracting the text", async () => {
+    const { items, handler } = setUp();
+    const { item } = items.create(user, { url: "https://notes.example/wal" });
+    const { ctx: tracked, progress } = testJobContext();
+
+    await handler.run({ itemId: item.id }, tracked);
+
+    expect(progress).toEqual([{ step: "fetching_page" }, { step: "extracting_text" }]);
+  });
+
+  const publicHost: ResolveHost = async () => ["93.184.216.34"];
+  const unresolvable: ResolveHost = async () => {
+    throw Object.assign(new Error("getaddrinfo ENOTFOUND"), { code: "ENOTFOUND" });
+  };
+  const forbidden: HttpTransport = async () => ({
+    status: 403,
+    header: () => undefined,
+    body: (async function* () {})(),
+    discard: () => {},
+  });
+  const hanging: HttpTransport = ({ signal }) =>
+    new Promise((_resolve, reject) => {
+      signal.addEventListener("abort", () => reject(signal.reason));
+    });
+
+  it.each([
+    [
+      "a 403",
+      "https://medium.com/@me/post",
+      createPageFetcher({ allowPrivate: false, resolveHost: publicHost, transport: forbidden }),
+      { code: "fetch_http_4xx", details: { httpStatus: 403, host: "medium.com" } },
+    ],
+    [
+      "a DNS failure",
+      "https://wiki.home.lan/runbooks",
+      createPageFetcher({ allowPrivate: false, resolveHost: unresolvable }),
+      { code: "fetch_dns", details: { host: "wiki.home.lan" } },
+    ],
+    [
+      "a timeout",
+      "https://slow.example/",
+      createPageFetcher({
+        allowPrivate: false,
+        resolveHost: publicHost,
+        transport: hanging,
+        timeoutMs: 20,
+      }),
+      { code: "fetch_timeout", details: { host: "slow.example", timeoutMs: 20 } },
+    ],
+  ])(
+    "stores the code and public details of %s on the job",
+    async (_name, url, fetchPage, error) => {
+      const runtime = createTestRuntime();
+      const runner = createJobRunner({
+        jobs: runtime.store.jobs,
+        log: pino({ level: "silent" }),
+        now: runtime.now,
+        newId: runtime.newId,
+      });
+      runner.register(
+        fetchItemJobType,
+        createFetchItemHandler({
+          store: runtime.store,
+          now: runtime.now,
+          fetchPage,
+          extractArticle: async () => longArticle,
+        }),
+      );
+      const items = createItemService({ ...runtime, enqueue: runner.enqueue });
+      const { item } = items.create(user, { url });
+
+      await runner.runDue();
+
+      const job = runtime.store.jobs.latestForTarget(fetchItemJobType, "item", item.id);
+      expect(job?.error).toEqual(error);
+    },
+  );
+});
+
 describe("enqueuePendingFetches", () => {
   it("enqueues a fetch for every pending item", async () => {
     const { items, handler, store, enqueue, enqueued } = setUp();
@@ -198,7 +286,12 @@ describe("enqueuePendingFetches", () => {
 
     expect(enqueuePendingFetches({ store, enqueue })).toBe(1);
     expect(enqueued).toEqual([
-      { type: "fetch_item", payload: { itemId: b.id }, dedupeKey: `fetch_item:${b.id}` },
+      {
+        type: "fetch_item",
+        payload: { itemId: b.id },
+        dedupeKey: `fetch_item:${b.id}`,
+        target: { kind: "item", id: b.id },
+      },
     ]);
   });
 });

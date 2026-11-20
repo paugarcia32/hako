@@ -11,7 +11,8 @@ export type ActivityEntry = {
     | "trash"
     | "settings"
     | "feed"
-    | "feed_entry";
+    | "feed_entry"
+    | "job";
   targetId: string;
   data: ActivityData;
 };

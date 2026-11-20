@@ -182,7 +182,7 @@ describe("GET /api/items/:id", () => {
     await container.jobs.runDue();
 
     const detail = ItemDetail.parse(await (await api.get(`/api/items/${item.id}`)).json());
-    expect(detail).toMatchObject({ fetchStatus: "failed", fetchError: "unexpected_error" });
+    expect(detail).toMatchObject({ fetchStatus: "failed", fetchError: "unknown" });
   });
 
   it("answers 404 for an unknown item", async () => {

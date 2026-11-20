@@ -1,15 +1,22 @@
-import { createJobRunner, type JobContext } from "@hako/jobs";
+import { createJobRunner } from "@hako/jobs";
 import { pino } from "pino";
 import { describe, expect, it } from "vitest";
 import { createSettingsService } from "../settings/settings-service.js";
-import { createFeedServer, createTestRuntime, posts, rssResponse, user } from "../testing/index.js";
+import {
+  createFeedServer,
+  createTestRuntime,
+  posts,
+  rssResponse,
+  testJobContext,
+  user,
+} from "../testing/index.js";
 import { refreshFeedJobType, scheduleFeedRefreshJobType } from "./feed-jobs.js";
 import { createFeedService } from "./feed-service.js";
 import { createPurgeFeedEntriesHandler } from "./purge-feed-entries-handler.js";
 import { createScheduleFeedRefreshHandler } from "./schedule-feed-refresh-handler.js";
 
 const log = pino({ level: "silent" });
-const ctx: JobContext = { jobId: "job-1", attempt: 1, log };
+const { ctx } = testJobContext(log);
 const hour = 60 * 60 * 1000;
 const feedUrl = "https://blog.example.com/feed.xml";
 

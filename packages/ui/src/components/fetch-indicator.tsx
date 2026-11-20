@@ -23,6 +23,7 @@ function describe(state: FetchState, attempt: string | undefined): string {
     case "failed":
       return "Fetch failed";
     case "ok":
+    case "skipped":
       return "Fetched";
   }
 }
@@ -36,7 +37,7 @@ export function FetchIndicator({
   compact,
   className,
 }: Props) {
-  if (state === "ok" && !showOk) return null;
+  if (state === "skipped" || (state === "ok" && !showOk)) return null;
   const text = describe(state, attempt);
   const busy = state === "pending" || state === "retrying";
   const icon = busy ? (

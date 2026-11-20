@@ -65,4 +65,7 @@ export const inverses: Record<ActivityAction, Inverse | typeof notUndoable> = {
   "feed_entry.dismissed": undoEntryStates,
   "feed_entry.undismissed": undoEntryStates,
   "feed_entry.saved": undoEntryStates,
+  "job.retried": notUndoable,
+  "job.cancelled": notUndoable,
+  "job.dismissed": notUndoable,
 };

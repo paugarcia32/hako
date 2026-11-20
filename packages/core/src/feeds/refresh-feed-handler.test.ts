@@ -1,16 +1,21 @@
 import { ExternalError } from "@hako/errors";
-import type { JobContext } from "@hako/jobs";
-import { pino } from "pino";
 import { describe, expect, it } from "vitest";
 import { createProjectService } from "../projects/project-service.js";
-import { createFeedServer, createTestRuntime, posts, rssResponse, user } from "../testing/index.js";
+import {
+  createFeedServer,
+  createTestRuntime,
+  posts,
+  rssResponse,
+  testJobContext,
+  user,
+} from "../testing/index.js";
 import { createFeedEntryService } from "./feed-entry-service.js";
 import { isFailing } from "./feed-rules.js";
 import { createFeedService } from "./feed-service.js";
 import { createRefreshFeedHandler } from "./refresh-feed-handler.js";
 
 const feedUrl = "https://blog.example.com/feed.xml";
-const ctx: JobContext = { jobId: "job-1", attempt: 1, log: pino({ level: "silent" }) };
+const { ctx } = testJobContext();
 const hour = 60 * 60 * 1000;
 
 async function setup(destination: "feeds" | "inbox" = "feeds") {

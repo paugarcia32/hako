@@ -2,7 +2,7 @@ import { createStore } from "@hako/db";
 import { createTestDb } from "@hako/db/testing";
 import { ExternalError, ValidationError } from "@hako/errors";
 import { pino } from "pino";
-import { describe, expect, it, onTestFinished } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { z } from "zod";
 import { createJobRunner } from "./job-runner.js";
 import type { JobFailure } from "./models/job-failure.js";
@@ -35,6 +35,7 @@ function setUp(options: { concurrency?: number } = {}) {
       const attempts: number[] = [];
       runner.register("work", {
         payload: Payload,
+        visibility: "user",
         async run(_payload, ctx) {
           attempts.push(ctx.attempt);
           throw error();
@@ -52,6 +53,7 @@ describe("jobRunner", () => {
     const seen: number[] = [];
     runner.register("work", {
       payload: Payload,
+      visibility: "user",
       run: async ({ n }) => {
         seen.push(n);
       },
@@ -112,7 +114,7 @@ describe("jobRunner", () => {
 
     expect(store.jobs.findById("job-1")).toMatchObject({
       status: "queued",
-      lastError: "unexpected_error: database is locked",
+      lastError: "unknown: database is locked",
     });
   });
 
@@ -136,6 +138,7 @@ describe("jobRunner", () => {
     const seen: number[] = [];
     runner.register("work", {
       payload: Payload,
+      visibility: "user",
       run: async ({ n }) => {
         seen.push(n);
       },
@@ -165,6 +168,7 @@ describe("jobRunner", () => {
     const runs: number[] = [];
     runner.register("daily", {
       payload: Payload,
+      visibility: "user",
       run: async ({ n }) => {
         runs.push(n);
       },
@@ -194,6 +198,7 @@ describe("jobRunner", () => {
     let peak = 0;
     runner.register("work", {
       payload: Payload,
+      visibility: "user",
       async run() {
         running++;
         peak = Math.max(peak, running);
@@ -208,12 +213,171 @@ describe("jobRunner", () => {
     expect(peak).toBe(2);
   });
 
+  it("requires a visibility and lists only the types shown to the user", () => {
+    const { runner } = setUp();
+    const run = async () => {};
+    // @ts-expect-error every job type must say whether the user sees it
+    runner.register("hidden", { payload: Payload, run });
+    runner.register("shown", { payload: Payload, visibility: "user", run });
+    runner.register("internal", { payload: Payload, visibility: "internal", run });
+
+    expect(runner.userTypes()).toEqual(["shown"]);
+  });
+
+  it("stores the target, when the job started and when it finished", async () => {
+    const { runner, store, advance } = setUp();
+    runner.register("work", {
+      payload: Payload,
+      visibility: "user",
+      run: async () => advance(500),
+    });
+
+    runner.enqueue({ type: "work", payload: { n: 1 }, target: { kind: "item", id: "item-1" } });
+    await runner.runDue();
+
+    expect(store.jobs.findById("job-1")).toMatchObject({
+      target: { kind: "item", id: "item-1" },
+      startedAt: new Date("2026-01-01T00:00:00.000Z"),
+      finishedAt: new Date("2026-01-01T00:00:00.500Z"),
+    });
+  });
+
+  it("stores an error's code and public details, and `unknown` for plain errors", async () => {
+    const { runner, store } = setUp();
+    runner.register("work", {
+      payload: Payload,
+      visibility: "user",
+      async run({ n }) {
+        if (n === 2) throw new Error("socket hang up");
+        throw new ExternalError(
+          "fetch_http_4xx",
+          "Refused",
+          { url: "https://medium.com/@me/secret?token=x", httpStatus: 403, host: "medium.com" },
+          { retryable: false, publicFields: ["httpStatus", "host"] },
+        );
+      },
+    });
+
+    runner.enqueue({ type: "work", payload: { n: 1 } });
+    runner.enqueue({ type: "work", payload: { n: 2 }, maxAttempts: 1 });
+    await runner.runDue();
+
+    expect(store.jobs.findById("job-1")).toMatchObject({
+      status: "failed",
+      error: { code: "fetch_http_4xx", details: { httpStatus: 403, host: "medium.com" } },
+      lastError: "fetch_http_4xx: Refused",
+    });
+    expect(store.jobs.findById("job-2")?.error).toEqual({ code: "unknown" });
+    expect(store.jobs.findById("job-2")?.lastError).toBe("unknown: socket hang up");
+  });
+
+  it("writes progress at most once per interval and still writes the last report", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    const { runner, store, advance } = setUp();
+    let release = () => {};
+    let reported = () => {};
+    const reportedAll = new Promise<void>((resolve) => {
+      reported = resolve;
+    });
+    runner.register("work", {
+      payload: Payload,
+      visibility: "user",
+      async run(_payload, ctx) {
+        ctx.progress({ step: "fetching_page" });
+        ctx.progress({ step: "extracting_text" });
+        ctx.progress({ done: 1, total: 2 });
+        reported();
+        await new Promise<void>((resolve) => {
+          release = resolve;
+        });
+      },
+    });
+
+    runner.enqueue({ type: "work", payload: { n: 1 } });
+    const done = runner.runDue();
+    await reportedAll;
+    expect(store.jobs.findById("job-1")?.progress).toEqual({ step: "fetching_page" });
+
+    advance(1000);
+    vi.advanceTimersByTime(1000);
+    expect(store.jobs.findById("job-1")?.progress).toEqual({
+      step: "extracting_text",
+      done: 1,
+      total: 2,
+    });
+
+    release();
+    await done;
+    expect(store.jobs.findById("job-1")?.progress).toBeUndefined();
+  });
+
+  it("deletes failed and cancelled jobs 30 days after they finished, done ones after 7", async () => {
+    const { runner, store, advance } = setUp();
+    const day = 24 * 60 * 60 * 1000;
+    runner.register("work", {
+      payload: Payload,
+      visibility: "user",
+      async run({ n }) {
+        if (n === 1) throw new ValidationError("bad", "Bad");
+      },
+    });
+    runner.enqueue({ type: "work", payload: { n: 1 } });
+    runner.enqueue({ type: "work", payload: { n: 2 } });
+    await runner.runDue();
+    runner.enqueue({ type: "work", payload: { n: 3 }, runAt: new Date("2027-01-01") });
+    store.jobs.cancel("job-3", new Date("2026-01-01T00:00:00.000Z"));
+
+    advance(8 * day);
+    runner.cleanup();
+    expect(store.jobs.findById("job-2")).toBeUndefined();
+    expect(store.jobs.findById("job-1")?.status).toBe("failed");
+
+    advance(22 * day + 1);
+    runner.cleanup();
+    expect(store.jobs.findById("job-1")).toBeUndefined();
+    expect(store.jobs.findById("job-3")).toBeUndefined();
+  });
+
+  it("replaces an earlier failure with the same dedupe key in the failed list", async () => {
+    const { runner, store, registerFailing } = setUp();
+    registerFailing(() => new ValidationError("bad", "Bad"));
+    runner.enqueue({ type: "work", payload: { n: 1 }, dedupeKey: "work:1" });
+    await runner.runDue();
+
+    runner.enqueue({ type: "work", payload: { n: 1 }, dedupeKey: "work:1" });
+
+    expect(store.jobs.findById("job-1")?.dismissedAt).toBeDefined();
+  });
+
+  it("runs a type's hook with the parsed payload", () => {
+    const { runner, store } = setUp();
+    const seen: number[] = [];
+    runner.register("work", {
+      payload: Payload,
+      visibility: "user",
+      run: async () => {},
+      hooks: { onDismiss: ({ n }) => seen.push(n) },
+    });
+    runner.enqueue({ type: "work", payload: { n: 4 } });
+    const job = store.jobs.findById("job-1");
+    if (!job) throw new Error("job missing");
+
+    runner.runHook("onDismiss", job, store);
+    runner.runHook("onRetry", job, store);
+
+    expect(seen).toEqual([4]);
+  });
+
   it("picks up an enqueued job by itself once started and waits for it on stop", async () => {
     const { runner, store } = setUp();
     let release = () => {};
     const claimed = new Promise<void>((resolveClaimed) => {
       runner.register("work", {
         payload: Payload,
+        visibility: "user",
         run: () =>
           new Promise<void>((resolve) => {
             release = resolve;

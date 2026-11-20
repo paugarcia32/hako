@@ -10,12 +10,14 @@ import { AppShell } from "./components/app-shell.js";
 import { RequireSession } from "./components/require-session.js";
 import { FeedsPageSearch } from "./models/feeds-page-search.js";
 import { ItemDetailSearch } from "./models/item-detail-search.js";
+import { JobsPageSearch } from "./models/jobs-page-search.js";
 import { SearchPageSearch } from "./models/search-page-search.js";
 import { StatusSearch } from "./models/status-search.js";
 import { TagsPageSearch } from "./models/tags-page-search.js";
 import { TrashPageSearch } from "./models/trash-page-search.js";
 import { FeedsPage } from "./pages/feeds-page.js";
 import { ItemDetailPage } from "./pages/item-detail-page.js";
+import { JobsPage } from "./pages/jobs-page.js";
 import { ProjectPage } from "./pages/project-page.js";
 import { ProjectsPage } from "./pages/projects-page.js";
 import { SearchPage } from "./pages/search-page.js";
@@ -139,6 +141,12 @@ const routeTree = rootRoute.addChildren([
     component: FeedsPage,
   }),
   createRoute({ getParentRoute: () => rootRoute, path: "/settings", component: SettingsPage }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/settings/jobs",
+    validateSearch: (search) => JobsPageSearch.parse(search),
+    component: JobsPage,
+  }),
   ...(import.meta.env.DEV
     ? [
         createRoute({

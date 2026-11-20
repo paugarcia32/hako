@@ -8,7 +8,12 @@ export const scheduleFeedRefreshIntervalMs = 5 * 60 * 1000;
 export const purgeFeedEntriesIntervalMs = 24 * 60 * 60 * 1000;
 
 export function refreshFeedJob(feedId: string): JobRequest {
-  return { type: refreshFeedJobType, payload: { feedId }, dedupeKey: `feed:${feedId}` };
+  return {
+    type: refreshFeedJobType,
+    payload: { feedId },
+    dedupeKey: `feed:${feedId}`,
+    target: { kind: "feed", id: feedId },
+  };
 }
 
 export function scheduleFeedRefreshJob(runAt?: Date): JobRequest {

@@ -6,6 +6,7 @@ import {
 } from "@hako/schemas";
 import {
   Button,
+  buttonClassName,
   Checkbox,
   Dialog,
   EmptyState,
@@ -17,6 +18,7 @@ import {
   Switch,
   useToast,
 } from "@hako/ui";
+import { Link } from "@tanstack/react-router";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { ConnectExtension } from "../components/connect-extension.js";
 import { CopyField } from "../components/copy-field.js";
@@ -295,6 +297,14 @@ export function SettingsPage() {
       <SettingsSection title="Data">
         <TrashRetentionSetting />
         <OpmlSetting />
+        <SettingsRow
+          label="Background jobs"
+          description="What the workers are doing, what failed and why. Kept for 7 days."
+        >
+          <Link to="/settings/jobs" search={{}} className={buttonClassName("secondary", "sm")}>
+            View all jobs
+          </Link>
+        </SettingsRow>
       </SettingsSection>
 
       <SettingsSection title="Connections">

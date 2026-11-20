@@ -16,12 +16,23 @@ export function parseKeys(keys: string): ParsedKeys {
   };
 }
 
-function normalize(keys: string): string {
+const modifierKeys = new Set(["Shift", "Control", "Alt", "Meta"]);
+
+// "g j" is a sequence: press G, then J.
+function steps(keys: string): string[] {
+  return keys === " " ? [keys] : keys.split(" ");
+}
+
+function normalizeStep(keys: string): string {
   const { key, mod, shift, alt } = parseKeys(keys);
   const modified = mod || shift || alt;
   return [mod && "mod", shift && "shift", alt && "alt", modified ? key.toLowerCase() : key]
     .filter(Boolean)
     .join("+");
+}
+
+function normalize(keys: string): string {
+  return steps(keys).map(normalizeStep).join(" ");
 }
 
 function matches(parsed: ParsedKeys, event: KeyEventLike): boolean {
@@ -39,6 +50,7 @@ export function createShortcutRegistry(
   const shortcuts = new Map<string, Shortcut>();
   const listeners = new Set<() => void>();
   let snapshot: Shortcut[] = [];
+  let pendingPrefix: string | undefined;
 
   function changed() {
     snapshot = [...shortcuts.values()];
@@ -60,13 +72,28 @@ export function createShortcutRegistry(
     },
 
     handle(event: KeyEventLike): boolean {
-      if (event.defaultPrevented) return false;
+      if (event.defaultPrevented || modifierKeys.has(event.key)) return false;
       const typing = isTyping(event.target);
+      const prefix = pendingPrefix;
+      pendingPrefix = undefined;
       for (const shortcut of shortcuts.values()) {
         if (typing && !shortcut.allowInInputs) continue;
-        if (!matches(parseKeys(shortcut.keys), event)) continue;
+        const [first, second, ...rest] = steps(shortcut.keys);
+        if (!first || rest.length > 0) continue;
+        const done = second
+          ? prefix === first && matches(parseKeys(second), event)
+          : matches(parseKeys(first), event);
+        if (!done) continue;
         event.preventDefault();
         shortcut.run();
+        return true;
+      }
+      if (typing) return false;
+      for (const shortcut of shortcuts.values()) {
+        const [first, second] = steps(shortcut.keys);
+        if (!first || !second || !matches(parseKeys(first), event)) continue;
+        event.preventDefault();
+        pendingPrefix = first;
         return true;
       }
       return false;

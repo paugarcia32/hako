@@ -139,8 +139,17 @@ export function feedEntriesQuery(view: FeedEntryView, feedId?: string) {
 export function invalidateLibrary(queryClient: QueryClient) {
   return Promise.all(
     // "smart-views" covers the counts and the views, whose queries a rename may rewrite.
-    ["items", "item", "projects", "tags", "smart-views", "trash", "feeds", "feed-entries"].map(
-      (key) => queryClient.invalidateQueries({ queryKey: [key] }),
-    ),
+    // "jobs": refetching, trashing or dismissing changes the background activity too.
+    [
+      "items",
+      "item",
+      "projects",
+      "tags",
+      "smart-views",
+      "trash",
+      "feeds",
+      "feed-entries",
+      "jobs",
+    ].map((key) => queryClient.invalidateQueries({ queryKey: [key] })),
   );
 }

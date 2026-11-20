@@ -8,6 +8,7 @@ import type { LibraryTarget } from "../models/library-target.js";
 import type { SignedInSession } from "../models/signed-in-session.js";
 import { healthQuery, tagsQuery, trashSummaryQuery } from "../queries/library-queries.js";
 import { useLibraryMutation } from "../queries/use-library-mutation.js";
+import { BackgroundActivity } from "./background-activity.js";
 import { ConfirmDialog } from "./confirm-dialog.js";
 import { FeedsSection } from "./feeds-section.js";
 import { NameDialog } from "./name-dialog.js";
@@ -163,6 +164,7 @@ export function Sidebar({ session, onSearch, onAddItem, onNewProject }: Props) {
       </SidebarSection>
 
       <div className="mt-auto flex flex-col gap-px">
+        <BackgroundActivity />
         <SidebarItem asChild icon="settings" label="Settings">
           <Link to="/settings" />
         </SidebarItem>

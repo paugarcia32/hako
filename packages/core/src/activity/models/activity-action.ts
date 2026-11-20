@@ -31,6 +31,9 @@ export const activityActions = [
   "feed_entry.dismissed",
   "feed_entry.undismissed",
   "feed_entry.saved",
+  "job.retried",
+  "job.cancelled",
+  "job.dismissed",
 ] as const;
 
 export type ActivityAction = (typeof activityActions)[number];

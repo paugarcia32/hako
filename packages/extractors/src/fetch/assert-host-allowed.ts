@@ -11,7 +11,7 @@ export function blockedError(hostname: string) {
 
 export function assertAddressesAllowed(hostname: string, addresses: string[]): void {
   if (addresses.length === 0) {
-    throw fetchError("fetch_network", "The host name could not be resolved", { host: hostname });
+    throw fetchError("fetch_dns", "The host name could not be resolved", { host: hostname });
   }
   if (!addresses.every(isPublicAddress)) throw blockedError(hostname);
 }

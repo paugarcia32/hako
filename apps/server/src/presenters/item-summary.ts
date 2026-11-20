@@ -1,6 +1,7 @@
 import type { ItemPage, ItemWithContent } from "@hako/core/items";
 import type { ItemRecord } from "@hako/db";
 import type { ItemDetail, ItemSummary } from "@hako/schemas";
+import { toItemFetch } from "./job.js";
 import { toProjectRef } from "./project-ref.js";
 
 export function toItemSummary(item: ItemRecord): ItemSummary {
@@ -29,12 +30,13 @@ export function toItemSummary(item: ItemRecord): ItemSummary {
   return summary;
 }
 
-export function toItemDetail({ item, content }: ItemWithContent): ItemDetail {
+export function toItemDetail({ item, content, fetchJob }: ItemWithContent): ItemDetail {
   const detail: ItemDetail = toItemSummary(item);
   if (content) {
     detail.contentMd = content.contentMd;
     detail.wordCount = content.wordCount;
   }
+  if (fetchJob) detail.fetch = toItemFetch(fetchJob);
   return detail;
 }
 

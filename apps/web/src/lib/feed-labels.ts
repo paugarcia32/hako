@@ -21,6 +21,7 @@ const reasons: Record<string, string> = {
   fetch_http_5xx: "The site had an error",
   fetch_timeout: "Timed out",
   fetch_network: "Unreachable",
+  fetch_dns: "Host not found",
   fetch_rate_limited: "Rate limited",
   fetch_blocked: "Private address",
   fetch_too_large: "Too large",

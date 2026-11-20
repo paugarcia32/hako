@@ -1,16 +1,14 @@
-import type { JobContext } from "@hako/jobs";
-import { pino } from "pino";
 import { describe, expect, it } from "vitest";
 import { enqueuePendingFetches } from "../ingestion/enqueue-pending-fetches.js";
 import { createItemService } from "../items/item-service.js";
 import { enqueueStaleIndexes } from "../search/enqueue-stale-indexes.js";
 import { createIndexItemHandler } from "../search/index-item-handler.js";
-import { createTestRuntime, user } from "../testing/index.js";
+import { createTestRuntime, testJobContext, user } from "../testing/index.js";
 import { createPurgeTrashHandler } from "./purge-trash-handler.js";
 import { purgeTrashJob, purgeTrashJobType } from "./purge-trash-job.js";
 import { createTrashService } from "./trash-service.js";
 
-const ctx: JobContext = { jobId: "job-1", attempt: 1, log: pino({ level: "silent" }) };
+const { ctx } = testJobContext();
 const day = 24 * 60 * 60 * 1000;
 
 function setUp() {

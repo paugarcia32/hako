@@ -7,7 +7,7 @@ import type { PageFetcherOptions } from "../models/page-fetcher-options.js";
 import type { ServedResponse } from "../models/served-response.js";
 import { assertHostAllowed } from "./assert-host-allowed.js";
 import { decodeHtml } from "./decode-html.js";
-import { fetchError } from "./fetch-error.js";
+import { fetchError, hostOf } from "./fetch-error.js";
 import { guardedLookup } from "./guarded-lookup.js";
 import { createNodeHttpTransport } from "./node-http-transport.js";
 import { resolveWithDns } from "./resolve-with-dns.js";
@@ -43,7 +43,7 @@ function assertOk(res: HttpResponse, url: URL) {
   const { status } = res;
   if (status >= 200 && status < 300) return;
   res.discard();
-  const details = { url: url.toString(), status };
+  const details = { url: url.toString(), host: url.hostname, httpStatus: status };
   if (status === 429) throw fetchError("fetch_rate_limited", "The site is rate limiting", details);
   if (status >= 500) throw fetchError("fetch_http_5xx", "The site had an error", details);
   throw fetchError("fetch_http_4xx", "The site refused the page", details);
@@ -88,16 +88,19 @@ function errnoCode(err: unknown): string | undefined {
   return typeof err.code === "string" ? err.code : undefined;
 }
 
-function toFetchError(err: unknown, signal: AbortSignal, url: string): AppError {
+const dnsErrnoCodes = new Set(["ENOTFOUND", "EAI_AGAIN", "EAI_NONAME", "EAI_FAIL"]);
+
+function toFetchError(err: unknown, signal: AbortSignal, url: string, timeoutMs: number): AppError {
   if (err instanceof AppError) return err;
-  if (signal.aborted) return fetchError("fetch_timeout", "The site took too long", { url }, err);
+  const host = hostOf(url);
+  if (signal.aborted) {
+    return fetchError("fetch_timeout", "The site took too long", { url, host, timeoutMs }, err);
+  }
   const code = errnoCode(err);
-  return fetchError(
-    "fetch_network",
-    "The site could not be reached",
-    { url, ...(code && { code }) },
-    err,
-  );
+  if (code && dnsErrnoCodes.has(code)) {
+    return fetchError("fetch_dns", "The host name could not be resolved", { url, host, code }, err);
+  }
+  return fetchError("fetch_network", "The site could not be reached", { url, host, code }, err);
 }
 
 function createFetcher(options: PageFetcherOptions) {
@@ -171,7 +174,7 @@ function createFetcher(options: PageFetcherOptions) {
     try {
       return await follow(new URL(input), signal, headers, allowedTypes);
     } catch (err) {
-      throw toFetchError(err, signal, input);
+      throw toFetchError(err, signal, input, timeoutMs);
     }
   };
 }
@@ -182,7 +185,11 @@ export function createPageFetcher(options: PageFetcherOptions): FetchPage {
     const res = await fetcher(input, pageHeaders, htmlTypes);
     // Page requests are never conditional, so a 304 here is a broken site.
     if (res.kind === "not_modified") {
-      throw fetchError("fetch_http_4xx", "The site refused the page", { url: input, status: 304 });
+      throw fetchError("fetch_http_4xx", "The site refused the page", {
+        url: input,
+        host: hostOf(input),
+        httpStatus: 304,
+      });
     }
     return { url: res.url, html: res.text };
   };

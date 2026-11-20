@@ -23,6 +23,19 @@ export function formatRowDate(iso: string, now: Date = new Date()): string {
   return dateFormat.format(date);
 }
 
+const timeFormat = new Intl.DateTimeFormat(undefined, { timeStyle: "short" });
+
+// "Today 18:24", "Yesterday 18:24", "Nov 12 18:24".
+export function formatDateTime(iso: string, now: Date = new Date()): string {
+  const date = new Date(iso);
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  let day = monthDay.format(date);
+  if (date.toDateString() === now.toDateString()) day = "Today";
+  else if (date.toDateString() === yesterday.toDateString()) day = "Yesterday";
+  return `${day} ${timeFormat.format(date)}`;
+}
+
 export function domainOf(url: string): string {
   return URL.canParse(url) ? new URL(url).hostname.replace(/^www\./, "") : url;
 }

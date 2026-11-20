@@ -9,6 +9,7 @@ export function createPurgeTrashHandler(
 ): JobHandler<PurgeTrashPayload> {
   return {
     payload: PurgeTrashPayload,
+    visibility: "internal",
 
     async run(_payload, { log }) {
       const purged = deps.trash.purgeExpired();

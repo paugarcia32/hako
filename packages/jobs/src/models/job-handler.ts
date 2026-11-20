@@ -1,10 +1,14 @@
 import type { z } from "zod";
 import type { JobContext } from "./job-context.js";
 import type { JobFailure } from "./job-failure.js";
+import type { JobHooks } from "./job-hooks.js";
 import type { JobRequest } from "./job-request.js";
+import type { JobVisibility } from "./job-visibility.js";
 
 export type JobHandler<T> = {
   payload: z.ZodType<T>;
+  visibility: JobVisibility;
+  hooks?: JobHooks<T>;
   run(payload: T, ctx: JobContext): Promise<void>;
   // Called once, when the job will not be retried any more.
   onFailed?(payload: T, failure: JobFailure, ctx: JobContext): void;

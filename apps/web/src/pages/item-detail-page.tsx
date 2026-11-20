@@ -5,6 +5,7 @@ import {
   Icon,
   IconButton,
   Input,
+  Menu,
   SegmentedControl,
   type SegmentOption,
   Select,
@@ -18,10 +19,11 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { Favicon } from "../components/favicon.js";
+import { ItemFetchCard } from "../components/item-fetch-card.js";
 import { MarkdownContent } from "../components/markdown-content.js";
 import { SimilarTagsHint } from "../components/similar-tags-hint.js";
 import { errorMessage } from "../lib/error-message.js";
-import { fetchErrorMessage } from "../lib/fetch-error-message.js";
+
 import { domainOf, formatDate } from "../lib/format.js";
 import { hako } from "../lib/hako-client.js";
 import { parseTags } from "../lib/parse-tags.js";
@@ -151,6 +153,22 @@ function ItemDetailView({ item, existing }: DetailProps) {
             <Icon name="external" />
           </a>
         </Tooltip>
+        {item.fetchStatus === "skipped" && (
+          <Menu
+            align="end"
+            trigger={<IconButton icon="more" label="More actions" />}
+            items={[
+              {
+                label: "Fetch again",
+                icon: "refresh",
+                onSelect: () =>
+                  retry.mutate(undefined, {
+                    onError: (err) => toast.show({ message: errorMessage(err), tone: "danger" }),
+                  }),
+              },
+            ]}
+          />
+        )}
         <IconButton icon="trash" label="Delete" disabled={remove.isPending} onClick={deleteItem} />
       </div>
 
@@ -184,6 +202,8 @@ function ItemDetailView({ item, existing }: DetailProps) {
         </a>
         {item.description && <p className="mt-2 text-secondary text-sm">{item.description}</p>}
       </div>
+
+      <ItemFetchCard item={item} />
 
       <dl className="grid grid-cols-1 items-start gap-x-4 gap-y-2 sm:grid-cols-[auto_1fr]">
         <Property label="Project">
@@ -253,19 +273,11 @@ function ItemDetailView({ item, existing }: DetailProps) {
           {item.readAt && ` · read ${formatDate(item.readAt)}`}
           {item.archivedAt && ` · archived ${formatDate(item.archivedAt)}`}
         </Property>
-        <Property label="Fetch">
-          <FetchIndicator
-            state={item.fetchStatus}
-            showOk
-            {...(item.fetchStatus === "failed" && {
-              reason: fetchErrorMessage(item.fetchError),
-              onRetry: () =>
-                retry.mutate(undefined, {
-                  onError: (err) => toast.show({ message: errorMessage(err), tone: "danger" }),
-                }),
-            })}
-          />
-        </Property>
+        {item.fetchStatus === "ok" && (
+          <Property label="Fetch">
+            <FetchIndicator state="ok" showOk />
+          </Property>
+        )}
       </dl>
 
       {item.contentMd ? (

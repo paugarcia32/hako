@@ -26,3 +26,20 @@ describe("AppError", () => {
     );
   });
 });
+
+describe("AppError.publicDetails", () => {
+  it("keeps only the primitive fields marked as public", () => {
+    const err = new ExternalError(
+      "fetch_http_4xx",
+      "Refused",
+      { url: "https://medium.com/a", httpStatus: 403, host: "medium.com", nested: { a: 1 } },
+      { publicFields: ["httpStatus", "host", "nested"] },
+    );
+
+    expect(err.publicDetails()).toEqual({ httpStatus: 403, host: "medium.com" });
+  });
+
+  it("has no public details when nothing is marked", () => {
+    expect(new ValidationError("x", "x", { field: "url" }).publicDetails()).toBeUndefined();
+  });
+});
