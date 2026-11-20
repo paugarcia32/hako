@@ -329,6 +329,7 @@ describe("item activity log", () => {
         data: {
           title: { from: "example.com", to: "New" },
           titleSource: { from: "default", to: "user" },
+          editedFields: { from: [], to: ["title"] },
         },
       },
     ]);

@@ -32,7 +32,7 @@ export function toItemSummary(item: ItemRecord): ItemSummary {
 }
 
 export function toItemDetail({ item, content, fetchJob }: ItemWithContent): ItemDetail {
-  const detail: ItemDetail = toItemSummary(item);
+  const detail: ItemDetail = { ...toItemSummary(item), editedFields: item.editedFields };
   if (content) {
     detail.contentMd = content.contentMd;
     detail.wordCount = content.wordCount;

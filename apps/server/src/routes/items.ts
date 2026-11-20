@@ -5,7 +5,9 @@ import {
   type ItemListResponse,
   RefetchItemsInput,
   type RefetchItemsResponse,
+  ResetItemFieldsInput,
   type SaveItemResponse,
+  SetItemContentInput,
   TrashItemsInput,
   type TrashItemsResponse,
   UpdateItemInput,
@@ -75,6 +77,20 @@ export const items = new Hono<AppEnv>()
     const item = c.var.container.services.items.refetch(currentActor(c), c.req.param("id"));
     c.var.log.info({ itemId: item.id, url: item.url }, "item refetch requested");
     return c.json(toItemSummary(item), 202);
+  })
+  .put("/:id/content", requireLevel("reorganize"), async (c) => {
+    const { markdown } = await parseJson(c, SetItemContentInput);
+    const items = c.var.container.services.items;
+    const item = items.setContent(currentActor(c), c.req.param("id"), markdown);
+    c.var.log.info({ itemId: item.id, length: markdown.length }, "item text pasted");
+    return c.json(toItemDetail(items.getWithContent(item.id)));
+  })
+  .post("/:id/reset", requireLevel("reorganize"), async (c) => {
+    const { fields } = await parseJson(c, ResetItemFieldsInput);
+    const items = c.var.container.services.items;
+    const item = items.resetFields(currentActor(c), c.req.param("id"), fields);
+    c.var.log.info({ itemId: item.id, fields }, "item fields reset to the fetched values");
+    return c.json(toItemDetail(items.getWithContent(item.id)), 202);
   })
   .delete("/:id", requireDelete(), (c) => {
     const id = c.req.param("id");

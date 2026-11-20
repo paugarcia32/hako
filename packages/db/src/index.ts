@@ -11,6 +11,7 @@ export { type DeletionKind, deletionKinds } from "./models/deletion-kind.js";
 export type { DeletionPage } from "./models/deletion-page.js";
 export type { DeletionRecord } from "./models/deletion-record.js";
 export type { DeletionSummary } from "./models/deletion-summary.js";
+export { type EditableField, editableFields } from "./models/editable-field.js";
 export { type FeedDestination, feedDestinations } from "./models/feed-destination.js";
 export type { FeedEntriesRepository } from "./models/feed-entries-repository.js";
 export type { FeedEntryContent } from "./models/feed-entry-content.js";
@@ -36,6 +37,7 @@ export type { ItemContentRepository } from "./models/item-content-repository.js"
 export type { ItemCountQuery } from "./models/item-count-query.js";
 export type { ItemCursor } from "./models/item-cursor.js";
 export type { ItemFetchResult } from "./models/item-fetch-result.js";
+export type { ItemFetchState } from "./models/item-fetch-state.js";
 export type { ItemFilter } from "./models/item-filter.js";
 export { type ItemGroupBy, itemGroupBys } from "./models/item-group-by.js";
 export { type ItemGroupCount, noProjectGroupKey } from "./models/item-group-count.js";

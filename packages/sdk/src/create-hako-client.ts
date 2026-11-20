@@ -12,6 +12,7 @@ import {
   DeleteItemResponse,
   DeleteProjectResult,
   DiscoverFeedResponse,
+  type EditableField,
   EntryUpdateResponse,
   ExpiringTrashResponse,
   Feed,
@@ -134,6 +135,18 @@ export function createHakoClient(options: HakoClientOptions) {
         http.json(`${itemPath(id)}/refetch`, ItemSummary, {
           method: "POST",
           body: {},
+          ...mutation,
+        }),
+      setContent: (id: string, markdown: string, mutation?: MutationOptions) =>
+        http.json(`${itemPath(id)}/content`, ItemDetail, {
+          method: "PUT",
+          body: { markdown },
+          ...mutation,
+        }),
+      resetFields: (id: string, fields: EditableField[], mutation?: MutationOptions) =>
+        http.json(`${itemPath(id)}/reset`, ItemDetail, {
+          method: "POST",
+          body: { fields },
           ...mutation,
         }),
       refetchMany: (ids: string[], mutation?: MutationOptions) =>

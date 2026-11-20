@@ -1,3 +1,4 @@
+import type { EditableField } from "./editable-field.js";
 import type { FetchStatus } from "./fetch-status.js";
 import type { ItemStatus } from "./item-status.js";
 import type { ItemType } from "./item-type.js";
@@ -9,6 +10,9 @@ export type ItemRow = {
   urlNormalized: string;
   title: string;
   titleSource: TitleSource;
+  // Defaults to none on insert.
+  editedFields?: EditableField[];
+  description?: string;
   type: ItemType;
   status: ItemStatus;
   projectId?: string;

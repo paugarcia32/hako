@@ -2,12 +2,14 @@ import type { FetchPage } from "@hako/extractors";
 import {
   DeleteItemResponse,
   ItemDetail,
+  ItemExistsDetails,
   ItemListResponse,
   ItemSummary,
   ProjectSummary,
   RefetchItemsResponse,
 } from "@hako/schemas";
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import { apiClient, createTestApiKey, createTestContainer, signUpOwner } from "../testing/index.js";
 
 const articleHtml = `<html lang="en"><head><title>A long read</title>
@@ -258,6 +260,74 @@ describe("POST /api/items/:id/refetch", () => {
     expect((await add.post(`/api/items/${item.id}/refetch`, {})).status).toBe(403);
     expect((await reorganize.post(`/api/items/${item.id}/refetch`, {})).status).toBe(202);
     expect((await owner.post("/api/items/missing/refetch", {})).status).toBe(404);
+  });
+});
+
+describe("editing an item", () => {
+  it("edits the description and marks it edited", async () => {
+    const { api } = await setUp();
+    const { item } = await saveItem(api, { url: "https://a.example/x" });
+
+    expect((await api.patch(`/api/items/${item.id}`, { description: "Mine" })).status).toBe(200);
+    const detail = ItemDetail.parse(await (await api.get(`/api/items/${item.id}`)).json());
+
+    expect(detail).toMatchObject({ description: "Mine", editedFields: ["description"] });
+    await api.patch(`/api/items/${item.id}`, { description: null });
+    const cleared = ItemDetail.parse(await (await api.get(`/api/items/${item.id}`)).json());
+    expect(cleared.description).toBeUndefined();
+  });
+
+  it("answers 409 item_exists with the other item when the URL is taken", async () => {
+    const { api } = await setUp();
+    const { item } = await saveItem(api, { url: "https://a.example/x" });
+    const { item: other } = await saveItem(api, { url: "https://b.example/y" });
+
+    const res = await api.patch(`/api/items/${item.id}`, { url: "https://b.example/y" });
+
+    expect(res.status).toBe(409);
+    const { error } = z
+      .object({ error: z.object({ code: z.string(), details: ItemExistsDetails }) })
+      .parse(await res.json());
+    expect(error).toEqual({ code: "item_exists", details: { id: other.id, inTrash: false } });
+  });
+
+  it("pastes the text and uses the fetched value again", async () => {
+    const { api } = await setUp();
+    const { item } = await saveItem(api, { url: "https://a.example/x" });
+
+    const pasted = await api.put(`/api/items/${item.id}/content`, {
+      markdown: "# Notes\n\nMy text",
+    });
+    expect(pasted.status).toBe(200);
+    expect(ItemDetail.parse(await pasted.json())).toMatchObject({
+      contentMd: "# Notes\n\nMy text",
+      fetchStatus: "ok",
+      fetchedVia: "user",
+      editedFields: ["content"],
+    });
+
+    const reset = await api.post(`/api/items/${item.id}/reset`, { fields: ["content"] });
+    expect(reset.status).toBe(202);
+    expect(ItemDetail.parse(await reset.json())).toMatchObject({
+      fetchStatus: "pending",
+      editedFields: [],
+    });
+    expect((await api.put(`/api/items/${item.id}/content`, { markdown: " " })).status).toBe(400);
+    expect((await api.post(`/api/items/${item.id}/reset`, { fields: ["image"] })).status).toBe(400);
+  });
+
+  it("needs the reorganize level", async () => {
+    const { app, cookie, api } = await setUp();
+    const { item } = await saveItem(api, { url: "https://a.example/x" });
+    const add = apiClient(app, (await createTestApiKey(app, cookie, "add")).key);
+    const reorganize = apiClient(app, (await createTestApiKey(app, cookie, "reorganize")).key);
+
+    expect((await add.put(`/api/items/${item.id}/content`, { markdown: "x" })).status).toBe(403);
+    expect((await add.post(`/api/items/${item.id}/reset`, { fields: ["title"] })).status).toBe(403);
+    expect((await add.patch(`/api/items/${item.id}`, { description: "x" })).status).toBe(403);
+    expect((await reorganize.put(`/api/items/${item.id}/content`, { markdown: "x" })).status).toBe(
+      200,
+    );
   });
 });
 

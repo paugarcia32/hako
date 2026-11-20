@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { EditableField } from "./editable-field.js";
 import { ItemFetch } from "./item-fetch.js";
 import { ItemSummary } from "./item-summary.js";
 
@@ -8,5 +9,6 @@ export const ItemDetail = ItemSummary.extend({
   fetch: ItemFetch.optional(),
   // Ways Hako tried in the last fetch, in order (`page`, `oembed`, `metadata`…). Kept on the item.
   fetchTried: z.array(z.string()).optional(),
+  editedFields: z.array(EditableField),
 });
 export type ItemDetail = z.infer<typeof ItemDetail>;

@@ -9,7 +9,9 @@ export function itemsLabel(verb: string, items: Pick<ItemRecord, "title">[]): st
 }
 
 export function itemUpdateLabel(before: ItemRecord, after: ItemRecord, data: ActivityData): string {
-  const fields = Object.keys(data).filter((key) => key !== "titleSource");
+  const fields = Object.keys(data).filter(
+    (key) => key !== "titleSource" && key !== "editedFields" && key !== "urlNormalized",
+  );
   const title = quote(before.title);
   if (fields.length !== 1) return `Edited ${title}`;
   switch (fields[0]) {
@@ -26,6 +28,10 @@ export function itemUpdateLabel(before: ItemRecord, after: ItemRecord, data: Act
       return `Changed tags of ${title}`;
     case "title":
       return `Renamed ${title}`;
+    case "description":
+      return `Edited the description of ${title}`;
+    case "url":
+      return `Changed the URL of ${title}`;
     default:
       return `Edited ${title}`;
   }

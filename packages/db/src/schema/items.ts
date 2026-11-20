@@ -10,6 +10,7 @@ import {
 } from "drizzle-orm/sqlite-core";
 import type { ActivityData } from "../models/activity-data.js";
 import { deletionKinds } from "../models/deletion-kind.js";
+import type { EditableField } from "../models/editable-field.js";
 import { fetchStatuses } from "../models/fetch-status.js";
 import { itemStatuses } from "../models/item-status.js";
 import { itemTypes } from "../models/item-type.js";
@@ -82,6 +83,10 @@ export const items = sqliteTable(
     urlNormalized: text("url_normalized").notNull().unique(),
     title: text("title").notNull(),
     titleSource: text("title_source", { enum: titleSources }).notNull().default("default"),
+    editedFields: text("edited_fields", { mode: "json" })
+      .$type<EditableField[]>()
+      .notNull()
+      .default([]),
     type: text("type", { enum: itemTypes }).notNull(),
     status: text("status", { enum: itemStatuses }).notNull(),
     projectId: text("project_id").references(() => projects.id, { onDelete: "set null" }),

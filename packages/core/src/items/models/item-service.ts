@@ -1,4 +1,4 @@
-import type { ItemRecord } from "@hako/db";
+import type { EditableField, ItemRecord } from "@hako/db";
 import type { CreateItemInput } from "@hako/schemas";
 import type { Actor } from "../../auth/models/actor.js";
 import type { ItemChanges } from "./item-changes.js";
@@ -17,4 +17,8 @@ export type ItemService = {
   refetch(actor: Actor, id: string): ItemRecord;
   // Live items only; unknown or trashed ids come back in `ignored`.
   refetchMany(actor: Actor, ids: string[]): RefetchResult;
+  // Pasted markdown becomes the item's content; a refetch never replaces it.
+  setContent(actor: Actor, id: string, markdown: string): ItemRecord;
+  // "Use the fetched value": the fields stop being edited and the item is fetched again.
+  resetFields(actor: Actor, id: string, fields: EditableField[]): ItemRecord;
 };

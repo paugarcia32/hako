@@ -6,10 +6,12 @@ export function toItemListFilter({ project, ...query }: ItemListQuery): ItemList
   return { ...query, project: project === "none" ? { kind: "none" } : { kind: "id", id: project } };
 }
 
-export function toItemChanges({ projectId, ...input }: UpdateItemInput): ItemChanges {
-  if (projectId === undefined) return input;
-  return {
-    ...input,
-    project: projectId === null ? { kind: "clear" } : { kind: "set", id: projectId },
-  };
+// The HTTP contract says null to clear; core has no null.
+export function toItemChanges({ projectId, description, ...input }: UpdateItemInput): ItemChanges {
+  const changes: ItemChanges = { ...input };
+  if (description !== undefined) changes.description = description ?? "";
+  if (projectId !== undefined) {
+    changes.project = projectId === null ? { kind: "clear" } : { kind: "set", id: projectId };
+  }
+  return changes;
 }

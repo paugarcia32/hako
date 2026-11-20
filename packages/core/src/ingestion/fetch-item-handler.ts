@@ -48,7 +48,11 @@ export function createFetchItemHandler(deps: FetchItemHandlerDeps): JobHandler<F
         if (!current) return false;
         const now = deps.now();
         const { contentMd, wordCount, title: extracted, via, ...metadata } = article;
-        const title = current.titleSource === "user" ? undefined : extracted;
+        // What the user wrote by hand wins over anything fetched.
+        const edited = new Set(current.editedFields);
+        const keepsText = edited.has("content");
+        const titleIsUser = current.titleSource === "user" || edited.has("title");
+        const title = titleIsUser ? undefined : extracted;
         const result: ItemFetchResult = {
           ...metadata,
           title: title ?? current.title,
@@ -63,7 +67,19 @@ export function createFetchItemHandler(deps: FetchItemHandlerDeps): JobHandler<F
         if (outcome.status === "limited") result.fetchError = outcome.reason;
         // Site APIs (e.g. Reddit's oEmbed) carry no icon; the site's icon is still right.
         if (!result.faviconUrl && current.faviconUrl) result.faviconUrl = current.faviconUrl;
+        if (edited.has("description")) {
+          if (current.description) result.description = current.description;
+          else delete result.description;
+        }
+        if (keepsText) {
+          // The pasted text stays the item's content, so a `limited` page can't hide it.
+          result.type = current.type;
+          result.fetchStatus = "ok";
+          result.fetchedVia = "user";
+          delete result.fetchError;
+        }
         repos.items.saveFetchResult(itemId, result);
+        if (keepsText) return true;
         if (isArticle) {
           repos.itemContent.upsert({
             itemId,

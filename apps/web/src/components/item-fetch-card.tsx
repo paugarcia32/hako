@@ -10,6 +10,16 @@ import { itemActiveJobQuery, jobsSummaryQuery } from "../queries/job-queries.js"
 import { useLibraryMutation } from "../queries/use-library-mutation.js";
 
 type Props = { item: ItemDetail };
+type EditProps = Props & { onEditItem(): void; onPasteText(): void };
+
+function EditButtons({ onEditItem, onPasteText }: Omit<EditProps, "item">) {
+  return (
+    <>
+      <Button onClick={onEditItem}>Edit item</Button>
+      <Button onClick={onPasteText}>Paste the text…</Button>
+    </>
+  );
+}
 
 function PendingCard({ item }: Props) {
   const active = useQuery(itemActiveJobQuery(item.id, true));
@@ -25,7 +35,7 @@ function PendingCard({ item }: Props) {
   );
 }
 
-function FailedCard({ item }: Props) {
+function FailedCard({ item, ...edit }: EditProps) {
   const toast = useToast();
   const showError = (err: unknown) => toast.show({ message: errorMessage(err), tone: "danger" });
   const retry = useLibraryMutation((_: undefined, mutation) =>
@@ -62,6 +72,7 @@ function FailedCard({ item }: Props) {
           >
             Retry
           </Button>
+          <EditButtons {...edit} />
           {fetch?.jobId && (
             <Button
               variant="ghost"
@@ -79,7 +90,7 @@ function FailedCard({ item }: Props) {
   );
 }
 
-function LimitedCard({ item }: Props) {
+function LimitedCard({ item, ...edit }: EditProps) {
   const toast = useToast();
   const retry = useLibraryMutation((_: undefined, mutation) =>
     hako.items.refetch(item.id, mutation),
@@ -100,26 +111,28 @@ function LimitedCard({ item }: Props) {
       explanation={text.explanation}
       facts={facts}
       actions={
-        // TODO(item-editing): "Edit item" and "Paste the text…".
-        <Button
-          icon="refresh"
-          loading={retry.isPending}
-          onClick={() =>
-            retry.mutate(undefined, {
-              onError: (err) => toast.show({ message: errorMessage(err), tone: "danger" }),
-            })
-          }
-        >
-          Try again
-        </Button>
+        <>
+          <Button
+            icon="refresh"
+            loading={retry.isPending}
+            onClick={() =>
+              retry.mutate(undefined, {
+                onError: (err) => toast.show({ message: errorMessage(err), tone: "danger" }),
+              })
+            }
+          >
+            Try again
+          </Button>
+          <EditButtons {...edit} />
+        </>
       }
     />
   );
 }
 
-export function ItemFetchCard({ item }: Props) {
+export function ItemFetchCard({ item, ...edit }: EditProps) {
   if (item.fetchStatus === "pending") return <PendingCard item={item} />;
-  if (item.fetchStatus === "failed") return <FailedCard item={item} />;
-  if (item.fetchStatus === "limited") return <LimitedCard item={item} />;
+  if (item.fetchStatus === "failed") return <FailedCard item={item} {...edit} />;
+  if (item.fetchStatus === "limited") return <LimitedCard item={item} {...edit} />;
   return null;
 }

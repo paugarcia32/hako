@@ -1,6 +1,7 @@
 import type { ActivityAction } from "../activity/models/activity-action.js";
 import { undoEntryStates, undoFeedSubscribed, undoFeedUpdated } from "./feed-inverses.js";
 import {
+  undoItemContentSet,
   undoItemCreated,
   undoItemDeleted,
   undoItemRestored,
@@ -36,6 +37,8 @@ export const inverses: Record<ActivityAction, Inverse | typeof notUndoable> = {
   "item.created": undoItemCreated,
   "item.updated": undoItemUpdated,
   "item.refetch_requested": notUndoable,
+  "item.content_set": undoItemContentSet,
+  "item.fields_reset": notUndoable,
   "item.deleted": undoItemDeleted,
   "item.restored": undoItemRestored,
   "trash.purged": notUndoable,

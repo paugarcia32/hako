@@ -1,12 +1,15 @@
+import type { EditableField } from "./editable-field.js";
 import type { FetchStatus } from "./fetch-status.js";
 import type { ItemCountQuery } from "./item-count-query.js";
 import type { ItemFetchResult } from "./item-fetch-result.js";
+import type { ItemFetchState } from "./item-fetch-state.js";
 import type { ItemGroupBy } from "./item-group-by.js";
 import type { ItemGroupCount } from "./item-group-count.js";
 import type { ItemListPage } from "./item-list-page.js";
 import type { ItemListQuery } from "./item-list-query.js";
 import type { ItemRecord } from "./item-record.js";
 import type { ItemRow } from "./item-row.js";
+import type { TitleSource } from "./title-source.js";
 
 export type ItemsRepository = {
   findById(id: string): ItemRecord | undefined;
@@ -20,6 +23,8 @@ export type ItemsRepository = {
   save(row: ItemRow): void;
   saveFetchResult(id: string, result: ItemFetchResult): void;
   setFetchStatus(id: string, status: FetchStatus, error?: string): void;
+  setFetchState(id: string, state: ItemFetchState): void;
+  setEditedFields(id: string, fields: EditableField[], titleSource?: TitleSource): void;
   setTags(itemId: string, tagIds: string[], createdAt: Date): void;
   // Only items without a project: one moved elsewhere since keeps its new project.
   assignProject(ids: string[], projectId: string): void;

@@ -53,6 +53,7 @@ export function createItemReader(db: DbExecutor) {
           urlNormalized: item.urlNormalized,
           title: item.title,
           titleSource: item.titleSource,
+          editedFields: item.editedFields,
           type: item.type,
           status: item.status,
           tags: tagMap.get(item.id)?.tags ?? [],

@@ -2,6 +2,8 @@ export const activityActions = [
   "item.created",
   "item.updated",
   "item.refetch_requested",
+  "item.content_set",
+  "item.fields_reset",
   "item.deleted",
   "item.restored",
   "trash.purged",

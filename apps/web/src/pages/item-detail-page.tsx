@@ -1,4 +1,9 @@
-import { type ItemDetail, itemStatuses, type UpdateItemInput } from "@hako/schemas";
+import {
+  type EditableField,
+  type ItemDetail,
+  itemStatuses,
+  type UpdateItemInput,
+} from "@hako/schemas";
 import {
   EmptyState,
   FetchIndicator,
@@ -17,11 +22,15 @@ import {
 } from "@hako/ui";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
-import { type FormEvent, type ReactNode, useState } from "react";
+import { type FormEvent, type ReactNode, useRef, useState } from "react";
+import { EditUrlDialog } from "../components/edit-url-dialog.js";
+import { EditedMark } from "../components/edited-mark.js";
 import { Favicon } from "../components/favicon.js";
 import { ItemFetchCard } from "../components/item-fetch-card.js";
 import { MarkdownContent } from "../components/markdown-content.js";
+import { PasteTextDialog } from "../components/paste-text-dialog.js";
 import { SimilarTagsHint } from "../components/similar-tags-hint.js";
+import { useCommand } from "../lib/app-context.js";
 import { errorMessage } from "../lib/error-message.js";
 
 import { domainOf, formatDate } from "../lib/format.js";
@@ -60,7 +69,20 @@ function ItemDetailView({ item, existing }: DetailProps) {
   const tags = useQuery(tagsQuery);
   const accept = useLibraryMutation(hako.tags.accept, {});
   const [title, setTitle] = useState(item.title);
+  const [description, setDescription] = useState(item.description ?? "");
   const [newTags, setNewTags] = useState("");
+  const [editingUrl, setEditingUrl] = useState(false);
+  const [pastingText, setPastingText] = useState(false);
+  const titleRef = useRef<HTMLInputElement>(null);
+  const edited = new Set(item.editedFields);
+  const setContent = useLibraryMutation(
+    (markdown: string, mutation) => hako.items.setContent(item.id, markdown, mutation),
+    {},
+  );
+  // Not undoable (the fetch replaces the values), so a plain toast instead of Undo.
+  const resetFields = useLibraryMutation((fields: EditableField[], mutation) =>
+    hako.items.resetFields(item.id, fields, mutation),
+  );
   const update = useLibraryMutation(
     (patch: UpdateItemInput, mutation) => hako.items.update(item.id, patch, mutation),
     {},
@@ -86,6 +108,48 @@ function ItemDetailView({ item, existing }: DetailProps) {
     if (!trimmed) setTitle(item.title);
     else if (trimmed !== item.title) save({ title: trimmed });
   }
+
+  function saveDescription() {
+    const trimmed = description.trim();
+    if (trimmed !== (item.description ?? "")) save({ description: trimmed || null });
+  }
+
+  function restoreFetched(field: EditableField) {
+    resetFields.mutate([field], {
+      onSuccess: () => toast.show({ message: "Fetching the original again" }),
+      onError: (err) => toast.show({ message: errorMessage(err), tone: "danger" }),
+    });
+  }
+
+  function fetchAgain() {
+    retry.mutate(undefined, {
+      onError: (err) => toast.show({ message: errorMessage(err), tone: "danger" }),
+    });
+  }
+
+  const hasText = item.contentMd !== undefined;
+  const pasteLabel = hasText ? "Replace the text…" : "Paste the text…";
+  useCommand({
+    id: "item-edit-url",
+    group: "Item",
+    label: "Edit URL…",
+    icon: "link",
+    run: () => setEditingUrl(true),
+  });
+  useCommand({
+    id: "item-paste-text",
+    group: "Item",
+    label: pasteLabel,
+    icon: "note",
+    run: () => setPastingText(true),
+  });
+  useCommand({
+    id: "item-fetch-again",
+    group: "Item",
+    label: "Fetch again",
+    icon: "refresh",
+    run: fetchAgain,
+  });
 
   function addNames(names: string[]) {
     const current = new Set(item.tags.map((t) => t.toLowerCase()));
@@ -142,9 +206,11 @@ function ItemDetailView({ item, existing }: DetailProps) {
               </Link>
             </>
           )}
-          {item.fetchedVia && item.fetchedVia !== "page" && (
-            <> · Fetched via {strategyLabel(item.fetchedVia)}</>
-          )}
+          {item.fetchedVia &&
+            item.fetchedVia !== "page" &&
+            (item.fetchedVia === "user"
+              ? " · Text pasted by you"
+              : ` · Fetched via ${strategyLabel(item.fetchedVia)}`)}
         </span>
         <Tooltip label="Open original">
           <a
@@ -157,22 +223,15 @@ function ItemDetailView({ item, existing }: DetailProps) {
             <Icon name="external" />
           </a>
         </Tooltip>
-        {item.fetchStatus === "skipped" && (
-          <Menu
-            align="end"
-            trigger={<IconButton icon="more" label="More actions" />}
-            items={[
-              {
-                label: "Fetch again",
-                icon: "refresh",
-                onSelect: () =>
-                  retry.mutate(undefined, {
-                    onError: (err) => toast.show({ message: errorMessage(err), tone: "danger" }),
-                  }),
-              },
-            ]}
-          />
-        )}
+        <Menu
+          align="end"
+          trigger={<IconButton icon="more" label="More actions" />}
+          items={[
+            { label: "Edit URL…", icon: "link", onSelect: () => setEditingUrl(true) },
+            { label: pasteLabel, icon: "note", onSelect: () => setPastingText(true) },
+            { label: "Fetch again", icon: "refresh", onSelect: fetchAgain },
+          ]}
+        />
         <IconButton icon="trash" label="Delete" disabled={remove.isPending} onClick={deleteItem} />
       </div>
 
@@ -185,6 +244,7 @@ function ItemDetailView({ item, existing }: DetailProps) {
 
       <div className="flex flex-col gap-1">
         <input
+          ref={titleRef}
           aria-label="Title"
           value={title}
           maxLength={500}
@@ -196,6 +256,9 @@ function ItemDetailView({ item, existing }: DetailProps) {
           }}
           className="-mx-2 rounded-md bg-transparent px-2 py-0.5 text-primary text-reader-h1 outline-none transition-colors duration-fast ease-out hover:bg-hover focus-visible:bg-surface focus-visible:ring-1 focus-visible:ring-focus-ring"
         />
+        {edited.has("title") && (
+          <EditedMark field="title" onUseFetched={() => restoreFetched("title")} />
+        )}
         <a
           href={item.url}
           target="_blank"
@@ -204,10 +267,29 @@ function ItemDetailView({ item, existing }: DetailProps) {
         >
           {item.url}
         </a>
-        {item.description && <p className="mt-2 text-secondary text-sm">{item.description}</p>}
+        <textarea
+          aria-label="Description"
+          placeholder="Add a description"
+          value={description}
+          maxLength={1000}
+          rows={description ? 2 : 1}
+          onChange={(e) => setDescription(e.target.value)}
+          onBlur={saveDescription}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") setDescription(item.description ?? "");
+          }}
+          className="-mx-2 mt-2 field-sizing-content resize-none rounded-md bg-transparent px-2 py-0.5 text-secondary text-sm outline-none transition-colors duration-fast ease-out placeholder:text-tertiary hover:bg-hover focus-visible:bg-surface focus-visible:ring-1 focus-visible:ring-focus-ring"
+        />
+        {edited.has("description") && (
+          <EditedMark field="description" onUseFetched={() => restoreFetched("description")} />
+        )}
       </div>
 
-      <ItemFetchCard item={item} />
+      <ItemFetchCard
+        item={item}
+        onEditItem={() => titleRef.current?.focus()}
+        onPasteText={() => setPastingText(true)}
+      />
 
       <dl className="grid grid-cols-1 items-start gap-x-4 gap-y-2 sm:grid-cols-[auto_1fr]">
         <Property label="Project">
@@ -285,12 +367,28 @@ function ItemDetailView({ item, existing }: DetailProps) {
       </dl>
 
       {item.contentMd ? (
-        <div className="border-t pt-6">
+        <div className="flex flex-col gap-2 border-t pt-6">
+          {edited.has("content") && (
+            <EditedMark field="text" onUseFetched={() => restoreFetched("content")} />
+          )}
           <MarkdownContent markdown={item.contentMd} />
         </div>
       ) : (
         item.fetchStatus === "pending" && <Skeleton variant="text" lines={6} />
       )}
+
+      <EditUrlDialog
+        open={editingUrl}
+        onOpenChange={setEditingUrl}
+        url={item.url}
+        onSave={(url) => update.mutateAsync({ url })}
+      />
+      <PasteTextDialog
+        open={pastingText}
+        onOpenChange={setPastingText}
+        replaces={hasText}
+        onSave={(markdown) => setContent.mutateAsync(markdown)}
+      />
     </article>
   );
 }

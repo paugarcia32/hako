@@ -136,8 +136,12 @@ export function createItemsRepository(db: DbExecutor): ItemsRepository {
     save(row) {
       db.update(items)
         .set({
+          url: row.url,
+          urlNormalized: row.urlNormalized,
           title: row.title,
           titleSource: row.titleSource,
+          ...(row.editedFields && { editedFields: row.editedFields }),
+          description: row.description ?? null,
           status: row.status,
           projectId: row.projectId ?? null,
           updatedAt: row.updatedAt,
@@ -166,6 +170,26 @@ export function createItemsRepository(db: DbExecutor): ItemsRepository {
           fetchedAt: result.fetchedAt,
           updatedAt: result.updatedAt,
         })
+        .where(eq(items.id, id))
+        .run();
+    },
+
+    setFetchState(id, state) {
+      db.update(items)
+        .set({
+          type: state.type,
+          fetchStatus: state.fetchStatus,
+          fetchError: state.fetchError ?? null,
+          fetchedVia: state.fetchedVia ?? null,
+          updatedAt: state.updatedAt,
+        })
+        .where(eq(items.id, id))
+        .run();
+    },
+
+    setEditedFields(id, fields, titleSource) {
+      db.update(items)
+        .set({ editedFields: fields, ...(titleSource && { titleSource }) })
         .where(eq(items.id, id))
         .run();
     },

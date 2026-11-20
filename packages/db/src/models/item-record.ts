@@ -1,3 +1,4 @@
+import type { EditableField } from "./editable-field.js";
 import type { FetchStatus } from "./fetch-status.js";
 import type { ItemMetadata } from "./item-metadata.js";
 import type { ItemStatus } from "./item-status.js";
@@ -12,6 +13,7 @@ export type ItemRecord = ItemMetadata & {
   urlNormalized: string;
   title: string;
   titleSource: TitleSource;
+  editedFields: EditableField[];
   type: ItemType;
   status: ItemStatus;
   project?: ProjectRef;

@@ -1,4 +1,7 @@
+import type { ItemFetchState } from "@hako/db";
 import { recordActivity } from "../activity/record-activity.js";
+import { ConflictError } from "../errors.js";
+import { dropItemText, storeItemText } from "../items/item-text.js";
 import type { ItemRevision } from "../items/models/item-revision.js";
 import { reviseItem } from "../items/revise-item.js";
 import type { OperationScope } from "../operations/models/operation-scope.js";
@@ -6,6 +9,7 @@ import { quote } from "../operations/quote.js";
 import { restoreItems, trashItems } from "../trash/trash-actions.js";
 import { DeletionRefData } from "./models/deletion-ref-data.js";
 import type { Inverse } from "./models/inverse.js";
+import { ItemContentSetData } from "./models/item-content-set-data.js";
 import { ItemCreatedData } from "./models/item-created-data.js";
 import { ItemRestoredData } from "./models/item-restored-data.js";
 import { ItemUpdatedData } from "./models/item-updated-data.js";
@@ -39,7 +43,7 @@ function byProjectDeletion(row: { data: Record<string, unknown> }): boolean {
   return row.data.reason === "project.deleted" || row.data.reason === "project.restored";
 }
 
-export const undoItemUpdated: Inverse = ({ op, row }) => {
+export const undoItemUpdated: Inverse = ({ op, row, enqueue }) => {
   if (byProjectDeletion(row)) return;
   const data = parseData(row, ItemUpdatedData);
   const current = op.repos.items.findById(row.targetId);
@@ -51,6 +55,17 @@ export const undoItemUpdated: Inverse = ({ op, row }) => {
     if (current.title !== data.title.to) throw changed();
     if (data.title.from !== undefined) revision.title = data.title.from;
     if (data.titleSource?.from) revision.titleSource = data.titleSource.from;
+  }
+  if (data.description) {
+    if (current.description !== data.description.to) throw changed();
+    revision.description = data.description.from ?? "";
+  }
+  if (data.url) {
+    if (current.url !== data.url.to) throw changed();
+    if (data.url.from) revision.url = data.url.from;
+  }
+  if (data.editedFields) {
+    revision.editedFields = data.editedFields.from ?? [];
   }
   if (data.status) {
     if (current.status !== data.status.to) throw changed();
@@ -72,8 +87,49 @@ export const undoItemUpdated: Inverse = ({ op, row }) => {
     revision.addTags = removed;
     revision.removeTags = added;
   }
-  reviseItem(op, current, revision);
+  try {
+    reviseItem(op, current, revision, enqueue);
+  } catch (err) {
+    if (err instanceof ConflictError && err.code === "item_exists") {
+      throw undoConflict(row, "its previous URL belongs to another item now", current.title);
+    }
+    throw err;
+  }
   removeUnusedTags(op, data.tags?.created ?? []);
+};
+
+export const undoItemContentSet: Inverse = ({ op, row }) => {
+  const data = parseData(row, ItemContentSetData);
+  const { repos } = op;
+  const current = repos.items.findById(row.targetId);
+  if (!current) throw undoConflict(row, "the item was deleted since");
+  const content = repos.itemContent.find(current.id);
+  if (content?.extractedAt.getTime() !== data.extractedAt) {
+    throw undoConflict(row, `the text of ${quote(current.title)} changed since`, current.title);
+  }
+  if (data.previous) {
+    storeItemText(repos, current.id, {
+      contentMd: data.previous.contentMd,
+      wordCount: data.previous.wordCount,
+      extractedAt: new Date(data.previous.extractedAt),
+    });
+  } else {
+    dropItemText(repos, current.id);
+  }
+  const state: ItemFetchState = {
+    type: data.type.from,
+    fetchStatus: data.fetchStatus,
+    updatedAt: op.runtime.now(),
+  };
+  if (data.fetchError) state.fetchError = data.fetchError;
+  if (data.fetchedVia) state.fetchedVia = data.fetchedVia;
+  repos.items.setFetchState(current.id, state);
+  if (!data.wasEdited) {
+    repos.items.setEditedFields(
+      current.id,
+      current.editedFields.filter((f) => f !== "content"),
+    );
+  }
 };
 
 export const undoItemDeleted: Inverse = ({ op, row, enqueue }) => {
