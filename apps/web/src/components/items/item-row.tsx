@@ -18,6 +18,7 @@ import { hako } from "../../lib/hako-client.js";
 import { colorToken } from "../../lib/smart-view-color.js";
 import { useLibraryMutation } from "../../queries/use-library-mutation.js";
 import { Favicon } from "./favicon.js";
+import { NoteMarkers } from "./note-markers.js";
 import { SnippetText } from "./snippet-text.js";
 
 type Props = {
@@ -154,6 +155,7 @@ export function ItemRow({
           )}
           {showStatus && <StatusPill status={item.status} />}
         </div>
+        <NoteMarkers counts={item.noteCounts} />
         <FetchIndicator
           state={item.fetchStatus}
           compact

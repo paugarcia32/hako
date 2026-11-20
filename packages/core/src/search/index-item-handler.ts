@@ -1,6 +1,7 @@
 import { chunkerVersion } from "@hako/extractors";
 import type { JobHandler } from "@hako/jobs";
 import { IndexItemPayload } from "@hako/schemas";
+import { indexNote } from "../notes/note-text.js";
 import type { IndexItemHandlerDeps } from "./models/index-item-handler-deps.js";
 import { toNewChunks } from "./to-new-chunks.js";
 
@@ -17,6 +18,7 @@ export function createIndexItemHandler({
         return;
       }
       const chunkCount = store.transaction((repos) => {
+        for (const note of repos.notes.listForItem(itemId)) indexNote(repos, note);
         const content = repos.itemContent.find(itemId);
         if (!content) {
           repos.chunks.deleteForItem(itemId);

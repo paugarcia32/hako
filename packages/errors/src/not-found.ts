@@ -8,6 +8,7 @@ const labels: Record<NotFoundResource, string> = {
   feed_entry: "Feed entry",
   item: "Item",
   job: "Job",
+  note: "Note",
   operation: "Operation",
   project: "Project",
   smart_view: "Smart view",

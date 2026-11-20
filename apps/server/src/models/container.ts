@@ -1,6 +1,7 @@
 import type { FeedEntryService, FeedService } from "@hako/core/feeds";
 import type { ItemService } from "@hako/core/items";
 import type { JobService } from "@hako/core/jobs";
+import type { NoteService } from "@hako/core/notes";
 import type { ProjectService } from "@hako/core/projects";
 import type { SettingsService } from "@hako/core/settings";
 import type { SetupService } from "@hako/core/setup";
@@ -26,6 +27,7 @@ export type Container = {
   services: {
     setup: SetupService;
     items: ItemService;
+    notes: NoteService;
     projects: ProjectService;
     tags: TagService;
     smartViews: SmartViewService;

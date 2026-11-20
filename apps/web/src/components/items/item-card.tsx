@@ -4,6 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { fetchReason } from "../../lib/fetch-error-message.js";
 import { domainOf, formatRowDate } from "../../lib/format.js";
 import { colorToken } from "../../lib/smart-view-color.js";
+import { NoteMarkers } from "./note-markers.js";
 
 type Props = { item: ItemSummary };
 
@@ -64,6 +65,7 @@ export function ItemCard({ item }: Props) {
             <span className="truncate">{item.siteName ?? domainOf(item.url)}</span>
             <span aria-hidden>·</span>
             <span className="shrink-0 tabular-nums">{formatRowDate(item.createdAt)}</span>
+            <NoteMarkers counts={item.noteCounts} />
             {item.project && (
               <>
                 <span aria-hidden>·</span>

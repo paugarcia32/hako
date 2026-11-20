@@ -144,6 +144,8 @@ describe("trashed items never leak", () => {
 
     expect((await api.get(`/api/items/${trashed.id}`)).status).toBe(404);
     expect((await key.get(`/api/items/${trashed.id}`)).status).toBe(404);
+    expect((await key.get(`/api/items/${trashed.id}/notes`)).status).toBe(404);
+    expect((await api.put(`/api/items/${trashed.id}/note`, { bodyMd: "x" })).status).toBe(404);
     expect((await api.patch(`/api/items/${trashed.id}`, { title: "x" })).status).toBe(404);
     expect((await api.get(`/api/trash/items/${trashed.id}`)).status).toBe(200);
   });

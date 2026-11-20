@@ -1,5 +1,6 @@
 import { and, desc, inArray, type SQL, sql } from "drizzle-orm";
 import type { DbExecutor } from "../models/db-executor.js";
+import { userNoteAuthor } from "../models/note-author.js";
 import type { SearchRepository } from "../models/search-repository.js";
 import type { SearchSnippet } from "../models/search-snippet.js";
 import { items, projects } from "../schema/items.js";
@@ -66,18 +67,27 @@ export function createSearchRepository(db: DbExecutor): SearchRepository {
       const byItem = new Map<string, SearchSnippet[]>();
       const match = ftsMatch(text);
       if (!match || itemIds.length === 0) return byItem;
-      const rows = db.all<{ itemId: string; headingPath: string | null; snippet: string }>(
+      const rows = db.all<{
+        itemId: string;
+        headingPath: string | null;
+        snippet: string;
+        noteAuthor: string | null;
+        noteAuthorName: string | null;
+      }>(
         sql`WITH
             scored AS MATERIALIZED (
               SELECT rowid AS chunk_id, bm25(chunks_fts, 1.0, 2.0) AS score,
                 snippet(chunks_fts, 0, ${matchStart}, ${matchEnd}, '…', ${snippetTokens}) AS snippet
               FROM chunks_fts WHERE chunks_fts MATCH ${match.any}
             )
-          SELECT item_id AS itemId, heading_path AS headingPath, snippet FROM (
+          SELECT item_id AS itemId, heading_path AS headingPath, snippet,
+            note_author AS noteAuthor, note_author_name AS noteAuthorName FROM (
             SELECT c.item_id, c.heading_path, s.snippet,
+              n.author AS note_author, n.author_name AS note_author_name,
               row_number() OVER (PARTITION BY c.item_id ORDER BY s.score, c.ord) AS rank
             FROM scored s
             JOIN chunks c ON c.id = s.chunk_id
+            LEFT JOIN notes n ON n.id = c.note_id
             WHERE ${inArray(sql`c.item_id`, itemIds)}
           )
           WHERE rank <= ${snippetsPerItem}
@@ -86,6 +96,10 @@ export function createSearchRepository(db: DbExecutor): SearchRepository {
       for (const row of rows) {
         const snippet: SearchSnippet = parseSnippet(row.snippet);
         if (row.headingPath !== null) snippet.headingPath = row.headingPath;
+        if (row.noteAuthor !== null) {
+          snippet.note = { author: row.noteAuthor === userNoteAuthor ? "user" : "agent" };
+          if (row.noteAuthorName !== null) snippet.note.authorName = row.noteAuthorName;
+        }
         byItem.set(row.itemId, [...(byItem.get(row.itemId) ?? []), snippet]);
       }
       return byItem;

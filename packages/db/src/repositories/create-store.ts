@@ -10,6 +10,7 @@ import { createFeedsRepository } from "./feeds-repository.js";
 import { createItemContentRepository } from "./item-content-repository.js";
 import { createItemsRepository } from "./items-repository.js";
 import { createJobsRepository } from "./jobs-repository.js";
+import { createNotesRepository } from "./notes-repository.js";
 import { createOperationsRepository } from "./operations-repository.js";
 import { createProjectsRepository } from "./projects-repository.js";
 import { createSearchRepository } from "./search-repository.js";
@@ -23,6 +24,7 @@ function createRepositories(db: DbExecutor): Repositories {
     items: createItemsRepository(db),
     itemContent: createItemContentRepository(db),
     chunks: createChunksRepository(db),
+    notes: createNotesRepository(db),
     search: createSearchRepository(db),
     projects: createProjectsRepository(db),
     tags: createTagsRepository(db),

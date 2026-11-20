@@ -18,11 +18,15 @@ export function SnippetText({ snippet }: Props) {
   }
   if (at < snippet.text.length) parts.push(snippet.text.slice(at));
 
+  const source = snippet.note
+    ? snippet.note.author === "user"
+      ? "In your note"
+      : `In a note by ${snippet.note.authorName ?? "an agent"}`
+    : snippet.headingPath;
+
   return (
     <p className="line-clamp-2 text-secondary text-xs">
-      {snippet.headingPath && (
-        <span className="mr-1 text-tertiary text-xs-medium">{snippet.headingPath} ·</span>
-      )}
+      {source && <span className="mr-1 text-tertiary text-xs-medium">{source} ·</span>}
       {parts}
     </p>
   );

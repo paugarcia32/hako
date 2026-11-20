@@ -23,6 +23,7 @@ import {
   ItemDetail,
   type ItemListQuery,
   ItemListResponse,
+  ItemNotesResponse,
   ItemSummary,
   Job,
   type JobListQuery,
@@ -31,6 +32,7 @@ import {
   MeResponse,
   MergePreview,
   type MergeTagsInput,
+  Note,
   OpmlImportResult,
   type ProjectDeleteMode,
   ProjectDetail,
@@ -163,6 +165,27 @@ export function createHakoClient(options: HakoClientOptions) {
           body: { ids },
           ...mutation,
         }),
+      notes: {
+        list: (itemId: string, signal?: AbortSignal) =>
+          http.json(`${itemPath(itemId)}/notes`, ItemNotesResponse, { signal }),
+        setMine: (itemId: string, bodyMd: string, mutation?: MutationOptions) =>
+          http.json(`${itemPath(itemId)}/note`, ItemNotesResponse, {
+            method: "PUT",
+            body: { bodyMd },
+            ...mutation,
+          }),
+        add: (itemId: string, bodyMd: string, mutation?: MutationOptions) =>
+          http.json(`${itemPath(itemId)}/notes`, Note, {
+            method: "POST",
+            body: { bodyMd },
+            ...mutation,
+          }),
+        delete: (itemId: string, noteId: string, mutation?: MutationOptions) =>
+          http.json(`${itemPath(itemId)}/notes/${encodeURIComponent(noteId)}`, ItemNotesResponse, {
+            method: "DELETE",
+            ...mutation,
+          }),
+      },
     },
 
     trash: {

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { NoteCounts } from "../notes/note-counts.js";
 import { ProjectRef } from "../projects/project-ref.js";
 import { FetchStatus } from "./fetch-status.js";
 import { ItemGroup } from "./item-group.js";
@@ -30,6 +31,8 @@ export const ItemSummary = z.object({
   updatedAt: z.iso.datetime(),
   readAt: z.iso.datetime().optional(),
   archivedAt: z.iso.datetime().optional(),
+  // Only present when the item has notes.
+  noteCounts: NoteCounts.optional(),
   snippets: z.array(SearchSnippet).optional(),
   group: ItemGroup.optional(),
 });

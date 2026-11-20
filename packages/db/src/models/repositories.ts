@@ -6,6 +6,7 @@ import type { FeedsRepository } from "./feeds-repository.js";
 import type { ItemContentRepository } from "./item-content-repository.js";
 import type { ItemsRepository } from "./items-repository.js";
 import type { JobsRepository } from "./jobs-repository.js";
+import type { NotesRepository } from "./notes-repository.js";
 import type { OperationsRepository } from "./operations-repository.js";
 import type { ProjectsRepository } from "./projects-repository.js";
 import type { SearchRepository } from "./search-repository.js";
@@ -18,6 +19,7 @@ export type Repositories = {
   items: ItemsRepository;
   itemContent: ItemContentRepository;
   chunks: ChunksRepository;
+  notes: NotesRepository;
   search: SearchRepository;
   projects: ProjectsRepository;
   tags: TagsRepository;

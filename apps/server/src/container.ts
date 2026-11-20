@@ -19,6 +19,7 @@ import {
 } from "@hako/core/ingestion";
 import { createItemService } from "@hako/core/items";
 import { createJobService } from "@hako/core/jobs";
+import { createNoteService } from "@hako/core/notes";
 import { createProjectService } from "@hako/core/projects";
 import { createIndexItemHandler, enqueueStaleIndexes, indexItemJobType } from "@hako/core/search";
 import { createSettingsService } from "@hako/core/settings";
@@ -115,6 +116,7 @@ export function createContainer(deps: ContainerDeps): Container {
     services: {
       setup,
       items: createItemService(runtime),
+      notes: createNoteService(runtime),
       projects: createProjectService(runtime),
       tags: createTagService(runtime),
       smartViews,

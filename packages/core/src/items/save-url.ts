@@ -3,6 +3,7 @@ import type { EnqueueJob } from "@hako/jobs";
 import { actorRef } from "../activity/actor-ref.js";
 import { recordActivity } from "../activity/record-activity.js";
 import { fetchItemJob } from "../ingestion/fetch-item-job.js";
+import { attachNote } from "../notes/note-actions.js";
 import type { OperationScope } from "../operations/models/operation-scope.js";
 import { quote } from "../operations/quote.js";
 import { acceptTags } from "../tags/accept-tags.js";
@@ -17,6 +18,13 @@ import { requireLiveItem, requireProjectId, reviseItem } from "./revise-item.js"
 // The one way a URL becomes an item: an existing item is returned as is, a trashed one is
 // restored, otherwise a new item is created and queued for fetching.
 export function saveUrl(op: OperationScope, enqueue: EnqueueJob, input: SaveUrlInput): SavedItem {
+  const saved = saveItem(op, enqueue, input);
+  if (!input.note) return saved;
+  attachNote(op, saved.item, input.note);
+  return { ...saved, item: requireLiveItem(op.repos, saved.item.id) };
+}
+
+function saveItem(op: OperationScope, enqueue: EnqueueJob, input: SaveUrlInput): SavedItem {
   const { repos, runtime } = op;
   const urlNormalized = normalizeUrl(input.url);
   const existing = repos.items.findByNormalizedUrl(urlNormalized);

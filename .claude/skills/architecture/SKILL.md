@@ -106,6 +106,10 @@ Details in the `code-style` skill.
 
 - Tags are looked up by `name_key` (case-insensitive); never compare tag names directly. Tags created by API keys start as `suggested`; only the web session confirms or rejects them.
 
+## Notes
+
+- Notes have an author. The user's note (one per item) is user-only; API keys only add notes, never edit or delete them. Note text is indexed as `chunks` with a `note_id`: code that replaces an item's content chunks (`replaceForItem`) never touches note chunks.
+
 ## Feeds
 
 - Feed entries are not items: never join them into item lists, search or counts. Saving an entry goes through the item service's create path (`saveUrl` in `core/src/items/save-url.ts`).

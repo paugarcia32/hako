@@ -28,6 +28,7 @@ export function toItemSummary(item: ItemRecord): ItemSummary {
   if (item.imageUrl) summary.imageUrl = item.imageUrl;
   if (item.readAt) summary.readAt = item.readAt.toISOString();
   if (item.archivedAt) summary.archivedAt = item.archivedAt.toISOString();
+  if (item.noteCounts) summary.noteCounts = item.noteCounts;
   return summary;
 }
 

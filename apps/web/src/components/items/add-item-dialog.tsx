@@ -1,5 +1,5 @@
-import type { CreateItemInput, Operation } from "@hako/schemas";
-import { Button, Dialog, Input, Select, useToast } from "@hako/ui";
+import { type CreateItemInput, maxNoteLength, type Operation } from "@hako/schemas";
+import { Button, Dialog, Input, Select, Textarea, useToast } from "@hako/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { type FormEvent, useRef, useState } from "react";
@@ -32,11 +32,13 @@ export function AddItemDialog({ open, onClose }: Props) {
   const [url, setUrl] = useState("");
   const [projectId, setProjectId] = useState(noProject);
   const [tags, setTags] = useState("");
+  const [note, setNote] = useState("");
 
   function close() {
     setUrl("");
     setProjectId(noProject);
     setTags("");
+    setNote("");
     save.reset();
     onClose();
   }
@@ -48,6 +50,7 @@ export function AddItemDialog({ open, onClose }: Props) {
       url,
       ...(projectId !== noProject && { projectId }),
       ...(tagList.length > 0 && { tags: tagList }),
+      ...(note.trim() && { note }),
     });
     close();
     if (created || restoredFromTrash) {
@@ -118,6 +121,13 @@ export function AddItemDialog({ open, onClose }: Props) {
             onChange={(e) => setTags(e.target.value)}
           />
         </div>
+        <Textarea
+          label="Note"
+          hint="Optional. Why you saved it, what to do with it."
+          maxLength={maxNoteLength}
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+        />
         <div className="flex justify-end gap-2">
           <Button variant="ghost" onClick={close}>
             Cancel

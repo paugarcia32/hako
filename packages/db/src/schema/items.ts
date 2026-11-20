@@ -133,7 +133,30 @@ export const itemContent = sqliteTable("item_content", {
   indexVersion: integer("index_version"),
 });
 
+export const notes = sqliteTable(
+  "notes",
+  {
+    id: text("id").primaryKey(),
+    itemId: text("item_id")
+      .notNull()
+      .references(() => items.id, { onDelete: "cascade" }),
+    // `user`, or the `apiKey:<id>` ref of the agent that wrote it.
+    author: text("author").notNull(),
+    // The key's name when the note was written, still shown after the key is deleted.
+    authorName: text("author_name"),
+    bodyMd: text("body_md").notNull(),
+    indexVersion: integer("index_version"),
+    createdAt: timestamp("created_at").notNull(),
+    updatedAt: timestamp("updated_at").notNull(),
+  },
+  (t) => [
+    index("notes_item_idx").on(t.itemId, t.createdAt),
+    uniqueIndex("notes_user_note_unique").on(t.itemId).where(sql`${t.author} = 'user'`),
+  ],
+);
+
 // Kept in sync with the `chunks_fts` FTS5 table by triggers written by hand in 0004_search.
+// Chunks with a `note_id` index a note; the others index the item's content.
 export const chunks = sqliteTable(
   "chunks",
   {
@@ -141,11 +164,12 @@ export const chunks = sqliteTable(
     itemId: text("item_id")
       .notNull()
       .references(() => items.id, { onDelete: "cascade" }),
+    noteId: text("note_id").references((): AnySQLiteColumn => notes.id, { onDelete: "cascade" }),
     ord: integer("ord").notNull(),
     text: text("text").notNull(),
     headingPath: text("heading_path"),
   },
-  (t) => [index("chunks_item_idx").on(t.itemId, t.ord)],
+  (t) => [index("chunks_item_idx").on(t.itemId, t.ord), index("chunks_note_idx").on(t.noteId)],
 );
 
 export const tags = sqliteTable("tags", {

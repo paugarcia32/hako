@@ -92,6 +92,13 @@
       "when": 1795186242494,
       "tag": "0012_item_editing",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1795201538017,
+      "tag": "0013_item_notes",
+      "breakpoints": true
     }
   ]
 }

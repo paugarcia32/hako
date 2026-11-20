@@ -99,6 +99,14 @@ export function itemQuery(id: string) {
   });
 }
 
+// Under "item", so library invalidation refreshes it.
+export function itemNotesQuery(itemId: string) {
+  return queryOptions({
+    queryKey: ["item", itemId, "notes"],
+    queryFn: ({ signal }) => hako.items.notes.list(itemId, signal),
+  });
+}
+
 export function itemsQuery(filter: ItemListQuery) {
   return infiniteQueryOptions({
     queryKey: ["items", filter],

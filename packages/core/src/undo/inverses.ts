@@ -8,6 +8,7 @@ import {
   undoItemUpdated,
 } from "./item-inverses.js";
 import type { Inverse } from "./models/inverse.js";
+import { undoNoteAdded, undoNoteDeleted, undoNoteSet } from "./note-inverses.js";
 import {
   undoProjectChanged,
   undoProjectCreated,
@@ -39,6 +40,9 @@ export const inverses: Record<ActivityAction, Inverse | typeof notUndoable> = {
   "item.refetch_requested": notUndoable,
   "item.content_set": undoItemContentSet,
   "item.fields_reset": notUndoable,
+  "item.note_set": undoNoteSet,
+  "item.note_added": undoNoteAdded,
+  "item.note_deleted": undoNoteDeleted,
   "item.deleted": undoItemDeleted,
   "item.restored": undoItemRestored,
   "trash.purged": notUndoable,

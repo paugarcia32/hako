@@ -3,8 +3,10 @@ import type { DbExecutor } from "../models/db-executor.js";
 import type { ItemRecord } from "../models/item-record.js";
 import type { ItemSelectRow } from "../models/item-select-row.js";
 import type { ItemTags } from "../models/item-tags.js";
+import { userNoteAuthor } from "../models/note-author.js";
+import type { NoteCounts } from "../models/note-counts.js";
 import { feeds } from "../schema/feeds.js";
-import { items, itemTags, projects, tags } from "../schema/items.js";
+import { items, itemTags, notes, projects, tags } from "../schema/items.js";
 
 export const itemWithProject = {
   item: items,
@@ -43,8 +45,29 @@ export function createItemReader(db: DbExecutor) {
     return byItem;
   }
 
+  function noteCountsByItem(itemIds: string[]): Map<string, NoteCounts> {
+    const byItem = new Map<string, NoteCounts>();
+    if (itemIds.length === 0) return byItem;
+    const rows = db
+      .select({
+        itemId: notes.itemId,
+        mine: sql<number>`sum(${notes.author} = ${userNoteAuthor})`,
+        agents: sql<number>`sum(${notes.author} <> ${userNoteAuthor})`,
+      })
+      .from(notes)
+      .where(inArray(notes.itemId, itemIds))
+      .groupBy(notes.itemId)
+      .all();
+    for (const { itemId, mine, agents } of rows) {
+      byItem.set(itemId, { mine: mine > 0, agents });
+    }
+    return byItem;
+  }
+
   function toRecords(rows: ItemSelectRow[]): ItemRecord[] {
-    const tagMap = tagsByItem(rows.map((r) => r.item.id));
+    const ids = rows.map((r) => r.item.id);
+    const tagMap = tagsByItem(ids);
+    const noteCounts = noteCountsByItem(ids);
     return rows.map(
       ({ item, projectName, projectColor, projectIcon, sourceFeedTitle }): ItemRecord => {
         const record: ItemRecord = {
@@ -83,6 +106,8 @@ export function createItemReader(db: DbExecutor) {
         if (item.sourceFeedId && sourceFeedTitle !== null) {
           record.sourceFeed = { id: item.sourceFeedId, title: sourceFeedTitle };
         }
+        const counts = noteCounts.get(item.id);
+        if (counts) record.noteCounts = counts;
         if (item.readAt) record.readAt = item.readAt;
         if (item.archivedAt) record.archivedAt = item.archivedAt;
         return record;

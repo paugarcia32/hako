@@ -29,6 +29,11 @@
       "types": "./dist/jobs/index.d.ts",
       "default": "./dist/jobs/index.js"
     },
+    "./notes": {
+      "@hako/source": "./src/notes/index.ts",
+      "types": "./dist/notes/index.d.ts",
+      "default": "./dist/notes/index.js"
+    },
     "./items": {
       "@hako/source": "./src/items/index.ts",
       "types": "./dist/items/index.d.ts",

@@ -3,6 +3,7 @@ import type { FetchStatus } from "./fetch-status.js";
 import type { ItemMetadata } from "./item-metadata.js";
 import type { ItemStatus } from "./item-status.js";
 import type { ItemType } from "./item-type.js";
+import type { NoteCounts } from "./note-counts.js";
 import type { ProjectRef } from "./project-ref.js";
 import type { SourceFeedRef } from "./source-feed-ref.js";
 import type { TitleSource } from "./title-source.js";
@@ -26,6 +27,8 @@ export type ItemRecord = ItemMetadata & {
   fetchedVia?: string;
   fetchTried?: string[];
   fetchedAt?: Date;
+  // Only set when the item has notes.
+  noteCounts?: NoteCounts;
   createdAt: Date;
   updatedAt: Date;
   readAt?: Date;

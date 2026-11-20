@@ -1,4 +1,5 @@
 import {
+  AddAgentNoteInput,
   CreateItemInput,
   type DeleteItemResponse,
   ItemListQuery,
@@ -8,6 +9,7 @@ import {
   ResetItemFieldsInput,
   type SaveItemResponse,
   SetItemContentInput,
+  SetUserNoteInput,
   TrashItemsInput,
   type TrashItemsResponse,
   UpdateItemInput,
@@ -18,8 +20,10 @@ import { parseJson } from "../http/parse-json.js";
 import { parseQuery } from "../http/parse-query.js";
 import { requireDelete } from "../http/require-delete.js";
 import { requireLevel } from "../http/require-level.js";
+import { requireSession } from "../http/require-session.js";
 import type { AppEnv } from "../models/app-env.js";
 import { toItemDetail, toItemSummary, toListedItem } from "../presenters/item-summary.js";
+import { toItemNotes, toNote } from "../presenters/note.js";
 import { toItemChanges, toItemListFilter } from "./item-filters.js";
 
 export const items = new Hono<AppEnv>()
@@ -91,6 +95,31 @@ export const items = new Hono<AppEnv>()
     const item = items.resetFields(currentActor(c), c.req.param("id"), fields);
     c.var.log.info({ itemId: item.id, fields }, "item fields reset to the fetched values");
     return c.json(toItemDetail(items.getWithContent(item.id)), 202);
+  })
+  .get("/:id/notes", requireLevel("read"), (c) => {
+    const notes = c.var.container.services.notes.list(c.req.param("id"));
+    return c.json(toItemNotes(notes));
+  })
+  .put("/:id/note", requireSession, async (c) => {
+    const { bodyMd } = await parseJson(c, SetUserNoteInput);
+    const itemId = c.req.param("id");
+    const notes = c.var.container.services.notes.setMine(currentActor(c), itemId, bodyMd);
+    c.var.log.info({ itemId, length: bodyMd.length }, "item note saved");
+    return c.json(toItemNotes(notes));
+  })
+  .post("/:id/notes", requireLevel("add"), async (c) => {
+    const { bodyMd } = await parseJson(c, AddAgentNoteInput);
+    const itemId = c.req.param("id");
+    const note = c.var.container.services.notes.addAgentNote(currentActor(c), itemId, bodyMd);
+    c.var.log.info({ itemId, noteId: note.id }, "agent note added");
+    return c.json(toNote(note), 201);
+  })
+  .delete("/:id/notes/:noteId", requireSession, (c) => {
+    const itemId = c.req.param("id");
+    const noteId = c.req.param("noteId");
+    const notes = c.var.container.services.notes.deleteAgentNote(currentActor(c), itemId, noteId);
+    c.var.log.info({ itemId, noteId }, "agent note deleted");
+    return c.json(toItemNotes(notes));
   })
   .delete("/:id", requireDelete(), (c) => {
     const id = c.req.param("id");
