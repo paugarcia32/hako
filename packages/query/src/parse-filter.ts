@@ -1,3 +1,4 @@
+import { flagFilterKindFor } from "./filter-flags.js";
 import type { QueryFilter } from "./models/query-filter.js";
 import { QueryItemType } from "./models/query-item-type.js";
 import { QueryStatus } from "./models/query-status.js";
@@ -22,7 +23,10 @@ export function parseFilter(
   negated: boolean,
 ): QueryFilter | undefined {
   if (values.length === 0) return undefined;
-  switch (key.toLowerCase()) {
+  const lowerKey = key.toLowerCase();
+  const flag = flagFilterKindFor(lowerKey, single(values));
+  if (flag) return { kind: flag, negated };
+  switch (lowerKey) {
     case "tag":
       return { kind: "tag", values, negated };
     case "project":
@@ -36,15 +40,6 @@ export function parseFilter(
     case "type": {
       const types = allParse(values, (v) => QueryItemType.safeParse(v).data);
       return types && { kind: "type", values: types, negated };
-    }
-    case "no":
-      return single(values) === "project" ? { kind: "noProject", negated } : undefined;
-    case "is": {
-      const flag = single(values);
-      if (flag === "untagged") return { kind: "untagged", negated };
-      if (flag === "failed") return { kind: "failed", negated };
-      if (flag === "limited") return { kind: "limited", negated };
-      return undefined;
     }
     default:
       return undefined;

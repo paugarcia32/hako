@@ -1,4 +1,5 @@
 import {
+  isFlagFilterKind,
   type ParsedQuery,
   parseQuery,
   type QueryFilter,
@@ -17,12 +18,8 @@ export function toDraft(filter: QueryFilter): FilterDraft {
 }
 
 function draftAsFilter({ kind, values, negated }: FilterDraft): QueryFilter {
+  if (isFlagFilterKind(kind)) return { kind, negated };
   switch (kind) {
-    case "noProject":
-    case "untagged":
-    case "failed":
-    case "limited":
-      return { kind, negated };
     case "status":
       return { kind, negated, values: values.flatMap((v) => QueryStatus.safeParse(v).data ?? []) };
     case "type":

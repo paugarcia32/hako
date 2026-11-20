@@ -1,3 +1,5 @@
+export { flagFilterKinds, flagFilters, isFlagFilterKind } from "./filter-flags.js";
+export type { FlagFilterKind } from "./models/flag-filter-kind.js";
 export type { ParsedQuery } from "./models/parsed-query.js";
 export type { QueryFilter } from "./models/query-filter.js";
 export type { QueryFilterKind } from "./models/query-filter-kind.js";

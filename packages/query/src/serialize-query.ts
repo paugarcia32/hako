@@ -1,21 +1,13 @@
+import { flagFilters } from "./filter-flags.js";
 import type { ParsedQuery } from "./models/parsed-query.js";
 import type { QueryFilter } from "./models/query-filter.js";
 import { parseFilterToken } from "./parse-query.js";
 import { quoteFilterValue } from "./quote-filter-value.js";
 
 function filterKey(filter: QueryFilter): string {
-  switch (filter.kind) {
-    case "noProject":
-      return "no:project";
-    case "untagged":
-      return "is:untagged";
-    case "failed":
-      return "is:failed";
-    case "limited":
-      return "is:limited";
-    default:
-      return `${filter.kind}:${filter.values.map(quoteFilterValue).join(",")}`;
-  }
+  if ("values" in filter) return `${filter.kind}:${filter.values.map(quoteFilterValue).join(",")}`;
+  const { key, value } = flagFilters[filter.kind];
+  return `${key}:${value}`;
 }
 
 export function serializeFilter(filter: QueryFilter): string {
