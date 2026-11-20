@@ -168,3 +168,40 @@ describe("createItemFetcher", () => {
     await expect(run(true)).rejects.toBe(blocked);
   });
 });
+
+describe("image candidates", () => {
+  it("lists the chosen result's image first, then the page's own images, without duplicates", async () => {
+    const html = article.replace(
+      "<head>",
+      `<head><meta property="og:image" content="/og.png"><meta name="twitter:image" content="https://cdn.example/tw.jpg"><meta property="og:image:url" content="data:image/png;base64,AAAA">`,
+    );
+    const { run } = setUp({ pages: { [url]: html } });
+
+    const outcome = await run();
+
+    expect(outcome.imageCandidates).toEqual([
+      "https://forum.example/og.png",
+      "https://cdn.example/tw.jpg",
+    ]);
+  });
+
+  it("puts a site adapter's image before the page's", async () => {
+    const { run } = setUp({
+      sites: [
+        {
+          name: "reddit",
+          matches: () => true,
+          run: async () => ({
+            via: "reddit",
+            title: "A real post",
+            imageUrl: "https://i.example/post.jpg",
+            contentMd: "",
+            wordCount: 0,
+          }),
+        },
+      ],
+    });
+
+    expect((await run()).imageCandidates).toEqual(["https://i.example/post.jpg"]);
+  });
+});

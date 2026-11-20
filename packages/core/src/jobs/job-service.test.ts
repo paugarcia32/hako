@@ -32,6 +32,7 @@ function setUp() {
     createFetchItemHandler({
       store,
       now: runtime.now,
+      enqueue: runtime.enqueue,
       fetchItem: pageItemFetcher(
         async (url) => {
           if (blocked.has(url)) {

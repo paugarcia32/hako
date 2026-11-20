@@ -24,6 +24,7 @@
     "feedsmith": "catalog:",
     "ipaddr.js": "catalog:",
     "linkedom": "catalog:",
+    "sharp": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {

@@ -1,5 +1,6 @@
 import type { EditableField } from "./editable-field.js";
 import type { FetchStatus } from "./fetch-status.js";
+import type { ItemImage } from "./item-image.js";
 import type { ItemMetadata } from "./item-metadata.js";
 import type { ItemStatus } from "./item-status.js";
 import type { ItemType } from "./item-type.js";
@@ -27,6 +28,7 @@ export type ItemRecord = ItemMetadata & {
   fetchedVia?: string;
   fetchTried?: string[];
   fetchedAt?: Date;
+  image?: ItemImage;
   // Only set when the item has notes.
   noteCounts?: NoteCounts;
   createdAt: Date;

@@ -313,7 +313,7 @@ describe("editing an item", () => {
       editedFields: [],
     });
     expect((await api.put(`/api/items/${item.id}/content`, { markdown: " " })).status).toBe(400);
-    expect((await api.post(`/api/items/${item.id}/reset`, { fields: ["image"] })).status).toBe(400);
+    expect((await api.post(`/api/items/${item.id}/reset`, { fields: ["type"] })).status).toBe(400);
   });
 
   it("needs the reorganize level", async () => {

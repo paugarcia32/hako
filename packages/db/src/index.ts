@@ -4,6 +4,10 @@ export type { ActivityLogRepository } from "./models/activity-log-repository.js"
 export type { ActivityRecord } from "./models/activity-record.js";
 export type { ApiKeyRef } from "./models/api-key-ref.js";
 export type { ApiKeysRepository } from "./models/api-keys-repository.js";
+export { type AssetKind, assetKinds } from "./models/asset-kind.js";
+export type { AssetRecord } from "./models/asset-record.js";
+export { type AssetSource, assetSources } from "./models/asset-source.js";
+export type { AssetsRepository } from "./models/assets-repository.js";
 export type { ChunkRecord } from "./models/chunk-record.js";
 export type { ChunksRepository } from "./models/chunks-repository.js";
 export type { Db, Schema } from "./models/db.js";
@@ -41,6 +45,7 @@ export type { ItemFetchState } from "./models/item-fetch-state.js";
 export type { ItemFilter } from "./models/item-filter.js";
 export { type ItemGroupBy, itemGroupBys } from "./models/item-group-by.js";
 export { type ItemGroupCount, noProjectGroupKey } from "./models/item-group-count.js";
+export type { ItemImage } from "./models/item-image.js";
 export type { ItemListPage } from "./models/item-list-page.js";
 export type { ItemListQuery } from "./models/item-list-query.js";
 export type { ItemListSort } from "./models/item-list-sort.js";

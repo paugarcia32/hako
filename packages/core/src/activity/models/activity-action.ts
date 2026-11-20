@@ -7,6 +7,8 @@ export const activityActions = [
   "item.note_set",
   "item.note_added",
   "item.note_deleted",
+  "item.image_set",
+  "item.image_removed",
   "item.deleted",
   "item.restored",
   "trash.purged",

@@ -1,5 +1,6 @@
 import type { ActivityLogRepository } from "./activity-log-repository.js";
 import type { ApiKeysRepository } from "./api-keys-repository.js";
+import type { AssetsRepository } from "./assets-repository.js";
 import type { ChunksRepository } from "./chunks-repository.js";
 import type { FeedEntriesRepository } from "./feed-entries-repository.js";
 import type { FeedsRepository } from "./feeds-repository.js";
@@ -19,6 +20,7 @@ export type Repositories = {
   items: ItemsRepository;
   itemContent: ItemContentRepository;
   chunks: ChunksRepository;
+  assets: AssetsRepository;
   notes: NotesRepository;
   search: SearchRepository;
   projects: ProjectsRepository;

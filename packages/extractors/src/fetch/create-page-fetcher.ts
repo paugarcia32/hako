@@ -1,10 +1,14 @@
 import { AppError } from "@hako/errors";
+import { maxImageBytes } from "../images/image-limits.js";
+import type { AcceptsType } from "../models/accepts-type.js";
 import type { FetchFeed } from "../models/fetch-feed.js";
+import type { FetchImage } from "../models/fetch-image.js";
 import type { FetchJson } from "../models/fetch-json.js";
 import type { FetchPage } from "../models/fetch-page.js";
 import type { FetchedFeed } from "../models/fetched-feed.js";
 import type { HttpResponse } from "../models/http-response.js";
 import type { PageFetcherOptions } from "../models/page-fetcher-options.js";
+import type { ServedBytes } from "../models/served-bytes.js";
 import type { ServedResponse } from "../models/served-response.js";
 import { assertHostAllowed } from "./assert-host-allowed.js";
 import { decodeHtml } from "./decode-html.js";
@@ -38,6 +42,11 @@ const jsonTypes = new Set(["application/json", "application/feed+json", "text/js
 
 const jsonHeaders = { ...pageHeaders, Accept: "application/json;q=1,*/*;q=0.5" };
 
+const imageHeaders = {
+  ...pageHeaders,
+  Accept: "image/avif,image/webp,image/png,image/jpeg,image/*;q=0.8",
+};
+
 const feedHeaders = {
   ...pageHeaders,
   Accept:
@@ -58,9 +67,9 @@ function mimeOf(res: HttpResponse): string | undefined {
   return res.header("content-type")?.split(";")[0]?.trim().toLowerCase();
 }
 
-function assertType(res: HttpResponse, allowed: Set<string>) {
+function assertType(res: HttpResponse, accepts: AcceptsType) {
   const mime = mimeOf(res);
-  if (mime && !allowed.has(mime)) {
+  if (!accepts(mime)) {
     res.discard();
     // TODO(pdf): hand PDFs to a PDF extractor instead of refusing them.
     throw fetchError("fetch_unsupported_type", "This kind of file cannot be read yet", {
@@ -69,8 +78,17 @@ function assertType(res: HttpResponse, allowed: Set<string>) {
   }
 }
 
+const oneOf =
+  (types: Set<string>): AcceptsType =>
+  (mime) =>
+    mime === undefined || types.has(mime);
+
+// SVG is refused: it can carry scripts. A response without a type is no image either.
+const isRasterImage: AcceptsType = (mime) =>
+  mime?.startsWith("image/") === true && mime !== "image/svg+xml";
+
 async function readLimited(res: HttpResponse, maxBytes: number): Promise<Uint8Array> {
-  const tooLarge = () => fetchError("fetch_too_large", "The page is too large", { maxBytes });
+  const tooLarge = () => fetchError("fetch_too_large", "The file is too large", { maxBytes });
   if (Number(res.header("content-length") ?? 0) > maxBytes) {
     res.discard();
     throw tooLarge();
@@ -121,8 +139,9 @@ function createFetcher(options: PageFetcherOptions) {
     start: URL,
     signal: AbortSignal,
     headers: Record<string, string>,
-    allowedTypes: Set<string>,
-  ): Promise<ServedResponse> {
+    accepts: AcceptsType,
+    limit: number,
+  ): Promise<ServedBytes> {
     let url = start;
     let permanent = true;
     for (let redirects = 0; ; redirects++) {
@@ -152,14 +171,16 @@ function createFetcher(options: PageFetcherOptions) {
       }
 
       assertOk(res, url);
-      assertType(res, allowedTypes);
-      const bytes = await readLimited(res, maxBytes);
-      const served: ServedResponse = {
+      assertType(res, accepts);
+      const bytes = await readLimited(res, limit);
+      const served: ServedBytes = {
         kind: "body",
         url: url.toString(),
         redirectedPermanently: redirects > 0 && permanent,
-        text: decodeHtml(bytes, res.header("content-type")),
+        bytes,
       };
+      const contentTypeHeader = res.header("content-type");
+      if (contentTypeHeader) served.contentTypeHeader = contentTypeHeader;
       const contentType = mimeOf(res);
       const etag = res.header("etag");
       const lastModified = res.header("last-modified");
@@ -170,24 +191,38 @@ function createFetcher(options: PageFetcherOptions) {
     }
   }
 
-  return async (
+  async function fetchBytes(
     input: string,
     headers: Record<string, string>,
-    allowedTypes: Set<string>,
-  ): Promise<ServedResponse> => {
+    accepts: AcceptsType,
+    limit = maxBytes,
+  ): Promise<ServedBytes> {
     const signal = AbortSignal.timeout(timeoutMs);
     try {
-      return await follow(new URL(input), signal, headers, allowedTypes);
+      return await follow(new URL(input), signal, headers, accepts, limit);
     } catch (err) {
       throw toFetchError(err, signal, input, timeoutMs);
     }
-  };
+  }
+
+  async function fetchText(
+    input: string,
+    headers: Record<string, string>,
+    accepts: AcceptsType,
+  ): Promise<ServedResponse> {
+    const served = await fetchBytes(input, headers, accepts);
+    if (served.kind === "not_modified") return served;
+    const { bytes, contentTypeHeader, ...rest } = served;
+    return { ...rest, text: decodeHtml(bytes, contentTypeHeader) };
+  }
+
+  return { fetchBytes, fetchText };
 }
 
 export function createPageFetcher(options: PageFetcherOptions): FetchPage {
-  const fetcher = createFetcher(options);
+  const { fetchText } = createFetcher(options);
   return async (input) => {
-    const res = await fetcher(input, pageHeaders, htmlTypes);
+    const res = await fetchText(input, pageHeaders, oneOf(htmlTypes));
     // Page requests are never conditional, so a 304 here is a broken site.
     if (res.kind === "not_modified") {
       throw fetchError("fetch_http_4xx", "The site refused the page", {
@@ -202,9 +237,9 @@ export function createPageFetcher(options: PageFetcherOptions): FetchPage {
 
 // For public JSON APIs (oEmbed, site APIs): same guard, timeout and size limit as pages.
 export function createJsonFetcher(options: PageFetcherOptions): FetchJson {
-  const fetcher = createFetcher(options);
+  const { fetchText } = createFetcher(options);
   return async (input) => {
-    const res = await fetcher(input, jsonHeaders, jsonTypes);
+    const res = await fetchText(input, jsonHeaders, oneOf(jsonTypes));
     if (res.kind === "not_modified") {
       throw fetchError("fetch_http_4xx", "The site refused the request", {
         url: input,
@@ -228,15 +263,31 @@ export function createJsonFetcher(options: PageFetcherOptions): FetchJson {
 
 // Accepts feeds and HTML pages (discovery reads both) and sends conditional request headers.
 export function createFeedFetcher(options: PageFetcherOptions): FetchFeed {
-  const fetcher = createFetcher(options);
+  const { fetchText } = createFetcher(options);
   return async (input, conditional = {}) => {
     const headers: Record<string, string> = { ...feedHeaders };
     if (conditional.etag) headers["If-None-Match"] = conditional.etag;
     if (conditional.lastModified) headers["If-Modified-Since"] = conditional.lastModified;
-    const res = await fetcher(input, headers, htmlOrFeedTypes);
+    const res = await fetchText(input, headers, oneOf(htmlOrFeedTypes));
     if (res.kind === "not_modified") return res;
     const { kind: _body, text, ...rest } = res;
     const fetched: FetchedFeed = { kind: "fetched", ...rest, body: text };
     return fetched;
+  };
+}
+
+// Item images: same guard and timeout as pages, their own size limit, raster images only.
+export function createImageFetcher(options: PageFetcherOptions): FetchImage {
+  const { fetchBytes } = createFetcher(options);
+  return async (input) => {
+    const res = await fetchBytes(input, imageHeaders, isRasterImage, maxImageBytes);
+    if (res.kind === "not_modified") {
+      throw fetchError("fetch_http_4xx", "The site refused the image", {
+        url: input,
+        host: hostOf(input),
+        httpStatus: 304,
+      });
+    }
+    return { url: res.url, bytes: res.bytes };
   };
 }

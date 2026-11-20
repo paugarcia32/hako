@@ -1,4 +1,4 @@
-import type { FetchFeed, FetchJson, FetchPage } from "@hako/extractors";
+import type { FetchFeed, FetchImage, FetchJson, FetchPage } from "@hako/extractors";
 import { z } from "zod";
 import type { HakoApp } from "./app-env.js";
 import type { Container } from "./container.js";
@@ -11,6 +11,7 @@ export type TestContainerOptions = {
   fetchPage?: FetchPage;
   fetchJson?: FetchJson;
   fetchFeed?: FetchFeed;
+  fetchImage?: FetchImage;
 };
 
 export type TestContainer = {

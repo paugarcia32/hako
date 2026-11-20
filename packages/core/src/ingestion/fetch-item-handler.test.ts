@@ -40,6 +40,7 @@ function setUp(article: ExtractedArticle = longArticle) {
   const handler = createFetchItemHandler({
     store: runtime.store,
     now: runtime.now,
+    enqueue: runtime.enqueue,
     fetchItem: pageItemFetcher(fetchPage, async () => article),
   });
   const items = createItemService(runtime);
@@ -108,6 +109,7 @@ describe("fetch_item handler", () => {
     const rewritten = createFetchItemHandler({
       store: runtime.store,
       now: runtime.now,
+      enqueue: runtime.enqueue,
       fetchItem: pageItemFetcher(
         async (url) => ({ url, html: "" }),
         async () => ({ ...longArticle, contentMd: "Rewritten body" }),
@@ -116,6 +118,7 @@ describe("fetch_item handler", () => {
     const stub = createFetchItemHandler({
       store: runtime.store,
       now: runtime.now,
+      enqueue: runtime.enqueue,
       fetchItem: pageItemFetcher(
         async (url) => ({ url, html: "" }),
         async () => ({ title: "Gone", contentMd: "Moved", wordCount: 1 }),
@@ -169,6 +172,7 @@ describe("fetch_item handler", () => {
     const failing = createFetchItemHandler({
       store,
       now: () => new Date(),
+      enqueue: () => true,
       fetchItem: pageItemFetcher(
         async () => {
           throw new ExternalError("fetch_http_4xx", "Not found", {}, { retryable: false });
@@ -266,6 +270,7 @@ describe("fetch_item progress and errors", () => {
         createFetchItemHandler({
           store: runtime.store,
           now: runtime.now,
+          enqueue: runtime.enqueue,
           fetchItem: pageItemFetcher(fetchPage, async () => longArticle),
         }),
       );
@@ -289,6 +294,7 @@ describe("fetch_item with a page that hides its content", () => {
     const handler = createFetchItemHandler({
       store: runtime.store,
       now: runtime.now,
+      enqueue: runtime.enqueue,
       fetchItem: pageItemFetcher(async (url) => ({ url, html: placeholder })),
     });
     return { ...runtime, handler, items: createItemService(runtime) };
@@ -339,6 +345,7 @@ describe("fetch_item with a page that hides its content", () => {
     const withIcon = createFetchItemHandler({
       store,
       now,
+      enqueue: () => true,
       fetchItem: pageItemFetcher(
         async (url) => ({ url, html: "" }),
         async () => longArticle,
@@ -347,6 +354,7 @@ describe("fetch_item with a page that hides its content", () => {
     const withoutIcon = createFetchItemHandler({
       store,
       now,
+      enqueue: () => true,
       fetchItem: pageItemFetcher(
         async (url) => ({ url, html: "" }),
         async () => ({ ...longArticle, faviconUrl: undefined }),
@@ -366,6 +374,7 @@ describe("fetch_item with a page that hides its content", () => {
     const readable = createFetchItemHandler({
       store,
       now,
+      enqueue: () => true,
       fetchItem: pageItemFetcher(
         async (url) => ({ url, html: "" }),
         async () => longArticle,

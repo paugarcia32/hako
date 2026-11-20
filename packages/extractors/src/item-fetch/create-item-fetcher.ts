@@ -8,7 +8,7 @@ import type { StrategyName } from "../models/strategy-name.js";
 import type { StrategyResult } from "../models/strategy-result.js";
 import { siteAdapters } from "../sites/site-adapters.js";
 import { findArchivedCopy } from "../strategies/find-archived-copy.js";
-import { readMetadata } from "../strategies/read-metadata.js";
+import { pageImages, readMetadata } from "../strategies/read-metadata.js";
 import { readOembed } from "../strategies/read-oembed.js";
 
 // The site blocks or limits Hako: other public routes may still work. Any other page error
@@ -38,7 +38,20 @@ export function createItemFetcher(deps: ItemFetcherDeps): FetchItem {
   return async (url, { archiveFallback, progress }) => {
     const tried: StrategyName[] = [];
     const partials: StrategyResult[] = [];
-    const ok = (result: StrategyResult) => ({ status: "ok" as const, result, tried });
+    let page: FetchedPage | undefined;
+    // The chosen result's image first, then what the other routes and the page itself found.
+    const imageCandidates = (result: StrategyResult) => [
+      ...new Set([
+        ...[result, ...partials].flatMap((r) => (r.imageUrl ? [r.imageUrl] : [])),
+        ...(page ? pageImages(page) : []),
+      ]),
+    ];
+    const ok = (result: StrategyResult) => ({
+      status: "ok" as const,
+      result,
+      tried,
+      imageCandidates: imageCandidates(result),
+    });
 
     // A failing optional route (an API down, rate limited) must not fail the fetch: move on.
     async function attempt(
@@ -65,7 +78,6 @@ export function createItemFetcher(deps: ItemFetcherDeps): FetchItem {
 
     tried.push("page");
     progress("fetching_page");
-    let page: FetchedPage | undefined;
     let reason: LimitedReason | undefined;
     try {
       page = await deps.fetchPage(url);
@@ -113,6 +125,7 @@ export function createItemFetcher(deps: ItemFetcherDeps): FetchItem {
         reason: reason ?? "generic_page",
         result: best,
         tried,
+        imageCandidates: imageCandidates(best),
       };
     }
   };

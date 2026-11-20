@@ -13,6 +13,16 @@ import {
   scheduleFeedRefreshJobType,
 } from "@hako/core/feeds";
 import {
+  createAssetStore,
+  createImageService,
+  createStoreItemImageHandler,
+  createSweepAssetsHandler,
+  enqueueImageBackfill,
+  storeItemImageJobType,
+  sweepAssetsJob,
+  sweepAssetsJobType,
+} from "@hako/core/images";
+import {
   createFetchItemHandler,
   enqueuePendingFetches,
   fetchItemJobType,
@@ -36,6 +46,7 @@ import { createUndoService } from "@hako/core/undo";
 import { closeDb, createStore, createUsersRepository, openDb, runMigrations } from "@hako/db";
 import {
   createFeedFetcher,
+  createImageFetcher,
   createItemFetcher,
   createJsonFetcher,
   createPageFetcher,
@@ -84,6 +95,7 @@ export function createContainer(deps: ContainerDeps): Container {
     createFetchItemHandler({
       store,
       now,
+      enqueue: jobs.enqueue,
       fetchItem: createItemFetcher({
         fetchPage: deps.fetchPage ?? createPageFetcher({ allowPrivate: config.fetchAllowPrivate }),
         fetchJson: deps.fetchJson ?? createJsonFetcher({ allowPrivate: config.fetchAllowPrivate }),
@@ -95,6 +107,13 @@ export function createContainer(deps: ContainerDeps): Container {
   jobs.register(indexItemJobType, createIndexItemHandler({ store }));
 
   const runtime = { store, now, newId, enqueue: jobs.enqueue };
+  const imageRuntime = {
+    ...runtime,
+    assets: createAssetStore(config.dataDir),
+    fetchImage: deps.fetchImage ?? createImageFetcher({ allowPrivate: config.fetchAllowPrivate }),
+  };
+  jobs.register(storeItemImageJobType, createStoreItemImageHandler(imageRuntime));
+  jobs.register(sweepAssetsJobType, createSweepAssetsHandler(imageRuntime));
   const trash = createTrashService(runtime);
   jobs.register(purgeTrashJobType, createPurgeTrashHandler({ trash, now }));
 
@@ -117,6 +136,7 @@ export function createContainer(deps: ContainerDeps): Container {
       setup,
       items: createItemService(runtime),
       notes: createNoteService(runtime),
+      images: createImageService(imageRuntime),
       projects: createProjectService(runtime),
       tags: createTagService(runtime),
       smartViews,
@@ -138,6 +158,9 @@ export function createContainer(deps: ContainerDeps): Container {
       jobs.enqueue(purgeTrashJob());
       jobs.enqueue(scheduleFeedRefreshJob());
       jobs.enqueue(purgeFeedEntriesJob());
+      jobs.enqueue(sweepAssetsJob());
+      const images = enqueueImageBackfill(runtime);
+      if (images > 0) log.info({ enqueued: images }, "images of older items enqueued");
       jobs.start();
     },
     async close() {

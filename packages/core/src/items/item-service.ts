@@ -245,6 +245,8 @@ export function createItemService(deps: ItemServiceDeps): ItemService {
           kept,
           resetting.includes("title") ? "extracted" : undefined,
         );
+        // The fetch stores the page's image again; the user's one stays until the sweep.
+        if (resetting.includes("image")) repos.items.setImage(id, undefined, deps.now());
         if (resetting.includes("content")) {
           dropItemText(repos, id);
           repos.items.setFetchState(id, {

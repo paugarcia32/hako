@@ -4,6 +4,7 @@ import type { Repositories } from "../models/repositories.js";
 import type { Store } from "../models/store.js";
 import { createActivityLogRepository } from "./activity-log-repository.js";
 import { createApiKeysRepository } from "./api-keys-repository.js";
+import { createAssetsRepository } from "./assets-repository.js";
 import { createChunksRepository } from "./chunks-repository.js";
 import { createFeedEntriesRepository } from "./feed-entries-repository.js";
 import { createFeedsRepository } from "./feeds-repository.js";
@@ -24,6 +25,7 @@ function createRepositories(db: DbExecutor): Repositories {
     items: createItemsRepository(db),
     itemContent: createItemContentRepository(db),
     chunks: createChunksRepository(db),
+    assets: createAssetsRepository(db),
     notes: createNotesRepository(db),
     search: createSearchRepository(db),
     projects: createProjectsRepository(db),

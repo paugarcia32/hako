@@ -24,6 +24,7 @@ function setUp() {
     const handler = createFetchItemHandler({
       store: runtime.store,
       now: runtime.now,
+      enqueue: runtime.enqueue,
       fetchItem: pageItemFetcher(
         async (pageUrl) => ({ url: pageUrl, html: "" }),
         async () => ({ contentMd: "", wordCount: 0, ...article }),

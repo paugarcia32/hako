@@ -1,12 +1,13 @@
 import { eq, inArray, type SQL, sql } from "drizzle-orm";
 import type { DbExecutor } from "../models/db-executor.js";
+import type { ItemImage } from "../models/item-image.js";
 import type { ItemRecord } from "../models/item-record.js";
 import type { ItemSelectRow } from "../models/item-select-row.js";
 import type { ItemTags } from "../models/item-tags.js";
 import { userNoteAuthor } from "../models/note-author.js";
 import type { NoteCounts } from "../models/note-counts.js";
 import { feeds } from "../schema/feeds.js";
-import { items, itemTags, notes, projects, tags } from "../schema/items.js";
+import { assets, items, itemTags, notes, projects, tags } from "../schema/items.js";
 
 export const itemWithProject = {
   item: items,
@@ -64,8 +65,28 @@ export function createItemReader(db: DbExecutor) {
     return byItem;
   }
 
+  function imagesById(assetIds: string[]): Map<string, ItemImage> {
+    const byId = new Map<string, ItemImage>();
+    if (assetIds.length === 0) return byId;
+    const rows = db
+      .select({
+        id: assets.id,
+        width: assets.width,
+        height: assets.height,
+        originUrl: assets.originUrl,
+      })
+      .from(assets)
+      .where(inArray(assets.id, assetIds))
+      .all();
+    for (const { originUrl, ...image } of rows) {
+      byId.set(image.id, originUrl === null ? image : { ...image, originUrl });
+    }
+    return byId;
+  }
+
   function toRecords(rows: ItemSelectRow[]): ItemRecord[] {
     const ids = rows.map((r) => r.item.id);
+    const images = imagesById(rows.flatMap((r) => r.item.imageAssetId ?? []));
     const tagMap = tagsByItem(ids);
     const noteCounts = noteCountsByItem(ids);
     return rows.map(
@@ -106,6 +127,8 @@ export function createItemReader(db: DbExecutor) {
         if (item.sourceFeedId && sourceFeedTitle !== null) {
           record.sourceFeed = { id: item.sourceFeedId, title: sourceFeedTitle };
         }
+        const image = item.imageAssetId ? images.get(item.imageAssetId) : undefined;
+        if (image) record.image = image;
         const counts = noteCounts.get(item.id);
         if (counts) record.noteCounts = counts;
         if (item.readAt) record.readAt = item.readAt;

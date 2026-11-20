@@ -267,4 +267,37 @@ describe("createHakoClient", () => {
       expect(exported).toBe("<opml/>");
     });
   });
+
+  describe("item images", () => {
+    const detail = {
+      ...item,
+      editedFields: ["image"],
+      image: { id: "a1", width: 800, height: 400 },
+    };
+
+    it("uploads a file as multipart, or sends an image URL as JSON", async () => {
+      const { fetch, requests } = fakeFetch(() => jsonResponse(detail));
+      const hako = createHakoClient({ baseUrl: "http://h", auth: bearer, fetch });
+
+      await hako.items.setImage(
+        "item-1",
+        new Blob([new Uint8Array([1, 2])], { type: "image/png" }),
+      );
+      await hako.items.setImage("item-1", { url: "https://img.example/a.png" });
+
+      const file = (await requests[0]?.formData())?.get("file");
+      expect(requests.map((r) => [r.method, r.url])).toEqual([
+        ["PUT", "http://h/api/items/item-1/image"],
+        ["PUT", "http://h/api/items/item-1/image"],
+      ]);
+      expect(file instanceof Blob && file.size).toBe(2);
+      expect(await requests[1]?.json()).toEqual({ url: "https://img.example/a.png" });
+    });
+
+    it("builds the URL of a stored image", () => {
+      const hako = createHakoClient({ baseUrl: "http://h/hako/", auth: bearer });
+
+      expect(hako.assetUrl("a/1", "card")).toBe("http://h/hako/api/assets/a%2F1/card");
+    });
+  });
 });

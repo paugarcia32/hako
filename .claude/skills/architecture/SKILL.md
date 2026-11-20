@@ -106,6 +106,11 @@ Details in the `code-style` skill.
 
 - Tags are looked up by `name_key` (case-insensitive); never compare tag names directly. Tags created by API keys start as `suggested`; only the web session confirms or rejects them.
 
+## Images and files
+
+- Files live under `/data/assets/<assetId>/` with a row in `assets`, written by the `AssetStore` in `core` (never by routes). An asset never changes: a new image is a new asset, so its URL can be cached forever. Never delete an asset's files directly: point the item away from it (`items.setImage`) and let `sweep_assets` remove it after the undo window.
+- Images from the web are fetched only through `fetchImage` (same SSRF guard as pages, raster types only) and always go through `processImage` (sharp) before they are stored.
+
 ## Notes
 
 - Notes have an author. The user's note (one per item) is user-only; API keys only add notes, never edit or delete them. Note text is indexed as `chunks` with a `note_id`: code that replaces an item's content chunks (`replaceForItem`) never touches note chunks.

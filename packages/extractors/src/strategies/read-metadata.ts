@@ -39,7 +39,7 @@ function imageOf(value: unknown): string | undefined {
   return str(value);
 }
 
-function fromJsonLd(document: ReturnType<typeof parseHTML>["document"]): JsonLdFields {
+function fromJsonLd(document: Document): JsonLdFields {
   for (const script of document.querySelectorAll('script[type="application/ld+json"]')) {
     let parsed: unknown;
     try {
@@ -64,10 +64,10 @@ function fromJsonLd(document: ReturnType<typeof parseHTML>["document"]): JsonLdF
   return {};
 }
 
-// Open Graph, Twitter cards and JSON-LD: what the page says about itself, even with no text.
-export function readMetadata(page: FetchedPage): StrategyResult | undefined {
-  const { document } = parseHTML(page.html);
-  const meta = (...names: string[]) => {
+type Document = ReturnType<typeof parseHTML>["document"];
+
+function metaReader(document: Document) {
+  return (...names: string[]) => {
     for (const name of names) {
       const content = document
         .querySelector(`meta[property="${name}"], meta[name="${name}"]`)
@@ -76,14 +76,38 @@ export function readMetadata(page: FetchedPage): StrategyResult | undefined {
     }
     return undefined;
   };
+}
+
+function absoluteImage(image: string | undefined, base: string): string | undefined {
+  if (!image || !URL.canParse(image, base)) return undefined;
+  const url = new URL(image, base);
+  return url.protocol === "http:" || url.protocol === "https:" ? url.toString() : undefined;
+}
+
+// Every picture the page declares for itself, best first: JSON-LD, Open Graph, Twitter card.
+export function pageImages(page: FetchedPage): string[] {
+  const { document } = parseHTML(page.html);
+  const meta = metaReader(document);
+  const images = [
+    fromJsonLd(document).imageUrl,
+    meta("og:image:secure_url", "og:image"),
+    meta("og:image:url"),
+    meta("twitter:image", "twitter:image:src"),
+  ].map((image) => absoluteImage(image, page.url));
+  return [...new Set(images.filter((image) => image !== undefined))];
+}
+
+// Open Graph, Twitter cards and JSON-LD: what the page says about itself, even with no text.
+export function readMetadata(page: FetchedPage): StrategyResult | undefined {
+  const { document } = parseHTML(page.html);
+  const meta = metaReader(document);
   const ld = fromJsonLd(document);
   const image = ld.imageUrl ?? meta("og:image", "twitter:image");
   const result = toResult("metadata", {
     title: meta("og:title", "twitter:title") ?? ld.title,
     description: meta("og:description", "twitter:description", "description") ?? ld.description,
     siteName: meta("og:site_name"),
-    imageUrl:
-      image && URL.canParse(image, page.url) ? new URL(image, page.url).toString() : undefined,
+    imageUrl: absoluteImage(image, page.url),
     contentMd: ld.body,
   });
   return result.title || result.description ? result : undefined;

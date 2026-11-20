@@ -23,10 +23,12 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { type FormEvent, type ReactNode, useRef, useState } from "react";
+import { ChangeImageDialog } from "../components/items/change-image-dialog.js";
 import { EditUrlDialog } from "../components/items/edit-url-dialog.js";
 import { EditedMark } from "../components/items/edited-mark.js";
 import { Favicon } from "../components/items/favicon.js";
 import { ItemFetchCard } from "../components/items/item-fetch-card.js";
+import { ItemImageHeader } from "../components/items/item-image-header.js";
 import { ItemNotes } from "../components/items/item-notes.js";
 import { MarkdownContent } from "../components/items/markdown-content.js";
 import { PasteTextDialog } from "../components/items/paste-text-dialog.js";
@@ -74,6 +76,7 @@ function ItemDetailView({ item, existing }: DetailProps) {
   const [newTags, setNewTags] = useState("");
   const [editingUrl, setEditingUrl] = useState(false);
   const [pastingText, setPastingText] = useState(false);
+  const [changingImage, setChangingImage] = useState(false);
   const titleRef = useRef<HTMLInputElement>(null);
   const edited = new Set(item.editedFields);
   const setContent = useLibraryMutation(
@@ -83,6 +86,14 @@ function ItemDetailView({ item, existing }: DetailProps) {
   // Not undoable (the fetch replaces the values), so a plain toast instead of Undo.
   const resetFields = useLibraryMutation((fields: EditableField[], mutation) =>
     hako.items.resetFields(item.id, fields, mutation),
+  );
+  const setImage = useLibraryMutation(
+    (image: Blob | { url: string }, mutation) => hako.items.setImage(item.id, image, mutation),
+    {},
+  );
+  const removeImage = useLibraryMutation(
+    (_: undefined, mutation) => hako.items.removeImage(item.id, mutation),
+    {},
   );
   const update = useLibraryMutation(
     (patch: UpdateItemInput, mutation) => hako.items.update(item.id, patch, mutation),
@@ -128,7 +139,14 @@ function ItemDetailView({ item, existing }: DetailProps) {
     });
   }
 
+  function deleteImage() {
+    removeImage.mutate(undefined, {
+      onError: (err) => toast.show({ message: errorMessage(err), tone: "danger" }),
+    });
+  }
+
   const hasText = item.contentMd !== undefined;
+  const imageLabel = item.image ? "Change image…" : "Add image…";
   const pasteLabel = hasText ? "Replace the text…" : "Paste the text…";
   useCommand({
     id: "item-edit-url",
@@ -143,6 +161,13 @@ function ItemDetailView({ item, existing }: DetailProps) {
     label: pasteLabel,
     icon: "note",
     run: () => setPastingText(true),
+  });
+  useCommand({
+    id: "item-change-image",
+    group: "Item",
+    label: imageLabel,
+    icon: "upload",
+    run: () => setChangingImage(true),
   });
   useCommand({
     id: "item-fetch-again",
@@ -230,6 +255,19 @@ function ItemDetailView({ item, existing }: DetailProps) {
           items={[
             { label: "Edit URL…", icon: "link", onSelect: () => setEditingUrl(true) },
             { label: pasteLabel, icon: "note", onSelect: () => setPastingText(true) },
+            { label: imageLabel, icon: "upload", onSelect: () => setChangingImage(true) },
+            ...(item.image
+              ? [{ label: "Remove image", icon: "trash" as const, onSelect: deleteImage }]
+              : []),
+            ...(!item.image && edited.has("image")
+              ? [
+                  {
+                    label: "Use the fetched image",
+                    icon: "refresh" as const,
+                    onSelect: () => restoreFetched("image"),
+                  },
+                ]
+              : []),
             { label: "Fetch again", icon: "refresh", onSelect: fetchAgain },
           ]}
         />
@@ -241,6 +279,16 @@ function ItemDetailView({ item, existing }: DetailProps) {
           <Icon name="checkCircle" size="nav" className="text-success" />
           This URL was already saved. Here it is.
         </p>
+      )}
+
+      {item.image && (
+        <ItemImageHeader
+          image={item.image}
+          edited={edited.has("image")}
+          onChange={() => setChangingImage(true)}
+          onRemove={deleteImage}
+          onUseFetched={() => restoreFetched("image")}
+        />
       )}
 
       <div className="flex flex-col gap-1">
@@ -385,6 +433,11 @@ function ItemDetailView({ item, existing }: DetailProps) {
         onOpenChange={setEditingUrl}
         url={item.url}
         onSave={(url) => update.mutateAsync({ url })}
+      />
+      <ChangeImageDialog
+        open={changingImage}
+        onOpenChange={setChangingImage}
+        onSave={(image) => setImage.mutateAsync(image)}
       />
       <PasteTextDialog
         open={pastingText}

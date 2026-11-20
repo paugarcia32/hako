@@ -25,6 +25,10 @@ export type ItemsRepository = {
   setFetchStatus(id: string, status: FetchStatus, error?: string): void;
   setFetchState(id: string, state: ItemFetchState): void;
   setEditedFields(id: string, fields: EditableField[], titleSource?: TitleSource): void;
+  // Points the item at another stored image (or none) and marks the previous one released.
+  setImage(id: string, assetId: string | undefined, at: Date): void;
+  // Live items with a fetched image URL but no stored image, whose image isn't edited.
+  listImagesToStore(): { id: string; imageUrl: string }[];
   setTags(itemId: string, tagIds: string[], createdAt: Date): void;
   // Only items without a project: one moved elsewhere since keeps its new project.
   assignProject(ids: string[], projectId: string): void;

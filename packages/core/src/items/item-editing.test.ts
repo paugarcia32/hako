@@ -33,6 +33,7 @@ function setUp() {
     const handler = createFetchItemHandler({
       store: runtime.store,
       now: runtime.now,
+      enqueue: runtime.enqueue,
       fetchItem: html
         ? pageItemFetcher(async (url) => ({ url, html }))
         : pageItemFetcher(

@@ -6,6 +6,7 @@ const labels: Record<NotFoundResource, string> = {
   api_key: "API key",
   feed: "Feed",
   feed_entry: "Feed entry",
+  image: "Image",
   item: "Item",
   job: "Job",
   note: "Note",

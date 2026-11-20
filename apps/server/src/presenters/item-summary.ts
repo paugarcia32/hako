@@ -26,6 +26,10 @@ export function toItemSummary(item: ItemRecord): ItemSummary {
   if (item.siteName) summary.siteName = item.siteName;
   if (item.faviconUrl) summary.faviconUrl = item.faviconUrl;
   if (item.imageUrl) summary.imageUrl = item.imageUrl;
+  if (item.image) {
+    const { id, width, height } = item.image;
+    summary.image = { id, width, height };
+  }
   if (item.readAt) summary.readAt = item.readAt.toISOString();
   if (item.archivedAt) summary.archivedAt = item.archivedAt.toISOString();
   if (item.noteCounts) summary.noteCounts = item.noteCounts;

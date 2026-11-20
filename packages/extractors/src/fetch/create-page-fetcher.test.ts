@@ -5,7 +5,12 @@ import { describe, expect, it, onTestFinished } from "vitest";
 import type { HttpResponse } from "../models/http-response.js";
 import type { HttpTransport } from "../models/http-transport.js";
 import type { ResolveHost } from "../models/resolve-host.js";
-import { createFeedFetcher, createJsonFetcher, createPageFetcher } from "./create-page-fetcher.js";
+import {
+  createFeedFetcher,
+  createImageFetcher,
+  createJsonFetcher,
+  createPageFetcher,
+} from "./create-page-fetcher.js";
 
 async function localServer(handler: RequestListener): Promise<string> {
   const server = createServer(handler);
@@ -370,5 +375,57 @@ describe("fetchJson", () => {
     await expect(fetchJson("http://127.0.0.1/oembed")).rejects.toMatchObject({
       code: "fetch_blocked",
     });
+  });
+});
+
+describe("fetchImage", () => {
+  const imageFetcher = () => createImageFetcher({ allowPrivate: true });
+  const codeOf = async (work: Promise<unknown>) =>
+    work.then(
+      () => undefined,
+      (err: unknown) => (err instanceof AppError ? err.code : "not an AppError"),
+    );
+
+  it("returns the bytes of a raster image after redirects", async () => {
+    const base = await localServer((req, res) => {
+      if (req.url === "/old") res.writeHead(302, { Location: "/cover.png" }).end();
+      else res.writeHead(200, { "Content-Type": "image/png" }).end(Buffer.from([1, 2, 3]));
+    });
+
+    const image = await imageFetcher()(`${base}/old`);
+
+    expect(image.url).toBe(`${base}/cover.png`);
+    expect([...image.bytes]).toEqual([1, 2, 3]);
+  });
+
+  it("refuses SVG, pages and responses without a type", async () => {
+    const base = await localServer((req, res) => {
+      if (req.url === "/a.svg")
+        res.writeHead(200, { "Content-Type": "image/svg+xml" }).end("<svg/>");
+      else if (req.url === "/page") res.writeHead(200, { "Content-Type": "text/html" }).end("<p/>");
+      else res.writeHead(200).end("bytes");
+    });
+
+    expect(await codeOf(imageFetcher()(`${base}/a.svg`))).toBe("fetch_unsupported_type");
+    expect(await codeOf(imageFetcher()(`${base}/page`))).toBe("fetch_unsupported_type");
+    expect(await codeOf(imageFetcher()(`${base}/untyped`))).toBe("fetch_unsupported_type");
+  });
+
+  it("stops reading an image over 10 MB", async () => {
+    const base = await localServer((_req, res) => {
+      res.writeHead(200, { "Content-Type": "image/jpeg" });
+      res.end(Buffer.alloc(10 * 1024 * 1024 + 1));
+    });
+
+    expect(await codeOf(imageFetcher()(`${base}/big.jpg`))).toBe("fetch_too_large");
+  });
+
+  it("refuses private addresses like page fetches", async () => {
+    const fetcher = createImageFetcher({
+      allowPrivate: false,
+      resolveHost: fakeDns({ "cdn.example": ["10.0.0.5"] }),
+    });
+
+    expect(await codeOf(fetcher("https://cdn.example/a.png"))).toBe("fetch_blocked");
   });
 });

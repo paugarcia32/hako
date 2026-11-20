@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ItemImage } from "../images/item-image.js";
 import { NoteCounts } from "../notes/note-counts.js";
 import { ProjectRef } from "../projects/project-ref.js";
 import { FetchStatus } from "./fetch-status.js";
@@ -26,7 +27,9 @@ export const ItemSummary = z.object({
   description: z.string().optional(),
   siteName: z.string().optional(),
   faviconUrl: z.string().optional(),
+  // The remote image the fetch found; `image` is Hako's stored copy.
   imageUrl: z.string().optional(),
+  image: ItemImage.optional(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
   readAt: z.iso.datetime().optional(),

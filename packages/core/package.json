@@ -19,6 +19,11 @@
       "types": "./dist/feeds/index.d.ts",
       "default": "./dist/feeds/index.js"
     },
+    "./images": {
+      "@hako/source": "./src/images/index.ts",
+      "types": "./dist/images/index.d.ts",
+      "default": "./dist/images/index.js"
+    },
     "./ingestion": {
       "@hako/source": "./src/ingestion/index.ts",
       "types": "./dist/ingestion/index.d.ts",
@@ -106,6 +111,7 @@
   "devDependencies": {
     "@hako/config": "workspace:*",
     "@types/node": "catalog:",
+    "sharp": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

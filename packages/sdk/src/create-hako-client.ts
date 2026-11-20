@@ -20,6 +20,7 @@ import {
   FeedEntryListResponse,
   FeedListResponse,
   HealthResponse,
+  type ImageSize,
   ItemDetail,
   type ItemListQuery,
   ItemListResponse,
@@ -74,6 +75,7 @@ import {
 import { z } from "zod";
 import { createTransport } from "./create-transport.js";
 import { itemListParams } from "./item-list-params.js";
+import { joinUrl } from "./join-url.js";
 import type { HakoClientOptions } from "./models/hako-client-options.js";
 import type { MutationOptions } from "./models/mutation-options.js";
 import type { SaveItemResult } from "./models/save-item-result.js";
@@ -98,6 +100,10 @@ export function createHakoClient(options: HakoClientOptions) {
   const http = createTransport(options);
 
   return {
+    // For <img src>: same origin, so the session cookie goes with it.
+    assetUrl: (assetId: string, size: ImageSize) =>
+      joinUrl(options.baseUrl, `/api/assets/${encodeURIComponent(assetId)}/${size}`),
+
     health: (signal?: AbortSignal) => http.json("/api/health", HealthResponse, { signal }),
     me: (signal?: AbortSignal) => http.json("/api/me", MeResponse, { signal }),
 
@@ -165,6 +171,21 @@ export function createHakoClient(options: HakoClientOptions) {
           body: { ids },
           ...mutation,
         }),
+      // A file (upload) or the URL of an image on the web.
+      setImage(id: string, image: Blob | { url: string }, mutation?: MutationOptions) {
+        if (!(image instanceof Blob)) {
+          return http.json(`${itemPath(id)}/image`, ItemDetail, {
+            method: "PUT",
+            body: image,
+            ...mutation,
+          });
+        }
+        const form = new FormData();
+        form.set("file", image);
+        return http.json(`${itemPath(id)}/image`, ItemDetail, { method: "PUT", form, ...mutation });
+      },
+      removeImage: (id: string, mutation?: MutationOptions) =>
+        http.json(`${itemPath(id)}/image`, ItemDetail, { method: "DELETE", ...mutation }),
       notes: {
         list: (itemId: string, signal?: AbortSignal) =>
           http.json(`${itemPath(itemId)}/notes`, ItemNotesResponse, { signal }),

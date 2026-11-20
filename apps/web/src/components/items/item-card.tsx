@@ -3,6 +3,7 @@ import { FetchIndicator, ProjectBadge, TagChip, TypeIcon } from "@hako/ui";
 import { Link } from "@tanstack/react-router";
 import { fetchReason } from "../../lib/fetch-error-message.js";
 import { domainOf, formatRowDate } from "../../lib/format.js";
+import { hako } from "../../lib/hako-client.js";
 import { colorToken } from "../../lib/smart-view-color.js";
 import { NoteMarkers } from "./note-markers.js";
 
@@ -20,12 +21,13 @@ export function ItemCard({ item }: Props) {
         search={{}}
         className="flex w-full flex-col overflow-hidden rounded-lg border bg-surface no-underline transition-colors duration-fast ease-out hover:border-strong"
       >
-        {item.imageUrl && (
+        {item.image && (
           <img
-            src={item.imageUrl}
+            src={hako.assetUrl(item.image.id, "card")}
             alt=""
             loading="lazy"
-            referrerPolicy="no-referrer"
+            width={item.image.width}
+            height={item.image.height}
             className="aspect-video w-full border-b object-cover"
           />
         )}

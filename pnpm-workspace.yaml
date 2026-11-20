@@ -5,6 +5,7 @@ packages:
 allowBuilds:
   better-sqlite3: false # ships prebuilds; allowing it would force node-gyp
   esbuild: true
+  sharp: false # ships prebuilt @img/sharp-<platform> packages; no build needed
 
 catalog:
   "@better-auth/api-key": 1.7.25
@@ -40,6 +41,7 @@ catalog:
   react: 19.3.1
   react-dom: 19.3.1
   react-markdown: 10.1.0
+  sharp: 0.35.5
   tailwindcss: 4.3.5
   tsx: 4.23.15
   turbo: 2.11.11

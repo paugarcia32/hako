@@ -1,4 +1,5 @@
 import type { FeedEntryService, FeedService } from "@hako/core/feeds";
+import type { ImageService } from "@hako/core/images";
 import type { ItemService } from "@hako/core/items";
 import type { JobService } from "@hako/core/jobs";
 import type { NoteService } from "@hako/core/notes";
@@ -10,7 +11,7 @@ import type { TagService } from "@hako/core/tags";
 import type { TrashService } from "@hako/core/trash";
 import type { UndoService } from "@hako/core/undo";
 import type { Db } from "@hako/db";
-import type { FetchFeed, FetchJson, FetchPage } from "@hako/extractors";
+import type { FetchFeed, FetchImage, FetchJson, FetchPage } from "@hako/extractors";
 import type { JobRunner } from "@hako/jobs";
 import type { Logger } from "pino";
 import type { ApiKeyManager } from "./api-key-manager.js";
@@ -28,6 +29,7 @@ export type Container = {
     setup: SetupService;
     items: ItemService;
     notes: NoteService;
+    images: ImageService;
     projects: ProjectService;
     tags: TagService;
     smartViews: SmartViewService;
@@ -51,4 +53,5 @@ export type ContainerDeps = {
   fetchPage?: FetchPage;
   fetchJson?: FetchJson;
   fetchFeed?: FetchFeed;
+  fetchImage?: FetchImage;
 };

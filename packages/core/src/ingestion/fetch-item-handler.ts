@@ -2,6 +2,7 @@ import type { ItemFetchResult } from "@hako/db";
 import { chunkerVersion } from "@hako/extractors";
 import type { JobHandler } from "@hako/jobs";
 import { FetchItemPayload } from "@hako/schemas";
+import { storeItemImageJob } from "../images/image-jobs.js";
 import { toNewChunks } from "../search/to-new-chunks.js";
 import { readArchiveFallback } from "../settings/archive-fallback.js";
 import type { FetchItemHandlerDeps } from "./models/fetch-item-handler-deps.js";
@@ -79,6 +80,10 @@ export function createFetchItemHandler(deps: FetchItemHandlerDeps): JobHandler<F
           delete result.fetchError;
         }
         repos.items.saveFetchResult(itemId, result);
+        const [bestImage] = outcome.imageCandidates;
+        if (bestImage && !edited.has("image") && current.image?.originUrl !== bestImage) {
+          deps.enqueue(storeItemImageJob(itemId, outcome.imageCandidates), repos.jobs);
+        }
         if (keepsText) return true;
         if (isArticle) {
           repos.itemContent.upsert({

@@ -9,6 +9,8 @@ import {
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
 import type { ActivityData } from "../models/activity-data.js";
+import { assetKinds } from "../models/asset-kind.js";
+import { assetSources } from "../models/asset-source.js";
 import { deletionKinds } from "../models/deletion-kind.js";
 import type { EditableField } from "../models/editable-field.js";
 import { fetchStatuses } from "../models/fetch-status.js";
@@ -98,6 +100,10 @@ export const items = sqliteTable(
     siteName: text("site_name"),
     faviconUrl: text("favicon_url"),
     imageUrl: text("image_url"),
+    // Hako's own copy of the item's image (see `assets`).
+    imageAssetId: text("image_asset_id").references((): AnySQLiteColumn => assets.id, {
+      onDelete: "set null",
+    }),
     lang: text("lang"),
     // Existing rows become pending when the column is added, so they get fetched at startup.
     fetchStatus: text("fetch_status", { enum: fetchStatuses }).notNull().default("pending"),
@@ -121,6 +127,28 @@ export const items = sqliteTable(
     index("items_deletion_idx").on(t.deletionId),
     index("items_source_feed_idx").on(t.sourceFeedId),
   ],
+);
+
+// Files Hako stores under `/data/assets/<id>/`. Rows no item points at are swept (with their
+// files) once `released_at` is older than the undo window.
+export const assets = sqliteTable(
+  "assets",
+  {
+    id: text("id").primaryKey(),
+    itemId: text("item_id").references((): AnySQLiteColumn => items.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: assetKinds }).notNull(),
+    source: text("source", { enum: assetSources }).notNull(),
+    originUrl: text("origin_url"),
+    mime: text("mime").notNull(),
+    width: integer("width").notNull(),
+    height: integer("height").notNull(),
+    bytes: integer("bytes").notNull(),
+    sha256: text("sha256").notNull(),
+    createdAt: timestamp("created_at").notNull(),
+    // When the item stopped pointing at it; null while it is the item's image.
+    releasedAt: timestamp("released_at"),
+  },
+  (t) => [index("assets_item_idx").on(t.itemId), index("assets_released_idx").on(t.releasedAt)],
 );
 
 export const itemContent = sqliteTable("item_content", {

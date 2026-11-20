@@ -4,6 +4,7 @@ import {
   countDistinct,
   eq,
   inArray,
+  isNotNull,
   isNull,
   notInArray,
   type SQL,
@@ -14,7 +15,7 @@ import type { ItemCountQuery } from "../models/item-count-query.js";
 import { type ItemGroupCount, noProjectGroupKey } from "../models/item-group-count.js";
 import type { ItemsRepository } from "../models/items-repository.js";
 import { feeds } from "../schema/feeds.js";
-import { items, itemTags, projects } from "../schema/items.js";
+import { assets, items, itemTags, projects } from "../schema/items.js";
 import { itemFilterConditions } from "./item-filter-condition.js";
 import {
   afterCursor,
@@ -192,6 +193,40 @@ export function createItemsRepository(db: DbExecutor): ItemsRepository {
         .set({ editedFields: fields, ...(titleSource && { titleSource }) })
         .where(eq(items.id, id))
         .run();
+    },
+
+    setImage(id, assetId, at) {
+      const previous = db
+        .select({ assetId: items.imageAssetId })
+        .from(items)
+        .where(eq(items.id, id))
+        .get()?.assetId;
+      db.update(items)
+        .set({ imageAssetId: assetId ?? null })
+        .where(eq(items.id, id))
+        .run();
+      if (previous && previous !== assetId) {
+        db.update(assets).set({ releasedAt: at }).where(eq(assets.id, previous)).run();
+      }
+      if (assetId) {
+        db.update(assets).set({ releasedAt: null }).where(eq(assets.id, assetId)).run();
+      }
+    },
+
+    listImagesToStore() {
+      return db
+        .select({ id: items.id, imageUrl: items.imageUrl })
+        .from(items)
+        .where(
+          and(
+            liveItems,
+            isNotNull(items.imageUrl),
+            isNull(items.imageAssetId),
+            sql`NOT EXISTS (SELECT 1 FROM json_each(${items.editedFields}) WHERE value = 'image')`,
+          ),
+        )
+        .all()
+        .flatMap(({ id, imageUrl }) => (imageUrl ? [{ id, imageUrl }] : []));
     },
 
     setFetchStatus(id, status, error) {
