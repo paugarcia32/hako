@@ -1,9 +1,13 @@
 import type { ProjectSummary, SmartView } from "@hako/schemas";
+import { useToast } from "@hako/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useCommand, useOverlays, useShortcut, useTheme } from "../lib/app-context.js";
+import { errorMessage } from "../lib/error-message.js";
+import { hako } from "../lib/hako-client.js";
 import type { ThemeChoice } from "../models/theme-choice.js";
 import { projectsQuery, smartViewsQuery } from "../queries/library-queries.js";
+import { useLibraryMutation } from "../queries/use-library-mutation.js";
 import { useOperationToast } from "../queries/use-operation-toast.js";
 
 type Props = { onNewProject(): void };
@@ -55,6 +59,12 @@ export function AppCommands({ onNewProject }: Props) {
   const smartViews = useQuery(smartViewsQuery);
   const operations = useOperationToast();
   const undoLast = () => void operations.undoLast();
+  const toast = useToast();
+  const markAllFeedsRead = useLibraryMutation(
+    (before: string, mutation) => hako.feedEntries.markAllRead(before, undefined, mutation),
+    {},
+  );
+  const showError = (err: unknown) => toast.show({ message: errorMessage(err), tone: "danger" });
 
   useShortcut("a", "Add item", overlays.openAddItem);
   useShortcut("mod+z", "Undo last action", undoLast);
@@ -113,6 +123,30 @@ export function AppCommands({ onNewProject }: Props) {
     run: () => void navigate({ to: "/trash", search: { confirm: "empty" } }),
   });
   useCommand({
+    id: "add-feed",
+    group: "Actions",
+    label: "Add feed…",
+    icon: "rss",
+    run: () => overlays.openAddFeed(),
+  });
+  useCommand({
+    id: "refresh-feeds",
+    group: "Actions",
+    label: "Refresh all feeds",
+    icon: "refresh",
+    run: () =>
+      void hako.feeds
+        .refreshAll()
+        .then(() => toast.show({ message: "Refreshing all feeds…" }), showError),
+  });
+  useCommand({
+    id: "mark-feeds-read",
+    group: "Actions",
+    label: "Mark all feeds read",
+    icon: "check",
+    run: () => markAllFeedsRead.mutate(new Date().toISOString(), { onError: showError }),
+  });
+  useCommand({
     id: "shortcuts",
     group: "Actions",
     label: "Keyboard shortcuts",
@@ -146,6 +180,13 @@ export function AppCommands({ onNewProject }: Props) {
     label: "Projects",
     icon: "folder",
     run: () => void navigate({ to: "/projects" }),
+  });
+  useCommand({
+    id: "go-feeds",
+    group: "Go to",
+    label: "Feeds",
+    icon: "rss",
+    run: () => void navigate({ to: "/feeds", search: {} }),
   });
   useCommand({
     id: "go-trash",

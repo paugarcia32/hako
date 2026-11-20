@@ -95,6 +95,11 @@ Details in the `code-style` skill.
 
 - Tags are looked up by `name_key` (case-insensitive); never compare tag names directly. Tags created by API keys start as `suggested`; only the web session confirms or rejects them.
 
+## Feeds
+
+- Feed entries are not items: never join them into item lists, search or counts. Saving an entry goes through the item service's create path (`saveUrl` in `core/src/items/save-url.ts`).
+- Network access for feeds goes through `fetchFeed` (same SSRF guard as `fetchPage`). Feed HTML is turned into plain text in `extractors`; no raw HTML is stored.
+
 ## Composition
 
 `apps/server/src/container.ts` is the only place that creates the DB, repositories, services and the logger, and wires them together. Tests build their own container with a temp DB.

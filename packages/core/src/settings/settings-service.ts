@@ -1,33 +1,58 @@
+import type { Repositories } from "@hako/db";
 import { recordActivity } from "../activity/record-activity.js";
 import { assertUser } from "../auth/assert-user.js";
 import { withOperation } from "../operations/with-operation.js";
+import { feedRefreshKey, readFeedRefreshMinutes } from "./feed-refresh.js";
+import type { AppSettingsValues } from "./models/app-settings-values.js";
 import type { SettingsService } from "./models/settings-service.js";
 import type { SettingsServiceDeps } from "./models/settings-service-deps.js";
 import { readTrashRetention, trashRetentionKey } from "./trash-retention.js";
+
+function read(repos: Pick<Repositories, "settings">): AppSettingsValues {
+  return {
+    trashRetention: readTrashRetention(repos),
+    feedRefreshMinutes: readFeedRefreshMinutes(repos),
+  };
+}
 
 export function createSettingsService(deps: SettingsServiceDeps): SettingsService {
   const { store } = deps;
 
   return {
     get() {
-      return { trashRetention: readTrashRetention(store) };
+      return read(store);
     },
 
     update(actor, update) {
       assertUser(actor);
-      return withOperation(deps, actor, "Changed trash retention", (op) => {
-        const current = readTrashRetention(op.repos);
-        const next = update.trashRetention;
-        if (next !== undefined && next !== current) {
-          op.repos.settings.set(trashRetentionKey, next, deps.now());
+      return withOperation(deps, actor, "Changed settings", (op) => {
+        const { repos } = op;
+        const current = read(repos);
+        const now = deps.now();
+        const changed: string[] = [];
+        const record = (key: string, from: string | number, to: string | number) => {
+          repos.settings.set(key, to, now);
           recordActivity(op, {
             action: "settings.updated",
             targetType: "settings",
-            targetId: trashRetentionKey,
-            data: { [trashRetentionKey]: { from: current, to: next } },
+            targetId: key,
+            data: { [key]: { from, to } },
           });
+        };
+
+        const retention = update.trashRetention;
+        if (retention !== undefined && retention !== current.trashRetention) {
+          record(trashRetentionKey, current.trashRetention, retention);
+          changed.push("trash retention");
         }
-        return { trashRetention: readTrashRetention(op.repos) };
+        const minutes = update.feedRefreshMinutes;
+        if (minutes !== undefined && minutes !== current.feedRefreshMinutes) {
+          record(feedRefreshKey, current.feedRefreshMinutes, minutes);
+          repos.feeds.reschedule(minutes * 60 * 1000, now);
+          changed.push("feed refresh interval");
+        }
+        if (changed.length > 0) op.setLabel(`Changed ${changed.join(" and ")}`);
+        return read(repos);
       });
     },
   };

@@ -8,12 +8,54 @@ describe("settingsService", () => {
     const runtime = createTestRuntime();
     const settings = createSettingsService(runtime);
 
-    expect(settings.get()).toEqual({ trashRetention: 30 });
-    expect(settings.update(user, { trashRetention: "never" })).toEqual({ trashRetention: "never" });
-    expect(settings.get()).toEqual({ trashRetention: "never" });
+    expect(settings.get()).toEqual({ trashRetention: 30, feedRefreshMinutes: 60 });
+    expect(settings.update(user, { trashRetention: "never" })).toEqual({
+      trashRetention: "never",
+      feedRefreshMinutes: 60,
+    });
+    expect(settings.get()).toMatchObject({ trashRetention: "never" });
     expect(runtime.store.activity.list().at(-1)).toMatchObject({
       action: "settings.updated",
       data: { "trash.retentionDays": { from: 30, to: "never" } },
+    });
+  });
+
+  it("changes the feed refresh interval and reschedules healthy feeds only", () => {
+    const runtime = createTestRuntime();
+    const settings = createSettingsService(runtime);
+    const base = {
+      kind: "rss" as const,
+      title: "Feed",
+      destination: "feeds" as const,
+      createdBy: "user",
+      createdAt: runtime.now(),
+      updatedAt: runtime.now(),
+      lastFetchedAt: runtime.now(),
+    };
+    const backoff = new Date(runtime.now().getTime() + 8 * 60 * 60 * 1000);
+    runtime.store.feeds.insert({
+      ...base,
+      id: "ok",
+      url: "https://a.example/feed",
+      nextFetchAt: runtime.now(),
+      consecutiveFailures: 0,
+    });
+    runtime.store.feeds.insert({
+      ...base,
+      id: "bad",
+      url: "https://b.example/feed",
+      nextFetchAt: backoff,
+      consecutiveFailures: 3,
+    });
+
+    expect(settings.update(user, { feedRefreshMinutes: 15 }).feedRefreshMinutes).toBe(15);
+
+    expect(runtime.store.feeds.findById("ok")?.nextFetchAt).toEqual(
+      new Date(runtime.now().getTime() + 15 * 60 * 1000),
+    );
+    expect(runtime.store.feeds.findById("bad")?.nextFetchAt).toEqual(backoff);
+    expect(runtime.store.activity.list().at(-1)).toMatchObject({
+      data: { "feeds.refreshMinutes": { from: 60, to: 15 } },
     });
   });
 

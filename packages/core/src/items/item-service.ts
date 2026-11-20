@@ -1,15 +1,6 @@
-import type {
-  ActivityData,
-  ItemCountQuery,
-  ItemFilter,
-  ItemGroupBy,
-  ItemListSort,
-  ItemRow,
-  SearchText,
-} from "@hako/db";
+import type { ItemCountQuery, ItemFilter, ItemGroupBy, ItemListSort, SearchText } from "@hako/db";
 import { tagNameKey } from "@hako/db";
 import { hasText, parseQuery, type QueryFilter } from "@hako/query";
-import { actorRef } from "../activity/actor-ref.js";
 import { recordActivity } from "../activity/record-activity.js";
 import { assertLevel } from "../auth/assert-level.js";
 import { NotFoundError, ValidationError } from "../errors.js";
@@ -18,11 +9,7 @@ import { quote } from "../operations/quote.js";
 import { withOperation } from "../operations/with-operation.js";
 import { decodeRelevanceCursor, encodeRelevanceCursor } from "../search/relevance-cursor.js";
 import { resolveFilters } from "../search/resolve-filters.js";
-import { acceptTags } from "../tags/accept-tags.js";
 import { normalizeTagNames } from "../tags/normalize-tag-names.js";
-import { resolveTagIds, resolveTagNames } from "../tags/resolve-tags.js";
-import { restoreItems } from "../trash/trash-actions.js";
-import { defaultTitle } from "./default-title.js";
 import { decodeCursor, encodeCursor } from "./item-cursor.js";
 import { groupOf, toGroupCount } from "./item-groups.js";
 import { itemUpdateLabel } from "./item-labels.js";
@@ -31,9 +18,8 @@ import type { ItemPage } from "./models/item-page.js";
 import type { ItemRevision } from "./models/item-revision.js";
 import type { ItemService } from "./models/item-service.js";
 import type { ItemServiceDeps } from "./models/item-service-deps.js";
-import type { SavedItem } from "./models/saved-item.js";
-import { normalizeUrl } from "./normalize-url.js";
-import { requireLiveItem, requireProjectId, reviseItem } from "./revise-item.js";
+import { requireLiveItem, reviseItem } from "./revise-item.js";
+import { saveUrl } from "./save-url.js";
 
 const defaultPageSize = 50;
 
@@ -100,65 +86,9 @@ export function createItemService(deps: ItemServiceDeps): ItemService {
   return {
     create(actor, input) {
       assertLevel(actor, "add");
-      const urlNormalized = normalizeUrl(input.url);
-
-      return withOperation(deps, actor, `Saved ${quote(input.url.trim())}`, (op): SavedItem => {
-        const { repos } = op;
-        const existing = repos.items.findByNormalizedUrl(urlNormalized);
-        if (existing) return { item: existing, created: false };
-
-        const trashed = repos.trash.findItemByNormalizedUrl(urlNormalized);
-        if (trashed) {
-          if (input.projectId) requireProjectId(repos, input.projectId);
-          restoreItems(op, deps.enqueue, [trashed], "resaved");
-          const { item } = reviseItem(op, requireLiveItem(repos, trashed.id), {
-            ...(input.projectId && { project: { kind: "set", id: input.projectId } }),
-            addTags: input.tags ?? [],
-          });
-          op.setLabel(`Restored ${quote(item.title)} from trash`);
-          return { item, created: false, restoredFromTrash: true };
-        }
-
-        if (input.projectId) requireProjectId(repos, input.projectId);
-        const {
-          names: tagNames,
-          existing: existingTags,
-          missing: createdTags,
-        } = resolveTagNames(repos, input.tags ?? []);
-        const now = deps.now();
-        const row: ItemRow = {
-          id: deps.newId(),
-          url: input.url.trim(),
-          urlNormalized,
-          title: defaultTitle(input.url),
-          titleSource: "default",
-          type: "link",
-          status: "inbox",
-          source: actorRef(actor),
-          fetchStatus: "pending",
-          createdAt: now,
-          updatedAt: now,
-        };
-        if (input.projectId) row.projectId = input.projectId;
-
-        repos.items.insert(row);
-        acceptTags(op, existingTags, "assigned");
-        repos.items.setTags(row.id, resolveTagIds(op, tagNames), now);
-        deps.enqueue(fetchItemJob(row.id), repos.jobs);
-
-        const data: ActivityData = { url: row.url };
-        if (row.projectId) data.projectId = row.projectId;
-        if (tagNames.length > 0) data.tags = tagNames;
-        if (createdTags.length > 0) data.createdTags = createdTags;
-        recordActivity(op, {
-          action: "item.created",
-          targetType: "item",
-          targetId: row.id,
-          data,
-        });
-
-        return { item: requireLiveItem(repos, row.id), created: true };
-      });
+      return withOperation(deps, actor, `Saved ${quote(input.url.trim())}`, (op) =>
+        saveUrl(op, deps.enqueue, input),
+      );
     },
 
     list(filter) {

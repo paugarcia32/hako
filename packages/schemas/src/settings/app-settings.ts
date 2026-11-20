@@ -1,5 +1,9 @@
 import { z } from "zod";
+import { FeedRefreshMinutes } from "./feed-refresh-minutes.js";
 import { TrashRetentionDays } from "./trash-retention-days.js";
 
-export const AppSettings = z.object({ trashRetentionDays: TrashRetentionDays });
+export const AppSettings = z.object({
+  trashRetentionDays: TrashRetentionDays,
+  feedRefreshMinutes: FeedRefreshMinutes,
+});
 export type AppSettings = z.infer<typeof AppSettings>;

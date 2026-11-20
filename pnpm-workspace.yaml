@@ -30,6 +30,7 @@ catalog:
   defuddle: 0.19.6
   drizzle-kit: 0.31.11
   drizzle-orm: 0.45.4
+  feedsmith: 3.0.1
   hono: 4.13.19
   ipaddr.js: 2.5.0
   linkedom: 0.18.15

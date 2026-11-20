@@ -6,11 +6,18 @@ function toDays(retention: TrashRetention): TrashRetentionDays {
 }
 
 export function toAppSettings(values: AppSettingsValues): AppSettings {
-  return { trashRetentionDays: toDays(values.trashRetention) };
+  return {
+    trashRetentionDays: toDays(values.trashRetention),
+    feedRefreshMinutes: values.feedRefreshMinutes,
+  };
 }
 
 // The HTTP contract says null for "never"; core has no null.
 export function toSettingsUpdate(input: UpdateAppSettings): SettingsUpdate {
-  if (input.trashRetentionDays === undefined) return {};
-  return { trashRetention: input.trashRetentionDays ?? "never" };
+  const update: SettingsUpdate = {};
+  if (input.trashRetentionDays !== undefined) {
+    update.trashRetention = input.trashRetentionDays ?? "never";
+  }
+  if (input.feedRefreshMinutes !== undefined) update.feedRefreshMinutes = input.feedRefreshMinutes;
+  return update;
 }

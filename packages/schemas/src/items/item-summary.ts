@@ -5,6 +5,7 @@ import { ItemGroup } from "./item-group.js";
 import { ItemStatus } from "./item-status.js";
 import { ItemType } from "./item-type.js";
 import { SearchSnippet } from "./search-snippet.js";
+import { SourceFeedRef } from "./source-feed-ref.js";
 
 export const ItemSummary = z.object({
   id: z.string(),
@@ -16,6 +17,7 @@ export const ItemSummary = z.object({
   tags: z.array(z.string()),
   suggestedTags: z.array(z.string()),
   source: z.string(),
+  sourceFeed: SourceFeedRef.optional(),
   fetchStatus: FetchStatus,
   fetchError: z.string().optional(),
   description: z.string().optional(),

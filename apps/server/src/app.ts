@@ -12,6 +12,8 @@ import type { AppEnv, HakoApp } from "./models/app-env.js";
 import type { AppOptions } from "./models/app-options.js";
 import type { Container } from "./models/container.js";
 import { apiKeys } from "./routes/api-keys.js";
+import { feedEntries } from "./routes/feed-entries.js";
+import { feeds } from "./routes/feeds.js";
 import { health } from "./routes/health.js";
 import { items } from "./routes/items.js";
 import { me } from "./routes/me.js";
@@ -48,6 +50,8 @@ export function createApp(container: Container, options: AppOptions = {}): HakoA
   app.route("/api/trash", trash);
   app.route("/api/operations", operations);
   app.route("/api/settings", settings);
+  app.route("/api/feeds", feeds);
+  app.route("/api/feed-entries", feedEntries);
 
   app.onError(onError);
   app.notFound(onNotFound);

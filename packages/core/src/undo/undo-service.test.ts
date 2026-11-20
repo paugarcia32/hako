@@ -218,6 +218,7 @@ describe("undoService.undo", () => {
   it("has an inverse, or an explicit not-undoable entry, for every activity action", () => {
     for (const action of activityActions) expect(inverses[action]).toBeDefined();
     expect(activityActions.filter((action) => inverses[action] === notUndoable).sort()).toEqual([
+      "feed.unsubscribed",
       "item.refetch_requested",
       "settings.updated",
       "trash.purged",

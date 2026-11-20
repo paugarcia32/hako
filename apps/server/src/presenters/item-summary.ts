@@ -18,6 +18,7 @@ export function toItemSummary(item: ItemRecord): ItemSummary {
     updatedAt: item.updatedAt.toISOString(),
   };
   if (item.project) summary.project = toProjectRef(item.project);
+  if (item.sourceFeed) summary.sourceFeed = item.sourceFeed;
   if (item.fetchError) summary.fetchError = item.fetchError;
   if (item.description) summary.description = item.description;
   if (item.siteName) summary.siteName = item.siteName;

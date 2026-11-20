@@ -21,6 +21,7 @@
   "dependencies": {
     "@hako/errors": "workspace:*",
     "defuddle": "catalog:",
+    "feedsmith": "catalog:",
     "ipaddr.js": "catalog:",
     "linkedom": "catalog:"
   },

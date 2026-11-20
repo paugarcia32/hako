@@ -4,13 +4,20 @@ import {
   AppSettings,
   type CreateApiKeyInput,
   CreatedApiKey,
+  type CreateFeed,
   type CreateItemInput,
   type CreateProjectInput,
   type CreateSmartView,
   type CreateTagInput,
   DeleteItemResponse,
   DeleteProjectResult,
+  DiscoverFeedResponse,
+  EntryUpdateResponse,
   ExpiringTrashResponse,
+  Feed,
+  type FeedEntryListQuery,
+  FeedEntryListResponse,
+  FeedListResponse,
   HealthResponse,
   ItemDetail,
   type ItemListQuery,
@@ -19,6 +26,7 @@ import {
   MeResponse,
   MergePreview,
   type MergeTagsInput,
+  OpmlImportResult,
   type ProjectDeleteMode,
   ProjectDetail,
   ProjectListResponse,
@@ -27,6 +35,8 @@ import {
   PurgeResponse,
   type RestoreRequest,
   RestoreResponse,
+  SavedEntry,
+  SaveEntriesResponse,
   SaveItemResponse,
   SessionResponse,
   type SetupInput,
@@ -46,6 +56,7 @@ import {
   UndoResponse,
   type UpdateApiKeyInput,
   type UpdateAppSettings,
+  type UpdateFeed,
   type UpdateItemInput,
   type UpdateProjectInput,
   type UpdateSmartView,
@@ -68,6 +79,9 @@ const smartViewPath = resource("/api/smart-views");
 const trashPath = resource("/api/trash");
 const trashItemPath = resource("/api/trash/items");
 const operationPath = resource("/api/operations");
+const feedPath = resource("/api/feeds");
+const feedEntryPath = resource("/api/feed-entries");
+const Enqueued = z.object({ enqueued: z.number() });
 const cursorQuery = (cursor?: string) => (cursor ? `?cursor=${encodeURIComponent(cursor)}` : "");
 
 export function createHakoClient(options: HakoClientOptions) {
@@ -256,6 +270,87 @@ export function createHakoClient(options: HakoClientOptions) {
           })
         ).smartViews;
       },
+    },
+
+    feeds: {
+      list: (signal?: AbortSignal) => http.json("/api/feeds", FeedListResponse, { signal }),
+      get: (id: string, signal?: AbortSignal) => http.json(feedPath(id), Feed, { signal }),
+      async discover(url: string, signal?: AbortSignal) {
+        const body = { url };
+        return (
+          await http.json("/api/feeds/discover", DiscoverFeedResponse, {
+            method: "POST",
+            body,
+            signal,
+          })
+        ).feeds;
+      },
+      subscribe: (input: CreateFeed, mutation?: MutationOptions) =>
+        http.json("/api/feeds", Feed, { method: "POST", body: input, ...mutation }),
+      update: (id: string, input: UpdateFeed, mutation?: MutationOptions) =>
+        http.json(feedPath(id), Feed, { method: "PATCH", body: input, ...mutation }),
+      unsubscribe: (id: string) => http.empty(feedPath(id), { method: "DELETE" }),
+      refresh: (id: string) =>
+        http.json(`${feedPath(id)}/refresh`, Enqueued, { method: "POST", body: {} }),
+      refreshAll: () => http.json("/api/feeds/refresh", Enqueued, { method: "POST", body: {} }),
+      exportOpml: () => http.text("/api/feeds/opml"),
+      importOpml(file: Blob, name = "feeds.opml", mutation?: MutationOptions) {
+        const form = new FormData();
+        form.set("file", file, name);
+        return http.json("/api/feeds/opml", OpmlImportResult, {
+          method: "POST",
+          form,
+          ...mutation,
+        });
+      },
+    },
+
+    feedEntries: {
+      list(query: Partial<FeedEntryListQuery>, signal?: AbortSignal) {
+        const params = new URLSearchParams();
+        if (query.feedId) params.set("feedId", query.feedId);
+        if (query.view) params.set("view", query.view);
+        if (query.cursor) params.set("cursor", query.cursor);
+        if (query.limit) params.set("limit", String(query.limit));
+        const search = params.size > 0 ? `?${params}` : "";
+        return http.json(`/api/feed-entries${search}`, FeedEntryListResponse, { signal });
+      },
+      markRead: (ids: string[], read: boolean, mutation?: MutationOptions) =>
+        http.json("/api/feed-entries/read", EntryUpdateResponse, {
+          method: "POST",
+          body: { ids, read },
+          ...mutation,
+        }),
+      markAllRead: (before: string, feedId?: string, mutation?: MutationOptions) =>
+        http.json("/api/feed-entries/read-all", EntryUpdateResponse, {
+          method: "POST",
+          body: feedId ? { before, feedId } : { before },
+          ...mutation,
+        }),
+      dismiss: (ids: string[], mutation?: MutationOptions) =>
+        http.json("/api/feed-entries/dismiss", EntryUpdateResponse, {
+          method: "POST",
+          body: { ids },
+          ...mutation,
+        }),
+      undismiss: (ids: string[], mutation?: MutationOptions) =>
+        http.json("/api/feed-entries/undismiss", EntryUpdateResponse, {
+          method: "POST",
+          body: { ids },
+          ...mutation,
+        }),
+      save: (id: string, projectId?: string, mutation?: MutationOptions) =>
+        http.json(`${feedEntryPath(id)}/save`, SavedEntry, {
+          method: "POST",
+          body: projectId ? { projectId } : {},
+          ...mutation,
+        }),
+      saveMany: (ids: string[], projectId?: string, mutation?: MutationOptions) =>
+        http.json("/api/feed-entries/save", SaveEntriesResponse, {
+          method: "POST",
+          body: projectId ? { ids, projectId } : { ids },
+          ...mutation,
+        }),
     },
 
     apiKeys: {

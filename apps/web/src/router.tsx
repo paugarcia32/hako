@@ -8,11 +8,13 @@ import {
 } from "@tanstack/react-router";
 import { AppShell } from "./components/app-shell.js";
 import { RequireSession } from "./components/require-session.js";
+import { FeedsPageSearch } from "./models/feeds-page-search.js";
 import { ItemDetailSearch } from "./models/item-detail-search.js";
 import { SearchPageSearch } from "./models/search-page-search.js";
 import { StatusSearch } from "./models/status-search.js";
 import { TagsPageSearch } from "./models/tags-page-search.js";
 import { TrashPageSearch } from "./models/trash-page-search.js";
+import { FeedsPage } from "./pages/feeds-page.js";
 import { ItemDetailPage } from "./pages/item-detail-page.js";
 import { ProjectPage } from "./pages/project-page.js";
 import { ProjectsPage } from "./pages/projects-page.js";
@@ -123,6 +125,18 @@ const routeTree = rootRoute.addChildren([
     getParentRoute: () => rootRoute,
     path: "/trash/items/$itemId",
     component: TrashedItemPage,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/feeds",
+    validateSearch: (search) => FeedsPageSearch.parse(search),
+    component: FeedsPage,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/feeds/$feedId",
+    validateSearch: (search) => FeedsPageSearch.parse(search),
+    component: FeedsPage,
   }),
   createRoute({ getParentRoute: () => rootRoute, path: "/settings", component: SettingsPage }),
   ...(import.meta.env.DEV

@@ -4,7 +4,10 @@ import {
   ColorPicker,
   CommandPalette,
   Dialog,
+  DiscoveredFeedOption,
   EmptyState,
+  FeedEntryRow,
+  FeedFailingBanner,
   FetchIndicator,
   Icon,
   IconButton,
@@ -121,6 +124,75 @@ function TrashRowsDemo() {
         <p className="py-2 text-tertiary text-xs">The items of the deletion are listed here.</p>
       </TrashEntryRow>
     </ul>
+  );
+}
+
+function FeedsDemo() {
+  const [active, setActive] = useState(0);
+  const [picked, setPicked] = useState("atom");
+  return (
+    <div className="flex flex-col gap-4">
+      <FeedFailingBanner
+        feedName="Kernel Weekly"
+        since="since Nov 12"
+        reason="The site refused the feed"
+        url="kernelweekly.net/feed.xml"
+        onRetry={() => undefined}
+        onChangeUrl={() => undefined}
+        onUnsubscribe={() => undefined}
+      />
+      <ul className="flex flex-col gap-px">
+        <FeedEntryRow
+          feedName="Fieldnotes"
+          feedIcon="rss"
+          title="Backups you have actually restored"
+          summary="A ten-minute restore drill tells you more than a month of green checkmarks."
+          time="09:12"
+          unread
+          active={active === 0}
+          onFocusRow={() => setActive(0)}
+          onOpen={() => undefined}
+          onSave={() => undefined}
+          onToProject={() => undefined}
+          onDismiss={() => undefined}
+        />
+        <FeedEntryRow
+          feedName="Fieldnotes"
+          feedIcon="rss"
+          title="SQLite pragmas worth setting on day one"
+          summary="journal_mode, synchronous, foreign_keys, and busy_timeout."
+          time="06:48"
+          unread={false}
+          saved="Saved to Inbox"
+          active={active === 1}
+          onFocusRow={() => setActive(1)}
+          onOpen={() => undefined}
+          onDismiss={() => undefined}
+        />
+      </ul>
+      <fieldset className="flex max-w-md flex-col gap-2">
+        <DiscoveredFeedOption
+          name="gallery-feeds"
+          value="atom"
+          checked={picked === "atom"}
+          onSelect={setPicked}
+          title="Slow Build · All posts"
+          url="slowbuild.dev/atom.xml"
+          format="Atom"
+          detail="About 3 posts a month · last one 4 days ago"
+        />
+        <DiscoveredFeedOption
+          name="gallery-feeds"
+          value="rss"
+          checked={picked === "rss"}
+          onSelect={setPicked}
+          title="Slow Build · Short notes"
+          url="slowbuild.dev/notes/rss.xml"
+          format="RSS"
+          detail="About 12 posts a month · last one yesterday"
+        />
+      </fieldset>
+    </div>
   );
 }
 
@@ -493,7 +565,7 @@ function ThemePanel({ theme }: PanelProps) {
           <StatusPill status="inbox" />
           <StatusPill status="read" />
           <StatusPill status="archived" />
-          {(["link", "article", "video", "pdf", "tweet", "feed"] as const).map((type) => (
+          {(["link", "article", "video", "pdf", "tweet"] as const).map((type) => (
             <TypeIcon key={type} type={type} showLabel />
           ))}
         </Line>
@@ -524,6 +596,7 @@ function ThemePanel({ theme }: PanelProps) {
           <Skeleton variant="text" lines={4} />
         </div>
         <TrashRowsDemo />
+        <FeedsDemo />
         <ProjectPickersDemo />
       </Section>
 

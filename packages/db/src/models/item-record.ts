@@ -3,6 +3,7 @@ import type { ItemMetadata } from "./item-metadata.js";
 import type { ItemStatus } from "./item-status.js";
 import type { ItemType } from "./item-type.js";
 import type { ProjectRef } from "./project-ref.js";
+import type { SourceFeedRef } from "./source-feed-ref.js";
 import type { TitleSource } from "./title-source.js";
 
 export type ItemRecord = ItemMetadata & {
@@ -17,6 +18,7 @@ export type ItemRecord = ItemMetadata & {
   tags: string[];
   suggestedTags: string[];
   source: string;
+  sourceFeed?: SourceFeedRef;
   fetchStatus: FetchStatus;
   fetchError?: string;
   fetchedAt?: Date;

@@ -24,6 +24,13 @@ export const activityActions = [
   "smart_view.deleted",
   "smart_view.reordered",
   "settings.updated",
+  "feed.subscribed",
+  "feed.updated",
+  "feed.unsubscribed",
+  "feed_entry.read",
+  "feed_entry.dismissed",
+  "feed_entry.undismissed",
+  "feed_entry.saved",
 ] as const;
 
 export type ActivityAction = (typeof activityActions)[number];

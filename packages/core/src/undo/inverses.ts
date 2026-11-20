@@ -1,4 +1,5 @@
 import type { ActivityAction } from "../activity/models/activity-action.js";
+import { undoEntryStates, undoFeedSubscribed, undoFeedUpdated } from "./feed-inverses.js";
 import {
   undoItemCreated,
   undoItemDeleted,
@@ -57,4 +58,11 @@ export const inverses: Record<ActivityAction, Inverse | typeof notUndoable> = {
   "smart_view.deleted": undoSmartViewDeleted,
   "smart_view.reordered": undoSmartViewReordered,
   "settings.updated": notUndoable,
+  "feed.subscribed": undoFeedSubscribed,
+  "feed.updated": undoFeedUpdated,
+  "feed.unsubscribed": notUndoable,
+  "feed_entry.read": undoEntryStates,
+  "feed_entry.dismissed": undoEntryStates,
+  "feed_entry.undismissed": undoEntryStates,
+  "feed_entry.saved": undoEntryStates,
 };

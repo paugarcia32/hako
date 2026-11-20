@@ -1,6 +1,18 @@
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import {
+  createFeedEntryService,
+  createFeedService,
+  createPurgeFeedEntriesHandler,
+  createRefreshFeedHandler,
+  createScheduleFeedRefreshHandler,
+  purgeFeedEntriesJob,
+  purgeFeedEntriesJobType,
+  refreshFeedJobType,
+  scheduleFeedRefreshJob,
+  scheduleFeedRefreshJobType,
+} from "@hako/core/feeds";
+import {
   createFetchItemHandler,
   enqueuePendingFetches,
   fetchItemJobType,
@@ -20,7 +32,7 @@ import {
 } from "@hako/core/trash";
 import { createUndoService } from "@hako/core/undo";
 import { closeDb, createStore, createUsersRepository, openDb, runMigrations } from "@hako/db";
-import { createPageFetcher, extractArticle } from "@hako/extractors";
+import { createFeedFetcher, createPageFetcher, extractArticle } from "@hako/extractors";
 import { createJobRunner } from "@hako/jobs";
 import { createApiKeyManager } from "./auth/api-key-manager.js";
 import { resolveAuthSecret } from "./auth/auth-secret.js";
@@ -75,6 +87,14 @@ export function createContainer(deps: ContainerDeps): Container {
   const trash = createTrashService(runtime);
   jobs.register(purgeTrashJobType, createPurgeTrashHandler({ trash, now }));
 
+  const feedRuntime = {
+    ...runtime,
+    fetchFeed: deps.fetchFeed ?? createFeedFetcher({ allowPrivate: config.fetchAllowPrivate }),
+  };
+  jobs.register(refreshFeedJobType, createRefreshFeedHandler(feedRuntime));
+  jobs.register(scheduleFeedRefreshJobType, createScheduleFeedRefreshHandler(runtime));
+  jobs.register(purgeFeedEntriesJobType, createPurgeFeedEntriesHandler(runtime));
+
   return {
     config,
     log,
@@ -91,6 +111,8 @@ export function createContainer(deps: ContainerDeps): Container {
       trash,
       undo: createUndoService(runtime),
       settings: createSettingsService(runtime),
+      feeds: createFeedService(feedRuntime),
+      feedEntries: createFeedEntryService(runtime),
     },
     version,
     start() {
@@ -101,6 +123,8 @@ export function createContainer(deps: ContainerDeps): Container {
       if (reindexed > 0) log.info({ enqueued: reindexed }, "stale search indexes enqueued");
       // The dedupe key keeps a single purge job queued; each run queues the next one a day later.
       jobs.enqueue(purgeTrashJob());
+      jobs.enqueue(scheduleFeedRefreshJob());
+      jobs.enqueue(purgeFeedEntriesJob());
       jobs.start();
     },
     async close() {

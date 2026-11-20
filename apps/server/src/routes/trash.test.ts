@@ -155,9 +155,16 @@ describe("settings", () => {
 
     expect(AppSettings.parse(await (await api.get("/api/settings")).json())).toEqual({
       trashRetentionDays: 30,
+      feedRefreshMinutes: 60,
     });
     const res = await api.patch("/api/settings", { trashRetentionDays: null });
-    expect(AppSettings.parse(await res.json())).toEqual({ trashRetentionDays: null });
+    expect(AppSettings.parse(await res.json())).toEqual({
+      trashRetentionDays: null,
+      feedRefreshMinutes: 60,
+    });
+    const feeds = await api.patch("/api/settings", { feedRefreshMinutes: 180 });
+    expect(AppSettings.parse(await feeds.json()).feedRefreshMinutes).toBe(180);
+    expect((await api.patch("/api/settings", { feedRefreshMinutes: 45 })).status).toBe(400);
     expect((await api.patch("/api/settings", { trashRetentionDays: 12 })).status).toBe(400);
   });
 });

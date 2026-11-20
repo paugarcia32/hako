@@ -1,8 +1,10 @@
 import { AppError } from "@hako/errors";
+import type { FetchFeed } from "../models/fetch-feed.js";
 import type { FetchPage } from "../models/fetch-page.js";
-import type { FetchedPage } from "../models/fetched-page.js";
+import type { FetchedFeed } from "../models/fetched-feed.js";
 import type { HttpResponse } from "../models/http-response.js";
 import type { PageFetcherOptions } from "../models/page-fetcher-options.js";
+import type { ServedResponse } from "../models/served-response.js";
 import { assertHostAllowed } from "./assert-host-allowed.js";
 import { decodeHtml } from "./decode-html.js";
 import { fetchError } from "./fetch-error.js";
@@ -11,13 +13,30 @@ import { createNodeHttpTransport } from "./node-http-transport.js";
 import { resolveWithDns } from "./resolve-with-dns.js";
 
 const htmlTypes = new Set(["text/html", "application/xhtml+xml"]);
+const feedTypes = new Set([
+  "application/rss+xml",
+  "application/atom+xml",
+  "application/rdf+xml",
+  "application/xml",
+  "text/xml",
+  "application/feed+json",
+  "application/json",
+]);
+const htmlOrFeedTypes = new Set([...htmlTypes, ...feedTypes]);
 const redirectStatuses = new Set([301, 302, 303, 307, 308]);
+const permanentRedirectStatuses = new Set([301, 308]);
 
-const requestHeaders = {
+const pageHeaders = {
   "User-Agent":
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
   Accept: "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8",
   "Accept-Language": "en;q=0.9,*;q=0.5",
+};
+
+const feedHeaders = {
+  ...pageHeaders,
+  Accept:
+    "application/rss+xml,application/atom+xml,application/feed+json,application/xml;q=0.9,text/xml;q=0.9,text/html;q=0.8,*/*;q=0.5",
 };
 
 function assertOk(res: HttpResponse, url: URL) {
@@ -30,10 +49,13 @@ function assertOk(res: HttpResponse, url: URL) {
   throw fetchError("fetch_http_4xx", "The site refused the page", details);
 }
 
-function assertHtml(res: HttpResponse) {
-  const contentType = res.header("content-type");
-  const mime = contentType?.split(";")[0]?.trim().toLowerCase();
-  if (mime && !htmlTypes.has(mime)) {
+function mimeOf(res: HttpResponse): string | undefined {
+  return res.header("content-type")?.split(";")[0]?.trim().toLowerCase();
+}
+
+function assertType(res: HttpResponse, allowed: Set<string>) {
+  const mime = mimeOf(res);
+  if (mime && !allowed.has(mime)) {
     res.discard();
     // TODO(pdf): hand PDFs to a PDF extractor instead of refusing them.
     throw fetchError("fetch_unsupported_type", "This kind of file cannot be read yet", {
@@ -78,7 +100,7 @@ function toFetchError(err: unknown, signal: AbortSignal, url: string): AppError 
   );
 }
 
-export function createPageFetcher(options: PageFetcherOptions): FetchPage {
+function createFetcher(options: PageFetcherOptions) {
   const resolveHost = options.resolveHost ?? resolveWithDns;
   const transport =
     options.transport ??
@@ -87,8 +109,14 @@ export function createPageFetcher(options: PageFetcherOptions): FetchPage {
   const maxBytes = options.maxBytes ?? 5 * 1024 * 1024;
   const maxRedirects = options.maxRedirects ?? 5;
 
-  async function follow(start: URL, signal: AbortSignal): Promise<FetchedPage> {
+  async function follow(
+    start: URL,
+    signal: AbortSignal,
+    headers: Record<string, string>,
+    allowedTypes: Set<string>,
+  ): Promise<ServedResponse> {
     let url = start;
+    let permanent = true;
     for (let redirects = 0; ; redirects++) {
       if (url.protocol !== "http:" && url.protocol !== "https:") {
         throw fetchError("fetch_blocked", "Only http and https pages can be fetched", {
@@ -97,7 +125,7 @@ export function createPageFetcher(options: PageFetcherOptions): FetchPage {
       }
       if (!options.allowPrivate) await assertHostAllowed(url.hostname, resolveHost);
 
-      const res = await transport({ url, headers: requestHeaders, signal });
+      const res = await transport({ url, headers, signal });
       const location = redirectStatuses.has(res.status) ? res.header("location") : undefined;
       if (location !== undefined) {
         res.discard();
@@ -106,23 +134,71 @@ export function createPageFetcher(options: PageFetcherOptions): FetchPage {
             maxRedirects,
           });
         }
+        permanent &&= permanentRedirectStatuses.has(res.status);
         url = new URL(location, url);
         continue;
       }
+      if (res.status === 304) {
+        res.discard();
+        return { kind: "not_modified" };
+      }
 
       assertOk(res, url);
-      assertHtml(res);
+      assertType(res, allowedTypes);
       const bytes = await readLimited(res, maxBytes);
-      return { url: url.toString(), html: decodeHtml(bytes, res.header("content-type")) };
+      const served: ServedResponse = {
+        kind: "body",
+        url: url.toString(),
+        redirectedPermanently: redirects > 0 && permanent,
+        text: decodeHtml(bytes, res.header("content-type")),
+      };
+      const contentType = mimeOf(res);
+      const etag = res.header("etag");
+      const lastModified = res.header("last-modified");
+      if (contentType) served.contentType = contentType;
+      if (etag) served.etag = etag;
+      if (lastModified) served.lastModified = lastModified;
+      return served;
     }
   }
 
-  return async (input) => {
+  return async (
+    input: string,
+    headers: Record<string, string>,
+    allowedTypes: Set<string>,
+  ): Promise<ServedResponse> => {
     const signal = AbortSignal.timeout(timeoutMs);
     try {
-      return await follow(new URL(input), signal);
+      return await follow(new URL(input), signal, headers, allowedTypes);
     } catch (err) {
       throw toFetchError(err, signal, input);
     }
+  };
+}
+
+export function createPageFetcher(options: PageFetcherOptions): FetchPage {
+  const fetcher = createFetcher(options);
+  return async (input) => {
+    const res = await fetcher(input, pageHeaders, htmlTypes);
+    // Page requests are never conditional, so a 304 here is a broken site.
+    if (res.kind === "not_modified") {
+      throw fetchError("fetch_http_4xx", "The site refused the page", { url: input, status: 304 });
+    }
+    return { url: res.url, html: res.text };
+  };
+}
+
+// Accepts feeds and HTML pages (discovery reads both) and sends conditional request headers.
+export function createFeedFetcher(options: PageFetcherOptions): FetchFeed {
+  const fetcher = createFetcher(options);
+  return async (input, conditional = {}) => {
+    const headers: Record<string, string> = { ...feedHeaders };
+    if (conditional.etag) headers["If-None-Match"] = conditional.etag;
+    if (conditional.lastModified) headers["If-Modified-Since"] = conditional.lastModified;
+    const res = await fetcher(input, headers, htmlOrFeedTypes);
+    if (res.kind === "not_modified") return res;
+    const { kind: _body, text, ...rest } = res;
+    const fetched: FetchedFeed = { kind: "fetched", ...rest, body: text };
+    return fetched;
   };
 }

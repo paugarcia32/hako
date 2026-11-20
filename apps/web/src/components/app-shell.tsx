@@ -1,13 +1,16 @@
 import type { ProjectSummary } from "@hako/schemas";
 import { type ReactNode, useMemo, useState } from "react";
 import { OverlayContext } from "../lib/app-context.js";
+import type { FeedDialogState } from "../models/feed-dialog-state.js";
 import type { ProjectDialogState } from "../models/project-dialog-state.js";
 import type { SignedInSession } from "../models/signed-in-session.js";
 import type { SmartViewDialogState } from "../models/smart-view-dialog-state.js";
+import { AddFeedDialog } from "./add-feed-dialog.js";
 import { AddItemDialog } from "./add-item-dialog.js";
 import { AppCommandPalette } from "./app-command-palette.js";
 import { AppCommands } from "./app-commands.js";
 import { DeleteProjectDialog } from "./delete-project-dialog.js";
+import { FeedDialogs } from "./feed-dialogs.js";
 import { ProjectDialog } from "./project-dialog.js";
 import { ShortcutsDialog } from "./shortcuts-dialog.js";
 import { Sidebar } from "./sidebar.js";
@@ -25,6 +28,8 @@ export function AppShell({ session, children }: Props) {
   const [smartViewDialog, setSmartViewDialog] = useState<SmartViewDialogState>();
   const [projectDialog, setProjectDialog] = useState<ProjectDialogState>();
   const [deletingProject, setDeletingProject] = useState<ProjectSummary>();
+  const [addingFeed, setAddingFeed] = useState<{ url?: string }>();
+  const [feedDialog, setFeedDialog] = useState<FeedDialogState>();
 
   const overlays = useMemo(
     () => ({
@@ -35,6 +40,8 @@ export function AppShell({ session, children }: Props) {
       openSmartViewDialog: setSmartViewDialog,
       openProjectDialog: setProjectDialog,
       openDeleteProject: setDeletingProject,
+      openAddFeed: (url?: string) => setAddingFeed(url ? { url } : {}),
+      openFeedDialog: setFeedDialog,
     }),
     [],
   );
@@ -60,6 +67,12 @@ export function AppShell({ session, children }: Props) {
       <AddItemDialog open={adding} onClose={() => setAdding(false)} />
       <SmartViewDialog state={smartViewDialog} onClose={() => setSmartViewDialog(undefined)} />
       <ProjectDialog state={projectDialog} onClose={() => setProjectDialog(undefined)} />
+      <AddFeedDialog
+        open={addingFeed !== undefined}
+        initialUrl={addingFeed?.url}
+        onClose={() => setAddingFeed(undefined)}
+      />
+      <FeedDialogs state={feedDialog} onClose={() => setFeedDialog(undefined)} />
       <DeleteProjectDialog
         project={deletingProject}
         onClose={() => setDeletingProject(undefined)}

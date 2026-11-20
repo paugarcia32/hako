@@ -1,5 +1,5 @@
 import { createTestDb } from "@hako/db/testing";
-import type { FetchPage } from "@hako/extractors";
+import type { FetchFeed, FetchPage } from "@hako/extractors";
 import { onTestFinished } from "vitest";
 import { createApp } from "../app.js";
 import { createContainer } from "../container.js";
@@ -13,6 +13,10 @@ import {
 import { testBaseUrl } from "./auth-helpers.js";
 
 const noNetwork: FetchPage = async (url) => {
+  throw new Error(`Tests do not use the network (tried to fetch ${url})`);
+};
+
+const noFeedNetwork: FetchFeed = async (url) => {
   throw new Error(`Tests do not use the network (tried to fetch ${url})`);
 };
 
@@ -34,7 +38,13 @@ export function createTestContainer(options: TestContainerOptions = {}): TestCon
   const destination = { write: (line: string) => logs.push(LogLine.parse(JSON.parse(line))) };
   const log = createLogger(config, destination);
 
-  const container = createContainer({ config, log, db, fetchPage: options.fetchPage ?? noNetwork });
+  const container = createContainer({
+    config,
+    log,
+    db,
+    fetchPage: options.fetchPage ?? noNetwork,
+    fetchFeed: options.fetchFeed ?? noFeedNetwork,
+  });
   onTestFinished(() => container.close());
 
   return { container, logs, app: createApp(container) };

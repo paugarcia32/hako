@@ -1,4 +1,4 @@
-import type { ItemListQuery, TagListFilter, TagListSort } from "@hako/schemas";
+import type { FeedEntryView, ItemListQuery, TagListFilter, TagListSort } from "@hako/schemas";
 import { infiniteQueryOptions, type QueryClient, queryOptions } from "@tanstack/react-query";
 
 const pendingPollMs = 3000;
@@ -115,11 +115,32 @@ export function itemsQuery(filter: ItemListQuery) {
   });
 }
 
+const feedsPollMs = 60_000;
+
+export const feedsQuery = queryOptions({
+  queryKey: ["feeds"],
+  queryFn: ({ signal }) => hako.feeds.list(signal),
+  refetchInterval: feedsPollMs,
+});
+
+export function feedEntriesQuery(view: FeedEntryView, feedId?: string) {
+  return infiniteQueryOptions({
+    queryKey: ["feed-entries", view, feedId ?? "all"],
+    queryFn: ({ pageParam, signal }) =>
+      hako.feedEntries.list(
+        { view, ...(feedId && { feedId }), ...(pageParam && { cursor: pageParam }) },
+        signal,
+      ),
+    initialPageParam: "",
+    getNextPageParam: (last) => last.nextCursor,
+  });
+}
+
 export function invalidateLibrary(queryClient: QueryClient) {
   return Promise.all(
     // "smart-views" covers the counts and the views, whose queries a rename may rewrite.
-    ["items", "item", "projects", "tags", "smart-views", "trash"].map((key) =>
-      queryClient.invalidateQueries({ queryKey: [key] }),
+    ["items", "item", "projects", "tags", "smart-views", "trash", "feeds", "feed-entries"].map(
+      (key) => queryClient.invalidateQueries({ queryKey: [key] }),
     ),
   );
 }

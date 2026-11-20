@@ -4,7 +4,7 @@ import { describe, expect, it, onTestFinished } from "vitest";
 import type { HttpResponse } from "../models/http-response.js";
 import type { HttpTransport } from "../models/http-transport.js";
 import type { ResolveHost } from "../models/resolve-host.js";
-import { createPageFetcher } from "./create-page-fetcher.js";
+import { createFeedFetcher, createPageFetcher } from "./create-page-fetcher.js";
 
 async function localServer(handler: RequestListener): Promise<string> {
   const server = createServer(handler);
@@ -230,6 +230,86 @@ describe("fetchPage SSRF guard", () => {
     const fetchPage = createPageFetcher({ allowPrivate: false, resolveHost: rebinding });
 
     await expect(fetchPage(`http://rebind.example:${port}/`)).rejects.toMatchObject({
+      code: "fetch_blocked",
+    });
+  });
+});
+
+describe("fetchFeed", () => {
+  const localFeedFetcher = () => createFeedFetcher({ allowPrivate: true });
+
+  it("accepts feed content types and returns the validators", async () => {
+    const base = await localServer((_req, res) => {
+      res
+        .writeHead(200, {
+          "Content-Type": "application/rss+xml; charset=utf-8",
+          ETag: '"v1"',
+          "Last-Modified": "Tue, 17 Nov 2026 10:00:00 GMT",
+        })
+        .end("<rss/>");
+    });
+
+    const fetched = await localFeedFetcher()(`${base}/feed`);
+
+    expect(fetched).toEqual({
+      kind: "fetched",
+      url: `${base}/feed`,
+      redirectedPermanently: false,
+      body: "<rss/>",
+      contentType: "application/rss+xml",
+      etag: '"v1"',
+      lastModified: "Tue, 17 Nov 2026 10:00:00 GMT",
+    });
+  });
+
+  it("sends If-None-Match and If-Modified-Since and reports a 304", async () => {
+    const seen: Array<string | undefined> = [];
+    const base = await localServer((req, res) => {
+      seen.push(req.headers["if-none-match"], req.headers["if-modified-since"]);
+      res.writeHead(304).end();
+    });
+
+    const fetched = await localFeedFetcher()(`${base}/feed`, {
+      etag: '"v1"',
+      lastModified: "Tue, 17 Nov 2026 10:00:00 GMT",
+    });
+
+    expect(fetched).toEqual({ kind: "not_modified" });
+    expect(seen).toEqual(['"v1"', "Tue, 17 Nov 2026 10:00:00 GMT"]);
+  });
+
+  it.each([
+    [301, true],
+    [308, true],
+    [302, false],
+  ])("after a %i redirect, redirectedPermanently is %s", async (status, permanent) => {
+    const base = await localServer((req, res) => {
+      if (req.url === "/old") res.writeHead(status, { Location: "/new" }).end();
+      else res.writeHead(200, { "Content-Type": "application/atom+xml" }).end("<feed/>");
+    });
+
+    const fetched = await localFeedFetcher()(`${base}/old`);
+
+    expect(fetched).toMatchObject({ url: `${base}/new`, redirectedPermanently: permanent });
+  });
+
+  it("refuses content that is neither a feed nor HTML", async () => {
+    const base = await localServer((_req, res) => {
+      res.writeHead(200, { "Content-Type": "application/pdf" }).end("%PDF");
+    });
+
+    await expect(localFeedFetcher()(`${base}/file`)).rejects.toMatchObject({
+      code: "fetch_unsupported_type",
+    });
+  });
+
+  it("refuses a host name that resolves to a private address", async () => {
+    const fetchFeed = createFeedFetcher({
+      allowPrivate: false,
+      resolveHost: fakeDns({ "intranet.example": ["192.168.1.2"] }),
+    });
+
+    await expect(fetchFeed("http://intranet.example/feed")).rejects.toMatchObject({
       code: "fetch_blocked",
     });
   });

@@ -13,6 +13,7 @@ import type { DbExecutor } from "../models/db-executor.js";
 import type { ItemCountQuery } from "../models/item-count-query.js";
 import { type ItemGroupCount, noProjectGroupKey } from "../models/item-group-count.js";
 import type { ItemsRepository } from "../models/items-repository.js";
+import { feeds } from "../schema/feeds.js";
 import { items, itemTags, projects } from "../schema/items.js";
 import { itemFilterConditions } from "./item-filter-condition.js";
 import {
@@ -69,6 +70,7 @@ export function createItemsRepository(db: DbExecutor): ItemsRepository {
         .select({ ...itemWithProject, key: cursorKey(columns) })
         .from(items)
         .leftJoin(projects, eq(items.projectId, projects.id))
+        .leftJoin(feeds, eq(items.sourceFeedId, feeds.id))
         .where(and(...conditions))
         .orderBy(orderBy(columns))
         .limit(query.limit + 1)

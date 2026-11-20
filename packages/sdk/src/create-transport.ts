@@ -27,7 +27,10 @@ export function createTransport(options: HakoClientOptions) {
   const fetchFn: typeof fetch = options.fetch ?? ((input, init) => globalThis.fetch(input, init));
   const { auth } = options;
 
-  async function send(path: string, { method = "GET", body, signal, onOperation }: RequestOptions) {
+  async function send(
+    path: string,
+    { method = "GET", body, form, signal, onOperation }: RequestOptions,
+  ) {
     const headers: Record<string, string> = {};
     if (body !== undefined) headers["Content-Type"] = "application/json";
     if (auth.kind === "bearer") headers.Authorization = `Bearer ${auth.apiKey}`;
@@ -39,6 +42,7 @@ export function createTransport(options: HakoClientOptions) {
         headers,
         credentials: auth.kind === "cookie" ? "same-origin" : "omit",
         ...(body !== undefined && { body: JSON.stringify(body) }),
+        ...(form && { body: form }),
         ...(signal && { signal }),
       });
     } catch (err) {
@@ -77,6 +81,9 @@ export function createTransport(options: HakoClientOptions) {
     },
     async empty(path: string, request: RequestOptions = {}): Promise<void> {
       await send(path, request);
+    },
+    async text(path: string, request: RequestOptions = {}): Promise<string> {
+      return (await send(path, request)).text();
     },
   };
 }

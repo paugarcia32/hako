@@ -15,7 +15,7 @@ import {
   useToast,
 } from "@hako/ui";
 import { useQuery } from "@tanstack/react-query";
-import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
+import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { Favicon } from "../components/favicon.js";
 import { MarkdownContent } from "../components/markdown-content.js";
@@ -124,7 +124,22 @@ function ItemDetailView({ item, existing }: DetailProps) {
     <article className="flex max-w-reader-measure flex-col gap-6">
       <div className="flex items-center gap-2 text-tertiary text-xs">
         <Favicon url={item.faviconUrl} type={item.type} />
-        <span className="min-w-0 flex-1 truncate">{item.siteName ?? domainOf(item.url)}</span>
+        <span className="min-w-0 flex-1 truncate">
+          {item.siteName ?? domainOf(item.url)}
+          {item.sourceFeed && (
+            <>
+              {" · From "}
+              <Link
+                to="/feeds/$feedId"
+                params={{ feedId: item.sourceFeed.id }}
+                search={{}}
+                className="text-secondary no-underline hover:text-primary hover:underline"
+              >
+                {item.sourceFeed.title}
+              </Link>
+            </>
+          )}
+        </span>
         <Tooltip label="Open original">
           <a
             href={item.url}

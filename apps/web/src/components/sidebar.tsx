@@ -9,6 +9,7 @@ import type { SignedInSession } from "../models/signed-in-session.js";
 import { healthQuery, tagsQuery, trashSummaryQuery } from "../queries/library-queries.js";
 import { useLibraryMutation } from "../queries/use-library-mutation.js";
 import { ConfirmDialog } from "./confirm-dialog.js";
+import { FeedsSection } from "./feeds-section.js";
 import { NameDialog } from "./name-dialog.js";
 import { NewTagDialog } from "./new-tag-dialog.js";
 import { ProjectsSection } from "./projects-section.js";
@@ -111,6 +112,8 @@ export function Sidebar({ session, onSearch, onAddItem, onNewProject }: Props) {
       <SmartViewsSection />
 
       <ProjectsSection onNewProject={onNewProject} />
+
+      <FeedsSection />
 
       <SidebarSection
         label="Tags"

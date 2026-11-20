@@ -5,6 +5,8 @@ import type { Store } from "../models/store.js";
 import { createActivityLogRepository } from "./activity-log-repository.js";
 import { createApiKeysRepository } from "./api-keys-repository.js";
 import { createChunksRepository } from "./chunks-repository.js";
+import { createFeedEntriesRepository } from "./feed-entries-repository.js";
+import { createFeedsRepository } from "./feeds-repository.js";
 import { createItemContentRepository } from "./item-content-repository.js";
 import { createItemsRepository } from "./items-repository.js";
 import { createJobsRepository } from "./jobs-repository.js";
@@ -31,6 +33,8 @@ function createRepositories(db: DbExecutor): Repositories {
     operations: createOperationsRepository(db),
     trash: createTrashRepository(db),
     settings: createSettingsRepository(db),
+    feeds: createFeedsRepository(db),
+    feedEntries: createFeedEntriesRepository(db),
   };
 }
 

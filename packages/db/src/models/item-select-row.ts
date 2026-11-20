@@ -5,4 +5,5 @@ export type ItemSelectRow = {
   projectName: string | null;
   projectColor: string | null;
   projectIcon: string | null;
+  sourceFeedTitle: string | null;
 };

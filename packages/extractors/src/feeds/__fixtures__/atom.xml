@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Atom Example</title>
+  <subtitle>An Atom feed</subtitle>
+  <link href="https://atom.example.com/feed.xml" rel="self"/>
+  <link href="https://atom.example.com/"/>
+  <icon>https://atom.example.com/favicon.ico</icon>
+  <id>urn:uuid:60a76c80-d399-11d9-b93C-0003939e0af6</id>
+  <updated>2026-11-18T18:30:02Z</updated>
+  <entry>
+    <title type="html">Atom &lt;em&gt;entry&lt;/em&gt;</title>
+    <link href="https://atom.example.com/2026/11/entry" rel="alternate"/>
+    <id>urn:uuid:1225c695-cfb8-4ebb-aaaa-80da344efa6a</id>
+    <published>2026-11-18T18:30:02Z</published>
+    <updated>2026-11-18T19:00:00Z</updated>
+    <author><name>Bo</name></author>
+    <summary type="html">&lt;p&gt;Some &lt;a href="/x"&gt;text&lt;/a&gt;&lt;/p&gt;</summary>
+  </entry>
+</feed>

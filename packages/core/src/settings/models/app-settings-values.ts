@@ -1,3 +1,7 @@
+import type { FeedRefreshMinutes } from "./feed-refresh-minutes.js";
 import type { TrashRetention } from "./trash-retention.js";
 
-export type AppSettingsValues = { trashRetention: TrashRetention };
+export type AppSettingsValues = {
+  trashRetention: TrashRetention;
+  feedRefreshMinutes: FeedRefreshMinutes;
+};

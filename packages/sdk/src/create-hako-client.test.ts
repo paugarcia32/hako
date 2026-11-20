@@ -232,4 +232,24 @@ describe("createHakoClient", () => {
       expect(err).toMatchObject({ name: "AbortError" });
     });
   });
+
+  describe("feeds OPML", () => {
+    it("uploads the OPML file as multipart and downloads the export as text", async () => {
+      const { fetch, requests } = fakeFetch((request) =>
+        request.method === "GET"
+          ? new Response("<opml/>", { headers: { "Content-Type": "text/x-opml" } })
+          : jsonResponse({ added: 1, existing: 0, invalid: [] }),
+      );
+      const client = createHakoClient({ baseUrl: "https://hako.example.com", auth: bearer, fetch });
+
+      const result = await client.feeds.importOpml(new Blob(["<opml/>"]), "mine.opml");
+      const exported = await client.feeds.exportOpml();
+
+      expect(result).toEqual({ added: 1, existing: 0, invalid: [] });
+      expect(requests[0]?.headers.get("content-type")).toMatch(/^multipart\/form-data/);
+      const file = (await requests[0]?.formData())?.get("file");
+      expect(file instanceof File && file.name).toBe("mine.opml");
+      expect(exported).toBe("<opml/>");
+    });
+  });
 });

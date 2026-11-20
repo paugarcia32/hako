@@ -23,6 +23,7 @@ export const undoItemCreated: Inverse = ({ op, row }) => {
   const item = op.repos.items.findById(row.targetId);
   if (!item) throw undoConflict(row, "the item was deleted since");
   op.repos.jobs.deleteQueuedForItems([item.id]);
+  op.repos.feedEntries.resetForItems([item.id]);
   op.repos.items.delete(item.id);
   recordActivity(op, {
     action: "trash.purged",

@@ -13,6 +13,7 @@ export type ItemRow = {
   status: ItemStatus;
   projectId?: string;
   source: string;
+  sourceFeedId?: string;
   fetchStatus: FetchStatus;
   createdAt: Date;
   updatedAt: Date;

@@ -15,6 +15,7 @@ import { itemStatuses } from "../models/item-status.js";
 import { itemTypes } from "../models/item-type.js";
 import { tagStatuses } from "../models/tag-status.js";
 import { titleSources } from "../models/title-source.js";
+import { feeds } from "./feeds.js";
 
 const timestamp = (name: string) => integer(name, { mode: "timestamp_ms" });
 
@@ -85,6 +86,9 @@ export const items = sqliteTable(
     status: text("status", { enum: itemStatuses }).notNull(),
     projectId: text("project_id").references(() => projects.id, { onDelete: "set null" }),
     source: text("source").notNull(),
+    sourceFeedId: text("source_feed_id").references((): AnySQLiteColumn => feeds.id, {
+      onDelete: "set null",
+    }),
     description: text("description"),
     siteName: text("site_name"),
     faviconUrl: text("favicon_url"),
@@ -108,6 +112,7 @@ export const items = sqliteTable(
     index("items_fetch_status_idx").on(t.fetchStatus),
     index("items_deleted_at_idx").on(t.deletedAt),
     index("items_deletion_idx").on(t.deletionId),
+    index("items_source_feed_idx").on(t.sourceFeedId),
   ],
 );
 

@@ -1,3 +1,4 @@
+import type { FeedEntryService, FeedService } from "@hako/core/feeds";
 import type { ItemService } from "@hako/core/items";
 import type { ProjectService } from "@hako/core/projects";
 import type { SettingsService } from "@hako/core/settings";
@@ -7,7 +8,7 @@ import type { TagService } from "@hako/core/tags";
 import type { TrashService } from "@hako/core/trash";
 import type { UndoService } from "@hako/core/undo";
 import type { Db } from "@hako/db";
-import type { FetchPage } from "@hako/extractors";
+import type { FetchFeed, FetchPage } from "@hako/extractors";
 import type { JobRunner } from "@hako/jobs";
 import type { Logger } from "pino";
 import type { ApiKeyManager } from "./api-key-manager.js";
@@ -30,6 +31,8 @@ export type Container = {
     trash: TrashService;
     undo: UndoService;
     settings: SettingsService;
+    feeds: FeedService;
+    feedEntries: FeedEntryService;
   };
   version: string;
   // Recovers interrupted jobs and starts the job runner.
@@ -42,4 +45,5 @@ export type ContainerDeps = {
   log: Logger;
   db?: Db;
   fetchPage?: FetchPage;
+  fetchFeed?: FetchFeed;
 };

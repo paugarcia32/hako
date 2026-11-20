@@ -67,6 +67,7 @@ export function purgeItems(
   const { repos } = op;
   if (itemIds.length > 0 || projectIds.length > 0) {
     repos.jobs.deleteQueuedForItems(itemIds);
+    repos.feedEntries.resetForItems(itemIds);
     repos.trash.purge(itemIds);
     repos.trash.purgeProjects(projectIds);
     const data: ActivityData = { itemIds, reason };

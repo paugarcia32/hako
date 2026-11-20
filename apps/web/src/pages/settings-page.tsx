@@ -20,6 +20,7 @@ import {
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { ConnectExtension } from "../components/connect-extension.js";
 import { CopyField } from "../components/copy-field.js";
+import { FeedList, FeedRefreshSetting, OpmlSetting } from "../components/feed-settings.js";
 import { TrashRetentionSetting } from "../components/trash-retention-setting.js";
 import { errorMessage } from "../lib/error-message.js";
 import { hako } from "../lib/hako-client.js";
@@ -286,8 +287,14 @@ export function SettingsPage() {
           ))}
       </SettingsSection>
 
+      <SettingsSection title="Feeds">
+        <FeedRefreshSetting />
+        <FeedList />
+      </SettingsSection>
+
       <SettingsSection title="Data">
         <TrashRetentionSetting />
+        <OpmlSetting />
       </SettingsSection>
 
       <SettingsSection title="Connections">
