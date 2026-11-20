@@ -1,4 +1,5 @@
 import type { JobError, JobsSummary } from "@hako/schemas";
+import type { JobErrorBuilder } from "../models/job-error-builder.js";
 import type { JobErrorText } from "../models/job-error-text.js";
 
 const httpStatusNames: Record<number, string> = {
@@ -114,74 +115,99 @@ function httpError(error: JobError): JobErrorText {
   };
 }
 
-export function jobErrorText(error: JobError | undefined): JobErrorText {
-  if (!error) return fallback;
-  const host = text(error.details, "host");
-  const status = number(error.details, "httpStatus");
-  const site = host ?? "The site";
-  switch (error.code) {
-    case "fetch_http_4xx":
-      return httpError(error);
-    case "fetch_http_5xx": {
+const jobErrorBuilders = new Map<string, JobErrorBuilder>([
+  ["fetch_http_4xx", ({ error }) => httpError(error)],
+  [
+    "fetch_http_5xx",
+    ({ status, site }) => {
       const response = status === undefined ? undefined : httpStatusText(status);
       return {
         line: response ? `${response} · the site had an error` : "The site had an error",
         explanation: `${site} had an error${response ? ` (${response})` : ""}. This is often temporary, so retrying later may work.`,
         ...(response && { response }),
       };
-    }
-    case "fetch_rate_limited":
-      return {
-        line: "429 Too Many Requests · the site is limiting requests",
-        explanation: `${site} is limiting requests. Try again later.`,
-        response: httpStatusText(429),
-      };
-    case "fetch_dns":
-      return {
-        line: host ? `DNS lookup failed for ${host}` : "DNS lookup failed",
-        explanation: `Hako couldn't find the address of ${host ?? "the site"}. Check the URL, or that the name resolves from the server.`,
-      };
-    case "fetch_network":
-      return {
-        line: host ? `Couldn't reach ${host}` : "Couldn't reach the site",
-        explanation: `${site} could not be reached. It may be down or refusing connections.`,
-      };
-    case "fetch_timeout": {
+    },
+  ],
+  [
+    "fetch_rate_limited",
+    ({ site }) => ({
+      line: "429 Too Many Requests · the site is limiting requests",
+      explanation: `${site} is limiting requests. Try again later.`,
+      response: httpStatusText(429),
+    }),
+  ],
+  [
+    "fetch_dns",
+    ({ host }) => ({
+      line: host ? `DNS lookup failed for ${host}` : "DNS lookup failed",
+      explanation: `Hako couldn't find the address of ${host ?? "the site"}. Check the URL, or that the name resolves from the server.`,
+    }),
+  ],
+  [
+    "fetch_network",
+    ({ host, site }) => ({
+      line: host ? `Couldn't reach ${host}` : "Couldn't reach the site",
+      explanation: `${site} could not be reached. It may be down or refusing connections.`,
+    }),
+  ],
+  [
+    "fetch_timeout",
+    ({ error, site }) => {
       const ms = number(error.details, "timeoutMs");
       const after = ms === undefined ? "" : ` after ${Math.round(ms / 1000)} s`;
       return {
         line: `Timed out${after}`,
         explanation: `${site} didn't answer${ms === undefined ? " in time" : ` within ${Math.round(ms / 1000)} seconds`}.`,
       };
-    }
-    case "fetch_blocked":
-      return {
-        line: "Private address · Hako won't fetch it",
-        explanation: "This address points to a private network, so Hako won't fetch it.",
-      };
-    case "fetch_too_large":
-      return {
-        line: "The page is too large",
-        explanation: "The page is larger than Hako saves.",
-      };
-    case "fetch_too_many_redirects":
-      return {
-        line: "Too many redirects",
-        explanation: "The page redirects too many times, so Hako gave up.",
-      };
-    case "fetch_unsupported_type":
-      return {
-        line: "Unsupported file type",
-        explanation: "Hako can't read this kind of file yet, so it keeps the link only.",
-      };
-    case "extract_empty":
-      return {
-        line: "Nothing readable on the page",
-        explanation: "The page loaded, but Hako found nothing to read on it.",
-      };
-    default:
-      return fallback;
-  }
+    },
+  ],
+  [
+    "fetch_blocked",
+    () => ({
+      line: "Private address · Hako won't fetch it",
+      explanation: "This address points to a private network, so Hako won't fetch it.",
+    }),
+  ],
+  [
+    "fetch_too_large",
+    () => ({
+      line: "The page is too large",
+      explanation: "The page is larger than Hako saves.",
+    }),
+  ],
+  [
+    "fetch_too_many_redirects",
+    () => ({
+      line: "Too many redirects",
+      explanation: "The page redirects too many times, so Hako gave up.",
+    }),
+  ],
+  [
+    "fetch_unsupported_type",
+    () => ({
+      line: "Unsupported file type",
+      explanation: "Hako can't read this kind of file yet, so it keeps the link only.",
+    }),
+  ],
+  [
+    "extract_empty",
+    () => ({
+      line: "Nothing readable on the page",
+      explanation: "The page loaded, but Hako found nothing to read on it.",
+    }),
+  ],
+]);
+
+export function jobErrorText(error: JobError | undefined): JobErrorText {
+  if (!error) return fallback;
+  const build = jobErrorBuilders.get(error.code);
+  if (!build) return fallback;
+  return build({
+    error,
+    host: text(error.details, "host"),
+    status: number(error.details, "httpStatus"),
+    site: text(error.details, "host") ?? "The site",
+  });
 }
 
 export function jobStepText(step: string | undefined): string {

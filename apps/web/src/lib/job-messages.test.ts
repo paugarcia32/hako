@@ -10,6 +10,10 @@ import {
 const summary = { running: 0, queued: 0, retrying: 0, failed: 0, workers: 2 };
 
 describe("jobErrorText", () => {
+  it("falls back to a generic message for codes it does not know", () => {
+    expect(jobErrorText({ code: "something_new", details: {} }).line).toBe("Something went wrong");
+  });
+
   it("explains a 403 with the status and the host", () => {
     expect(
       jobErrorText({ code: "fetch_http_4xx", details: { httpStatus: 403, host: "medium.com" } }),
