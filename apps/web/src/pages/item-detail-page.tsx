@@ -23,13 +23,13 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { type FormEvent, type ReactNode, useRef, useState } from "react";
-import { EditUrlDialog } from "../components/edit-url-dialog.js";
-import { EditedMark } from "../components/edited-mark.js";
-import { Favicon } from "../components/favicon.js";
-import { ItemFetchCard } from "../components/item-fetch-card.js";
-import { MarkdownContent } from "../components/markdown-content.js";
-import { PasteTextDialog } from "../components/paste-text-dialog.js";
-import { SimilarTagsHint } from "../components/similar-tags-hint.js";
+import { EditUrlDialog } from "../components/items/edit-url-dialog.js";
+import { EditedMark } from "../components/items/edited-mark.js";
+import { Favicon } from "../components/items/favicon.js";
+import { ItemFetchCard } from "../components/items/item-fetch-card.js";
+import { MarkdownContent } from "../components/items/markdown-content.js";
+import { PasteTextDialog } from "../components/items/paste-text-dialog.js";
+import { SimilarTagsHint } from "../components/tags/similar-tags-hint.js";
 import { useCommand } from "../lib/app-context.js";
 import { errorMessage } from "../lib/error-message.js";
 

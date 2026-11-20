@@ -1,7 +1,7 @@
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
-import { ItemList } from "../components/item-list.js";
-import { PageHeader } from "../components/page-header.js";
-import { StatusFilter } from "../components/status-filter.js";
+import { ItemList } from "../components/items/item-list.js";
+import { PageHeader } from "../components/layout/page-header.js";
+import { StatusFilter } from "../components/search/status-filter.js";
 
 export function TagPage() {
   const { tagName } = useParams({ from: "/tags/$tagName" });

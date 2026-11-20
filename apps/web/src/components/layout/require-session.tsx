@@ -1,0 +1,50 @@
+import { type ReactNode, useCallback, useEffect, useState } from "react";
+import { errorMessage } from "../../lib/error-message.js";
+import { hako } from "../../lib/hako-client.js";
+import type { SessionState } from "../../models/session-state.js";
+import type { SignedInSession } from "../../models/signed-in-session.js";
+import { LoginPage } from "../../pages/login-page.js";
+import { SetupPage } from "../../pages/setup-page.js";
+import { CenteredCard } from "./centered-card.js";
+
+type Props = { children(session: SignedInSession): ReactNode };
+
+async function loadSessionState(signal: AbortSignal): Promise<SessionState> {
+  const { needsSetup } = await hako.auth.setupStatus(signal);
+  if (needsSetup) return { kind: "needsSetup" };
+  const session = await hako.auth.session(signal);
+  return session ? { kind: "signedIn", email: session.user.email } : { kind: "signedOut" };
+}
+
+export function RequireSession({ children }: Props) {
+  const [state, setState] = useState<SessionState>({ kind: "loading" });
+
+  useEffect(() => {
+    const controller = new AbortController();
+    loadSessionState(controller.signal)
+      .then(setState)
+      .catch((err: unknown) => {
+        if (!controller.signal.aborted) setState({ kind: "error", message: errorMessage(err) });
+      });
+    return () => controller.abort();
+  }, []);
+
+  const signedIn = useCallback((email: string) => setState({ kind: "signedIn", email }), []);
+  const handleSignOut = useCallback(async () => {
+    await hako.auth.signOut();
+    setState({ kind: "signedOut" });
+  }, []);
+
+  switch (state.kind) {
+    case "loading":
+      return <CenteredCard title="Hako" subtitle="Connecting to the server…" />;
+    case "error":
+      return <CenteredCard title="Hako" subtitle={`Cannot reach the server: ${state.message}`} />;
+    case "needsSetup":
+      return <SetupPage onDone={signedIn} />;
+    case "signedOut":
+      return <LoginPage onDone={signedIn} />;
+    case "signedIn":
+      return children({ email: state.email, signOut: handleSignOut });
+  }
+}

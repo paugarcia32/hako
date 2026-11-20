@@ -13,7 +13,7 @@ import {
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
-import { ConfirmDialog } from "../components/confirm-dialog.js";
+import { ConfirmDialog } from "../components/shared/confirm-dialog.js";
 import { errorMessage } from "../lib/error-message.js";
 import { hako } from "../lib/hako-client.js";
 import { colorToken } from "../lib/smart-view-color.js";

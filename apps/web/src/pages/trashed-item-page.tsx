@@ -12,8 +12,8 @@ import {
 } from "@hako/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useParams } from "@tanstack/react-router";
-import { Favicon } from "../components/favicon.js";
-import { MarkdownContent } from "../components/markdown-content.js";
+import { Favicon } from "../components/items/favicon.js";
+import { MarkdownContent } from "../components/items/markdown-content.js";
 import { errorMessage } from "../lib/error-message.js";
 import { domainOf } from "../lib/format.js";
 import { hako } from "../lib/hako-client.js";

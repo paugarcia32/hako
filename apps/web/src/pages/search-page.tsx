@@ -1,7 +1,7 @@
 import { Button, EmptyState } from "@hako/ui";
 import { useSearch } from "@tanstack/react-router";
-import { ItemList } from "../components/item-list.js";
-import { PageHeader } from "../components/page-header.js";
+import { ItemList } from "../components/items/item-list.js";
+import { PageHeader } from "../components/layout/page-header.js";
 import { useOverlays } from "../lib/app-context.js";
 
 export function SearchPage() {

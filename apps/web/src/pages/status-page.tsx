@@ -1,7 +1,7 @@
 import type { ItemStatus } from "@hako/schemas";
 import type { EmptyStateTone } from "@hako/ui";
-import { ItemList } from "../components/item-list.js";
-import { PageHeader } from "../components/page-header.js";
+import { ItemList } from "../components/items/item-list.js";
+import { PageHeader } from "../components/layout/page-header.js";
 
 type Props = {
   title: string;

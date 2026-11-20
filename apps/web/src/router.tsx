@@ -6,8 +6,8 @@ import {
   lazyRouteComponent,
   Outlet,
 } from "@tanstack/react-router";
-import { AppShell } from "./components/app-shell.js";
-import { RequireSession } from "./components/require-session.js";
+import { AppShell } from "./components/layout/app-shell.js";
+import { RequireSession } from "./components/layout/require-session.js";
 import { FeedsPageSearch } from "./models/feeds-page-search.js";
 import { ItemDetailSearch } from "./models/item-detail-search.js";
 import { JobsPageSearch } from "./models/jobs-page-search.js";

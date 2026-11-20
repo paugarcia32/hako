@@ -21,12 +21,12 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ConfirmDialog } from "../components/confirm-dialog.js";
-import { MergeTagsDialog } from "../components/merge-tags-dialog.js";
-import { NewTagDialog } from "../components/new-tag-dialog.js";
-import { TagDescriptionCell } from "../components/tag-description-cell.js";
-import { TagDuplicatesPanel } from "../components/tag-duplicates-panel.js";
-import { TagNameCell } from "../components/tag-name-cell.js";
+import { ConfirmDialog } from "../components/shared/confirm-dialog.js";
+import { MergeTagsDialog } from "../components/tags/merge-tags-dialog.js";
+import { NewTagDialog } from "../components/tags/new-tag-dialog.js";
+import { TagDescriptionCell } from "../components/tags/tag-description-cell.js";
+import { TagDuplicatesPanel } from "../components/tags/tag-duplicates-panel.js";
+import { TagNameCell } from "../components/tags/tag-name-cell.js";
 import { useShortcut } from "../lib/app-context.js";
 import { errorMessage } from "../lib/error-message.js";
 import { hako } from "../lib/hako-client.js";

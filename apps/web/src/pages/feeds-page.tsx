@@ -15,8 +15,8 @@ import {
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { FeedIcon } from "../components/feed-icon.js";
-import { ProjectPickerDialog } from "../components/project-picker-dialog.js";
+import { FeedIcon } from "../components/feeds/feed-icon.js";
+import { ProjectPickerDialog } from "../components/projects/project-picker-dialog.js";
 import { useOverlays, useShortcut } from "../lib/app-context.js";
 import { errorMessage } from "../lib/error-message.js";
 import {

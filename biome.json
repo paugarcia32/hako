@@ -1,4 +1,154 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.6.8/schema.json",
-  "extends": ["./packages/config/biome.shared.json"]
+  "extends": ["./packages/config/biome.shared.json"],
+  "overrides": [
+    {
+      "includes": ["apps/web/**", "apps/extension/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@hako/core",
+                      "@hako/core/*",
+                      "@hako/db",
+                      "@hako/db/*",
+                      "@hako/server",
+                      "@hako/server/*",
+                      "drizzle-orm",
+                      "drizzle-orm/*",
+                      "better-sqlite3"
+                    ],
+                    "message": "Clients use the API through @hako/sdk; core, db and server are server-side only"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/ui/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@hako/sdk",
+                      "@hako/schemas",
+                      "@hako/query",
+                      "@hako/core",
+                      "@hako/db",
+                      "@hako/server",
+                      "@hako/extractors",
+                      "@hako/jobs"
+                    ],
+                    "message": "ui is presentational: plain props, no data or contract imports"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/core/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "hono",
+                      "hono/*",
+                      "@hono/*",
+                      "@hako/server",
+                      "@hako/server/*",
+                      "@hako/web",
+                      "@hako/extension",
+                      "@hako/ui",
+                      "@hako/sdk"
+                    ],
+                    "message": "core holds business rules: no HTTP, no apps"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/db/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@hako/core",
+                      "@hako/core/*",
+                      "hono",
+                      "hono/*",
+                      "@hako/server",
+                      "@hako/server/*",
+                      "@hako/web",
+                      "@hako/extension",
+                      "@hako/ui",
+                      "@hako/sdk"
+                    ],
+                    "message": "db is persistence only: it never imports core or apps"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/schemas/**", "packages/query/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@hako/*",
+                      "@hako/*/*",
+                      "hono",
+                      "hono/*",
+                      "drizzle-orm",
+                      "drizzle-orm/*",
+                      "better-sqlite3"
+                    ],
+                    "message": "schemas and query depend on zod only"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
 }

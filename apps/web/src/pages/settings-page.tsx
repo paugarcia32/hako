@@ -20,11 +20,11 @@ import {
 } from "@hako/ui";
 import { Link } from "@tanstack/react-router";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
-import { ArchiveFallbackSetting } from "../components/archive-fallback-setting.js";
-import { ConnectExtension } from "../components/connect-extension.js";
-import { CopyField } from "../components/copy-field.js";
-import { FeedList, FeedRefreshSetting, OpmlSetting } from "../components/feed-settings.js";
-import { TrashRetentionSetting } from "../components/trash-retention-setting.js";
+import { FeedList, FeedRefreshSetting, OpmlSetting } from "../components/feeds/feed-settings.js";
+import { ArchiveFallbackSetting } from "../components/settings/archive-fallback-setting.js";
+import { ConnectExtension } from "../components/settings/connect-extension.js";
+import { CopyField } from "../components/settings/copy-field.js";
+import { TrashRetentionSetting } from "../components/settings/trash-retention-setting.js";
 import { errorMessage } from "../lib/error-message.js";
 import { hako } from "../lib/hako-client.js";
 import type { ApiKeysState } from "../models/api-keys-state.js";

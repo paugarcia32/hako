@@ -1,9 +1,9 @@
 import { Button, EmptyState, ProjectIcon } from "@hako/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
-import { ItemList } from "../components/item-list.js";
-import { SearchBar } from "../components/search-bar.js";
-import { StatusFilter } from "../components/status-filter.js";
+import { ItemList } from "../components/items/item-list.js";
+import { SearchBar } from "../components/search/search-bar.js";
+import { StatusFilter } from "../components/search/status-filter.js";
 import { useCommand, useOverlays } from "../lib/app-context.js";
 import { colorToken } from "../lib/smart-view-color.js";
 import { projectsQuery } from "../queries/library-queries.js";

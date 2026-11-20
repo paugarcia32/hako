@@ -4,11 +4,11 @@ import { Button, EmptyState, Icon, SegmentedControl, Skeleton, useToast } from "
 import { useQuery } from "@tanstack/react-query";
 import { Link, useBlocker, useParams } from "@tanstack/react-router";
 import { useState } from "react";
-import { ConfirmDialog } from "../components/confirm-dialog.js";
-import { FilterBuilder } from "../components/filter-builder.js";
-import { ItemList } from "../components/item-list.js";
-import { PageHeader } from "../components/page-header.js";
-import { ViewOptions } from "../components/view-options.js";
+import { ItemList } from "../components/items/item-list.js";
+import { ViewOptions } from "../components/items/view-options.js";
+import { PageHeader } from "../components/layout/page-header.js";
+import { FilterBuilder } from "../components/search/filter-builder.js";
+import { ConfirmDialog } from "../components/shared/confirm-dialog.js";
 import { useOverlays } from "../lib/app-context.js";
 import { errorMessage } from "../lib/error-message.js";
 import { hako } from "../lib/hako-client.js";

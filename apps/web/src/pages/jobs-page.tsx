@@ -3,7 +3,7 @@ import { Button, EmptyState, Select, Skeleton, Tabs, TabsPanel } from "@hako/ui"
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
-import { JobListRow } from "../components/job-list-row.js";
+import { JobListRow } from "../components/jobs/job-list-row.js";
 import { errorMessage } from "../lib/error-message.js";
 import { jobErrorText, jobTypeLabel } from "../lib/job-messages.js";
 import { jobPagesQuery, jobsSummaryQuery } from "../queries/job-queries.js";
