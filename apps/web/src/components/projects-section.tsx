@@ -1,15 +1,20 @@
-import type { ProjectSummary } from "@hako/schemas";
-import { cx, IconButton, Menu, ProjectIcon, SidebarItem, SidebarSection, useToast } from "@hako/ui";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  cx,
+  Icon,
+  IconButton,
+  Menu,
+  ProjectIcon,
+  SidebarItem,
+  SidebarSection,
+  Tooltip,
+} from "@hako/ui";
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { type DragEvent, useState } from "react";
 import { useOverlays } from "../lib/app-context.js";
-import { errorMessage } from "../lib/error-message.js";
-import { hako } from "../lib/hako-client.js";
-import { moveId } from "../lib/move-id.js";
 import { colorToken } from "../lib/smart-view-color.js";
 import { projectsQuery } from "../queries/library-queries.js";
-import { useLibraryMutation } from "../queries/use-library-mutation.js";
+import { useProjectOrder } from "../queries/use-project-order.js";
 
 type Props = { onNewProject(): void };
 
@@ -17,25 +22,10 @@ const dragType = "application/x-hako-project";
 
 export function ProjectsSection({ onNewProject }: Props) {
   const projects = useQuery(projectsQuery);
-  const queryClient = useQueryClient();
   const overlays = useOverlays();
-  const toast = useToast();
-  const reorder = useLibraryMutation(hako.projects.reorder, {});
+  const { ids, move } = useProjectOrder();
   const [dropTarget, setDropTarget] = useState<string>();
   const list = projects.data ?? [];
-  const ids = list.map((p) => p.id);
-
-  function move(id: string, to: number) {
-    const next = moveId(ids, id, to);
-    if (next.join() === ids.join()) return;
-    // Optimistic: the list moves at once; a failure refetches the server order.
-    queryClient.setQueryData<ProjectSummary[]>(projectsQuery.queryKey, (current) =>
-      next.flatMap((nextId) => current?.find((p) => p.id === nextId) ?? []),
-    );
-    reorder.mutate(next, {
-      onError: (err) => toast.show({ message: errorMessage(err), tone: "danger" }),
-    });
-  }
 
   function handleDrop(event: DragEvent, targetId: string) {
     event.preventDefault();
@@ -47,7 +37,20 @@ export function ProjectsSection({ onNewProject }: Props) {
   return (
     <SidebarSection
       label="Projects"
-      action={<IconButton icon="plus" label="New project" size="sm" onClick={onNewProject} />}
+      action={
+        <span className="flex items-center">
+          <Tooltip label="All projects">
+            <Link
+              to="/projects"
+              aria-label="All projects"
+              className="inline-grid size-6 place-items-center rounded-md text-secondary transition-colors duration-fast ease-out hover:bg-hover hover:text-primary"
+            >
+              <Icon name="list" size="nav" />
+            </Link>
+          </Tooltip>
+          <IconButton icon="plus" label="New project" size="sm" onClick={onNewProject} />
+        </span>
+      }
     >
       {projects.isError && <p className="px-2 text-danger text-xs">{projects.error.message}</p>}
       {list.length === 0 && projects.isSuccess && (

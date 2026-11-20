@@ -1,4 +1,4 @@
-import type { ActivityData, ProjectRecord, Repositories } from "@hako/db";
+import type { ActivityData, ProjectRecord, ProjectWithCount, Repositories } from "@hako/db";
 import { ProjectColor, pickProjectColor } from "@hako/schemas";
 import { fieldChange } from "../activity/field-change.js";
 import { recordActivity } from "../activity/record-activity.js";
@@ -30,8 +30,8 @@ function assertNameFree(repos: Repositories, name: string, exceptId?: string): v
   }
 }
 
-function withCount(repos: Repositories, project: ProjectRecord) {
-  return { ...project, itemCount: repos.projects.countItems(project.id) };
+function withCount(repos: Repositories, project: ProjectRecord): ProjectWithCount {
+  return { ...project, ...repos.projects.stats(project.id) };
 }
 
 function cleanDescription(description: string | undefined): string | undefined {
@@ -54,13 +54,7 @@ export function createProjectService(deps: ProjectServiceDeps): ProjectService {
     },
 
     get(id) {
-      return store.transaction((repos) => {
-        const project = requireProject(repos, id);
-        return {
-          ...withCount(repos, project),
-          counts: repos.projects.countItemsByStatus(id),
-        };
-      });
+      return store.transaction((repos) => withCount(repos, requireProject(repos, id)));
     },
 
     create(actor, input) {
@@ -92,7 +86,7 @@ export function createProjectService(deps: ProjectServiceDeps): ProjectService {
           targetId: project.id,
           data,
         });
-        return { ...project, itemCount: 0 };
+        return withCount(repos, project);
       });
     },
 

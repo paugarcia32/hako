@@ -29,7 +29,13 @@ describe("/api/projects", () => {
     const list = ProjectListResponse.parse(await (await api.get("/api/projects")).json());
 
     expect(list.projects).toEqual([
-      expect.objectContaining({ name: "Work", description: "Day job", itemCount: 1 }),
+      expect.objectContaining({
+        name: "Work",
+        description: "Day job",
+        itemCount: 1,
+        counts: { inbox: 1, read: 0, archived: 0 },
+        lastItemAt: expect.any(String),
+      }),
     ]);
   });
 

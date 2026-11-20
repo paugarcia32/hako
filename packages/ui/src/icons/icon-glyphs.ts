@@ -22,6 +22,7 @@ import {
   ComputerTerminal01Icon,
   Copy01Icon,
   Delete02Icon,
+  DragDropVerticalIcon,
   Dumbbell01Icon,
   FavouriteIcon,
   Film01Icon,
@@ -153,4 +154,5 @@ export const iconGlyphs: Record<IconName, IconSvgElement> = {
   shopping: ShoppingBag01Icon,
   shield: Shield01Icon,
   chat: BubbleChatIcon,
+  drag: DragDropVerticalIcon,
 };

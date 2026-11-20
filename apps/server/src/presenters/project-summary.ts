@@ -10,13 +10,15 @@ export function toProjectSummary(project: ProjectWithCount): ProjectSummary {
     ...toProjectAppearance(project),
     position: project.position,
     itemCount: project.itemCount,
+    counts: project.counts,
     createdAt: project.createdAt.toISOString(),
     updatedAt: project.updatedAt.toISOString(),
   };
   if (project.description) summary.description = project.description;
+  if (project.lastItemAt) summary.lastItemAt = project.lastItemAt.toISOString();
   return summary;
 }
 
 export function toProjectDetail(project: ProjectDetails): ProjectDetail {
-  return { ...toProjectSummary(project), counts: project.counts };
+  return toProjectSummary(project);
 }

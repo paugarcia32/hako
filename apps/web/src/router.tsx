@@ -15,6 +15,7 @@ import { TagsPageSearch } from "./models/tags-page-search.js";
 import { TrashPageSearch } from "./models/trash-page-search.js";
 import { ItemDetailPage } from "./pages/item-detail-page.js";
 import { ProjectPage } from "./pages/project-page.js";
+import { ProjectsPage } from "./pages/projects-page.js";
 import { SearchPage } from "./pages/search-page.js";
 import { SettingsPage } from "./pages/settings-page.js";
 import { SmartViewPage } from "./pages/smart-view-page.js";
@@ -76,6 +77,7 @@ const routeTree = rootRoute.addChildren([
       />
     ),
   }),
+  createRoute({ getParentRoute: () => rootRoute, path: "/projects", component: ProjectsPage }),
   createRoute({
     getParentRoute: () => rootRoute,
     path: "/projects/$projectId",

@@ -1,5 +1,5 @@
-import type { ItemStatusCounts } from "./item-status-counts.js";
 import type { ProjectRecord } from "./project-record.js";
+import type { ProjectStats } from "./project-stats.js";
 import type { ProjectWithCount } from "./project-with-count.js";
 
 // Live projects only; trashed ones are read through the trash repository.
@@ -10,7 +10,7 @@ export type ProjectsRepository = {
   list(): ProjectRecord[];
   listWithCounts(): ProjectWithCount[];
   countItems(id: string): number;
-  countItemsByStatus(id: string): ItemStatusCounts;
+  stats(id: string): ProjectStats;
   nextPosition(): number;
   setPositions(ids: string[], updatedAt: Date): void;
   insert(project: ProjectRecord): void;

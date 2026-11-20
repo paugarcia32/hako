@@ -42,6 +42,7 @@ export type { OperationRecord } from "./models/operation-record.js";
 export type { OperationsRepository } from "./models/operations-repository.js";
 export type { ProjectRecord } from "./models/project-record.js";
 export type { ProjectRef } from "./models/project-ref.js";
+export type { ProjectStats } from "./models/project-stats.js";
 export type { ProjectWithCount } from "./models/project-with-count.js";
 export type { ProjectsRepository } from "./models/projects-repository.js";
 export type { Repositories } from "./models/repositories.js";

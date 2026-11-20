@@ -1,12 +1,39 @@
 import { and, asc, count, eq, isNull, max, type SQL, sql } from "drizzle-orm";
 import type { DbExecutor } from "../models/db-executor.js";
-import type { ItemStatusCounts } from "../models/item-status-counts.js";
+import type { ItemStatus } from "../models/item-status.js";
 import type { ProjectRecord } from "../models/project-record.js";
+import type { ProjectStats } from "../models/project-stats.js";
 import type { ProjectsRepository } from "../models/projects-repository.js";
 import { items, projects } from "../schema/items.js";
 import { liveItems } from "./live-items.js";
 
 const liveProjects = isNull(projects.deletedAt);
+
+function countStatus(status: ItemStatus) {
+  return sql<number>`count(case when ${items.status} = ${status} then 1 end)`;
+}
+
+const statsColumns = {
+  itemCount: count(items.id),
+  inbox: countStatus("inbox"),
+  read: countStatus("read"),
+  archived: countStatus("archived"),
+  lastItemAt: max(items.createdAt),
+};
+
+type StatsRow = {
+  itemCount: number;
+  inbox: number;
+  read: number;
+  archived: number;
+  lastItemAt: Date | null;
+};
+
+function toStats({ itemCount, inbox, read, archived, lastItemAt }: StatsRow): ProjectStats {
+  const stats: ProjectStats = { itemCount, counts: { inbox, read, archived } };
+  if (lastItemAt) stats.lastItemAt = lastItemAt;
+  return stats;
+}
 const sidebarOrder = [asc(projects.position), asc(sql`lower(${projects.name})`)];
 
 export function toProjectRecord(row: typeof projects.$inferSelect): ProjectRecord {
@@ -50,14 +77,14 @@ export function createProjectsRepository(db: DbExecutor): ProjectsRepository {
 
     listWithCounts() {
       return db
-        .select({ project: projects, itemCount: count(items.id) })
+        .select({ project: projects, ...statsColumns })
         .from(projects)
         .leftJoin(items, and(eq(items.projectId, projects.id), liveItems))
         .where(liveProjects)
         .groupBy(projects.id)
         .orderBy(...sidebarOrder)
         .all()
-        .map(({ project, itemCount }) => ({ ...toProjectRecord(project), itemCount }));
+        .map(({ project, ...stats }) => ({ ...toProjectRecord(project), ...toStats(stats) }));
     },
 
     countItems(id) {
@@ -70,16 +97,13 @@ export function createProjectsRepository(db: DbExecutor): ProjectsRepository {
       );
     },
 
-    countItemsByStatus(id) {
-      const counts: ItemStatusCounts = { inbox: 0, read: 0, archived: 0 };
-      const rows = db
-        .select({ status: items.status, n: count() })
+    stats(id) {
+      const row = db
+        .select(statsColumns)
         .from(items)
         .where(and(liveItems, eq(items.projectId, id)))
-        .groupBy(items.status)
-        .all();
-      for (const { status, n } of rows) counts[status] = n;
-      return counts;
+        .get();
+      return row ? toStats(row) : { itemCount: 0, counts: { inbox: 0, read: 0, archived: 0 } };
     },
 
     nextPosition() {

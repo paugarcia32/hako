@@ -141,6 +141,13 @@ export function AppCommands({ onNewProject }: Props) {
     run: () => void navigate({ to: "/archived" }),
   });
   useCommand({
+    id: "go-projects",
+    group: "Go to",
+    label: "Projects",
+    icon: "folder",
+    run: () => void navigate({ to: "/projects" }),
+  });
+  useCommand({
     id: "go-trash",
     group: "Go to",
     label: "Trash",
