@@ -22,7 +22,9 @@ export function SnippetText({ snippet }: Props) {
     ? snippet.note.author === "user"
       ? "In your note"
       : `In a note by ${snippet.note.authorName ?? "an agent"}`
-    : snippet.headingPath;
+    : [snippet.page !== undefined && `p. ${snippet.page}`, snippet.headingPath]
+        .filter(Boolean)
+        .join(" · ") || undefined;
 
   return (
     <p className="line-clamp-2 text-secondary text-xs">

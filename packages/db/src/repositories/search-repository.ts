@@ -70,6 +70,7 @@ export function createSearchRepository(db: DbExecutor): SearchRepository {
       const rows = db.all<{
         itemId: string;
         headingPath: string | null;
+        page: number | null;
         snippet: string;
         noteAuthor: string | null;
         noteAuthorName: string | null;
@@ -80,9 +81,9 @@ export function createSearchRepository(db: DbExecutor): SearchRepository {
                 snippet(chunks_fts, 0, ${matchStart}, ${matchEnd}, '…', ${snippetTokens}) AS snippet
               FROM chunks_fts WHERE chunks_fts MATCH ${match.any}
             )
-          SELECT item_id AS itemId, heading_path AS headingPath, snippet,
+          SELECT item_id AS itemId, heading_path AS headingPath, page, snippet,
             note_author AS noteAuthor, note_author_name AS noteAuthorName FROM (
-            SELECT c.item_id, c.heading_path, s.snippet,
+            SELECT c.item_id, c.heading_path, c.page, s.snippet,
               n.author AS note_author, n.author_name AS note_author_name,
               row_number() OVER (PARTITION BY c.item_id ORDER BY s.score, c.ord) AS rank
             FROM scored s
@@ -96,6 +97,7 @@ export function createSearchRepository(db: DbExecutor): SearchRepository {
       for (const row of rows) {
         const snippet: SearchSnippet = parseSnippet(row.snippet);
         if (row.headingPath !== null) snippet.headingPath = row.headingPath;
+        if (row.page !== null) snippet.page = row.page;
         if (row.noteAuthor !== null) {
           snippet.note = { author: row.noteAuthor === userNoteAuthor ? "user" : "agent" };
           if (row.noteAuthorName !== null) snippet.note.authorName = row.noteAuthorName;

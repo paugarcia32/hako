@@ -6,8 +6,9 @@ import type { TitleSource } from "./title-source.js";
 
 export type ItemRow = {
   id: string;
-  url: string;
-  urlNormalized: string;
+  // Absent for file items.
+  url?: string;
+  urlNormalized?: string;
   title: string;
   titleSource: TitleSource;
   // Defaults to none on insert.

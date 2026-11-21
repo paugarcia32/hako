@@ -8,10 +8,16 @@
       "@hako/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./testing": {
+      "@hako/source": "./src/testing/index.ts",
+      "types": "./dist/testing/index.d.ts",
+      "default": "./dist/testing/index.js"
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "tessdata"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
@@ -20,11 +26,15 @@
   },
   "dependencies": {
     "@hako/errors": "workspace:*",
+    "@hako/schemas": "workspace:*",
+    "@napi-rs/canvas": "catalog:",
     "defuddle": "catalog:",
     "feedsmith": "catalog:",
     "ipaddr.js": "catalog:",
     "linkedom": "catalog:",
+    "pdfjs-dist": "catalog:",
     "sharp": "catalog:",
+    "tesseract.js": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {

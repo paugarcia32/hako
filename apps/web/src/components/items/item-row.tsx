@@ -13,6 +13,7 @@ import { Link } from "@tanstack/react-router";
 import { appendFilter } from "../../lib/append-filter.js";
 import { errorMessage } from "../../lib/error-message.js";
 import { fetchReason } from "../../lib/fetch-error-message.js";
+import { fileDetails } from "../../lib/file-details.js";
 import { domainOf, formatRowDate } from "../../lib/format.js";
 import { hako } from "../../lib/hako-client.js";
 import { colorToken } from "../../lib/smart-view-color.js";
@@ -108,11 +109,11 @@ export function ItemRow({
                 : `min-w-0 animate-fade-in truncate no-underline ${unread ? "text-primary text-sm-medium" : "text-secondary text-sm"}`
             }
           >
-            {pending ? item.url : item.title}
+            {pending && item.url ? item.url : item.title}
           </Link>
           {!pending && (
             <span className="shrink-0 text-tertiary text-xs">
-              {item.siteName ?? domainOf(item.url)}
+              {item.siteName ?? (item.url ? domainOf(item.url) : fileDetails(item))}
             </span>
           )}
         </div>

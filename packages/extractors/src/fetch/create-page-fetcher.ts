@@ -1,4 +1,5 @@
 import { AppError } from "@hako/errors";
+import { readLimited } from "../http/read-limited.js";
 import { maxImageBytes } from "../images/image-limits.js";
 import type { AcceptsType } from "../models/accepts-type.js";
 import type { FetchFeed } from "../models/fetch-feed.js";
@@ -16,6 +17,7 @@ import { fetchError, hostOf } from "./fetch-error.js";
 import { guardedLookup } from "./guarded-lookup.js";
 import { createNodeHttpTransport } from "./node-http-transport.js";
 import { resolveWithDns } from "./resolve-with-dns.js";
+import { ServedFileError } from "./served-file-error.js";
 
 const htmlTypes = new Set(["text/html", "application/xhtml+xml"]);
 const feedTypes = new Set([
@@ -71,7 +73,6 @@ function assertType(res: HttpResponse, accepts: AcceptsType) {
   const mime = mimeOf(res);
   if (!accepts(mime)) {
     res.discard();
-    // TODO(pdf): hand PDFs to a PDF extractor instead of refusing them.
     throw fetchError("fetch_unsupported_type", "This kind of file cannot be read yet", {
       contentType: mime,
     });
@@ -83,28 +84,14 @@ const oneOf =
   (mime) =>
     mime === undefined || types.has(mime);
 
+// Files a saved URL may serve: their content is checked again by `sniffFileKind`. SVG is refused:
+// it can carry scripts.
+const isSavableFile: AcceptsType = (mime) =>
+  mime !== undefined && !htmlTypes.has(mime) && mime !== "image/svg+xml";
+
 // SVG is refused: it can carry scripts. A response without a type is no image either.
 const isRasterImage: AcceptsType = (mime) =>
   mime?.startsWith("image/") === true && mime !== "image/svg+xml";
-
-async function readLimited(res: HttpResponse, maxBytes: number): Promise<Uint8Array> {
-  const tooLarge = () => fetchError("fetch_too_large", "The file is too large", { maxBytes });
-  if (Number(res.header("content-length") ?? 0) > maxBytes) {
-    res.discard();
-    throw tooLarge();
-  }
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  for await (const chunk of res.body) {
-    size += chunk.byteLength;
-    if (size > maxBytes) {
-      res.discard();
-      throw tooLarge();
-    }
-    chunks.push(chunk);
-  }
-  return Buffer.concat(chunks);
-}
 
 function errnoCode(err: unknown): string | undefined {
   if (!(err instanceof Error) || !("code" in err)) return undefined;
@@ -141,6 +128,7 @@ function createFetcher(options: PageFetcherOptions) {
     headers: Record<string, string>,
     accepts: AcceptsType,
     limit: number,
+    fileLimit?: number,
   ): Promise<ServedBytes> {
     let url = start;
     let permanent = true;
@@ -171,6 +159,13 @@ function createFetcher(options: PageFetcherOptions) {
       }
 
       assertOk(res, url);
+      const mime = mimeOf(res);
+      if (fileLimit !== undefined && !accepts(mime) && isSavableFile(mime)) {
+        throw new ServedFileError({
+          url: url.toString(),
+          bytes: await readLimited(res, fileLimit),
+        });
+      }
       assertType(res, accepts);
       const bytes = await readLimited(res, limit);
       const served: ServedBytes = {
@@ -181,7 +176,7 @@ function createFetcher(options: PageFetcherOptions) {
       };
       const contentTypeHeader = res.header("content-type");
       if (contentTypeHeader) served.contentTypeHeader = contentTypeHeader;
-      const contentType = mimeOf(res);
+      const contentType = mime;
       const etag = res.header("etag");
       const lastModified = res.header("last-modified");
       if (contentType) served.contentType = contentType;
@@ -196,10 +191,11 @@ function createFetcher(options: PageFetcherOptions) {
     headers: Record<string, string>,
     accepts: AcceptsType,
     limit = maxBytes,
+    fileLimit?: number,
   ): Promise<ServedBytes> {
     const signal = AbortSignal.timeout(timeoutMs);
     try {
-      return await follow(new URL(input), signal, headers, accepts, limit);
+      return await follow(new URL(input), signal, headers, accepts, limit, fileLimit);
     } catch (err) {
       throw toFetchError(err, signal, input, timeoutMs);
     }
@@ -209,8 +205,9 @@ function createFetcher(options: PageFetcherOptions) {
     input: string,
     headers: Record<string, string>,
     accepts: AcceptsType,
+    fileLimit?: number,
   ): Promise<ServedResponse> {
-    const served = await fetchBytes(input, headers, accepts);
+    const served = await fetchBytes(input, headers, accepts, maxBytes, fileLimit);
     if (served.kind === "not_modified") return served;
     const { bytes, contentTypeHeader, ...rest } = served;
     return { ...rest, text: decodeHtml(bytes, contentTypeHeader) };
@@ -222,7 +219,7 @@ function createFetcher(options: PageFetcherOptions) {
 export function createPageFetcher(options: PageFetcherOptions): FetchPage {
   const { fetchText } = createFetcher(options);
   return async (input) => {
-    const res = await fetchText(input, pageHeaders, oneOf(htmlTypes));
+    const res = await fetchText(input, pageHeaders, oneOf(htmlTypes), options.maxFileBytes);
     // Page requests are never conditional, so a 304 here is a broken site.
     if (res.kind === "not_modified") {
       throw fetchError("fetch_http_4xx", "The site refused the page", {

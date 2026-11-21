@@ -23,6 +23,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { type FormEvent, type ReactNode, useRef, useState } from "react";
+import { ItemFileBody } from "../components/files/item-file-body.js";
 import { ChangeImageDialog } from "../components/items/change-image-dialog.js";
 import { EditUrlDialog } from "../components/items/edit-url-dialog.js";
 import { EditedMark } from "../components/items/edited-mark.js";
@@ -139,6 +140,14 @@ function ItemDetailView({ item, existing }: DetailProps) {
     });
   }
 
+  // The file is served by Hako with its own name; a download keeps that name.
+  function downloadFile() {
+    const link = document.createElement("a");
+    link.href = hako.items.fileUrl(item.id);
+    link.download = "";
+    link.click();
+  }
+
   function deleteImage() {
     removeImage.mutate(undefined, {
       onError: (err) => toast.show({ message: errorMessage(err), tone: "danger" }),
@@ -146,6 +155,7 @@ function ItemDetailView({ item, existing }: DetailProps) {
   }
 
   const hasText = item.contentMd !== undefined;
+  const sourceHref = item.url ?? item.file?.originUrl;
   const imageLabel = item.image ? "Change image…" : "Add image…";
   const pasteLabel = hasText ? "Replace the text…" : "Paste the text…";
   useCommand({
@@ -238,12 +248,11 @@ function ItemDetailView({ item, existing }: DetailProps) {
               ? " · Text pasted by you"
               : ` · Fetched via ${strategyLabel(item.fetchedVia)}`)}
         </span>
-        <Tooltip label="Open original">
+        <Tooltip label={sourceHref ? "Open original" : "Download file"}>
           <a
-            href={item.url}
-            target="_blank"
-            rel="noreferrer"
-            aria-label="Open original"
+            href={sourceHref ?? hako.items.fileUrl(item.id)}
+            {...(sourceHref ? { target: "_blank", rel: "noreferrer" } : { download: "" })}
+            aria-label={sourceHref ? "Open original" : "Download file"}
             className="inline-grid size-7 place-items-center rounded-md text-secondary transition-colors duration-fast ease-out hover:bg-hover hover:text-primary"
           >
             <Icon name="external" />
@@ -253,22 +262,38 @@ function ItemDetailView({ item, existing }: DetailProps) {
           align="end"
           trigger={<IconButton icon="more" label="More actions" />}
           items={[
-            { label: "Edit URL…", icon: "link", onSelect: () => setEditingUrl(true) },
-            { label: pasteLabel, icon: "note", onSelect: () => setPastingText(true) },
-            { label: imageLabel, icon: "upload", onSelect: () => setChangingImage(true) },
-            ...(item.image
-              ? [{ label: "Remove image", icon: "trash" as const, onSelect: deleteImage }]
-              : []),
-            ...(!item.image && edited.has("image")
-              ? [
+            ...(item.file
+              ? [{ label: "Download file", icon: "download" as const, onSelect: downloadFile }]
+              : [
                   {
-                    label: "Use the fetched image",
-                    icon: "refresh" as const,
-                    onSelect: () => restoreFetched("image"),
+                    label: "Edit URL…",
+                    icon: "link" as const,
+                    onSelect: () => setEditingUrl(true),
                   },
-                ]
-              : []),
-            { label: "Fetch again", icon: "refresh", onSelect: fetchAgain },
+                  {
+                    label: pasteLabel,
+                    icon: "note" as const,
+                    onSelect: () => setPastingText(true),
+                  },
+                  {
+                    label: imageLabel,
+                    icon: "upload" as const,
+                    onSelect: () => setChangingImage(true),
+                  },
+                  ...(item.image
+                    ? [{ label: "Remove image", icon: "trash" as const, onSelect: deleteImage }]
+                    : []),
+                  ...(!item.image && edited.has("image")
+                    ? [
+                        {
+                          label: "Use the fetched image",
+                          icon: "refresh" as const,
+                          onSelect: () => restoreFetched("image"),
+                        },
+                      ]
+                    : []),
+                  { label: "Fetch again", icon: "refresh" as const, onSelect: fetchAgain },
+                ]),
           ]}
         />
         <IconButton icon="trash" label="Delete" disabled={remove.isPending} onClick={deleteItem} />
@@ -281,7 +306,7 @@ function ItemDetailView({ item, existing }: DetailProps) {
         </p>
       )}
 
-      {item.image && (
+      {item.image && !item.file && (
         <ItemImageHeader
           image={item.image}
           edited={edited.has("image")}
@@ -417,6 +442,8 @@ function ItemDetailView({ item, existing }: DetailProps) {
 
       <ItemNotes itemId={item.id} />
 
+      {item.file && <ItemFileBody item={item} />}
+
       {item.contentMd ? (
         <div className="flex flex-col gap-2 border-t pt-6">
           {edited.has("content") && (
@@ -428,12 +455,14 @@ function ItemDetailView({ item, existing }: DetailProps) {
         item.fetchStatus === "pending" && <Skeleton variant="text" lines={6} />
       )}
 
-      <EditUrlDialog
-        open={editingUrl}
-        onOpenChange={setEditingUrl}
-        url={item.url}
-        onSave={(url) => update.mutateAsync({ url })}
-      />
+      {item.url !== undefined && (
+        <EditUrlDialog
+          open={editingUrl}
+          onOpenChange={setEditingUrl}
+          url={item.url}
+          onSave={(url) => update.mutateAsync({ url })}
+        />
+      )}
       <ChangeImageDialog
         open={changingImage}
         onOpenChange={setChangingImage}

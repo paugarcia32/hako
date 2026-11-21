@@ -5,9 +5,10 @@ import type { DbExecutor } from "../models/db-executor.js";
 import type { NewChunk } from "../models/new-chunk.js";
 import { chunks } from "../schema/items.js";
 
-function toRecord({ headingPath, noteId, ...row }: typeof chunks.$inferSelect): ChunkRecord {
+function toRecord({ headingPath, noteId, page, ...row }: typeof chunks.$inferSelect): ChunkRecord {
   const record: ChunkRecord = row;
   if (headingPath !== null) record.headingPath = headingPath;
+  if (page !== null) record.page = page;
   if (noteId !== null) record.noteId = noteId;
   return record;
 }
@@ -29,6 +30,7 @@ export function createChunksRepository(db: DbExecutor): ChunksRepository {
           ord,
           text: chunk.text,
           headingPath: chunk.headingPath ?? null,
+          page: chunk.page ?? null,
         })),
       )
       .run();

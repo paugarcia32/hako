@@ -42,6 +42,16 @@ export { SaveEntryRequest } from "./feeds/save-entry-request.js";
 export { SavedEntry } from "./feeds/saved-entry.js";
 export { SavedEntryItem } from "./feeds/saved-entry-item.js";
 export { UpdateFeed } from "./feeds/update-feed.js";
+export {
+  extensionsOfKind,
+  FileKind,
+  fileKindImages,
+  fileKinds,
+  type ImageFileKind,
+  isImageKind,
+  mimeOfKind,
+} from "./files/file-kind.js";
+export { ItemFile } from "./files/item-file.js";
 export { HealthResponse } from "./health/health-response.js";
 export { ImageSize, imageSizes } from "./images/image-size.js";
 export { ItemImage } from "./images/item-image.js";
@@ -88,6 +98,8 @@ export { JobStatus, jobStatuses } from "./jobs/job-status.js";
 export { JobTarget } from "./jobs/job-target.js";
 export { JobTargetKind, jobTargetKinds } from "./jobs/job-target-kind.js";
 export { JobsSummary } from "./jobs/jobs-summary.js";
+export { OcrFilePayload } from "./jobs/ocr-file-payload.js";
+export { ProcessFilePayload } from "./jobs/process-file-payload.js";
 export { PurgeFeedEntriesPayload } from "./jobs/purge-feed-entries-payload.js";
 export { PurgeTrashPayload } from "./jobs/purge-trash-payload.js";
 export { RefreshFeedPayload } from "./jobs/refresh-feed-payload.js";

@@ -2,7 +2,7 @@ import type { ActivityData, TrashedItemRecord } from "@hako/db";
 import type { EnqueueJob } from "@hako/jobs";
 import { actorRef } from "../activity/actor-ref.js";
 import { recordActivity } from "../activity/record-activity.js";
-import { fetchItemJob } from "../ingestion/fetch-item-job.js";
+import { contentJobFor } from "../ingestion/content-job.js";
 import type { OperationScope } from "../operations/models/operation-scope.js";
 import type { PurgeReason } from "./models/purge-reason.js";
 import type { PurgeTargets } from "./models/purge-targets.js";
@@ -48,7 +48,7 @@ export function restoreItems(
   repos.trash.restore(items.map((item) => item.id));
   for (const item of items) {
     // A fetch that ran while the item was in the trash ended without doing anything.
-    if (item.fetchStatus === "pending") enqueue(fetchItemJob(item.id), repos.jobs);
+    if (item.fetchStatus === "pending") enqueue(contentJobFor(item), repos.jobs);
     const data: ActivityData = { deletionId: item.deletionId };
     if (reason) data.reason = reason;
     if (item.project && !repos.projects.findById(item.project.id)) {

@@ -5,7 +5,7 @@ import { maxPastedTextLength } from "@hako/schemas";
 import { recordActivity } from "../activity/record-activity.js";
 import { assertLevel } from "../auth/assert-level.js";
 import { notFound, ValidationError } from "../errors.js";
-import { fetchItemJob, fetchItemJobType } from "../ingestion/fetch-item-job.js";
+import { contentJobFor, contentJobTypeOf } from "../ingestion/content-job.js";
 import { countLabel, quote } from "../operations/quote.js";
 import { withOperation } from "../operations/with-operation.js";
 import { decodeRelevanceCursor, encodeRelevanceCursor } from "../search/relevance-cursor.js";
@@ -137,7 +137,7 @@ export function createItemService(deps: ItemServiceDeps): ItemService {
       const found: ItemWithContent = { item };
       const content = store.itemContent.find(id);
       if (content) found.content = content;
-      const fetchJob = store.jobs.latestForTarget(fetchItemJobType, "item", id);
+      const fetchJob = store.jobs.latestForTarget(contentJobTypeOf(item.type), "item", id);
       if (fetchJob) found.fetchJob = fetchJob;
       return found;
     },
@@ -171,12 +171,12 @@ export function createItemService(deps: ItemServiceDeps): ItemService {
         const item = requireLiveItem(repos, id);
         op.setLabel(`Refetched ${quote(item.title)}`);
         repos.items.setFetchStatus(id, "pending");
-        deps.enqueue(fetchItemJob(id), repos.jobs);
+        deps.enqueue(contentJobFor(item), repos.jobs);
         recordActivity(op, {
           action: "item.refetch_requested",
           targetType: "item",
           targetId: id,
-          data: { url: item.url },
+          data: { ...(item.url && { url: item.url }) },
         });
         return requireLiveItem(repos, id);
       });
@@ -257,7 +257,7 @@ export function createItemService(deps: ItemServiceDeps): ItemService {
         } else {
           repos.items.setFetchStatus(id, "pending");
         }
-        deps.enqueue(fetchItemJob(id), repos.jobs);
+        deps.enqueue(contentJobFor(current), repos.jobs);
         recordActivity(op, {
           action: "item.fields_reset",
           targetType: "item",
@@ -282,12 +282,12 @@ export function createItemService(deps: ItemServiceDeps): ItemService {
             continue;
           }
           repos.items.setFetchStatus(id, "pending");
-          deps.enqueue(fetchItemJob(id), repos.jobs);
+          deps.enqueue(contentJobFor(item), repos.jobs);
           recordActivity(op, {
             action: "item.refetch_requested",
             targetType: "item",
             targetId: id,
-            data: { url: item.url },
+            data: { ...(item.url && { url: item.url }) },
           });
           refetched.push(id);
         }

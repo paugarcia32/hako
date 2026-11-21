@@ -136,15 +136,15 @@ describe("changing the URL", () => {
       return undefined;
     };
 
-    expect(conflict(live.url)).toMatchObject({
+    expect(conflict(live.url ?? "")).toMatchObject({
       code: "item_exists",
       details: { id: live.id, inTrash: false },
     });
-    expect(conflict(gone.url)).toMatchObject({
+    expect(conflict(gone.url ?? "")).toMatchObject({
       code: "item_exists",
       details: { id: gone.id, inTrash: true },
     });
-    expect(conflict(live.url)).toBeInstanceOf(ConflictError);
+    expect(conflict(live.url ?? "")).toBeInstanceOf(ConflictError);
     expect(items.get(item.id).url).toBe("https://notes.example/wal");
   });
 

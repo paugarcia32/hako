@@ -36,6 +36,8 @@ export function formatDateTime(iso: string, now: Date = new Date()): string {
   return `${day} ${timeFormat.format(date)}`;
 }
 
-export function domainOf(url: string): string {
+// File items have no URL: their source is the file's name and kind (see `fileDetails`).
+export function domainOf(url: string | undefined): string {
+  if (!url) return "";
   return URL.canParse(url) ? new URL(url).hostname.replace(/^www\./, "") : url;
 }

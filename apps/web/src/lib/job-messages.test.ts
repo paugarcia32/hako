@@ -14,6 +14,21 @@ describe("jobErrorText", () => {
     expect(jobErrorText({ code: "something_new", details: {} }).line).toBe("Something went wrong");
   });
 
+  it("explains a PDF with too many pages", () => {
+    expect(
+      jobErrorText({ code: "pdf_too_many_pages", details: { pages: 900, maxPages: 500 } }),
+    ).toEqual({
+      line: "The PDF has 900 pages",
+      explanation: "The PDF has more pages than Hako reads (up to 500), so it keeps the file only.",
+    });
+  });
+
+  it("knows the file error codes", () => {
+    for (const code of ["file_exists", "file_unreadable", "file_unsupported", "pdf_timeout"]) {
+      expect(jobErrorText({ code, details: {} }).line).not.toBe("Something went wrong");
+    }
+  });
+
   it("explains a 403 with the status and the host", () => {
     expect(
       jobErrorText({ code: "fetch_http_4xx", details: { httpStatus: 403, host: "medium.com" } }),

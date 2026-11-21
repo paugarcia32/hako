@@ -43,6 +43,24 @@ export function createAssetStore(dataDir: string): AssetStore {
       }
     },
 
+    async writeFile(assetId, bytes) {
+      const folder = folderOf(assetId);
+      const tmp = `${folder}.tmp`;
+      await mkdir(tmp, { recursive: true });
+      await writeFile(join(tmp, "file"), bytes);
+      await rename(tmp, folder);
+    },
+
+    async readFile(assetId) {
+      if (!assetIdPattern.test(assetId)) return undefined;
+      try {
+        return new Uint8Array(await readFile(join(folderOf(assetId), "file")));
+      } catch (err) {
+        if (isMissing(err)) return undefined;
+        throw err;
+      }
+    },
+
     async remove(assetId) {
       await rm(folderOf(assetId), { recursive: true, force: true });
     },

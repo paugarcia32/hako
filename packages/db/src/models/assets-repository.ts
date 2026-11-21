@@ -7,5 +7,7 @@ export type AssetsRepository = {
   listReleasedBefore(cutoff: Date): AssetRecord[];
   // Every asset id with a row, to find files on disk that lost theirs.
   listIds(): string[];
+  setPages(id: string, pages: number): void;
+  setIndexVersion(id: string, version: number): void;
   delete(id: string): void;
 };

@@ -5,6 +5,7 @@
   color-scheme: light;
   --bg-app: #FAFAFA;
   --bg-surface: #FFFFFF;
+  --bg-paper: #FFFFFF;
   --bg-hover: #F2F2F2;
   --bg-raised: #FFFFFF;
   --accent-soft: #EDF2F7;
@@ -45,6 +46,7 @@
   color-scheme: dark;
   --bg-app: #1C1C1C;
   --bg-surface: #232323;
+  --bg-paper: #FFFFFF;
   --bg-hover: #2A2A2A;
   --bg-raised: #363636;
   --accent-soft: #1E2833;
@@ -86,6 +88,7 @@
     color-scheme: dark;
     --bg-app: #1C1C1C;
     --bg-surface: #232323;
+    --bg-paper: #FFFFFF;
     --bg-hover: #2A2A2A;
     --bg-raised: #363636;
     --accent-soft: #1E2833;
@@ -147,6 +150,7 @@
 @theme inline {
   --background-color-app: var(--bg-app);
   --background-color-surface: var(--bg-surface);
+  --background-color-paper: var(--bg-paper);
   --background-color-hover: var(--bg-hover);
   --background-color-raised: var(--bg-raised);
   --color-accent-soft: var(--accent-soft);

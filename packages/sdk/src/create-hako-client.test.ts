@@ -110,7 +110,7 @@ describe("createHakoClient", () => {
       const { fetch } = fakeFetch(() => jsonResponse({ ...item, restoredFromTrash: true }));
       const hako = createHakoClient({ baseUrl: "http://h", auth: bearer, fetch });
 
-      expect(await hako.items.save({ url: item.url })).toEqual({
+      expect(await hako.items.save({ url: item.url ?? "" })).toEqual({
         item,
         created: false,
         restoredFromTrash: true,

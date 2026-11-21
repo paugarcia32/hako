@@ -9,7 +9,7 @@ import {
 import type { EnqueueJob } from "@hako/jobs";
 import { fieldChange } from "../activity/field-change.js";
 import { recordActivity } from "../activity/record-activity.js";
-import { ConflictError, notFound } from "../errors.js";
+import { ConflictError, notFound, ValidationError } from "../errors.js";
 import { fetchItemJob } from "../ingestion/fetch-item-job.js";
 import type { OperationScope } from "../operations/models/operation-scope.js";
 import { acceptTags } from "../tags/accept-tags.js";
@@ -85,6 +85,11 @@ export function reviseItem(
 
   let refetch = false;
   if (revision.url !== undefined) {
+    if (current.type === "file") {
+      throw new ValidationError("file_has_no_url", "A file has no URL to change", {
+        id: current.id,
+      });
+    }
     const urlNormalized = normalizeUrl(revision.url);
     if (urlNormalized !== current.urlNormalized) {
       assertUrlFree(repos, urlNormalized);

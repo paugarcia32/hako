@@ -70,7 +70,7 @@ function saveItem(op: OperationScope, enqueue: EnqueueJob, input: SaveUrlInput):
   repos.items.setTags(row.id, resolveTagIds(op, tagNames), now);
   enqueue(fetchItemJob(row.id), repos.jobs);
 
-  const data: ActivityData = { url: row.url };
+  const data: ActivityData = { url: input.url.trim() };
   if (row.projectId) data.projectId = row.projectId;
   if (tagNames.length > 0) data.tags = tagNames;
   if (createdTags.length > 0) data.createdTags = createdTags;

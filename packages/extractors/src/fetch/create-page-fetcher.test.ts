@@ -11,6 +11,7 @@ import {
   createJsonFetcher,
   createPageFetcher,
 } from "./create-page-fetcher.js";
+import { ServedFileError } from "./served-file-error.js";
 
 async function localServer(handler: RequestListener): Promise<string> {
   const server = createServer(handler);
@@ -28,8 +29,9 @@ async function localServer(handler: RequestListener): Promise<string> {
 }
 
 // Local test servers live on 127.0.0.1, so these tests turn the private-address guard off.
-const localFetcher = (options: { maxBytes?: number; timeoutMs?: number } = {}) =>
-  createPageFetcher({ allowPrivate: true, ...options });
+const localFetcher = (
+  options: { maxBytes?: number; maxFileBytes?: number; timeoutMs?: number } = {},
+) => createPageFetcher({ allowPrivate: true, ...options });
 
 const fakeDns =
   (table: Record<string, string[]>): ResolveHost =>
@@ -131,6 +133,38 @@ describe("fetchPage", () => {
     await expect(localFetcher()(base)).rejects.toMatchObject({
       code: "fetch_unsupported_type",
       retryable: false,
+    });
+  });
+
+  it("hands up the bytes of a file the URL serves, once, when files are accepted", async () => {
+    let requests = 0;
+    const base = await localServer((_req, res) => {
+      requests++;
+      res.writeHead(200, { "Content-Type": "application/pdf" }).end("%PDF-1.7 body");
+    });
+
+    const error = await localFetcher({ maxFileBytes: 1000 })(`${base}/paper.pdf`).catch((e) => e);
+    expect(error).toBeInstanceOf(ServedFileError);
+    expect(new TextDecoder().decode(error.file.bytes)).toBe("%PDF-1.7 body");
+    expect(error.file.url).toBe(`${base}/paper.pdf`);
+    expect(requests).toBe(1);
+  });
+
+  it("keeps a served file within the file limit", async () => {
+    const base = await localServer((_req, res) => {
+      res.writeHead(200, { "Content-Type": "application/pdf" }).end("x".repeat(2000));
+    });
+    await expect(localFetcher({ maxFileBytes: 1000 })(base)).rejects.toMatchObject({
+      code: "fetch_too_large",
+    });
+  });
+
+  it("still refuses SVG as a served file", async () => {
+    const base = await localServer((_req, res) => {
+      res.writeHead(200, { "Content-Type": "image/svg+xml" }).end("<svg/>");
+    });
+    await expect(localFetcher({ maxFileBytes: 1000 })(base)).rejects.toMatchObject({
+      code: "fetch_unsupported_type",
     });
   });
 

@@ -12,6 +12,7 @@ const typeLook: Record<ItemTypeName, { icon: IconName; label: string }> = {
   video: { icon: "video", label: "Video" },
   pdf: { icon: "pdf", label: "PDF" },
   tweet: { icon: "tweet", label: "Post" },
+  file: { icon: "file", label: "File" },
 };
 
 export function TypeIcon({ type, size = "nav", showLabel, className }: Props) {

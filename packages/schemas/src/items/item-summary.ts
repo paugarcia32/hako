@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ItemFile } from "../files/item-file.js";
 import { ItemImage } from "../images/item-image.js";
 import { NoteCounts } from "../notes/note-counts.js";
 import { ProjectRef } from "../projects/project-ref.js";
@@ -11,7 +12,8 @@ import { SourceFeedRef } from "./source-feed-ref.js";
 
 export const ItemSummary = z.object({
   id: z.string(),
-  url: z.string(),
+  // Absent for file items.
+  url: z.string().optional(),
   title: z.string(),
   type: ItemType,
   status: ItemStatus,
@@ -30,6 +32,7 @@ export const ItemSummary = z.object({
   // The remote image the fetch found; `image` is Hako's stored copy.
   imageUrl: z.string().optional(),
   image: ItemImage.optional(),
+  file: ItemFile.optional(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
   readAt: z.iso.datetime().optional(),

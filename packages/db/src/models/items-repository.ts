@@ -15,6 +15,8 @@ export type ItemsRepository = {
   findById(id: string): ItemRecord | undefined;
   findByIds(ids: string[]): ItemRecord[];
   findByNormalizedUrl(urlNormalized: string): ItemRecord | undefined;
+  // A live file item whose original has this content hash.
+  findFileBySha256(sha256: string): ItemRecord | undefined;
   list(query: ItemListQuery): ItemListPage;
   count(query: ItemCountQuery): number;
   countGroups(query: ItemCountQuery, groupBy: Exclude<ItemGroupBy, "none">): ItemGroupCount[];
@@ -27,6 +29,9 @@ export type ItemsRepository = {
   setEditedFields(id: string, fields: EditableField[], titleSource?: TitleSource): void;
   // Points the item at another stored image (or none) and marks the previous one released.
   setImage(id: string, assetId: string | undefined, at: Date): void;
+  // Turns a link into a file item: no URL, the file as its content.
+  setFile(id: string, fileAssetId: string, at: Date): void;
+  setTitle(id: string, title: string, titleSource: TitleSource, at: Date): void;
   // Live items with a fetched image URL but no stored image, whose image isn't edited.
   listImagesToStore(): { id: string; imageUrl: string }[];
   setTags(itemId: string, tagIds: string[], createdAt: Date): void;

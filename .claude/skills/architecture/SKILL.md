@@ -110,6 +110,9 @@ Details in the `code-style` skill.
 
 - Files live under `/data/assets/<assetId>/` with a row in `assets`, written by the `AssetStore` in `core` (never by routes). An asset never changes: a new image is a new asset, so its URL can be cached forever. Never delete an asset's files directly: point the item away from it (`items.setImage`) and let `sweep_assets` remove it after the undo window.
 - Images from the web are fetched only through `fetchImage` (same SSRF guard as pages, raster types only) and always go through `processImage` (sharp) before they are stored.
+- A file is an item with `type = 'file'` and no URL; its original bytes are a `file` asset (`/data/assets/<assetId>/file`). Link code reads the URL only for links (`item.url` is optional): check `item.url` before using it, never assume it. Dedupe files by `assets.sha256`, links by `url_normalized` (partial unique index, links only).
+- Uploads go through `FileService` (`core/src/files`), which checks the size with `assertMaxBytes` and the content with `sniffFileKind` before anything is written. Reading text and pages is the `process_file` job; scanned pages and images get `ocr_file`. Both read through `AssetStore.readFile`.
+- Table rebuilds in migrations are safe only because `runMigrations` turns foreign keys off around them; a new migration that rebuilds a table needs nothing else, but test that its children survive (see `file-upload-migration.test.ts`).
 
 ## Notes
 

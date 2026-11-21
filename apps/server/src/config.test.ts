@@ -14,6 +14,9 @@ describe("loadConfig", () => {
       authSecret: undefined,
       jobConcurrency: 2,
       fetchAllowPrivate: false,
+      maxFileBytes: 50 * 1024 * 1024,
+      ocrLangs: ["eng", "spa"],
+      ocrMaxPages: 50,
     });
   });
 
@@ -26,6 +29,9 @@ describe("loadConfig", () => {
       HAKO_AUTH_SECRET: "x".repeat(32),
       HAKO_JOB_CONCURRENCY: "4",
       HAKO_FETCH_ALLOW_PRIVATE: "true",
+      HAKO_MAX_FILE_MB: "2",
+      HAKO_OCR_LANGS: "eng",
+      HAKO_OCR_MAX_PAGES: "3",
     });
 
     expect(config).toMatchObject({
@@ -36,6 +42,9 @@ describe("loadConfig", () => {
       authSecret: "x".repeat(32),
       jobConcurrency: 4,
       fetchAllowPrivate: true,
+      maxFileBytes: 2 * 1024 * 1024,
+      ocrLangs: ["eng"],
+      ocrMaxPages: 3,
     });
   });
 

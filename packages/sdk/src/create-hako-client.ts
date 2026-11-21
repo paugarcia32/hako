@@ -105,6 +105,22 @@ export function createHakoClient(options: HakoClientOptions) {
       joinUrl(options.baseUrl, `/api/assets/${encodeURIComponent(assetId)}/${size}`),
 
     health: (signal?: AbortSignal) => http.json("/api/health", HealthResponse, { signal }),
+
+    files: {
+      // A PDF, image, Markdown or text file; the same file (by content) comes back as the same item.
+      upload(
+        file: Blob,
+        options: { name?: string; projectId?: string; tags?: string[]; note?: string } = {},
+        mutation?: MutationOptions,
+      ) {
+        const form = new FormData();
+        form.set("file", file, options.name ?? (file instanceof File ? file.name : "file"));
+        if (options.projectId) form.set("projectId", options.projectId);
+        for (const tag of options.tags ?? []) form.append("tags", tag);
+        if (options.note) form.set("note", options.note);
+        return http.json("/api/files", ItemDetail, { method: "POST", form, ...mutation });
+      },
+    },
     me: (signal?: AbortSignal) => http.json("/api/me", MeResponse, { signal }),
 
     auth: {
@@ -184,6 +200,10 @@ export function createHakoClient(options: HakoClientOptions) {
         form.set("file", image);
         return http.json(`${itemPath(id)}/image`, ItemDetail, { method: "PUT", form, ...mutation });
       },
+      // For a viewer (PDF, image, text): same origin, so the session cookie goes with it.
+      fileUrl: (id: string) => joinUrl(options.baseUrl, `${itemPath(id)}/file`),
+      // The text of a Markdown or plain text file (a fetch, so the auth header goes with it).
+      fileText: (id: string, signal?: AbortSignal) => http.text(`${itemPath(id)}/file`, { signal }),
       removeImage: (id: string, mutation?: MutationOptions) =>
         http.json(`${itemPath(id)}/image`, ItemDetail, { method: "DELETE", ...mutation }),
       notes: {

@@ -16,13 +16,13 @@ import {
 } from "@hako/schemas";
 import { Hono } from "hono";
 import { currentActor } from "../http/current-actor.js";
-import { imageBodyLimit } from "../http/image-body-limit.js";
 import { parseImageInput } from "../http/parse-image-input.js";
 import { parseJson } from "../http/parse-json.js";
 import { parseQuery } from "../http/parse-query.js";
 import { requireDelete } from "../http/require-delete.js";
 import { requireLevel } from "../http/require-level.js";
 import { requireSession } from "../http/require-session.js";
+import { uploadLimit } from "../http/upload-limit.js";
 import type { AppEnv } from "../models/app-env.js";
 import { toItemDetail, toItemSummary, toListedItem } from "../presenters/item-summary.js";
 import { toItemNotes, toNote } from "../presenters/note.js";
@@ -98,7 +98,7 @@ export const items = new Hono<AppEnv>()
     c.var.log.info({ itemId: item.id, fields }, "item fields reset to the fetched values");
     return c.json(toItemDetail(items.getWithContent(item.id)), 202);
   })
-  .put("/:id/image", requireLevel("reorganize"), imageBodyLimit, async (c) => {
+  .put("/:id/image", requireLevel("reorganize"), uploadLimit, async (c) => {
     const input = await parseImageInput(c);
     const items = c.var.container.services.items;
     const item = await c.var.container.services.images.setImage(
@@ -114,6 +114,17 @@ export const items = new Hono<AppEnv>()
     const item = c.var.container.services.images.removeImage(currentActor(c), c.req.param("id"));
     c.var.log.info({ itemId: item.id }, "item image removed");
     return c.json(toItemDetail(items.getWithContent(item.id)));
+  })
+  .get("/:id/file", requireLevel("read"), async (c) => {
+    const file = await c.var.container.services.files.read(c.req.param("id"));
+    return c.body(file.bytes, 200, {
+      "Content-Type": file.contentType,
+      "Content-Disposition": `inline; filename*=UTF-8''${encodeURIComponent(file.filename)}`,
+      // The file is data: whatever it contains, the browser may show it but never run it.
+      "Content-Security-Policy": "default-src 'none'; sandbox",
+      "X-Content-Type-Options": "nosniff",
+      "Cache-Control": "private, max-age=31536000, immutable",
+    });
   })
   .get("/:id/notes", requireLevel("read"), (c) => {
     const notes = c.var.container.services.notes.list(c.req.param("id"));

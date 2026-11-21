@@ -7,7 +7,6 @@ import { toProjectRef } from "./project-ref.js";
 export function toItemSummary(item: ItemRecord): ItemSummary {
   const summary: ItemSummary = {
     id: item.id,
-    url: item.url,
     title: item.title,
     type: item.type,
     status: item.status,
@@ -18,6 +17,8 @@ export function toItemSummary(item: ItemRecord): ItemSummary {
     createdAt: item.createdAt.toISOString(),
     updatedAt: item.updatedAt.toISOString(),
   };
+  if (item.url !== undefined) summary.url = item.url;
+  if (item.file) summary.file = item.file;
   if (item.project) summary.project = toProjectRef(item.project);
   if (item.sourceFeed) summary.sourceFeed = item.sourceFeed;
   if (item.fetchError) summary.fetchError = item.fetchError;

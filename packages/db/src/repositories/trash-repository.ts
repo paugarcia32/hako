@@ -20,7 +20,7 @@ import type { TrashCursor } from "../models/trash-cursor.js";
 import type { TrashRepository } from "../models/trash-repository.js";
 import type { TrashedItemRecord } from "../models/trashed-item-record.js";
 import type { TrashedProjectRecord } from "../models/trashed-project-record.js";
-import { deletions, items, projects } from "../schema/items.js";
+import { assets, deletions, items, projects } from "../schema/items.js";
 import { createItemReader } from "./item-reader.js";
 import { trashedItems } from "./live-items.js";
 import { toProjectRecord } from "./projects-repository.js";
@@ -130,6 +130,17 @@ export function createTrashRepository(db: DbExecutor): TrashRepository {
 
     findItemByNormalizedUrl(urlNormalized) {
       return toTrashed(selectTrashed(eq(items.urlNormalized, urlNormalized)).all())[0];
+    },
+
+    findFileBySha256(sha256) {
+      const ids = db
+        .select({ id: items.id })
+        .from(items)
+        .innerJoin(assets, eq(items.fileAssetId, assets.id))
+        .where(and(trashedItems, eq(assets.sha256, sha256)))
+        .all();
+      const id = ids[0]?.id;
+      return id === undefined ? undefined : toTrashed(selectTrashed(eq(items.id, id)).all())[0];
     },
 
     itemIdsInDeletions(deletionIds) {

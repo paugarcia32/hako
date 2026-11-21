@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { ValidationError } from "@hako/errors";
 import sharp, { type Metadata } from "sharp";
+import { assertMaxBytes } from "../limits/assert-max-bytes.js";
 import { type ImageSize, imageSizes } from "../models/image-size.js";
 import type { ProcessedImage } from "../models/processed-image.js";
 import { maxImageBytes, minImageHeight, minImageWidth } from "./image-limits.js";
@@ -19,12 +20,11 @@ function unsupported(cause?: unknown): ValidationError {
 }
 
 // Animated images keep their first frame; EXIF and other metadata are dropped.
-export async function processImage(bytes: Uint8Array): Promise<ProcessedImage> {
-  if (bytes.byteLength > maxImageBytes) {
-    throw new ValidationError("image_too_large", "The image is larger than 10 MB", {
-      bytes: bytes.byteLength,
-    });
-  }
+export async function processImage(
+  bytes: Uint8Array,
+  { maxBytes = maxImageBytes }: { maxBytes?: number } = {},
+): Promise<ProcessedImage> {
+  assertMaxBytes(bytes.byteLength, maxBytes, "image_too_large");
   const input = () => sharp(bytes, { limitInputPixels: maxInputPixels }).rotate();
   let metadata: Metadata;
   try {

@@ -62,6 +62,17 @@ export function createItemsRepository(db: DbExecutor): ItemsRepository {
       return toRecords(selectItems(eq(items.urlNormalized, urlNormalized)).all())[0];
     },
 
+    findFileBySha256(sha256) {
+      const ids = db
+        .select({ id: items.id })
+        .from(items)
+        .innerJoin(assets, eq(items.fileAssetId, assets.id))
+        .where(and(liveItems, eq(assets.sha256, sha256)))
+        .all();
+      const id = ids[0]?.id;
+      return id === undefined ? undefined : toRecords(selectItems(eq(items.id, id)).all())[0];
+    },
+
     list(query) {
       const conditions = where(query);
       if (!conditions) return { items: [] };
@@ -191,6 +202,17 @@ export function createItemsRepository(db: DbExecutor): ItemsRepository {
     setEditedFields(id, fields, titleSource) {
       db.update(items)
         .set({ editedFields: fields, ...(titleSource && { titleSource }) })
+        .where(eq(items.id, id))
+        .run();
+    },
+
+    setTitle(id, title, titleSource, at) {
+      db.update(items).set({ title, titleSource, updatedAt: at }).where(eq(items.id, id)).run();
+    },
+
+    setFile(id, fileAssetId, at) {
+      db.update(items)
+        .set({ type: "file", url: null, urlNormalized: null, fileAssetId, updatedAt: at })
         .where(eq(items.id, id))
         .run();
     },

@@ -4,11 +4,22 @@ import type { AssetsRepository } from "../models/assets-repository.js";
 import type { DbExecutor } from "../models/db-executor.js";
 import { assets, items } from "../schema/items.js";
 
-function toRecord({ itemId, originUrl, releasedAt, ...row }: typeof assets.$inferSelect) {
+function toRecord({
+  itemId,
+  originUrl,
+  releasedAt,
+  fileKind,
+  pages,
+  indexVersion,
+  ...row
+}: typeof assets.$inferSelect) {
   const record: AssetRecord = row;
   if (itemId !== null) record.itemId = itemId;
   if (originUrl !== null) record.originUrl = originUrl;
   if (releasedAt !== null) record.releasedAt = releasedAt;
+  if (fileKind !== null) record.fileKind = fileKind;
+  if (pages !== null) record.pages = pages;
+  if (indexVersion !== null) record.indexVersion = indexVersion;
   return record;
 }
 
@@ -28,6 +39,9 @@ export function createAssetsRepository(db: DbExecutor): AssetsRepository {
           itemId: asset.itemId ?? null,
           originUrl: asset.originUrl ?? null,
           releasedAt: asset.releasedAt ?? null,
+          fileKind: asset.fileKind ?? null,
+          pages: asset.pages ?? null,
+          indexVersion: asset.indexVersion ?? null,
         })
         .run();
     },
@@ -55,6 +69,14 @@ export function createAssetsRepository(db: DbExecutor): AssetsRepository {
         .from(assets)
         .all()
         .map((row) => row.id);
+    },
+
+    setPages(id, pages) {
+      db.update(assets).set({ pages }).where(eq(assets.id, id)).run();
+    },
+
+    setIndexVersion(id, version) {
+      db.update(assets).set({ indexVersion: version }).where(eq(assets.id, id)).run();
     },
 
     delete(id) {

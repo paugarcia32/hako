@@ -26,6 +26,7 @@ const stepTexts: Record<string, string> = {
   extracting_text: "Extracting text",
   reading_metadata: "Reading the page's metadata",
   trying_archive: "Looking in the Wayback Machine",
+  ocr_page: "Reading the scanned pages",
 };
 
 const strategyLabels: Record<string, string> = {
@@ -59,14 +60,16 @@ export function strategyLabel(name: string): string {
 }
 
 // For items whose fetch worked but only got a generic page (`fetchStatus = limited`).
-export function limitedText(reason: string | undefined, url: string): JobErrorText {
-  const site = URL.canParse(url) ? new URL(url).hostname.replace(/^www\./, "") : "The site";
+export function limitedText(reason: string | undefined, url: string | undefined): JobErrorText {
+  const site = url && URL.canParse(url) ? new URL(url).hostname.replace(/^www\./, "") : "The site";
   const text = (reason && limitedLines[reason]) ?? limitedLines.generic_page;
   return text ? text(site) : fallback;
 }
 
 const typeLabels: Record<string, { verb: string; one: string; many: string }> = {
   fetch_item: { verb: "Fetching", one: "item", many: "items" },
+  process_file: { verb: "Reading", one: "file", many: "files" },
+  ocr_file: { verb: "Reading the text of", one: "file", many: "files" },
 };
 
 const fallback: JobErrorText = {
@@ -190,6 +193,46 @@ const jobErrorBuilders = new Map<string, JobErrorBuilder>([
     }),
   ],
   [
+    "file_exists",
+    () => ({
+      line: "This file is already in Hako",
+      explanation:
+        "The address serves a file that is already saved as an item, so Hako kept that one.",
+    }),
+  ],
+  [
+    "file_unreadable",
+    () => ({
+      line: "The file could not be read",
+      explanation: "Hako could not read this file. It may be damaged or missing from disk.",
+    }),
+  ],
+  [
+    "file_unsupported",
+    () => ({
+      line: "Unsupported file type",
+      explanation: "Hako can't read this kind of file.",
+    }),
+  ],
+  [
+    "pdf_too_many_pages",
+    ({ error }) => {
+      const pages = number(error.details, "pages");
+      const maxPages = number(error.details, "maxPages");
+      return {
+        line: pages === undefined ? "The PDF has too many pages" : `The PDF has ${pages} pages`,
+        explanation: `The PDF has more pages than Hako reads${maxPages === undefined ? "" : ` (up to ${maxPages})`}, so it keeps the file only.`,
+      };
+    },
+  ],
+  [
+    "pdf_timeout",
+    () => ({
+      line: "Reading the PDF took too long",
+      explanation: "Hako gave up reading this PDF because it took too long. Retrying may help.",
+    }),
+  ],
+  [
     "extract_empty",
     () => ({
       line: "Nothing readable on the page",
@@ -227,5 +270,7 @@ export function activityLabel(summary: JobsSummary): string | undefined {
 
 export function jobTypeLabel(type: string): string {
   if (type === "fetch_item") return "Fetch page";
+  if (type === "process_file") return "Read file";
+  if (type === "ocr_file") return "Read scanned text";
   return type.replaceAll("_", " ");
 }

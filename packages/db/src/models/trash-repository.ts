@@ -14,6 +14,7 @@ export type TrashRepository = {
   findItem(id: string): TrashedItemRecord | undefined;
   findItems(ids: string[]): TrashedItemRecord[];
   findItemByNormalizedUrl(urlNormalized: string): TrashedItemRecord | undefined;
+  findFileBySha256(sha256: string): TrashedItemRecord | undefined;
   itemIdsInDeletions(deletionIds: string[]): string[];
   deletionIdsCreatedBefore(cutoff: Date): string[];
   allItemIds(): string[];

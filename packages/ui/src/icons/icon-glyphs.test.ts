@@ -77,6 +77,10 @@ const designSystemNames = [
   "shield",
   "chat",
   "drag",
+  "file",
+  "image",
+  "text",
+  "download",
 ];
 
 describe("iconGlyphs", () => {

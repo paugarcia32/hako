@@ -1,2 +1,2 @@
-export const assetKinds = ["image"] as const;
+export const assetKinds = ["image", "file"] as const;
 export type AssetKind = (typeof assetKinds)[number];

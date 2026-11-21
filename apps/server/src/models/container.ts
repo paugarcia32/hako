@@ -1,4 +1,5 @@
 import type { FeedEntryService, FeedService } from "@hako/core/feeds";
+import type { FileService } from "@hako/core/files";
 import type { ImageService } from "@hako/core/images";
 import type { ItemService } from "@hako/core/items";
 import type { JobService } from "@hako/core/jobs";
@@ -30,6 +31,7 @@ export type Container = {
     items: ItemService;
     notes: NoteService;
     images: ImageService;
+    files: FileService;
     projects: ProjectService;
     tags: TagService;
     smartViews: SmartViewService;

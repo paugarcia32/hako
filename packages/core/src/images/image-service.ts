@@ -16,11 +16,16 @@ export function createImageService(deps: ImageDeps): ImageService {
       assertLevel(actor, "reorganize");
       requireLiveItem(store, itemId);
       const bytes = input.kind === "url" ? (await deps.fetchImage(input.url)).bytes : input.bytes;
-      const asset = await writeImageAsset(deps, bytes, {
-        itemId,
-        source: "user",
-        ...(input.kind === "url" && { originUrl: input.url }),
-      });
+      const asset = await writeImageAsset(
+        deps,
+        bytes,
+        {
+          itemId,
+          source: "user",
+          ...(input.kind === "url" && { originUrl: input.url }),
+        },
+        deps.maxUploadBytes,
+      );
       return withOperation(deps, actor, "Changed the image", (op) => {
         const item = requireLiveItem(op.repos, itemId);
         op.repos.assets.insert(asset);

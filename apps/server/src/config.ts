@@ -10,6 +10,12 @@ const EnvSchema = z.object({
   HAKO_AUTH_SECRET: z.string().min(32).optional(),
   HAKO_JOB_CONCURRENCY: z.coerce.number().int().min(1).max(16).default(2),
   HAKO_FETCH_ALLOW_PRIVATE: z.stringbool().default(false),
+  HAKO_MAX_FILE_MB: z.coerce.number().positive().max(500).default(50),
+  HAKO_OCR_LANGS: z
+    .string()
+    .regex(/^[a-z]{3}(\+[a-z]{3})*$/, "Use Tesseract codes joined by +, e.g. eng+spa")
+    .default("eng+spa"),
+  HAKO_OCR_MAX_PAGES: z.coerce.number().int().min(0).max(500).default(50),
   NODE_ENV: z.enum(runtimeEnvs).default("development"),
 });
 
@@ -39,5 +45,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     authSecret: parsed.data.HAKO_AUTH_SECRET,
     jobConcurrency: parsed.data.HAKO_JOB_CONCURRENCY,
     fetchAllowPrivate: parsed.data.HAKO_FETCH_ALLOW_PRIVATE,
+    maxFileBytes: Math.round(parsed.data.HAKO_MAX_FILE_MB * 1024 * 1024),
+    ocrLangs: parsed.data.HAKO_OCR_LANGS.split("+"),
+    ocrMaxPages: parsed.data.HAKO_OCR_MAX_PAGES,
   };
 }

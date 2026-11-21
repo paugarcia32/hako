@@ -5,4 +5,5 @@ export type ChunkRecord = {
   ord: number;
   text: string;
   headingPath?: string;
+  page?: number;
 };

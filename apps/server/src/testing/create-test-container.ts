@@ -40,6 +40,9 @@ export function createTestContainer(options: TestContainerOptions = {}): TestCon
     authSecret: "test-secret-that-is-long-enough-for-better-auth",
     jobConcurrency: 1,
     fetchAllowPrivate: false,
+    maxFileBytes: 50 * 1024 * 1024,
+    ocrLangs: ["eng"],
+    ocrMaxPages: 5,
   };
 
   const logs: LogLine[] = [];

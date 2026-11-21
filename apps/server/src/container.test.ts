@@ -32,6 +32,9 @@ function bootFrom(dataDir: string, fetchPage?: FetchPage) {
     baseUrl: testBaseUrl,
     jobConcurrency: 1,
     fetchAllowPrivate: false,
+    maxFileBytes: 50 * 1024 * 1024,
+    ocrLangs: ["eng"],
+    ocrMaxPages: 5,
   };
   const container = createContainer({
     config,

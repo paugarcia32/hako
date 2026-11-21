@@ -2,6 +2,7 @@ import type { ItemSummary } from "@hako/schemas";
 import { FetchIndicator, ProjectBadge, TagChip, TypeIcon } from "@hako/ui";
 import { Link } from "@tanstack/react-router";
 import { fetchReason } from "../../lib/fetch-error-message.js";
+import { fileDetails } from "../../lib/file-details.js";
 import { domainOf, formatRowDate } from "../../lib/format.js";
 import { hako } from "../../lib/hako-client.js";
 import { colorToken } from "../../lib/smart-view-color.js";
@@ -58,13 +59,15 @@ export function ItemCard({ item }: Props) {
                 : "line-clamp-3 text-primary text-sm-medium"
             }
           >
-            {pending ? item.url : item.title}
+            {pending && item.url ? item.url : item.title}
           </p>
           {item.description && (
             <p className="line-clamp-3 text-secondary text-xs">{item.description}</p>
           )}
           <div className="mt-auto flex min-w-0 items-center gap-1.5 text-tertiary text-xs">
-            <span className="truncate">{item.siteName ?? domainOf(item.url)}</span>
+            <span className="truncate">
+              {item.siteName ?? (item.url ? domainOf(item.url) : fileDetails(item))}
+            </span>
             <span aria-hidden>·</span>
             <span className="shrink-0 tabular-nums">{formatRowDate(item.createdAt)}</span>
             <NoteMarkers counts={item.noteCounts} />

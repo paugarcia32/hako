@@ -13,6 +13,13 @@ import {
   scheduleFeedRefreshJobType,
 } from "@hako/core/feeds";
 import {
+  createFileService,
+  createOcrFileHandler,
+  createProcessFileHandler,
+  ocrFileJobType,
+  processFileJobType,
+} from "@hako/core/files";
+import {
   createAssetStore,
   createImageService,
   createStoreItemImageHandler,
@@ -49,6 +56,7 @@ import {
   createImageFetcher,
   createItemFetcher,
   createJsonFetcher,
+  createOcrEngine,
   createPageFetcher,
   extractArticle,
 } from "@hako/extractors";
@@ -90,6 +98,9 @@ export function createContainer(deps: ContainerDeps): Container {
     newId,
     concurrency: config.jobConcurrency,
   });
+  const runtime = { store, now, newId, enqueue: jobs.enqueue };
+  const assets = createAssetStore(config.dataDir);
+  const fileRuntime = { ...runtime, assets, maxFileBytes: config.maxFileBytes };
   jobs.register(
     fetchItemJobType,
     createFetchItemHandler({
@@ -97,23 +108,36 @@ export function createContainer(deps: ContainerDeps): Container {
       now,
       enqueue: jobs.enqueue,
       fetchItem: createItemFetcher({
-        fetchPage: deps.fetchPage ?? createPageFetcher({ allowPrivate: config.fetchAllowPrivate }),
+        fetchPage:
+          deps.fetchPage ??
+          createPageFetcher({
+            allowPrivate: config.fetchAllowPrivate,
+            maxFileBytes: config.maxFileBytes,
+          }),
         fetchJson: deps.fetchJson ?? createJsonFetcher({ allowPrivate: config.fetchAllowPrivate }),
         extractArticle,
       }),
+      files: fileRuntime,
     }),
   );
 
   jobs.register(indexItemJobType, createIndexItemHandler({ store }));
 
-  const runtime = { store, now, newId, enqueue: jobs.enqueue };
   const imageRuntime = {
     ...runtime,
-    assets: createAssetStore(config.dataDir),
+    assets,
     fetchImage: deps.fetchImage ?? createImageFetcher({ allowPrivate: config.fetchAllowPrivate }),
+    maxUploadBytes: config.maxFileBytes,
   };
   jobs.register(storeItemImageJobType, createStoreItemImageHandler(imageRuntime));
   jobs.register(sweepAssetsJobType, createSweepAssetsHandler(imageRuntime));
+
+  const ocr = createOcrEngine({ langs: config.ocrLangs });
+  jobs.register(processFileJobType, createProcessFileHandler(fileRuntime));
+  jobs.register(
+    ocrFileJobType,
+    createOcrFileHandler({ ...fileRuntime, ocr, maxOcrPages: config.ocrMaxPages }),
+  );
   const trash = createTrashService(runtime);
   jobs.register(purgeTrashJobType, createPurgeTrashHandler({ trash, now }));
 
@@ -137,6 +161,7 @@ export function createContainer(deps: ContainerDeps): Container {
       items: createItemService(runtime),
       notes: createNoteService(runtime),
       images: createImageService(imageRuntime),
+      files: createFileService(fileRuntime),
       projects: createProjectService(runtime),
       tags: createTagService(runtime),
       smartViews,
@@ -165,6 +190,7 @@ export function createContainer(deps: ContainerDeps): Container {
     },
     async close() {
       await jobs.stop();
+      await ocr.close();
       if (db.$client.open) closeDb(db);
     },
   };

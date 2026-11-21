@@ -1,5 +1,6 @@
 import type { ProjectSummary } from "@hako/schemas";
-import { type ReactNode, useMemo, useState } from "react";
+import { useToast } from "@hako/ui";
+import { type ReactNode, useCallback, useMemo, useState } from "react";
 import { OverlayContext } from "../../lib/app-context.js";
 import type { FeedDialogState } from "../../models/feed-dialog-state.js";
 import type { ProjectDialogState } from "../../models/project-dialog-state.js";
@@ -15,6 +16,7 @@ import { AppCommandPalette } from "./app-command-palette.js";
 import { AppCommands } from "./app-commands.js";
 import { ShortcutsDialog } from "./shortcuts-dialog.js";
 import { Sidebar } from "./sidebar.js";
+import { useFileIntake } from "./use-file-intake.js";
 
 type Props = {
   session: SignedInSession;
@@ -22,7 +24,9 @@ type Props = {
 };
 
 export function AppShell({ session, children }: Props) {
+  const toast = useToast();
   const [adding, setAdding] = useState(false);
+  const [addingFile, setAddingFile] = useState<File>();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [smartViewDialog, setSmartViewDialog] = useState<SmartViewDialogState>();
@@ -47,6 +51,15 @@ export function AppShell({ session, children }: Props) {
   );
 
   const handleNewProject = () => setProjectDialog({ mode: "create" });
+  const handleFile = useCallback((file: File) => {
+    setAddingFile(file);
+    setAdding(true);
+  }, []);
+  const handleUnsupported = useCallback(
+    () => toast.show({ message: "Hako can't read this kind of file", tone: "danger" }),
+    [toast],
+  );
+  useFileIntake({ onFile: handleFile, onUnsupported: handleUnsupported });
 
   return (
     <OverlayContext.Provider value={overlays}>
@@ -64,7 +77,14 @@ export function AppShell({ session, children }: Props) {
       <AppCommands onNewProject={handleNewProject} />
       <AppCommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
       <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
-      <AddItemDialog open={adding} onClose={() => setAdding(false)} />
+      <AddItemDialog
+        open={adding}
+        file={addingFile}
+        onClose={() => {
+          setAdding(false);
+          setAddingFile(undefined);
+        }}
+      />
       <SmartViewDialog state={smartViewDialog} onClose={() => setSmartViewDialog(undefined)} />
       <ProjectDialog state={projectDialog} onClose={() => setProjectDialog(undefined)} />
       <AddFeedDialog

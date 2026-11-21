@@ -1,5 +1,5 @@
 import type { AssetRecord } from "@hako/db";
-import { processImage } from "@hako/extractors";
+import { maxImageBytes, processImage } from "@hako/extractors";
 import type { ImageDeps } from "./models/image-deps.js";
 import type { ImageOrigin } from "./models/image-origin.js";
 
@@ -9,8 +9,9 @@ export async function writeImageAsset(
   deps: Pick<ImageDeps, "assets" | "newId" | "now">,
   bytes: Uint8Array,
   origin: ImageOrigin,
+  maxBytes = maxImageBytes,
 ): Promise<AssetRecord> {
-  const processed = await processImage(bytes);
+  const processed = await processImage(bytes, { maxBytes });
   const id = deps.newId();
   await deps.assets.write(id, processed.files);
   const asset: AssetRecord = {

@@ -1,7 +1,9 @@
 import type { ItemFetchResult } from "@hako/db";
-import { chunkerVersion } from "@hako/extractors";
+import { chunkerVersion, type ItemFetchOutcome, ServedFileError } from "@hako/extractors";
 import type { JobHandler } from "@hako/jobs";
 import { FetchItemPayload } from "@hako/schemas";
+import { ExternalError } from "../errors.js";
+import { convertLinkToFile } from "../files/convert-link-to-file.js";
 import { storeItemImageJob } from "../images/image-jobs.js";
 import { toNewChunks } from "../search/to-new-chunks.js";
 import { readArchiveFallback } from "../settings/archive-fallback.js";
@@ -31,15 +33,26 @@ export function createFetchItemHandler(deps: FetchItemHandlerDeps): JobHandler<F
 
     async run({ itemId }, { log, progress }) {
       const item = store.items.findById(itemId);
-      if (!item) {
-        log.debug({ itemId }, "item deleted or in the trash, not fetched");
+      if (!item?.url) {
+        log.debug({ itemId }, "item deleted, in the trash or a file, not fetched");
         return;
       }
 
-      const outcome = await deps.fetchItem(item.url, {
-        archiveFallback: readArchiveFallback(store),
-        progress: (step) => progress({ step }),
-      });
+      let outcome: ItemFetchOutcome;
+      try {
+        outcome = await deps.fetchItem(item.url, {
+          archiveFallback: readArchiveFallback(store),
+          progress: (step) => progress({ step }),
+        });
+      } catch (err) {
+        if (!(err instanceof ServedFileError) || !deps.files) throw err;
+        // Not a page: the site serves a file (a PDF, an image, text), which is kept as the item.
+        if (!(await convertLinkToFile(deps.files, itemId, item.url, err.file))) {
+          throw fetchUnsupported();
+        }
+        log.info({ itemId, bytes: err.file.bytes.byteLength }, "saved URL is a file");
+        return;
+      }
       const article = outcome.result;
       const isArticle = article.wordCount >= minArticleWords;
       const chunks = isArticle ? toNewChunks(article.contentMd) : [];
@@ -121,4 +134,14 @@ export function createFetchItemHandler(deps: FetchItemHandlerDeps): JobHandler<F
       log.warn({ itemId, code: failure.code }, "item fetch failed");
     },
   };
+}
+
+// The URL serves a file whose bytes are none of the kinds Hako reads.
+function fetchUnsupported(): ExternalError {
+  return new ExternalError(
+    "fetch_unsupported_type",
+    "This kind of file cannot be read yet",
+    {},
+    { retryable: false },
+  );
 }

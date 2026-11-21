@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   type AnySQLiteColumn,
+  check,
   index,
   integer,
   primaryKey,
@@ -14,6 +15,8 @@ import { assetSources } from "../models/asset-source.js";
 import { deletionKinds } from "../models/deletion-kind.js";
 import type { EditableField } from "../models/editable-field.js";
 import { fetchStatuses } from "../models/fetch-status.js";
+import { fileKinds } from "../models/file-kind.js";
+import { fileTextSources } from "../models/file-text-source.js";
 import { itemStatuses } from "../models/item-status.js";
 import { itemTypes } from "../models/item-type.js";
 import { tagStatuses } from "../models/tag-status.js";
@@ -81,8 +84,9 @@ export const items = sqliteTable(
   "items",
   {
     id: text("id").primaryKey(),
-    url: text("url").notNull(),
-    urlNormalized: text("url_normalized").notNull().unique(),
+    // Null for files: a file item has no source URL (see the check below).
+    url: text("url"),
+    urlNormalized: text("url_normalized"),
     title: text("title").notNull(),
     titleSource: text("title_source", { enum: titleSources }).notNull().default("default"),
     editedFields: text("edited_fields", { mode: "json" })
@@ -102,6 +106,10 @@ export const items = sqliteTable(
     imageUrl: text("image_url"),
     // Hako's own copy of the item's image (see `assets`).
     imageAssetId: text("image_asset_id").references((): AnySQLiteColumn => assets.id, {
+      onDelete: "set null",
+    }),
+    // The original file of a file item (see `assets`).
+    fileAssetId: text("file_asset_id").references((): AnySQLiteColumn => assets.id, {
       onDelete: "set null",
     }),
     lang: text("lang"),
@@ -126,6 +134,9 @@ export const items = sqliteTable(
     index("items_deleted_at_idx").on(t.deletedAt),
     index("items_deletion_idx").on(t.deletionId),
     index("items_source_feed_idx").on(t.sourceFeedId),
+    // Links are unique by URL; files are unique by their content (see `assets.sha256`).
+    uniqueIndex("items_url_normalized_unique").on(t.urlNormalized).where(sql`${t.type} <> 'file'`),
+    check("items_file_has_no_url", sql`(${t.type} = 'file') = (${t.url} IS NULL)`),
   ],
 );
 
@@ -147,8 +158,28 @@ export const assets = sqliteTable(
     createdAt: timestamp("created_at").notNull(),
     // When the item stopped pointing at it; null while it is the item's image.
     releasedAt: timestamp("released_at"),
+    // For `file` assets: the format, and the page count of a PDF.
+    fileKind: text("file_kind", { enum: fileKinds }),
+    pages: integer("pages"),
+    // The `chunkerVersion` its text was chunked with (see `file_text`).
+    indexVersion: integer("index_version"),
   },
   (t) => [index("assets_item_idx").on(t.itemId), index("assets_released_idx").on(t.releasedAt)],
+);
+
+// The text read from a `file` asset, per page: the source its chunks are made from, so they can
+// be made again without reading the file. Page 0 is a file without pages (Markdown, text, image).
+export const fileText = sqliteTable(
+  "file_text",
+  {
+    assetId: text("asset_id")
+      .notNull()
+      .references(() => assets.id, { onDelete: "cascade" }),
+    page: integer("page").notNull(),
+    source: text("source", { enum: fileTextSources }).notNull(),
+    text: text("text").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.assetId, t.page] })],
 );
 
 export const itemContent = sqliteTable("item_content", {
@@ -196,6 +227,8 @@ export const chunks = sqliteTable(
     ord: integer("ord").notNull(),
     text: text("text").notNull(),
     headingPath: text("heading_path"),
+    // The PDF page the chunk was read from.
+    page: integer("page"),
   },
   (t) => [index("chunks_item_idx").on(t.itemId, t.ord), index("chunks_note_idx").on(t.noteId)],
 );

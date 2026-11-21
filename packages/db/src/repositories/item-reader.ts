@@ -1,5 +1,6 @@
 import { eq, inArray, type SQL, sql } from "drizzle-orm";
 import type { DbExecutor } from "../models/db-executor.js";
+import type { ItemFile } from "../models/item-file.js";
 import type { ItemImage } from "../models/item-image.js";
 import type { ItemRecord } from "../models/item-record.js";
 import type { ItemSelectRow } from "../models/item-select-row.js";
@@ -65,6 +66,31 @@ export function createItemReader(db: DbExecutor) {
     return byItem;
   }
 
+  function filesById(assetIds: string[]): Map<string, ItemFile> {
+    const byId = new Map<string, ItemFile>();
+    if (assetIds.length === 0) return byId;
+    const rows = db
+      .select({
+        id: assets.id,
+        fileKind: assets.fileKind,
+        mime: assets.mime,
+        bytes: assets.bytes,
+        pages: assets.pages,
+        originUrl: assets.originUrl,
+      })
+      .from(assets)
+      .where(inArray(assets.id, assetIds))
+      .all();
+    for (const { fileKind, pages, originUrl, ...file } of rows) {
+      if (fileKind === null) continue;
+      const record: ItemFile = { ...file, kind: fileKind };
+      if (pages !== null) record.pages = pages;
+      if (originUrl !== null) record.originUrl = originUrl;
+      byId.set(record.id, record);
+    }
+    return byId;
+  }
+
   function imagesById(assetIds: string[]): Map<string, ItemImage> {
     const byId = new Map<string, ItemImage>();
     if (assetIds.length === 0) return byId;
@@ -87,14 +113,13 @@ export function createItemReader(db: DbExecutor) {
   function toRecords(rows: ItemSelectRow[]): ItemRecord[] {
     const ids = rows.map((r) => r.item.id);
     const images = imagesById(rows.flatMap((r) => r.item.imageAssetId ?? []));
+    const files = filesById(rows.flatMap((r) => r.item.fileAssetId ?? []));
     const tagMap = tagsByItem(ids);
     const noteCounts = noteCountsByItem(ids);
     return rows.map(
       ({ item, projectName, projectColor, projectIcon, sourceFeedTitle }): ItemRecord => {
         const record: ItemRecord = {
           id: item.id,
-          url: item.url,
-          urlNormalized: item.urlNormalized,
           title: item.title,
           titleSource: item.titleSource,
           editedFields: item.editedFields,
@@ -107,6 +132,8 @@ export function createItemReader(db: DbExecutor) {
           createdAt: item.createdAt,
           updatedAt: item.updatedAt,
         };
+        if (item.url !== null) record.url = item.url;
+        if (item.urlNormalized !== null) record.urlNormalized = item.urlNormalized;
         if (item.description) record.description = item.description;
         if (item.siteName) record.siteName = item.siteName;
         if (item.faviconUrl) record.faviconUrl = item.faviconUrl;
@@ -127,6 +154,8 @@ export function createItemReader(db: DbExecutor) {
         if (item.sourceFeedId && sourceFeedTitle !== null) {
           record.sourceFeed = { id: item.sourceFeedId, title: sourceFeedTitle };
         }
+        const file = item.fileAssetId ? files.get(item.fileAssetId) : undefined;
+        if (file) record.file = file;
         const image = item.imageAssetId ? images.get(item.imageAssetId) : undefined;
         if (image) record.image = image;
         const counts = noteCounts.get(item.id);
