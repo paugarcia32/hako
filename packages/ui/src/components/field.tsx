@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { cx } from "../lib/cx.js";
+import { Icon } from "./icon.js";
 
 type Props = {
   id: string;
@@ -27,8 +28,9 @@ export function Field({ id, label, hint, error, className, children }: Props) {
       {message && (
         <p
           id={fieldMessageId(id)}
-          className={cx("text-xs", error ? "text-danger" : "text-tertiary")}
+          className={cx("text-xs", error ? "flex items-start gap-2 text-danger" : "text-tertiary")}
         >
+          {error && <Icon name="alert" size="nav" className="shrink-0" />}
           {message}
         </p>
       )}
