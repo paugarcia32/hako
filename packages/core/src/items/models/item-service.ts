@@ -1,5 +1,5 @@
 import type { EditableField, ItemRecord } from "@hako/db";
-import type { CreateItemInput } from "@hako/schemas";
+import type { CreateItemInput, ItemStatusCounts } from "@hako/schemas";
 import type { Actor } from "../../auth/models/actor.js";
 import type { ItemChanges } from "./item-changes.js";
 import type { ItemListFilter } from "./item-list-filter.js";
@@ -11,6 +11,8 @@ import type { SavedItem } from "./saved-item.js";
 export type ItemService = {
   create(actor: Actor, input: CreateItemInput): SavedItem;
   list(filter: ItemListFilter): ItemPage;
+  // Live items only, per status and in total.
+  statusCounts(): ItemStatusCounts;
   get(id: string): ItemRecord;
   getWithContent(id: string): ItemWithContent;
   update(actor: Actor, id: string, changes: ItemChanges): ItemRecord;

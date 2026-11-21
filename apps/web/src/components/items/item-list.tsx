@@ -4,6 +4,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { errorMessage } from "../../lib/error-message.js";
 import { fetchingAgainMessage } from "../../lib/fetching-again-message.js";
+import { groupByDay } from "../../lib/group-by-day.js";
 import { groupItems } from "../../lib/group-items.js";
 import { hako } from "../../lib/hako-client.js";
 import { itemsQuery } from "../../queries/library-queries.js";
@@ -94,7 +95,7 @@ export function ItemList({
       );
     }
     return (
-      <ul className="-mx-3 flex flex-col gap-px">
+      <ul className="-mx-3 flex flex-col">
         {list.map((item) => (
           <ItemRow
             key={item.id}
@@ -118,6 +119,7 @@ export function ItemList({
   }
 
   const grouped = filter.groupBy && filter.groupBy !== "none";
+  const byDay = !grouped && (filter.sort === undefined || filter.sort === "newest");
 
   return (
     <div className="flex flex-col gap-4">
@@ -171,7 +173,16 @@ export function ItemList({
               </section>
             );
           })
-        : render(items)}
+        : byDay
+          ? groupByDay(items, (item) => item.createdAt, new Date(), { withWeek: true }).map(
+              (group) => (
+                <section key={group.key} aria-label={group.label}>
+                  <h2 className="px-3 pt-4 pb-2 text-tertiary text-xs-medium">{group.label}</h2>
+                  {render(group.items)}
+                </section>
+              ),
+            )
+          : render(items)}
       {query.hasNextPage && (
         <div>
           <Button loading={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>

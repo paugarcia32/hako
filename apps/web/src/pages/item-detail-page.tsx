@@ -9,20 +9,18 @@ import {
   FetchIndicator,
   Icon,
   IconButton,
-  Input,
   Menu,
   SegmentedControl,
   type SegmentOption,
   Select,
   Skeleton,
-  TagChip,
   Tooltip,
   TypeIcon,
   useToast,
 } from "@hako/ui";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
-import { type FormEvent, type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { ItemFileBody } from "../components/files/item-file-body.js";
 import { ChangeImageDialog } from "../components/items/change-image-dialog.js";
 import { EditUrlDialog } from "../components/items/edit-url-dialog.js";
@@ -31,17 +29,16 @@ import { Favicon } from "../components/items/favicon.js";
 import { ItemFetchCard } from "../components/items/item-fetch-card.js";
 import { ItemImageHeader } from "../components/items/item-image-header.js";
 import { ItemNotes } from "../components/items/item-notes.js";
+import { ItemTagsEditor } from "../components/items/item-tags-editor.js";
 import { MarkdownContent } from "../components/items/markdown-content.js";
 import { PasteTextDialog } from "../components/items/paste-text-dialog.js";
-import { SimilarTagsHint } from "../components/tags/similar-tags-hint.js";
 import { useCommand } from "../lib/app-context.js";
 import { errorMessage } from "../lib/error-message.js";
 
 import { domainOf, formatDate } from "../lib/format.js";
 import { hako } from "../lib/hako-client.js";
 import { strategyLabel } from "../lib/job-messages.js";
-import { parseTags } from "../lib/parse-tags.js";
-import { itemQuery, projectsQuery, tagsQuery } from "../queries/library-queries.js";
+import { itemQuery, projectsQuery } from "../queries/library-queries.js";
 import { useLibraryMutation } from "../queries/use-library-mutation.js";
 
 type DetailProps = { item: ItemDetail; existing: boolean };
@@ -70,11 +67,8 @@ function ItemDetailView({ item, existing }: DetailProps) {
   const navigate = useNavigate();
   const toast = useToast();
   const projects = useQuery(projectsQuery);
-  const tags = useQuery(tagsQuery);
-  const accept = useLibraryMutation(hako.tags.accept, {});
   const [title, setTitle] = useState(item.title);
   const [description, setDescription] = useState(item.description ?? "");
-  const [newTags, setNewTags] = useState("");
   const [editingUrl, setEditingUrl] = useState(false);
   const [pastingText, setPastingText] = useState(false);
   const [changingImage, setChangingImage] = useState(false);
@@ -186,30 +180,6 @@ function ItemDetailView({ item, existing }: DetailProps) {
     icon: "refresh",
     run: fetchAgain,
   });
-
-  function addNames(names: string[]) {
-    const current = new Set(item.tags.map((t) => t.toLowerCase()));
-    const added = names.filter((tag) => !current.has(tag.toLowerCase()));
-    if (added.length > 0) save({ tags: [...item.tags, ...added] });
-  }
-
-  function addTags(event: FormEvent) {
-    event.preventDefault();
-    addNames(parseTags(newTags));
-    setNewTags("");
-  }
-
-  function removeTag(tag: string) {
-    save({ tags: item.tags.filter((t) => t !== tag) });
-  }
-
-  function acceptTag(name: string) {
-    const tag = tags.data?.find((t) => t.name === name);
-    if (!tag) return;
-    accept.mutate([tag.id], {
-      onError: (err) => toast.show({ message: errorMessage(err), tone: "danger" }),
-    });
-  }
 
   function deleteItem() {
     remove.mutate(undefined, {
@@ -377,41 +347,7 @@ function ItemDetailView({ item, existing }: DetailProps) {
           />
         </Property>
         <Property label="Tags">
-          {item.tags.map((tag) =>
-            item.suggestedTags.includes(tag) ? (
-              <TagChip
-                key={tag}
-                label={tag}
-                size="md"
-                variant="suggested"
-                onAccept={() => acceptTag(tag)}
-                onReject={() => removeTag(tag)}
-              />
-            ) : (
-              <TagChip key={tag} label={tag} size="md" onRemove={() => removeTag(tag)} />
-            ),
-          )}
-          <div className="flex flex-col gap-1">
-            <form onSubmit={addTags}>
-              <Input
-                size="sm"
-                aria-label="Add tags"
-                placeholder="Add tag"
-                value={newTags}
-                onChange={(e) => setNewTags(e.target.value)}
-                className="w-32"
-              />
-            </form>
-            <SimilarTagsHint
-              name={parseTags(newTags).at(-1) ?? ""}
-              exclude={item.tags}
-              onPick={(tag) => {
-                const typed = parseTags(newTags).slice(0, -1);
-                setNewTags("");
-                addNames([...typed, tag.name]);
-              }}
-            />
-          </div>
+          <ItemTagsEditor item={item} />
         </Property>
         <Property label="Status">
           <SegmentedControl

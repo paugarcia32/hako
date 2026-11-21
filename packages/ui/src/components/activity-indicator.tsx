@@ -14,7 +14,7 @@ export function ActivityIndicator({ activeLabel, failed, className, ...rest }: P
     <button
       type="button"
       className={cx(
-        "flex h-7.5 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-secondary text-sm transition-colors duration-fast ease-out hover:bg-hover hover:text-primary aria-expanded:bg-hover aria-expanded:text-primary",
+        "flex h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-secondary text-sm transition-colors duration-fast ease-out hover:bg-hover hover:text-primary aria-expanded:bg-hover aria-expanded:text-primary",
         className,
       )}
       {...rest}

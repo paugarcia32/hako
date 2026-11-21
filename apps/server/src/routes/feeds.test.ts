@@ -6,6 +6,7 @@ import {
   FeedListResponse,
   ItemDetail,
   ItemListResponse,
+  ItemStatusCounts,
   OpmlImportResult,
   operationIdHeader,
   SavedEntry,
@@ -236,5 +237,11 @@ describe("/api/feed-entries", () => {
     expect(items.items).toEqual([]);
     expect(search.items).toEqual([]);
     expect(grouped.groups).toEqual([]);
+    expect(ItemStatusCounts.parse(await (await api.get("/api/items/counts")).json())).toEqual({
+      all: 0,
+      inbox: 0,
+      read: 0,
+      archived: 0,
+    });
   });
 });

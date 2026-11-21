@@ -1,6 +1,7 @@
 import type { FetchPage } from "@hako/extractors";
 import {
   ItemListResponse,
+  ItemStatusCounts,
   ItemSummary,
   JobListResponse,
   MergePreview,
@@ -100,7 +101,7 @@ describe("trashed items never leak", () => {
     expect(body.groups).toEqual([expect.objectContaining({ count: 1 })]);
   });
 
-  it("leaves them out of project, tag and smart view counts", async () => {
+  it("leaves them out of project, tag, smart view and status counts", async () => {
     const { api, view } = await setUp();
 
     const projects = ProjectListResponse.parse(await (await api.get("/api/projects")).json());
@@ -110,6 +111,9 @@ describe("trashed items never leak", () => {
     expect(projects.projects[0]?.itemCount).toBe(1);
     expect(tags.tags.find((t) => t.name === "zoo")?.itemCount).toBe(1);
     expect(counts[view.id]).toBe(1);
+    expect(ItemStatusCounts.parse(await (await api.get("/api/items/counts")).json())).toMatchObject(
+      { all: 1, inbox: 1 },
+    );
   });
 
   it("leaves them out of tag filters, similar tags, duplicates and merge previews", async () => {

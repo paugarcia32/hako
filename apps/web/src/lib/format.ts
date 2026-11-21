@@ -56,3 +56,15 @@ export function formatBytes(bytes: number): string {
   const text = value < 10 ? value.toFixed(1) : Math.round(value).toString();
   return `${text.replace(/\.0$/, "")} ${byteUnits[unit]}`;
 }
+
+const countFormat = new Intl.NumberFormat("en-US");
+
+// "1,284".
+export function formatCount(count: number): string {
+  return countFormat.format(count);
+}
+
+// "1 item", "1,284 items".
+export function formatItemCount(count: number): string {
+  return `${formatCount(count)} ${count === 1 ? "item" : "items"}`;
+}

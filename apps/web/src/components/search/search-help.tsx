@@ -1,5 +1,7 @@
-import { IconButton, Popover } from "@hako/ui";
+import { Button, IconButton, Popover } from "@hako/ui";
 import type { SyntaxRow } from "../../models/syntax-row.js";
+
+type Props = { labelled?: boolean };
 
 const rows: SyntaxRow[] = [
   { syntax: 'word  "exact phrase"', meaning: "Free text" },
@@ -15,9 +17,19 @@ const rows: SyntaxRow[] = [
   { syntax: 'source:"my agent"', meaning: "Saved by that API key" },
 ];
 
-export function SearchHelp() {
+export function SearchHelp({ labelled }: Props) {
   return (
-    <Popover trigger={<IconButton icon="filter" label="Search syntax" />} className="w-96">
+    <Popover
+      align={labelled ? "end" : "start"}
+      trigger={
+        labelled ? (
+          <Button icon="filter">Filters</Button>
+        ) : (
+          <IconButton icon="filter" label="Search syntax" />
+        )
+      }
+      className="w-96"
+    >
       <table className="w-full text-xs">
         <tbody>
           {rows.map((row) => (

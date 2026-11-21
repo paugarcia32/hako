@@ -1,13 +1,12 @@
 import { and, asc, count, desc, eq, gt, like, max, or, type SQL, sql } from "drizzle-orm";
 import type { AgentOperationRecord } from "../models/agent-operation-record.js";
 import type { AgentOperationRow } from "../models/agent-operation-row.js";
+import { agentSourcePrefix } from "../models/agent-source.js";
 import type { DbExecutor } from "../models/db-executor.js";
 import type { OperationRecord } from "../models/operation-record.js";
 import type { OperationsRepository } from "../models/operations-repository.js";
 import { operations } from "../schema/items.js";
 import { olderThan } from "./older-than.js";
-
-const agentActorPrefix = "apiKey:";
 
 function toRecord({
   actorName,
@@ -123,7 +122,7 @@ export function createOperationsRepository(db: DbExecutor): OperationsRepository
           )`,
         })
         .from(operations)
-        .where(like(operations.actor, `${agentActorPrefix}%`))
+        .where(like(operations.actor, `${agentSourcePrefix}%`))
         .groupBy(operations.actor)
         .all();
       return rows.flatMap(({ actor, lastActivityAt, recentCount, actorName }) => {
@@ -147,7 +146,7 @@ export function createOperationsRepository(db: DbExecutor): OperationsRepository
 
     findAgentOperation(id, gapMs) {
       const operation = findById(id);
-      if (!operation?.actor.startsWith(agentActorPrefix)) return undefined;
+      if (!operation?.actor.startsWith(agentSourcePrefix)) return undefined;
       return agentRows(operation.actor, gapMs, sql`id = ${id}`)[0];
     },
 

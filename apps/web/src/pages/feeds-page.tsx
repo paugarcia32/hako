@@ -23,11 +23,11 @@ import {
   entryTime,
   failureReason,
   feedIcon,
-  groupEntriesByDay,
   savedLabel,
   sinceLabel,
   timeAgo,
 } from "../lib/feed-labels.js";
+import { groupByDay } from "../lib/group-by-day.js";
 import { hako } from "../lib/hako-client.js";
 import { feedEntriesQuery, feedsQuery } from "../queries/library-queries.js";
 import { useLibraryMutation } from "../queries/use-library-mutation.js";
@@ -427,11 +427,11 @@ export function FeedsPage() {
             }
             onMarkAllRead={markAllRead}
           />
-          {groupEntriesByDay(entries).map((group) => (
+          {groupByDay(entries, (entry) => entry.publishedAt).map((group) => (
             <section key={group.key} aria-label={group.label} className="flex flex-col gap-1">
               <h2 className="text-sm text-tertiary">{group.label}</h2>
               <ul className="-mx-3 flex flex-col gap-px">
-                {group.entries.map((entry) => {
+                {group.items.map((entry) => {
                   index += 1;
                   const position = index;
                   const decided = entry.outcome !== "none";

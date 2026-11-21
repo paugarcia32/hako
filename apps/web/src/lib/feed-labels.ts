@@ -1,6 +1,5 @@
 import type { Feed, FeedEntry, FeedKind } from "@hako/schemas";
 import type { IconName } from "@hako/ui";
-import type { EntryDayGroup } from "../models/entry-day-group.js";
 import { formatRowDate } from "./format.js";
 
 const minute = 60_000;
@@ -45,31 +44,6 @@ export function failureReason(code: string | undefined): string {
 
 function sameDay(a: Date, b: Date): boolean {
   return a.toDateString() === b.toDateString();
-}
-
-function dayKey(date: Date, now: Date): EntryDayGroup["key"] {
-  if (sameDay(date, now)) return "today";
-  const yesterday = new Date(now);
-  yesterday.setDate(now.getDate() - 1);
-  return sameDay(date, yesterday) ? "yesterday" : "earlier";
-}
-
-const groupLabels: Record<EntryDayGroup["key"], string> = {
-  today: "Today",
-  yesterday: "Yesterday",
-  earlier: "Earlier",
-};
-
-// Entries come newest first, so each day group is one run of the list.
-export function groupEntriesByDay(entries: FeedEntry[], now = new Date()): EntryDayGroup[] {
-  const groups: EntryDayGroup[] = [];
-  for (const entry of entries) {
-    const key = dayKey(new Date(entry.publishedAt), now);
-    const last = groups.at(-1);
-    if (last?.key === key) last.entries.push(entry);
-    else groups.push({ key, label: groupLabels[key], entries: [entry] });
-  }
-  return groups;
 }
 
 export function entryTime(iso: string, now = new Date()): string {

@@ -4,6 +4,7 @@ export type IconName =
   | "archive"
   | "search"
   | "folder"
+  | "move"
   | "tag"
   | "rss"
   | "settings"

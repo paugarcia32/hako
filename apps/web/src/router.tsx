@@ -12,6 +12,7 @@ import { FeedsPageSearch } from "./models/feeds-page-search.js";
 import { ItemDetailSearch } from "./models/item-detail-search.js";
 import { JobsPageSearch } from "./models/jobs-page-search.js";
 import { SearchPageSearch } from "./models/search-page-search.js";
+import { StatusPageSearch } from "./models/status-page-search.js";
 import { StatusSearch } from "./models/status-search.js";
 import { TagsPageSearch } from "./models/tags-page-search.js";
 import { TrashPageSearch } from "./models/trash-page-search.js";
@@ -51,8 +52,11 @@ const routeTree = rootRoute.addChildren([
   createRoute({
     getParentRoute: () => rootRoute,
     path: "/",
+    validateSearch: (search) => StatusPageSearch.parse(search),
     component: () => (
       <StatusPage
+        searchPlaceholder="Search Inbox"
+        showPasteHint
         title="Inbox"
         status="inbox"
         emptyTitle="Inbox zero"
@@ -64,8 +68,10 @@ const routeTree = rootRoute.addChildren([
   createRoute({
     getParentRoute: () => rootRoute,
     path: "/all",
+    validateSearch: (search) => StatusPageSearch.parse(search),
     component: () => (
       <StatusPage
+        searchPlaceholder="Search All"
         title="All"
         emptyTitle="Nothing saved yet"
         emptyDescription="Press A to add a link, or save pages with the browser extension."
@@ -75,8 +81,10 @@ const routeTree = rootRoute.addChildren([
   createRoute({
     getParentRoute: () => rootRoute,
     path: "/archived",
+    validateSearch: (search) => StatusPageSearch.parse(search),
     component: () => (
       <StatusPage
+        searchPlaceholder="Search Archive"
         title="Archive"
         status="archived"
         emptyTitle="Nothing archived"

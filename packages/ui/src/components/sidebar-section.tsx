@@ -47,7 +47,7 @@ export function SidebarSection({
           </span>
         )}
       </div>
-      {open && <div className="flex flex-col gap-px">{children}</div>}
+      {open && <div className="flex flex-col gap-0.5">{children}</div>}
     </section>
   );
 }

@@ -17,6 +17,7 @@ export function toItemSummary(item: ItemRecord): ItemSummary {
     createdAt: item.createdAt.toISOString(),
     updatedAt: item.updatedAt.toISOString(),
   };
+  if (item.agentName) summary.agentName = item.agentName;
   if (item.url !== undefined) summary.url = item.url;
   if (item.file) summary.file = item.file;
   if (item.project) summary.project = toProjectRef(item.project);

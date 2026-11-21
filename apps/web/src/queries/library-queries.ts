@@ -64,6 +64,11 @@ export const settingsQuery = queryOptions({
   queryFn: ({ signal }) => hako.settings.get(signal),
 });
 
+export const itemStatusCountsQuery = queryOptions({
+  queryKey: ["items", "counts"],
+  queryFn: ({ signal }) => hako.items.statusCounts(signal),
+});
+
 export const trashSummaryQuery = queryOptions({
   queryKey: ["trash", "summary"],
   queryFn: async ({ signal }) => (await hako.trash.list(undefined, signal)).itemCount,

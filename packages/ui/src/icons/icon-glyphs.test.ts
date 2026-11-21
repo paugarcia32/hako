@@ -7,6 +7,7 @@ const designSystemNames = [
   "archive",
   "search",
   "folder",
+  "move",
   "tag",
   "rss",
   "settings",

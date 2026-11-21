@@ -4,6 +4,7 @@ import {
   ItemDetail,
   ItemExistsDetails,
   ItemListResponse,
+  ItemStatusCounts,
   ItemSummary,
   ProjectSummary,
   RefetchItemsResponse,
@@ -396,6 +397,27 @@ describe("DELETE /api/items/:id", () => {
   });
 });
 
+describe("agentName", () => {
+  it("names the API key that saved an item, and is absent for your own", async () => {
+    const { app, cookie, api: owner } = await setUp();
+    const { key } = await createTestApiKey(app, cookie, "add");
+    const agent = apiClient(app, key);
+    const { item: byAgent } = await saveItem(agent, { url: "https://a.com" });
+    const { item: byOwner } = await saveItem(owner, { url: "https://b.com" });
+
+    expect(byAgent.agentName).toBe("add key");
+    expect(byOwner.agentName).toBeUndefined();
+
+    const list = ItemListResponse.parse(await (await owner.get("/api/items")).json());
+    const names = Object.fromEntries(list.items.map((i) => [i.id, i.agentName]));
+    expect(names[byAgent.id]).toBe("add key");
+    expect(names[byOwner.id]).toBeUndefined();
+
+    const detail = ItemDetail.parse(await (await owner.get(`/api/items/${byAgent.id}`)).json());
+    expect(detail.agentName).toBe("add key");
+  });
+});
+
 describe("item routes access levels", () => {
   it("a read key can list but not create", async () => {
     const { app, cookie } = await setUp();
@@ -438,5 +460,40 @@ describe("item routes access levels", () => {
     const { app } = await setUp();
 
     expect((await app.request("/api/items")).status).toBe(401);
+  });
+});
+
+describe("GET /api/items/counts", () => {
+  it("counts live items per status and in total, leaving out trashed ones", async () => {
+    const { api } = await setUp();
+    const a = await saveItem(api, { url: "https://example.com/a" });
+    const b = await saveItem(api, { url: "https://example.com/b" });
+    const c = await saveItem(api, { url: "https://example.com/c" });
+    const gone = await saveItem(api, { url: "https://example.com/gone" });
+    await api.patch(`/api/items/${b.item.id}`, { status: "read" });
+    await api.patch(`/api/items/${c.item.id}`, { status: "archived" });
+    await api.delete(`/api/items/${gone.item.id}`);
+
+    const res = await api.get("/api/items/counts");
+
+    expect(res.status).toBe(200);
+    expect(ItemStatusCounts.parse(await res.json())).toEqual({
+      all: 3,
+      inbox: 1,
+      read: 1,
+      archived: 1,
+    });
+    expect(a.item.status).toBe("inbox");
+  });
+
+  it("is all zeros with no items", async () => {
+    const { api } = await setUp();
+
+    expect(ItemStatusCounts.parse(await (await api.get("/api/items/counts")).json())).toEqual({
+      all: 0,
+      inbox: 0,
+      read: 0,
+      archived: 0,
+    });
   });
 });

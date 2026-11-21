@@ -1,6 +1,6 @@
 import type { FeedEntry } from "@hako/schemas";
 import { describe, expect, it } from "vitest";
-import { frequencyLabel, groupEntriesByDay, savedLabel, timeAgo } from "./feed-labels.js";
+import { frequencyLabel, savedLabel, timeAgo } from "./feed-labels.js";
 
 const now = new Date(2026, 10, 18, 15, 0);
 
@@ -15,26 +15,6 @@ function entry(id: string, publishedAt: Date, extra: Partial<FeedEntry> = {}): F
     ...extra,
   };
 }
-
-describe("groupEntriesByDay", () => {
-  it("splits newest-first entries into Today, Yesterday and Earlier", () => {
-    const groups = groupEntriesByDay(
-      [
-        entry("a", new Date(2026, 10, 18, 9, 0)),
-        entry("b", new Date(2026, 10, 17, 23, 0)),
-        entry("c", new Date(2026, 10, 12, 8, 0)),
-        entry("d", new Date(2026, 9, 1, 8, 0)),
-      ],
-      now,
-    );
-
-    expect(groups.map((g) => [g.label, g.entries.map((e) => e.id)])).toEqual([
-      ["Today", ["a"]],
-      ["Yesterday", ["b"]],
-      ["Earlier", ["c", "d"]],
-    ]);
-  });
-});
 
 describe("timeAgo", () => {
   it.each([

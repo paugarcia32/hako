@@ -1,4 +1,5 @@
 import { eq, inArray, type SQL, sql } from "drizzle-orm";
+import { agentSourcePrefix } from "../models/agent-source.js";
 import type { DbExecutor } from "../models/db-executor.js";
 import type { ItemFile } from "../models/item-file.js";
 import type { ItemImage } from "../models/item-image.js";
@@ -7,6 +8,7 @@ import type { ItemSelectRow } from "../models/item-select-row.js";
 import type { ItemTags } from "../models/item-tags.js";
 import { userNoteAuthor } from "../models/note-author.js";
 import type { NoteCounts } from "../models/note-counts.js";
+import { apikey } from "../schema/auth.js";
 import { feeds } from "../schema/feeds.js";
 import { assets, items, itemTags, notes, projects, tags } from "../schema/items.js";
 
@@ -110,12 +112,34 @@ export function createItemReader(db: DbExecutor) {
     return byId;
   }
 
+  function agentNamesBySource(sources: string[]): Map<string, string> {
+    const byRef = new Map<string, string>();
+    const keyIds = [
+      ...new Set(
+        sources.flatMap((s) =>
+          s.startsWith(agentSourcePrefix) ? s.slice(agentSourcePrefix.length) : [],
+        ),
+      ),
+    ];
+    if (keyIds.length === 0) return byRef;
+    const rows = db
+      .select({ id: apikey.id, name: apikey.name })
+      .from(apikey)
+      .where(inArray(apikey.id, keyIds))
+      .all();
+    for (const { id, name } of rows) {
+      if (name) byRef.set(`${agentSourcePrefix}${id}`, name);
+    }
+    return byRef;
+  }
+
   function toRecords(rows: ItemSelectRow[]): ItemRecord[] {
     const ids = rows.map((r) => r.item.id);
     const images = imagesById(rows.flatMap((r) => r.item.imageAssetId ?? []));
     const files = filesById(rows.flatMap((r) => r.item.fileAssetId ?? []));
     const tagMap = tagsByItem(ids);
     const noteCounts = noteCountsByItem(ids);
+    const agentNames = agentNamesBySource(rows.map((r) => r.item.source));
     return rows.map(
       ({ item, projectName, projectColor, projectIcon, sourceFeedTitle }): ItemRecord => {
         const record: ItemRecord = {
@@ -132,6 +156,8 @@ export function createItemReader(db: DbExecutor) {
           createdAt: item.createdAt,
           updatedAt: item.updatedAt,
         };
+        const agentName = agentNames.get(item.source);
+        if (agentName) record.agentName = agentName;
         if (item.url !== null) record.url = item.url;
         if (item.urlNormalized !== null) record.urlNormalized = item.urlNormalized;
         if (item.description) record.description = item.description;

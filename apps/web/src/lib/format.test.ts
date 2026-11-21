@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatBytes, formatRowDate } from "./format.js";
+import { formatBytes, formatCount, formatItemCount, formatRowDate } from "./format.js";
 
 const now = new Date(2026, 10, 18, 15, 0);
 const at = (...parts: [number, number, number, number, number]) => new Date(...parts).toISOString();
@@ -34,5 +34,25 @@ describe("formatBytes", () => {
     [3 * 1024 ** 3, "3 GB"],
   ])("shows %s bytes as %s", (bytes, expected) => {
     expect(formatBytes(bytes)).toBe(expected);
+  });
+});
+
+describe("formatCount", () => {
+  it.each([
+    [0, "0"],
+    [999, "999"],
+    [1284, "1,284"],
+  ])("formats %i as %s", (count, text) => {
+    expect(formatCount(count)).toBe(text);
+  });
+});
+
+describe("formatItemCount", () => {
+  it.each([
+    [0, "0 items"],
+    [1, "1 item"],
+    [1284, "1,284 items"],
+  ])("formats %i as %s", (count, text) => {
+    expect(formatItemCount(count)).toBe(text);
   });
 });

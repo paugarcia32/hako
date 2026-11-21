@@ -8,15 +8,15 @@ import {
 import { IconButton, Popover, Select, type SelectOption, useToast } from "@hako/ui";
 import { errorMessage } from "../../lib/error-message.js";
 import { hako } from "../../lib/hako-client.js";
+import { statusSortLabels } from "../../lib/status-sort-labels.js";
 import { useLibraryMutation } from "../../queries/use-library-mutation.js";
 
 type Props = { view: SmartView; canSortByRelevance: boolean };
 
-const sortOptions: SelectOption[] = [
-  { value: "newest", label: "Newest first" },
-  { value: "oldest", label: "Oldest first" },
-  { value: "title", label: "Title A–Z" },
-];
+const sortOptions: SelectOption[] = Object.entries(statusSortLabels).map(([value, label]) => ({
+  value,
+  label,
+}));
 const relevance: SelectOption = { value: "relevance", label: "Relevance" };
 const groupOptions: SelectOption[] = [
   { value: "none", label: "No grouping" },

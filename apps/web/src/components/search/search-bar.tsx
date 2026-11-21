@@ -4,7 +4,9 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useShortcut } from "../../lib/app-context.js";
 import { SearchHelp } from "./search-help.js";
 
-export function SearchBar() {
+type Props = { placeholder?: string; withHelp?: boolean };
+
+export function SearchBar({ placeholder, withHelp = true }: Props) {
   const navigate = useNavigate();
   const { q } = useSearch({ strict: false });
   const [value, setValue] = useState(q ?? "");
@@ -25,7 +27,7 @@ export function SearchBar() {
   }
 
   return (
-    <search className="min-w-0 flex-1 basis-60 sm:max-w-md">
+    <search className="min-w-0 flex-1 basis-60 sm:max-w-90">
       <form onSubmit={handleSubmit} className="flex items-center gap-1">
         <SearchInput
           ref={input}
@@ -33,8 +35,9 @@ export function SearchBar() {
           value={value}
           onChange={(event) => setValue(event.target.value)}
           className="flex-1"
+          {...(placeholder && { placeholder })}
         />
-        <SearchHelp />
+        {withHelp && <SearchHelp />}
       </form>
     </search>
   );

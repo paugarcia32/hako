@@ -91,6 +91,15 @@ export function createItemService(deps: ItemServiceDeps): ItemService {
       );
     },
 
+    statusCounts() {
+      const counts = { all: 0, inbox: 0, read: 0, archived: 0 };
+      for (const { key, count } of store.items.countGroups({ filters: [] }, "status")) {
+        if (key === "inbox" || key === "read" || key === "archived") counts[key] = count;
+        counts.all += count;
+      }
+      return counts;
+    },
+
     list(filter) {
       const limit = filter.limit ?? defaultPageSize;
       const parsed = parseQuery(filter.q ?? "");

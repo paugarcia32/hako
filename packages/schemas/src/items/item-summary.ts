@@ -21,6 +21,8 @@ export const ItemSummary = z.object({
   tags: z.array(z.string()),
   suggestedTags: z.array(z.string()),
   source: z.string(),
+  // Name of the API key that saved the item; absent for items you saved.
+  agentName: z.string().optional(),
   sourceFeed: SourceFeedRef.optional(),
   fetchStatus: FetchStatus,
   fetchError: z.string().optional(),

@@ -4,6 +4,7 @@ import {
   type DeleteItemResponse,
   ItemListQuery,
   type ItemListResponse,
+  type ItemStatusCounts,
   RefetchItemsInput,
   type RefetchItemsResponse,
   ResetItemFieldsInput,
@@ -68,6 +69,10 @@ export const items = new Hono<AppEnv>()
     const body: ItemListResponse = { items: page.items.map((item) => toListedItem(item, page)) };
     if (page.groups) body.groups = page.groups;
     if (page.nextCursor) body.nextCursor = page.nextCursor;
+    return c.json(body);
+  })
+  .get("/counts", requireLevel("read"), (c) => {
+    const body: ItemStatusCounts = c.var.container.services.items.statusCounts();
     return c.json(body);
   })
   .get("/:id", requireLevel("read"), (c) => {

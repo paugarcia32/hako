@@ -39,6 +39,7 @@ import {
   type ItemListQuery,
   ItemListResponse,
   ItemNotesResponse,
+  ItemStatusCounts,
   ItemSummary,
   Job,
   type JobListQuery,
@@ -164,6 +165,8 @@ export function createHakoClient(options: HakoClientOptions) {
     items: {
       list: (query: ItemListQuery, signal?: AbortSignal) =>
         http.json(`/api/items${itemListParams(query)}`, ItemListResponse, { signal }),
+      statusCounts: (signal?: AbortSignal) =>
+        http.json("/api/items/counts", ItemStatusCounts, { signal }),
       get: (id: string, signal?: AbortSignal) => http.json(itemPath(id), ItemDetail, { signal }),
       async save(input: CreateItemInput, mutation?: MutationOptions): Promise<SaveItemResult> {
         const { status, data } = await http.jsonWithStatus("/api/items", SaveItemResponse, {

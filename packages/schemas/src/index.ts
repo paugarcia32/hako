@@ -117,6 +117,7 @@ export {
 export { ItemListResponse } from "./items/item-list-response.js";
 export { ItemSort, itemSorts } from "./items/item-sort.js";
 export { ItemStatus, itemStatuses } from "./items/item-status.js";
+export { ItemStatusCounts } from "./items/item-status-counts.js";
 export { ItemSummary } from "./items/item-summary.js";
 export { ItemTitle } from "./items/item-title.js";
 export { ItemType } from "./items/item-type.js";

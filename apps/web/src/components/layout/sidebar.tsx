@@ -2,11 +2,17 @@ import { IconButton, Kbd, Menu, SidebarItem, SidebarSection } from "@hako/ui";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
+import { formatCount } from "../../lib/format.js";
 import { formatKeys } from "../../lib/format-keys.js";
 import { hako } from "../../lib/hako-client.js";
 import type { LibraryTarget } from "../../models/library-target.js";
 import type { SignedInSession } from "../../models/signed-in-session.js";
-import { healthQuery, tagsQuery, trashSummaryQuery } from "../../queries/library-queries.js";
+import {
+  healthQuery,
+  itemStatusCountsQuery,
+  tagsQuery,
+  trashSummaryQuery,
+} from "../../queries/library-queries.js";
 import { useLibraryMutation } from "../../queries/use-library-mutation.js";
 import { FeedsSection } from "../feeds/feeds-section.js";
 import { BackgroundActivity } from "../jobs/background-activity.js";
@@ -24,6 +30,10 @@ type Props = {
 };
 
 type RowProps = { label: string; onRename(): void; onDelete(): void; children: ReactNode };
+
+function countProps(total: number | undefined) {
+  return total === undefined ? {} : { count: formatCount(total) };
+}
 
 function EditableRow({ label, onRename, onDelete, children }: RowProps) {
   return (
@@ -57,6 +67,7 @@ export function Sidebar({ session, onSearch, onAddItem, onNewProject }: Props) {
   );
   const deleteTagMutation = useLibraryMutation(hako.tags.delete, {});
   const trashCount = useQuery(trashSummaryQuery);
+  const statusCounts = useQuery(itemStatusCountsQuery);
 
   const [renaming, setRenaming] = useState<LibraryTarget>();
   const [deleting, setDeleting] = useState<LibraryTarget>();
@@ -85,19 +96,25 @@ export function Sidebar({ session, onSearch, onAddItem, onNewProject }: Props) {
 
       <SidebarItem
         icon="search"
-        label="Search"
+        label="Search or jump to…"
+        className="border border-strong text-tertiary"
         trailing={<Kbd>{formatKeys("mod+k")}</Kbd>}
         onClick={onSearch}
       />
 
-      <nav aria-label="Views" className="flex flex-col gap-px">
-        <SidebarItem asChild icon="inbox" label="Inbox">
+      <nav aria-label="Views" className="flex flex-col gap-0.5">
+        <SidebarItem asChild icon="inbox" label="Inbox" {...countProps(statusCounts.data?.inbox)}>
           <Link to="/" activeOptions={{ exact: true }} />
         </SidebarItem>
-        <SidebarItem asChild icon="layers" label="All">
+        <SidebarItem asChild icon="layers" label="All" {...countProps(statusCounts.data?.all)}>
           <Link to="/all" />
         </SidebarItem>
-        <SidebarItem asChild icon="archive" label="Archive">
+        <SidebarItem
+          asChild
+          icon="archive"
+          label="Archive"
+          {...countProps(statusCounts.data?.archived)}
+        >
           <Link to="/archived" />
         </SidebarItem>
         <SidebarItem
@@ -163,7 +180,7 @@ export function Sidebar({ session, onSearch, onAddItem, onNewProject }: Props) {
         ))}
       </SidebarSection>
 
-      <div className="mt-auto flex flex-col gap-px">
+      <div className="mt-auto flex flex-col gap-0.5 border-t pt-2">
         <BackgroundActivity />
         <SidebarItem asChild icon="settings" label="Settings">
           <Link to="/settings" />
