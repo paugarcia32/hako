@@ -28,6 +28,7 @@ export function toItemSummary(item: ItemRecord): ItemSummary {
   if (item.siteName) summary.siteName = item.siteName;
   if (item.faviconUrl) summary.faviconUrl = item.faviconUrl;
   if (item.imageUrl) summary.imageUrl = item.imageUrl;
+  if (item.durationSeconds !== undefined) summary.durationSeconds = item.durationSeconds;
   if (item.image) {
     const { id, width, height } = item.image;
     summary.image = { id, width, height };

@@ -39,6 +39,7 @@ export const xAdapter: SiteAdapter = {
       siteName: "X",
       description: author ? `Post by ${author}` : undefined,
       contentMd: text,
+      kind: "post",
     });
   },
 };

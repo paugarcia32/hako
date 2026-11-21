@@ -10,6 +10,7 @@ const Oembed = z.object({
   author_name: z.string().optional(),
   provider_name: z.string().optional(),
   thumbnail_url: z.string().optional(),
+  type: z.string().optional(),
 });
 
 export function oembedUrl(page: FetchedPage): string | undefined {
@@ -37,5 +38,6 @@ export async function readOembed(
     siteName: provider,
     description: author ? `By ${author}` : undefined,
     imageUrl: image,
+    kind: oembed.data.type === "video" ? "video" : undefined,
   });
 }

@@ -8,7 +8,9 @@ export function countWords(text: string): number {
   return trimmed ? trimmed.split(/\s+/).length : 0;
 }
 
-export function typeForWords(wordCount: number): ItemType {
+// A video or a post stays one whatever text it has; only links and articles follow the length.
+export function typeForWords(wordCount: number, current: ItemType): ItemType {
+  if (current === "video" || current === "post") return current;
   return wordCount >= minArticleWords ? "article" : "link";
 }
 

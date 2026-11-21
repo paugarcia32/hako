@@ -21,6 +21,8 @@ type Props = {
   layout?: SmartViewLayout;
 };
 
+const skeletonCards = ["a", "b", "c", "d", "e", "f"];
+
 export function ItemList({
   filter,
   emptyTitle,
@@ -64,7 +66,16 @@ export function ItemList({
   }
   const totals = query.data?.pages[0]?.groups;
 
-  if (query.isPending) return <Skeleton variant={layout === "board" ? "card" : "row"} count={8} />;
+  if (query.isPending) {
+    if (layout === "list") return <Skeleton variant="row" count={8} />;
+    return (
+      <div className="columns-3xs gap-4">
+        {skeletonCards.map((key) => (
+          <Skeleton key={key} variant="card" className="mb-4 break-inside-avoid" />
+        ))}
+      </div>
+    );
+  }
   if (query.isError) {
     return (
       <EmptyState
@@ -87,7 +98,7 @@ export function ItemList({
   function render(list: ItemSummary[]): ReactNode {
     if (layout === "board") {
       return (
-        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="columns-3xs gap-4">
           {list.map((item) => (
             <ItemCard key={item.id} item={item} />
           ))}
@@ -119,7 +130,8 @@ export function ItemList({
   }
 
   const grouped = filter.groupBy && filter.groupBy !== "none";
-  const byDay = !grouped && (filter.sort === undefined || filter.sort === "newest");
+  const byDay =
+    layout === "list" && !grouped && (filter.sort === undefined || filter.sort === "newest");
 
   return (
     <div className="flex flex-col gap-4">

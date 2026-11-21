@@ -4,10 +4,12 @@ import type { FetchItem } from "../models/fetch-item.js";
 import type { FetchedPage } from "../models/fetched-page.js";
 import type { ItemFetcherDeps } from "../models/item-fetcher-deps.js";
 import type { LimitedReason } from "../models/limited-reason.js";
+import type { PageMedia } from "../models/page-media.js";
 import type { StrategyName } from "../models/strategy-name.js";
 import type { StrategyResult } from "../models/strategy-result.js";
 import { siteAdapters } from "../sites/site-adapters.js";
 import { findArchivedCopy } from "../strategies/find-archived-copy.js";
+import { readPageMedia, withPageMedia } from "../strategies/read-media.js";
 import { pageImages, readMetadata } from "../strategies/read-metadata.js";
 import { readOembed } from "../strategies/read-oembed.js";
 
@@ -39,6 +41,7 @@ export function createItemFetcher(deps: ItemFetcherDeps): FetchItem {
     const tried: StrategyName[] = [];
     const partials: StrategyResult[] = [];
     let page: FetchedPage | undefined;
+    let media: PageMedia = {};
     // The chosen result's image first, then what the other routes and the page itself found.
     const imageCandidates = (result: StrategyResult) => [
       ...new Set([
@@ -83,7 +86,8 @@ export function createItemFetcher(deps: ItemFetcherDeps): FetchItem {
       page = await deps.fetchPage(url);
       progress("extracting_text");
       const article = await deps.extractArticle(page.html, page.url);
-      const result: StrategyResult = { ...article, via: "page" };
+      media = readPageMedia(page);
+      const result = withPageMedia({ ...article, via: "page" }, media);
       const assessment = assessPage(page.html, url, article);
       if (assessment.ok) return ok(result);
       reason = assessment.reason;
@@ -99,9 +103,11 @@ export function createItemFetcher(deps: ItemFetcherDeps): FetchItem {
         const served = page;
         progress("reading_metadata");
         const oembed = await attempt("oembed", () => readOembed(served, deps.fetchJson));
-        if (isUseful(oembed, url)) return ok(oembed);
+        if (oembed && isUseful(oembed, url)) return ok(withPageMedia(oembed, media));
         const metadata = await attempt("metadata", async () => readMetadata(served));
-        if (isUseful(metadata, url) && metadata.description) return ok(metadata);
+        if (metadata && isUseful(metadata, url) && metadata.description) {
+          return ok(withPageMedia(metadata, media));
+        }
       }
       if (archiveFallback) {
         progress("trying_archive");
@@ -111,7 +117,7 @@ export function createItemFetcher(deps: ItemFetcherDeps): FetchItem {
           const copy = await deps.fetchPage(copyUrl);
           const article = await deps.extractArticle(copy.html, url);
           return assessPage(copy.html, url, article).ok
-            ? { ...article, via: "archive" }
+            ? withPageMedia({ ...article, via: "archive" }, media)
             : undefined;
         });
         if (archived) return ok(archived);
@@ -120,12 +126,13 @@ export function createItemFetcher(deps: ItemFetcherDeps): FetchItem {
       if (pageError !== undefined) throw pageError;
       const best = partials.toSorted((a, b) => score(b, url) - score(a, url))[0];
       if (!best) throw new Error("A fetched page always leaves a partial result");
+      const result = withPageMedia(best, media);
       return {
         status: "limited" as const,
         reason: reason ?? "generic_page",
-        result: best,
+        result,
         tried,
-        imageCandidates: imageCandidates(best),
+        imageCandidates: imageCandidates(result),
       };
     }
   };

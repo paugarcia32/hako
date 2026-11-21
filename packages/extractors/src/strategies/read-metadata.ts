@@ -21,7 +21,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function jsonLdNodes(value: unknown): Record<string, unknown>[] {
+export function jsonLdNodes(value: unknown): Record<string, unknown>[] {
   if (Array.isArray(value)) return value.flatMap(jsonLdNodes);
   if (!isRecord(value)) return [];
   return [value, ...jsonLdNodes(value["@graph"])];

@@ -175,6 +175,7 @@ export function createItemsRepository(db: DbExecutor): ItemsRepository {
           faviconUrl: result.faviconUrl ?? null,
           imageUrl: result.imageUrl ?? null,
           lang: result.lang ?? null,
+          durationSeconds: result.durationSeconds ?? null,
           fetchStatus: result.fetchStatus,
           fetchError: result.fetchError ?? null,
           fetchedVia: result.fetchedVia ?? null,

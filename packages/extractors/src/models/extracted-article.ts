@@ -1,3 +1,5 @@
+import type { MediaKind } from "./media-kind.js";
+
 export type ExtractedArticle = {
   title?: string;
   description?: string;
@@ -7,4 +9,6 @@ export type ExtractedArticle = {
   lang?: string;
   contentMd: string;
   wordCount: number;
+  kind?: MediaKind;
+  durationSeconds?: number;
 };

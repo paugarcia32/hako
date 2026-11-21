@@ -357,6 +357,30 @@ describe("POST /api/items/refetch", () => {
   });
 });
 
+describe("GET /api/items?q=type:", () => {
+  it.each(["video", "post"])(
+    "finds only the items of type %s and shows the duration",
+    async (type) => {
+      const { api, container } = await setUp();
+      const { item: typed } = await saveItem(api, { url: "https://example.com/typed" });
+      const { item: other } = await saveItem(api, { url: "https://example.com/other" });
+      container.db.$client
+        .prepare("UPDATE items SET type = ?, duration_seconds = 90 WHERE id = ?")
+        .run(type, typed.id);
+
+      const found = ItemListResponse.parse(
+        await (await api.get(`/api/items?q=type:${type}`)).json(),
+      );
+      const excluded = ItemListResponse.parse(
+        await (await api.get(`/api/items?q=-type:${type}`)).json(),
+      );
+
+      expect(found.items).toMatchObject([{ id: typed.id, type, durationSeconds: 90 }]);
+      expect(excluded.items.map((i) => i.id)).toEqual([other.id]);
+    },
+  );
+});
+
 describe("items that only kept the link", () => {
   const placeholder = async (url: string) => ({
     url,

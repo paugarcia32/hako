@@ -148,6 +148,13 @@
       "when": 1795260884973,
       "tag": "0020_exports",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "6",
+      "when": 1795272548700,
+      "tag": "0021_video_post_types",
+      "breakpoints": true
     }
   ]
 }

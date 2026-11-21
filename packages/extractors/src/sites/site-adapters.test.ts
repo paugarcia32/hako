@@ -133,6 +133,7 @@ describe("site adapters", () => {
       title: "jack on X: “just setting up my twttr”",
       contentMd: "just setting up my twttr",
       siteName: "X",
+      kind: "post",
     });
   });
 });

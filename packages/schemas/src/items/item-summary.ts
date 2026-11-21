@@ -33,6 +33,7 @@ export const ItemSummary = z.object({
   faviconUrl: z.string().optional(),
   // The remote image the fetch found; `image` is Hako's stored copy.
   imageUrl: z.string().optional(),
+  durationSeconds: z.number().int().nonnegative().optional(),
   image: ItemImage.optional(),
   file: ItemFile.optional(),
   createdAt: z.iso.datetime(),

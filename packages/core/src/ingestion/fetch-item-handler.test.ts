@@ -88,6 +88,57 @@ describe("fetch_item handler", () => {
     expect(content).toBeUndefined();
   });
 
+  it("saves a video with its duration and keeps its text searchable", async () => {
+    const { items, handler, store } = setUp({
+      ...longArticle,
+      kind: "video",
+      durationSeconds: 754,
+    });
+    const { item } = items.create(user, { url: "https://youtu.be/abc" });
+
+    await handler.run({ itemId: item.id }, ctx);
+
+    const { item: fetched, content } = items.getWithContent(item.id);
+    expect(fetched).toMatchObject({ type: "video", durationSeconds: 754 });
+    expect(content?.wordCount).toBe(450);
+    expect(store.chunks.listForItem(item.id).length).toBeGreaterThan(0);
+  });
+
+  it("saves a post, even when it has little text", async () => {
+    const { items, handler } = setUp({
+      title: "A post",
+      contentMd: "hi",
+      wordCount: 1,
+      kind: "post",
+    });
+    const { item } = items.create(user, { url: "https://x.com/user/status/1" });
+
+    await handler.run({ itemId: item.id }, ctx);
+
+    const { item: fetched, content } = items.getWithContent(item.id);
+    expect(fetched.type).toBe("post");
+    expect(content).toBeUndefined();
+  });
+
+  it("clears the duration when a refetch no longer finds it", async () => {
+    const runtime = setUp({ ...longArticle, kind: "video", durationSeconds: 60 });
+    const { item } = runtime.items.create(user, { url: "https://youtu.be/abc" });
+    await runtime.handler.run({ itemId: item.id }, ctx);
+    const again = createFetchItemHandler({
+      store: runtime.store,
+      now: runtime.now,
+      enqueue: runtime.enqueue,
+      fetchItem: pageItemFetcher(
+        async (url) => ({ url, html: "" }),
+        async () => ({ ...longArticle, kind: "video" }),
+      ),
+    });
+
+    await again.run({ itemId: item.id }, ctx);
+
+    expect(runtime.items.getWithContent(item.id).item.durationSeconds).toBeUndefined();
+  });
+
   it("indexes the content as chunks with their heading path", async () => {
     const { items, handler, store } = setUp({
       ...longArticle,

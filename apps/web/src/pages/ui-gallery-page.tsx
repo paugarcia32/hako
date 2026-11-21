@@ -568,7 +568,7 @@ function ThemePanel({ theme }: PanelProps) {
           <StatusPill status="inbox" />
           <StatusPill status="read" />
           <StatusPill status="archived" />
-          {(["link", "article", "video", "pdf", "tweet"] as const).map((type) => (
+          {(["link", "article", "video", "pdf", "post"] as const).map((type) => (
             <TypeIcon key={type} type={type} showLabel />
           ))}
         </Line>

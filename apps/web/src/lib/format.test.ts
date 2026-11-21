@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { formatBytes, formatCount, formatItemCount, formatRowDate } from "./format.js";
+import {
+  formatBytes,
+  formatCount,
+  formatDuration,
+  formatItemCount,
+  formatRowDate,
+} from "./format.js";
 
 const now = new Date(2026, 10, 18, 15, 0);
 const at = (...parts: [number, number, number, number, number]) => new Date(...parts).toISOString();
@@ -54,5 +60,17 @@ describe("formatItemCount", () => {
     [1284, "1,284 items"],
   ])("formats %i as %s", (count, text) => {
     expect(formatItemCount(count)).toBe(text);
+  });
+});
+
+describe("formatDuration", () => {
+  it.each([
+    [0, "0:00"],
+    [5, "0:05"],
+    [2292, "38:12"],
+    [3723, "1:02:03"],
+    [36000, "10:00:00"],
+  ])("formats %i seconds as %s", (seconds, text) => {
+    expect(formatDuration(seconds)).toBe(text);
   });
 });

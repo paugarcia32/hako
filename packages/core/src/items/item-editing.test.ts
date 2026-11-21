@@ -194,6 +194,16 @@ describe("pasting the text", () => {
     expect(items.list({ q: "keyboard" }).items.map((i) => i.id)).toEqual([item.id]);
   });
 
+  it.each(["video", "post"] as const)("keeps the %s type", (type) => {
+    const { items, save, store, now } = setUp();
+    const item = save();
+    store.items.setFetchState(item.id, { type, fetchStatus: "ok", updatedAt: now() });
+
+    items.setContent(user, item.id, pastedText);
+
+    expect(items.get(item.id).type).toBe(type);
+  });
+
   it("keeps a short text as a link", () => {
     const { items, save } = setUp();
     const item = save();

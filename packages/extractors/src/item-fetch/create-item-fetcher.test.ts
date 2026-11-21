@@ -16,6 +16,10 @@ const article = readFileSync(
   new URL("../extract/__fixtures__/blog-post.html", import.meta.url),
   "utf8",
 );
+const youtube = readFileSync(
+  new URL("../strategies/__fixtures__/youtube-watch.html", import.meta.url),
+  "utf8",
+);
 const url = "https://forum.example/t/1";
 
 const noJson: FetchJson = async (requested) => {
@@ -90,6 +94,39 @@ describe("createItemFetcher", () => {
 
     expect(await run()).toMatchObject({ status: "ok", result: { via: "page" }, tried: ["page"] });
     expect(steps).toEqual(["fetching_page", "extracting_text"]);
+  });
+
+  it("marks a video page with its kind and duration", async () => {
+    const { run } = setUp({ pages: { [url]: youtube } });
+
+    const outcome = await run();
+
+    expect(outcome).toMatchObject({
+      status: "ok",
+      result: { via: "page", kind: "video", durationSeconds: 2292 },
+    });
+  });
+
+  it("leaves the kind out for a regular article", async () => {
+    const { run } = setUp({ pages: { [url]: article } });
+
+    const outcome = await run();
+
+    expect(outcome.result).not.toHaveProperty("kind");
+    expect(outcome.result).not.toHaveProperty("durationSeconds");
+  });
+
+  it("keeps the page's video kind when only its metadata is usable", async () => {
+    const html = challenge.replace(
+      "<head>",
+      '<head><meta property="og:title" content="Clip"><meta property="og:description" content="A clip"><meta property="og:type" content="video.other"><meta property="og:video:duration" content="90">',
+    );
+    const { run } = setUp({ pages: { [url]: html } });
+
+    expect(await run()).toMatchObject({
+      status: "ok",
+      result: { via: "metadata", kind: "video", durationSeconds: 90 },
+    });
   });
 
   it("marks a challenge page limited after trying the page's own metadata", async () => {

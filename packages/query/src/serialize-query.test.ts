@@ -18,6 +18,7 @@ const syntaxRows = [
   "type:article",
   "type:link",
   "type:video",
+  "type:post",
   "is:untagged",
   "-is:untagged",
   "is:failed",

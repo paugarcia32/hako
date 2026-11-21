@@ -11,7 +11,7 @@ const typeLook: Record<ItemTypeName, { icon: IconName; label: string }> = {
   article: { icon: "article", label: "Article" },
   video: { icon: "video", label: "Video" },
   pdf: { icon: "pdf", label: "PDF" },
-  tweet: { icon: "tweet", label: "Post" },
+  post: { icon: "tweet", label: "Post" },
   file: { icon: "file", label: "File" },
 };
 

@@ -33,6 +33,15 @@ describe("readOembed", () => {
     });
   });
 
+  it("marks the page a video when the oEmbed type is video", async () => {
+    const served = page('<link rel="alternate" type="application/json+oembed" href="/oembed">');
+    const video: FetchJson = async () => ({ title: "Clip", type: "video" });
+    const rich: FetchJson = async () => ({ title: "Clip", type: "rich" });
+
+    expect(await readOembed(served, video)).toMatchObject({ kind: "video" });
+    expect(await readOembed(served, rich)).not.toHaveProperty("kind");
+  });
+
   it("gives nothing when the page has no oEmbed link", async () => {
     const fetchJson: FetchJson = async () => {
       throw new Error("not called");

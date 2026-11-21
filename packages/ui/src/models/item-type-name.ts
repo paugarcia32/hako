@@ -1,1 +1,1 @@
-export type ItemTypeName = "link" | "article" | "video" | "pdf" | "tweet" | "file";
+export type ItemTypeName = "link" | "article" | "video" | "pdf" | "post" | "file";

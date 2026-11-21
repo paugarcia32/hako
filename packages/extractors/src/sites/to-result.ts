@@ -14,5 +14,7 @@ export function toResult(via: StrategyName, fields: ResultFields): StrategyResul
     const value = fields[key]?.replace(/\s+/g, " ").trim();
     if (value) result[key] = value;
   }
+  if (fields.kind) result.kind = fields.kind;
+  if (fields.durationSeconds !== undefined) result.durationSeconds = fields.durationSeconds;
   return result;
 }

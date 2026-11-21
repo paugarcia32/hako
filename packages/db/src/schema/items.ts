@@ -117,6 +117,7 @@ export const items = sqliteTable(
       onDelete: "set null",
     }),
     lang: text("lang"),
+    durationSeconds: integer("duration_seconds"),
     // Existing rows become pending when the column is added, so they get fetched at startup.
     fetchStatus: text("fetch_status", { enum: fetchStatuses }).notNull().default("pending"),
     fetchError: text("fetch_error"),

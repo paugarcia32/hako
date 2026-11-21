@@ -4,4 +4,5 @@ export type ItemMetadata = {
   faviconUrl?: string;
   imageUrl?: string;
   lang?: string;
+  durationSeconds?: number;
 };

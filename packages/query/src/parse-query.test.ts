@@ -25,6 +25,7 @@ describe("parseQuery", () => {
     ["type:article", only({ kind: "type", values: ["article"], negated: false })],
     ["type:link", only({ kind: "type", values: ["link"], negated: false })],
     ["type:video", only({ kind: "type", values: ["video"], negated: false })],
+    ["type:post", only({ kind: "type", values: ["post"], negated: false })],
     ["is:untagged", only({ kind: "untagged", negated: false })],
     ["is:failed", only({ kind: "failed", negated: false })],
     ["is:limited", only({ kind: "limited", negated: false })],

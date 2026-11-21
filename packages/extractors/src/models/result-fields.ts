@@ -1,3 +1,5 @@
+import type { MediaKind } from "./media-kind.js";
+
 export type ResultFields = {
   title?: string | undefined;
   description?: string | undefined;
@@ -5,4 +7,6 @@ export type ResultFields = {
   imageUrl?: string | undefined;
   faviconUrl?: string | undefined;
   contentMd?: string | undefined;
+  kind?: MediaKind | undefined;
+  durationSeconds?: number | undefined;
 };

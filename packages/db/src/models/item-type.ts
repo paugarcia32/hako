@@ -1,2 +1,2 @@
-export const itemTypes = ["link", "article", "file"] as const;
+export const itemTypes = ["link", "article", "video", "post", "file"] as const;
 export type ItemType = (typeof itemTypes)[number];

@@ -54,14 +54,15 @@ export function createFetchItemHandler(deps: FetchItemHandlerDeps): JobHandler<F
         return;
       }
       const article = outcome.result;
-      const isArticle = article.wordCount >= minArticleWords;
-      const chunks = isArticle ? toNewChunks(article.contentMd) : [];
+      const hasText = article.wordCount >= minArticleWords;
+      const type = article.kind ?? (hasText ? "article" : "link");
+      const chunks = hasText ? toNewChunks(article.contentMd) : [];
 
       const saved = store.transaction((repos) => {
         const current = repos.items.findById(itemId);
         if (!current) return false;
         const now = deps.now();
-        const { contentMd, wordCount, title: extracted, via, ...metadata } = article;
+        const { contentMd, wordCount, title: extracted, via, kind: _kind, ...metadata } = article;
         // What the user wrote by hand wins over anything fetched.
         const edited = new Set(current.editedFields);
         const keepsText = edited.has("content");
@@ -71,7 +72,7 @@ export function createFetchItemHandler(deps: FetchItemHandlerDeps): JobHandler<F
           ...metadata,
           title: title ?? current.title,
           titleSource: title ? "extracted" : current.titleSource,
-          type: isArticle ? "article" : "link",
+          type,
           fetchStatus: outcome.status,
           fetchedVia: via,
           fetchTried: outcome.tried,
@@ -98,7 +99,7 @@ export function createFetchItemHandler(deps: FetchItemHandlerDeps): JobHandler<F
           deps.enqueue(storeItemImageJob(itemId, outcome.imageCandidates), repos.jobs);
         }
         if (keepsText) return true;
-        if (isArticle) {
+        if (hasText) {
           repos.itemContent.upsert({
             itemId,
             contentMd,
@@ -118,7 +119,7 @@ export function createFetchItemHandler(deps: FetchItemHandlerDeps): JobHandler<F
           {
             itemId,
             url: item.url,
-            type: isArticle ? "article" : "link",
+            type,
             wordCount: article.wordCount,
             via: article.via,
             tried: outcome.tried,

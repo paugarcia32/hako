@@ -209,7 +209,7 @@ export function createItemService(deps: ItemServiceDeps): ItemService {
         const previous = repos.itemContent.find(id);
         const now = deps.now();
         const wordCount = countWords(text);
-        const type = typeForWords(wordCount);
+        const type = typeForWords(wordCount, current.type);
         storeItemText(repos, id, { contentMd: text, wordCount, extractedAt: now });
         repos.items.setFetchState(id, {
           type,
