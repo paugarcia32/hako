@@ -15,7 +15,7 @@ import type { TagService } from "@hako/core/tags";
 import type { TrashService } from "@hako/core/trash";
 import type { UndoService } from "@hako/core/undo";
 import type { Db } from "@hako/db";
-import type { FetchFeed, FetchImage, FetchJson, FetchPage } from "@hako/extractors";
+import type { FetchApi, FetchFeed, FetchImage, FetchJson, FetchPage } from "@hako/extractors";
 import type { JobRunner } from "@hako/jobs";
 import type { Logger } from "pino";
 import type { ApiKeyManager } from "./api-key-manager.js";
@@ -62,6 +62,7 @@ export type ContainerDeps = {
   db?: Db;
   fetchPage?: FetchPage;
   fetchJson?: FetchJson;
+  fetchApi?: FetchApi;
   fetchFeed?: FetchFeed;
   fetchImage?: FetchImage;
 };

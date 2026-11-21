@@ -7,9 +7,11 @@ import { fetchingAgainMessage } from "../../lib/fetching-again-message.js";
 import { groupByDay } from "../../lib/group-by-day.js";
 import { groupItems } from "../../lib/group-items.js";
 import { hako } from "../../lib/hako-client.js";
+import { useItemPanel } from "../../lib/use-item-panel.js";
 import { itemsQuery } from "../../queries/library-queries.js";
 import { useLibraryMutation } from "../../queries/use-library-mutation.js";
 import { ItemCard } from "./item-card.js";
+import { ItemPanel } from "./item-panel.js";
 import { ItemRow } from "./item-row.js";
 
 type Props = {
@@ -21,16 +23,23 @@ type Props = {
   layout?: SmartViewLayout;
 };
 
+type BodyProps = Props & {
+  openId?: string | undefined;
+  onOpen(id: string): void;
+};
+
 const skeletonCards = ["a", "b", "c", "d", "e", "f"];
 
-export function ItemList({
+function ItemListBody({
   filter,
   emptyTitle,
   emptyDescription,
   emptyTone,
   searchQuery,
   layout = "list",
-}: Props) {
+  openId,
+  onOpen,
+}: BodyProps) {
   const query = useInfiniteQuery(itemsQuery(filter));
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
@@ -100,7 +109,7 @@ export function ItemList({
       return (
         <ul className="columns-3xs gap-4">
           {list.map((item) => (
-            <ItemCard key={item.id} item={item} />
+            <ItemCard key={item.id} item={item} open={item.id === openId} onOpen={onOpen} />
           ))}
         </ul>
       );
@@ -111,6 +120,8 @@ export function ItemList({
           <ItemRow
             key={item.id}
             item={item}
+            open={item.id === openId}
+            onOpen={onOpen}
             showStatus={filter.status === undefined && filter.groupBy !== "status"}
             searchQuery={searchQuery}
             selected={selected.has(item.id)}
@@ -203,5 +214,51 @@ export function ItemList({
         </div>
       )}
     </div>
+  );
+}
+
+type ListPanelProps = {
+  filter: ItemListQuery;
+  itemId: string;
+  onOpen(id: string): void;
+  onClose(): void;
+};
+
+function ItemListPanel({ filter, itemId, onOpen, onClose }: ListPanelProps) {
+  const query = useInfiniteQuery(itemsQuery(filter));
+  const ids = query.data?.pages.flatMap((page) => page.items.map((item) => item.id)) ?? [];
+
+  async function loadMore() {
+    const loaded = ids.length;
+    const result = await query.fetchNextPage();
+    return result.data?.pages.flatMap((page) => page.items)[loaded]?.id;
+  }
+
+  return (
+    <ItemPanel
+      itemId={itemId}
+      ids={ids}
+      hasMore={query.hasNextPage}
+      loadMore={loadMore}
+      onOpen={onOpen}
+      onClose={onClose}
+    />
+  );
+}
+
+export function ItemList(props: Props) {
+  const panel = useItemPanel();
+  return (
+    <>
+      <ItemListBody {...props} openId={panel.itemId} onOpen={panel.open} />
+      {panel.itemId && (
+        <ItemListPanel
+          filter={props.filter}
+          itemId={panel.itemId}
+          onOpen={panel.open}
+          onClose={panel.close}
+        />
+      )}
+    </>
   );
 }

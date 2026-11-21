@@ -1,7 +1,7 @@
 import type { ProjectSummary } from "@hako/schemas";
 import { useToast } from "@hako/ui";
 import { type ReactNode, useCallback, useMemo, useState } from "react";
-import { OverlayContext, SessionContext } from "../../lib/app-context.js";
+import { OverlayContext, PanelSlotContext, SessionContext } from "../../lib/app-context.js";
 import type { ExportDialogState } from "../../models/export-dialog-state.js";
 import type { FeedDialogState } from "../../models/feed-dialog-state.js";
 import type { ImportDialogState } from "../../models/import-dialog-state.js";
@@ -40,6 +40,7 @@ export function AppShell({ session, children }: Props) {
   const [deletingProject, setDeletingProject] = useState<ProjectSummary>();
   const [addingFeed, setAddingFeed] = useState<{ url?: string }>();
   const [feedDialog, setFeedDialog] = useState<FeedDialogState>();
+  const [panelSlot, setPanelSlot] = useState<HTMLElement>();
 
   const overlays = useMemo(
     () => ({
@@ -58,6 +59,10 @@ export function AppShell({ session, children }: Props) {
     [],
   );
 
+  const panelSlotRef = useCallback(
+    (el: HTMLDivElement | null) => setPanelSlot(el ?? undefined),
+    [],
+  );
   const handleNewProject = () => setProjectDialog({ mode: "create" });
   const handleFile = useCallback((file: File) => {
     setAddingFile(file);
@@ -76,52 +81,58 @@ export function AppShell({ session, children }: Props) {
 
   return (
     <SessionContext.Provider value={session}>
-      <OverlayContext.Provider value={overlays}>
-        <div className="flex min-h-screen flex-col bg-app text-primary md:flex-row">
-          <Sidebar
-            session={session}
-            onSearch={() => setPaletteOpen(true)}
-            onAddItem={overlays.openAddItem}
-            onNewProject={handleNewProject}
+      <PanelSlotContext.Provider value={panelSlot}>
+        <OverlayContext.Provider value={overlays}>
+          <div className="flex min-h-screen flex-col bg-app text-primary md:flex-row">
+            <Sidebar
+              session={session}
+              onSearch={() => setPaletteOpen(true)}
+              onAddItem={overlays.openAddItem}
+              onNewProject={handleNewProject}
+            />
+            <main className="min-w-0 flex-1 border-l bg-surface px-4 py-6 md:px-8 md:pt-12">
+              <div className="mx-auto max-w-5xl">{children}</div>
+            </main>
+            <div
+              ref={panelSlotRef}
+              className="empty:hidden lg:sticky lg:top-0 lg:h-screen lg:self-start"
+            />
+          </div>
+          <AppCommands onNewProject={handleNewProject} />
+          <AppCommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
+          <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
+          <AddItemDialog
+            open={adding}
+            file={addingFile}
+            onClose={() => {
+              setAdding(false);
+              setAddingFile(undefined);
+            }}
           />
-          <main className="min-w-0 flex-1 border-l bg-surface px-4 py-6 md:px-8 md:pt-12">
-            <div className="mx-auto max-w-5xl">{children}</div>
-          </main>
-        </div>
-        <AppCommands onNewProject={handleNewProject} />
-        <AppCommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
-        <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
-        <AddItemDialog
-          open={adding}
-          file={addingFile}
-          onClose={() => {
-            setAdding(false);
-            setAddingFile(undefined);
-          }}
-        />
-        <ImportDialog
-          open={importDialog !== undefined}
-          file={importDialog?.file}
-          onClose={() => setImportDialog(undefined)}
-        />
-        <ExportDialog
-          open={exportDialog !== undefined}
-          query={exportDialog?.query}
-          onClose={() => setExportDialog(undefined)}
-        />
-        <SmartViewDialog state={smartViewDialog} onClose={() => setSmartViewDialog(undefined)} />
-        <ProjectDialog state={projectDialog} onClose={() => setProjectDialog(undefined)} />
-        <AddFeedDialog
-          open={addingFeed !== undefined}
-          initialUrl={addingFeed?.url}
-          onClose={() => setAddingFeed(undefined)}
-        />
-        <FeedDialogs state={feedDialog} onClose={() => setFeedDialog(undefined)} />
-        <DeleteProjectDialog
-          project={deletingProject}
-          onClose={() => setDeletingProject(undefined)}
-        />
-      </OverlayContext.Provider>
+          <ImportDialog
+            open={importDialog !== undefined}
+            file={importDialog?.file}
+            onClose={() => setImportDialog(undefined)}
+          />
+          <ExportDialog
+            open={exportDialog !== undefined}
+            query={exportDialog?.query}
+            onClose={() => setExportDialog(undefined)}
+          />
+          <SmartViewDialog state={smartViewDialog} onClose={() => setSmartViewDialog(undefined)} />
+          <ProjectDialog state={projectDialog} onClose={() => setProjectDialog(undefined)} />
+          <AddFeedDialog
+            open={addingFeed !== undefined}
+            initialUrl={addingFeed?.url}
+            onClose={() => setAddingFeed(undefined)}
+          />
+          <FeedDialogs state={feedDialog} onClose={() => setFeedDialog(undefined)} />
+          <DeleteProjectDialog
+            project={deletingProject}
+            onClose={() => setDeletingProject(undefined)}
+          />
+        </OverlayContext.Provider>
+      </PanelSlotContext.Provider>
     </SessionContext.Provider>
   );
 }

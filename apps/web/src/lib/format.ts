@@ -77,3 +77,21 @@ export function formatDuration(totalSeconds: number): string {
   if (hours === 0) return `${minutes}:${seconds}`;
   return `${hours}:${String(minutes).padStart(2, "0")}:${seconds}`;
 }
+
+const monthYear = new Intl.DateTimeFormat(undefined, { month: "short", year: "numeric" });
+
+// "Apr 2019".
+export function formatMonthYear(iso: string): string {
+  return monthYear.format(new Date(iso));
+}
+
+// "today, 11:36", "yesterday, 11:36", "Nov 12, 11:36".
+export function formatSavedAt(iso: string, now: Date = new Date()): string {
+  const date = new Date(iso);
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  let day = monthDay.format(date);
+  if (date.toDateString() === now.toDateString()) day = "today";
+  else if (date.toDateString() === yesterday.toDateString()) day = "yesterday";
+  return `${day}, ${timeFormat.format(date)}`;
+}

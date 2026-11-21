@@ -2,6 +2,7 @@ import { AppError } from "@hako/errors";
 import { readLimited } from "../http/read-limited.js";
 import { maxImageBytes } from "../images/image-limits.js";
 import type { AcceptsType } from "../models/accepts-type.js";
+import type { FetchApi } from "../models/fetch-api.js";
 import type { FetchFeed } from "../models/fetch-feed.js";
 import type { FetchImage } from "../models/fetch-image.js";
 import type { FetchJson } from "../models/fetch-json.js";
@@ -140,7 +141,7 @@ function createFetcher(options: PageFetcherOptions) {
       }
       if (!options.allowPrivate) await assertHostAllowed(url.hostname, resolveHost);
 
-      const res = await transport({ url, headers, signal });
+      const res = await transport({ url, method: "GET", headers, signal });
       const location = redirectStatuses.has(res.status) ? res.header("location") : undefined;
       if (location !== undefined) {
         res.discard();
@@ -286,5 +287,74 @@ export function createImageFetcher(options: PageFetcherOptions): FetchImage {
       });
     }
     return { url: res.url, bytes: res.bytes };
+  };
+}
+
+const echoedHeaders = ["content-type", "location"];
+
+// A `fetch` for libraries that make their own API calls (Defuddle's YouTube extractor): same
+// guard, timeout and size limit as pages. GET follows redirects; POST returns the redirect as is.
+export function createGuardedFetch(options: PageFetcherOptions): FetchApi {
+  const resolveHost = options.resolveHost ?? resolveWithDns;
+  const transport =
+    options.transport ??
+    createNodeHttpTransport(options.allowPrivate ? undefined : guardedLookup(resolveHost));
+  const timeoutMs = options.timeoutMs ?? 15_000;
+  const maxBytes = options.maxBytes ?? 5 * 1024 * 1024;
+  const maxRedirects = options.maxRedirects ?? 5;
+
+  return async (input, init) => {
+    const request = new Request(input, init);
+    const method = request.method;
+    if (method !== "GET" && method !== "POST") {
+      throw fetchError("fetch_blocked", "Only GET and POST requests can be sent", { method });
+    }
+    const body = method === "POST" ? await request.text() : undefined;
+    const headers = Object.fromEntries(request.headers);
+    const signal = AbortSignal.any([request.signal, AbortSignal.timeout(timeoutMs)]);
+    let url = new URL(request.url);
+    try {
+      for (let redirects = 0; ; redirects++) {
+        if (url.protocol !== "http:" && url.protocol !== "https:") {
+          throw fetchError("fetch_blocked", "Only http and https pages can be fetched", {
+            url: url.toString(),
+          });
+        }
+        if (!options.allowPrivate) await assertHostAllowed(url.hostname, resolveHost);
+
+        const res = await transport({
+          url,
+          method,
+          headers,
+          signal,
+          ...(body !== undefined && { body }),
+        });
+        const location = redirectStatuses.has(res.status) ? res.header("location") : undefined;
+        if (location !== undefined && method === "GET") {
+          res.discard();
+          if (redirects >= maxRedirects) {
+            throw fetchError("fetch_too_many_redirects", "The page redirects too many times", {
+              maxRedirects,
+            });
+          }
+          url = new URL(location, url);
+          continue;
+        }
+
+        const responseHeaders = new Headers();
+        for (const name of echoedHeaders) {
+          const value = res.header(name);
+          if (value !== undefined) responseHeaders.set(name, value);
+        }
+        const responseInit = { status: res.status, headers: responseHeaders };
+        if (res.status === 204 || res.status === 205 || res.status === 304) {
+          res.discard();
+          return new Response(null, responseInit);
+        }
+        return new Response(await readLimited(res, maxBytes), responseInit);
+      }
+    } catch (err) {
+      throw toFetchError(err, signal, url.toString(), timeoutMs);
+    }
   };
 }

@@ -172,6 +172,8 @@ export function createItemsRepository(db: DbExecutor): ItemsRepository {
           type: result.type,
           description: result.description ?? null,
           siteName: result.siteName ?? null,
+          author: result.author ?? null,
+          publishedAt: result.publishedAt ?? null,
           faviconUrl: result.faviconUrl ?? null,
           imageUrl: result.imageUrl ?? null,
           lang: result.lang ?? null,

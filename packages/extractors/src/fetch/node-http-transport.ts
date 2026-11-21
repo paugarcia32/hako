@@ -22,12 +22,20 @@ function decompressed(res: IncomingMessage): Readable {
 }
 
 export function createNodeHttpTransport(lookup?: LookupFunction): HttpTransport {
-  return ({ url, headers, signal }) =>
+  return ({ url, method, headers, signal, body }) =>
     new Promise((resolve, reject) => {
       const client = url.protocol === "https:" ? https : http;
       const req = client.request(
         url,
-        { method: "GET", headers, signal, ...(lookup && { lookup }) },
+        {
+          method,
+          headers:
+            body === undefined
+              ? headers
+              : { ...headers, "Content-Length": String(Buffer.byteLength(body)) },
+          signal,
+          ...(lookup && { lookup }),
+        },
         (res) => {
           resolve({
             status: res.statusCode ?? 0,
@@ -41,6 +49,6 @@ export function createNodeHttpTransport(lookup?: LookupFunction): HttpTransport 
         },
       );
       req.on("error", reject);
-      req.end();
+      req.end(body);
     });
 }

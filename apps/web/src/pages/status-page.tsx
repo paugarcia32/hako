@@ -37,13 +37,17 @@ export function StatusPage({
   emptyDescription,
   emptyTone,
 }: Props) {
-  const { layout = "list", sort = "newest" } = StatusPageSearch.parse(useSearch({ strict: false }));
+  const {
+    layout = "list",
+    sort = "newest",
+    item,
+  } = StatusPageSearch.parse(useSearch({ strict: false }));
   const counts = useQuery(itemStatusCountsQuery);
   const navigate = useNavigate();
   const overlays = useOverlays();
 
   function setSearch(changes: StatusPageSearch) {
-    void navigate({ to: ".", search: { layout, sort, ...changes } });
+    void navigate({ to: ".", search: { layout, sort, ...(item && { item }), ...changes } });
   }
 
   return (

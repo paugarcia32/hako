@@ -14,6 +14,7 @@ export { buildOpml, parseOpml } from "./feeds/opml.js";
 export { parseFeed } from "./feeds/parse-feed.js";
 export {
   createFeedFetcher,
+  createGuardedFetch,
   createImageFetcher,
   createJsonFetcher,
   createPageFetcher,
@@ -37,8 +38,15 @@ export type { DroppedFields } from "./models/dropped-fields.js";
 export type { ExportEntry } from "./models/export-entry.js";
 export type { ExtractArticle } from "./models/extract-article.js";
 export type { ExtractedArticle } from "./models/extracted-article.js";
+export type {
+  ExtractedTranscript,
+  TranscriptChapter,
+  TranscriptSegment,
+} from "./models/extracted-transcript.js";
+export type { ExtractionLogger } from "./models/extraction-logger.js";
 export type { FeedCandidate } from "./models/feed-candidate.js";
 export { type FeedKind, feedKinds } from "./models/feed-kind.js";
+export type { FetchApi } from "./models/fetch-api.js";
 export type { FetchFeed } from "./models/fetch-feed.js";
 export type { FetchedFile } from "./models/fetch-file.js";
 export type { FetchImage } from "./models/fetch-image.js";
@@ -61,6 +69,7 @@ export type { MarkdownChunk } from "./models/markdown-chunk.js";
 export { type MediaKind, mediaKinds } from "./models/media-kind.js";
 export type { OcrEngine } from "./models/ocr-engine.js";
 export type { OpmlFeed } from "./models/opml-feed.js";
+export type { PageByline } from "./models/page-byline.js";
 export type { PageFetcherOptions } from "./models/page-fetcher-options.js";
 export type { PageMedia } from "./models/page-media.js";
 export type { ParsedEntry } from "./models/parsed-entry.js";
@@ -80,4 +89,6 @@ export type { ZipWriter } from "./models/zip-writer.js";
 export { createOcrEngine } from "./ocr/create-ocr-engine.js";
 export { imageToPng } from "./ocr/image-to-png.js";
 export { parseIsoDuration } from "./strategies/parse-iso-duration.js";
+export { readPageByline } from "./strategies/read-byline.js";
 export { readPageMedia } from "./strategies/read-media.js";
+export { readYoutubeTranscript } from "./strategies/read-youtube-transcript.js";

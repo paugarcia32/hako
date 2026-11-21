@@ -5,7 +5,7 @@ import { FetchItemPayload } from "@hako/schemas";
 import { ExternalError } from "../errors.js";
 import { convertLinkToFile } from "../files/convert-link-to-file.js";
 import { storeItemImageJob } from "../images/image-jobs.js";
-import { toNewChunks } from "../search/to-new-chunks.js";
+import { itemChunks } from "../search/item-chunks.js";
 import { readArchiveFallback } from "../settings/archive-fallback.js";
 import type { FetchItemHandlerDeps } from "./models/fetch-item-handler-deps.js";
 
@@ -56,13 +56,23 @@ export function createFetchItemHandler(deps: FetchItemHandlerDeps): JobHandler<F
       const article = outcome.result;
       const hasText = article.wordCount >= minArticleWords;
       const type = article.kind ?? (hasText ? "article" : "link");
-      const chunks = hasText ? toNewChunks(article.contentMd) : [];
+      const { transcript } = article;
+      const chunks = itemChunks(hasText ? article.contentMd : undefined, transcript);
 
       const saved = store.transaction((repos) => {
         const current = repos.items.findById(itemId);
         if (!current) return false;
         const now = deps.now();
-        const { contentMd, wordCount, title: extracted, via, kind: _kind, ...metadata } = article;
+        const {
+          contentMd,
+          wordCount,
+          title: extracted,
+          via,
+          kind: _kind,
+          publishedAt,
+          transcript: _transcript,
+          ...metadata
+        } = article;
         // What the user wrote by hand wins over anything fetched.
         const edited = new Set(current.editedFields);
         const keepsText = edited.has("content");
@@ -70,6 +80,7 @@ export function createFetchItemHandler(deps: FetchItemHandlerDeps): JobHandler<F
         const title = titleIsUser ? undefined : extracted;
         const result: ItemFetchResult = {
           ...metadata,
+          ...(publishedAt && { publishedAt: new Date(publishedAt) }),
           title: title ?? current.title,
           titleSource: title ? "extracted" : current.titleSource,
           type,
@@ -99,6 +110,11 @@ export function createFetchItemHandler(deps: FetchItemHandlerDeps): JobHandler<F
           deps.enqueue(storeItemImageJob(itemId, outcome.imageCandidates), repos.jobs);
         }
         if (keepsText) return true;
+        if (transcript) {
+          repos.itemTranscripts.replace({ itemId, ...transcript, updatedAt: now });
+        } else {
+          repos.itemTranscripts.delete(itemId);
+        }
         if (hasText) {
           repos.itemContent.upsert({
             itemId,

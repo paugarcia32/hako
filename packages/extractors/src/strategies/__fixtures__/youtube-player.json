@@ -1,0 +1,20 @@
+{
+  "playabilityStatus": { "status": "OK" },
+  "captions": {
+    "playerCaptionsTracklistRenderer": {
+      "captionTracks": [
+        {
+          "baseUrl": "https://www.youtube.com/api/timedtext?v=abcDEF12345&lang=en&kind=asr&exp=xpe",
+          "name": { "simpleText": "English (auto-generated)" },
+          "languageCode": "en",
+          "kind": "asr"
+        },
+        {
+          "baseUrl": "https://www.youtube.com/api/timedtext?v=abcDEF12345&lang=en-GB&exp=xpe",
+          "name": { "simpleText": "English (UK)" },
+          "languageCode": "en-GB"
+        }
+      ]
+    }
+  }
+}

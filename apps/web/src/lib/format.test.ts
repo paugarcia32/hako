@@ -4,7 +4,9 @@ import {
   formatCount,
   formatDuration,
   formatItemCount,
+  formatMonthYear,
   formatRowDate,
+  formatSavedAt,
 } from "./format.js";
 
 const now = new Date(2026, 10, 18, 15, 0);
@@ -72,5 +74,22 @@ describe("formatDuration", () => {
     [36000, "10:00:00"],
   ])("formats %i seconds as %s", (seconds, text) => {
     expect(formatDuration(seconds)).toBe(text);
+  });
+});
+
+describe("formatSavedAt", () => {
+  it("names today and yesterday", () => {
+    expect(formatSavedAt(at(2026, 10, 18, 11, 36), now)).toMatch(/^today, /);
+    expect(formatSavedAt(at(2026, 10, 17, 11, 36), now)).toMatch(/^yesterday, /);
+  });
+
+  it("uses the day for older dates", () => {
+    expect(formatSavedAt(at(2026, 9, 3, 11, 36), now)).toMatch(/^(?!today|yesterday).*3.*, /i);
+  });
+});
+
+describe("formatMonthYear", () => {
+  it("shows the month and the year", () => {
+    expect(formatMonthYear(at(2019, 3, 15, 12, 0))).toContain("2019");
   });
 });

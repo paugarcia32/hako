@@ -34,6 +34,8 @@ const designSystemNames = [
   "sort",
   "filter",
   "chevronDown",
+  "chevronUp",
+  "expand",
   "chevronRight",
   "copy",
   "key",

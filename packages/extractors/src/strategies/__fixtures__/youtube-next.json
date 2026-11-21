@@ -1,0 +1,26 @@
+{
+  "playerOverlays": {
+    "playerOverlayRenderer": {
+      "decoratedPlayerBarRenderer": {
+        "decoratedPlayerBarRenderer": {
+          "playerBar": {
+            "multiMarkersPlayerBarRenderer": {
+              "markersMap": [
+                {
+                  "key": "DESCRIPTION_CHAPTERS",
+                  "value": {
+                    "chapters": [
+                      { "chapterRenderer": { "title": { "simpleText": "Intro" }, "timeRangeStartMillis": 0 } },
+                      { "chapterRenderer": { "title": { "simpleText": "Designing the PCB" }, "timeRangeStartMillis": 190000 } },
+                      { "chapterRenderer": { "title": { "simpleText": "Firmware" }, "timeRangeStartMillis": 1245000 } }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

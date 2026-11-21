@@ -55,11 +55,18 @@ function toArchiveItem(store: Store, item: ItemRecord): HakoArchiveItem {
   if (item.url) archived.url = item.url;
   if (item.description) archived.description = item.description;
   if (item.siteName) archived.siteName = item.siteName;
+  if (item.author) archived.author = item.author;
+  if (item.publishedAt) archived.publishedAt = item.publishedAt.toISOString();
   if (item.project) archived.project = item.project.name;
   if (item.readAt) archived.readAt = item.readAt.toISOString();
   if (item.archivedAt) archived.archivedAt = item.archivedAt.toISOString();
   const content = store.itemContent.find(item.id)?.contentMd;
   if (content) archived.content = content;
+  const transcript = store.itemTranscripts.find(item.id);
+  if (transcript) {
+    const { language, auto, segments, chapters } = transcript;
+    archived.transcript = { language, auto, segments, chapters };
+  }
   if (item.file) {
     archived.file = {
       path: archiveFilePath(item.id, item.title, item.file.kind),

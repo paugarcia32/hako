@@ -1,5 +1,8 @@
 import { ItemStatus } from "@hako/schemas";
-import { z } from "zod";
+import type { z } from "zod";
+import { ItemPanelSearch } from "./item-panel-search.js";
 
-export const StatusSearch = z.object({ status: ItemStatus.optional().catch(undefined) });
+export const StatusSearch = ItemPanelSearch.extend({
+  status: ItemStatus.optional().catch(undefined),
+});
 export type StatusSearch = z.infer<typeof StatusSearch>;

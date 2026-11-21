@@ -1,3 +1,4 @@
+import { createStore } from "@hako/db";
 import type { FetchPage } from "@hako/extractors";
 import {
   DeleteItemResponse,
@@ -177,6 +178,47 @@ describe("GET /api/items/:id", () => {
     const list = await (await api.get("/api/items")).text();
     expect(list).toContain("A long read");
     expect(list).not.toContain("contentMd");
+  });
+
+  it("returns the author, publication date and transcript, and none when the item has none", async () => {
+    const { api, container } = await setUp(fakeFetch);
+    const { item } = await saveItem(api, { url: "https://example.com/video" });
+    await container.jobs.runDue();
+    const bare = ItemDetail.parse(await (await api.get(`/api/items/${item.id}`)).json());
+    expect(bare.transcript).toBeUndefined();
+
+    const store = createStore(container.db);
+    const at = new Date("2026-03-01T10:00:00.000Z");
+    store.items.saveFetchResult(item.id, {
+      title: "A talk",
+      titleSource: "extracted",
+      type: "video",
+      fetchStatus: "ok",
+      fetchedAt: at,
+      updatedAt: at,
+      author: "Ada Lovelace",
+      publishedAt: at,
+    });
+    store.itemTranscripts.replace({
+      itemId: item.id,
+      language: "en",
+      auto: true,
+      segments: [{ start: 0, text: "Hello" }],
+      chapters: [{ start: 0, title: "Intro" }],
+      updatedAt: at,
+    });
+
+    const detail = ItemDetail.parse(await (await api.get(`/api/items/${item.id}`)).json());
+    expect(detail).toMatchObject({
+      author: "Ada Lovelace",
+      publishedAt: "2026-03-01T10:00:00.000Z",
+      transcript: {
+        language: "en",
+        auto: true,
+        segments: [{ start: 0, text: "Hello" }],
+        chapters: [{ start: 0, title: "Intro" }],
+      },
+    });
   });
 
   it("shows the error code of a failed fetch", async () => {

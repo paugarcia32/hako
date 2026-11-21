@@ -1,8 +1,8 @@
 import { ExternalError } from "@hako/errors";
 import { Defuddle } from "defuddle/node";
-import { parseHTML } from "linkedom";
 import type { ExtractArticle } from "../models/extract-article.js";
 import type { ExtractedArticle } from "../models/extracted-article.js";
+import { parseDocument } from "./parse-document.js";
 
 function text(value: string | undefined): string | undefined {
   const trimmed = value?.replace(/\s+/g, " ").trim();
@@ -14,16 +14,6 @@ function absoluteHttpUrl(value: string | undefined, base: string): string | unde
   if (!raw || !URL.canParse(raw, base)) return undefined;
   const url = new URL(raw, base);
   return url.protocol === "http:" || url.protocol === "https:" ? url.toString() : undefined;
-}
-
-function parseDocument(html: string, url: string) {
-  const { document } = parseHTML(html);
-  // Same polyfills as Defuddle's own linkedom adapter: it reads these DOM APIs.
-  Object.assign(document, { styleSheets: [], URL: url });
-  if (document.defaultView && !document.defaultView.getComputedStyle) {
-    Object.assign(document.defaultView, { getComputedStyle: () => ({ display: "" }) });
-  }
-  return document;
 }
 
 export const extractArticle: ExtractArticle = async (html, url) => {

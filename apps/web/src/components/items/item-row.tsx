@@ -15,6 +15,7 @@ import { appendFilter } from "../../lib/append-filter.js";
 import { fetchReason } from "../../lib/fetch-error-message.js";
 import { fileDetails } from "../../lib/file-details.js";
 import { domainOf, formatDuration, formatRowDate } from "../../lib/format.js";
+import { onPlainClick } from "../../lib/on-plain-click.js";
 import { colorToken } from "../../lib/smart-view-color.js";
 import { Favicon } from "./favicon.js";
 import { ItemActions } from "./item-actions.js";
@@ -29,6 +30,8 @@ type Props = {
   // Some row of the list is selected: checkboxes stay visible.
   selecting?: boolean;
   onSelectedChange?(selected: boolean): void;
+  open?: boolean;
+  onOpen(id: string): void;
 };
 
 const maxTags = 2;
@@ -41,6 +44,8 @@ export function ItemRow({
   selected = false,
   selecting = false,
   onSelectedChange,
+  open = false,
+  onOpen,
 }: Props) {
   const [active, setActive] = useState(false);
   const pending = item.fetchStatus === "pending";
@@ -54,6 +59,7 @@ export function ItemRow({
         "group/row relative flex flex-col justify-center gap-1 rounded-md border border-transparent px-3 transition-colors duration-fast ease-out focus-within:border-strong focus-within:bg-hover hover:bg-hover",
         hasSnippets ? "min-h-row-height py-1" : "h-row-height",
         selected && "bg-accent-soft",
+        open && "border-strong bg-hover",
       )}
     >
       <div className="relative flex min-h-5 items-center gap-3">
@@ -87,6 +93,7 @@ export function ItemRow({
             to="/items/$itemId"
             params={{ itemId: item.id }}
             search={{}}
+            onClick={(event) => onPlainClick(event, () => onOpen(item.id))}
             className={
               pending
                 ? "min-w-0 truncate font-mono text-mono-xs text-tertiary no-underline"

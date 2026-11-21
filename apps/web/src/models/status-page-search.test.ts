@@ -13,6 +13,11 @@ describe("StatusPageSearch", () => {
     expect(StatusPageSearch.parse({})).toEqual({});
   });
 
+  it("keeps the open item id and drops an empty one", () => {
+    expect(StatusPageSearch.parse({ item: "abc" })).toEqual({ item: "abc" });
+    expect(StatusPageSearch.parse({ item: "" })).toEqual({});
+  });
+
   it("drops invalid values and relevance", () => {
     expect(StatusPageSearch.parse({ layout: "grid", sort: "relevance" })).toEqual({});
   });

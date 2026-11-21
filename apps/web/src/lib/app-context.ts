@@ -13,6 +13,7 @@ export const ThemeContext = createContext<ThemeState | undefined>(undefined);
 export const OverlayContext = createContext<OverlayState | undefined>(undefined);
 export const OperationsContext = createContext<OperationStack | undefined>(undefined);
 export const SessionContext = createContext<SignedInSession | undefined>(undefined);
+export const PanelSlotContext = createContext<HTMLElement | undefined>(undefined);
 
 function required<T>(value: T | undefined, name: string): T {
   if (value === undefined) throw new Error(`${name} is missing from the component tree`);

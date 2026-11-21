@@ -146,6 +146,8 @@ export function createItemService(deps: ItemServiceDeps): ItemService {
       const found: ItemWithContent = { item };
       const content = store.itemContent.find(id);
       if (content) found.content = content;
+      const transcript = store.itemTranscripts.find(id);
+      if (transcript) found.transcript = transcript;
       const fetchJob = store.jobs.latestForTarget(contentJobTypeOf(item.type), "item", id);
       if (fetchJob) found.fetchJob = fetchJob;
       return found;

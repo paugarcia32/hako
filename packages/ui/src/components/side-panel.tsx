@@ -9,10 +9,21 @@ type Props = {
   footer?: ReactNode;
   onClose?(): void;
   children: ReactNode;
+  // Without padding the content lays out its own sections edge to edge.
+  flush?: boolean;
   className?: string;
 };
 
-export function SidePanel({ label, crumb, actions, footer, onClose, children, className }: Props) {
+export function SidePanel({
+  label,
+  crumb,
+  actions,
+  footer,
+  onClose,
+  flush,
+  children,
+  className,
+}: Props) {
   useEffect(() => {
     if (!onClose) return;
     const close = onClose;
@@ -35,7 +46,7 @@ export function SidePanel({ label, crumb, actions, footer, onClose, children, cl
         {actions}
         {onClose && <IconButton icon="x" label="Close" kbd="Esc" onClick={onClose} />}
       </div>
-      <div className="flex-1 overflow-auto p-6">{children}</div>
+      <div className={cx("flex-1 overflow-auto", !flush && "p-6")}>{children}</div>
       {footer && <div className="shrink-0 border-t px-6 py-3">{footer}</div>}
     </aside>
   );

@@ -21,6 +21,8 @@ import { itemStatuses } from "../models/item-status.js";
 import { itemTypes } from "../models/item-type.js";
 import { tagStatuses } from "../models/tag-status.js";
 import { titleSources } from "../models/title-source.js";
+import type { TranscriptChapter } from "../models/transcript-chapter.js";
+import type { TranscriptSegment } from "../models/transcript-segment.js";
 import { feeds } from "./feeds.js";
 
 const timestamp = (name: string) => integer(name, { mode: "timestamp_ms" });
@@ -106,6 +108,8 @@ export const items = sqliteTable(
     }),
     description: text("description"),
     siteName: text("site_name"),
+    author: text("author"),
+    publishedAt: timestamp("published_at"),
     faviconUrl: text("favicon_url"),
     imageUrl: text("image_url"),
     // Hako's own copy of the item's image (see `assets`).
@@ -195,6 +199,19 @@ export const itemContent = sqliteTable("item_content", {
   wordCount: integer("word_count").notNull(),
   extractedAt: timestamp("extracted_at").notNull(),
   indexVersion: integer("index_version"),
+});
+
+// The transcript a video's fetch found; replaced on every fetch and gone when a fetch finds none.
+export const itemTranscripts = sqliteTable("item_transcripts", {
+  itemId: text("item_id")
+    .primaryKey()
+    .references(() => items.id, { onDelete: "cascade" }),
+  language: text("language").notNull(),
+  auto: integer("auto", { mode: "boolean" }).notNull(),
+  segments: text("segments", { mode: "json" }).$type<TranscriptSegment[]>().notNull(),
+  chapters: text("chapters", { mode: "json" }).$type<TranscriptChapter[]>().notNull(),
+  createdAt: timestamp("created_at").notNull(),
+  updatedAt: timestamp("updated_at").notNull(),
 });
 
 export const notes = sqliteTable(

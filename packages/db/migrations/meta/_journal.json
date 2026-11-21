@@ -155,6 +155,13 @@
       "when": 1795272548700,
       "tag": "0021_video_post_types",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "6",
+      "when": 1795273180829,
+      "tag": "0022_item_author_transcript",
+      "breakpoints": true
     }
   ]
 }

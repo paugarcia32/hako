@@ -3,8 +3,8 @@ import type { JobHandler } from "@hako/jobs";
 import { IndexItemPayload } from "@hako/schemas";
 import { indexFileText } from "../files/index-file-text.js";
 import { indexNote } from "../notes/note-text.js";
+import { itemChunks } from "./item-chunks.js";
 import type { IndexItemHandlerDeps } from "./models/index-item-handler-deps.js";
-import { toNewChunks } from "./to-new-chunks.js";
 
 export function createIndexItemHandler({
   store,
@@ -28,13 +28,9 @@ export function createIndexItemHandler({
           return read ? indexFileText(repos, item) : 0;
         }
         const content = repos.itemContent.find(itemId);
-        if (!content) {
-          repos.chunks.deleteForItem(itemId);
-          return 0;
-        }
-        const chunks = toNewChunks(content.contentMd);
+        const chunks = itemChunks(content?.contentMd, repos.itemTranscripts.find(itemId));
         repos.chunks.replaceForItem(itemId, chunks);
-        repos.itemContent.setIndexVersion(itemId, chunkerVersion);
+        if (content) repos.itemContent.setIndexVersion(itemId, chunkerVersion);
         return chunks.length;
       });
       log.debug({ itemId, chunkCount, chunkerVersion }, "item indexed");

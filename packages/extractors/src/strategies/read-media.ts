@@ -60,9 +60,15 @@ export function readPageMedia(page: FetchedPage): PageMedia {
 export function withPageMedia(result: StrategyResult, media: PageMedia): StrategyResult {
   const kind = result.kind ?? media.kind;
   const durationSeconds = result.durationSeconds ?? media.durationSeconds;
+  const author = result.author ?? media.author;
+  const publishedAt = result.publishedAt ?? media.publishedAt;
+  const transcript = result.transcript ?? media.transcript;
   return {
     ...result,
     ...(kind && { kind }),
     ...(durationSeconds !== undefined && { durationSeconds }),
+    ...(author && { author }),
+    ...(publishedAt && { publishedAt }),
+    ...(transcript && { transcript }),
   };
 }

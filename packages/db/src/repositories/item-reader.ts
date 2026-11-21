@@ -162,6 +162,8 @@ export function createItemReader(db: DbExecutor) {
         if (item.urlNormalized !== null) record.urlNormalized = item.urlNormalized;
         if (item.description) record.description = item.description;
         if (item.siteName) record.siteName = item.siteName;
+        if (item.author) record.author = item.author;
+        if (item.publishedAt) record.publishedAt = item.publishedAt;
         if (item.faviconUrl) record.faviconUrl = item.faviconUrl;
         if (item.imageUrl) record.imageUrl = item.imageUrl;
         if (item.lang) record.lang = item.lang;

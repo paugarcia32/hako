@@ -1,7 +1,7 @@
 import type { ItemContentRecord, ItemType, Repositories } from "@hako/db";
 import { chunkerVersion } from "@hako/extractors";
 import { minArticleWords } from "../ingestion/fetch-item-handler.js";
-import { toNewChunks } from "../search/to-new-chunks.js";
+import { itemChunks } from "../search/item-chunks.js";
 
 export function countWords(text: string): number {
   const trimmed = text.trim();
@@ -21,10 +21,13 @@ export function storeItemText(
   content: Pick<ItemContentRecord, "contentMd" | "wordCount" | "extractedAt">,
 ): void {
   repos.itemContent.upsert({ itemId, ...content, indexVersion: chunkerVersion });
-  repos.chunks.replaceForItem(itemId, toNewChunks(content.contentMd));
+  repos.chunks.replaceForItem(
+    itemId,
+    itemChunks(content.contentMd, repos.itemTranscripts.find(itemId)),
+  );
 }
 
 export function dropItemText(repos: Repositories, itemId: string): void {
   repos.itemContent.delete(itemId);
-  repos.chunks.replaceForItem(itemId, []);
+  repos.chunks.replaceForItem(itemId, itemChunks(undefined, repos.itemTranscripts.find(itemId)));
 }

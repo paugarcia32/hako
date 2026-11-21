@@ -1,5 +1,5 @@
 import type { ItemSummary } from "@hako/schemas";
-import { cx, Input, TagChip, useToast } from "@hako/ui";
+import { cx, Icon, Input, TagChip, useToast } from "@hako/ui";
 import { useQuery } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { errorMessage } from "../../lib/error-message.js";
@@ -12,13 +12,16 @@ import { SimilarTagsHint } from "../tags/similar-tags-hint.js";
 type Props = {
   item: ItemSummary;
   autoFocus?: boolean;
+  // Shows an "Add tag" button that opens the field, instead of the field itself.
+  collapsed?: boolean;
   className?: string;
 };
 
-export function ItemTagsEditor({ item, autoFocus, className }: Props) {
+export function ItemTagsEditor({ item, autoFocus, collapsed, className }: Props) {
   const toast = useToast();
   const tags = useQuery(tagsQuery);
   const [newTags, setNewTags] = useState("");
+  const [adding, setAdding] = useState(false);
   const update = useLibraryMutation(
     (next: string[], mutation) => hako.items.update(item.id, { tags: next }, mutation),
     {},
@@ -68,28 +71,42 @@ export function ItemTagsEditor({ item, autoFocus, className }: Props) {
           <TagChip key={tag} label={tag} size="md" onRemove={() => removeTag(tag)} />
         ),
       )}
-      <div className="flex flex-col gap-1">
-        <form onSubmit={addTags}>
-          <Input
-            size="sm"
-            aria-label="Add tags"
-            placeholder="Add tag"
-            value={newTags}
-            autoFocus={autoFocus}
-            onChange={(e) => setNewTags(e.target.value)}
-            className="w-32"
+      {collapsed && !adding ? (
+        <button
+          type="button"
+          onClick={() => setAdding(true)}
+          className="inline-flex h-control-sm cursor-pointer items-center gap-1 rounded-sm px-2 text-tertiary text-xs transition-colors duration-fast ease-out hover:bg-hover hover:text-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus-ring"
+        >
+          <Icon name="plus" size="nav" />
+          Add tag
+        </button>
+      ) : (
+        <div className="flex flex-col gap-1">
+          <form onSubmit={addTags}>
+            <Input
+              size="sm"
+              aria-label="Add tags"
+              placeholder="Add tag"
+              value={newTags}
+              autoFocus={autoFocus || collapsed}
+              onChange={(e) => setNewTags(e.target.value)}
+              onBlur={() => {
+                if (collapsed && !newTags.trim()) setAdding(false);
+              }}
+              className="w-32"
+            />
+          </form>
+          <SimilarTagsHint
+            name={parseTags(newTags).at(-1) ?? ""}
+            exclude={item.tags}
+            onPick={(tag) => {
+              const typed = parseTags(newTags).slice(0, -1);
+              setNewTags("");
+              addNames([...typed, tag.name]);
+            }}
           />
-        </form>
-        <SimilarTagsHint
-          name={parseTags(newTags).at(-1) ?? ""}
-          exclude={item.tags}
-          onPick={(tag) => {
-            const typed = parseTags(newTags).slice(0, -1);
-            setNewTags("");
-            addNames([...typed, tag.name]);
-          }}
-        />
-      </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { extractArticle } from "../extract/extract-article.js";
 import { fetchError } from "../fetch/fetch-error.js";
+import type { FetchApi } from "../models/fetch-api.js";
 import type { FetchJson } from "../models/fetch-json.js";
 import type { FetchPage } from "../models/fetch-page.js";
 import type { FetchStep } from "../models/fetch-step.js";
@@ -21,6 +22,10 @@ const youtube = readFileSync(
   "utf8",
 );
 const url = "https://forum.example/t/1";
+
+const noApi: FetchApi = async (input) => {
+  throw new Error(`no API for ${String(input)}`);
+};
 
 const noJson: FetchJson = async (requested) => {
   throw new Error(`no JSON for ${requested}`);
@@ -45,6 +50,7 @@ function setUp(
   const fetchItem = createItemFetcher({
     fetchPage,
     fetchJson: options.fetchJson ?? noJson,
+    fetchApi: noApi,
     extractArticle,
     sites: options.sites ?? [],
   });
@@ -240,5 +246,69 @@ describe("image candidates", () => {
     });
 
     expect((await run()).imageCandidates).toEqual(["https://i.example/post.jpg"]);
+  });
+
+  describe("author, date and transcript", () => {
+    const watchUrl = "https://www.youtube.com/watch?v=abcDEF12345";
+    const watchPage = readFileSync(
+      new URL("../strategies/__fixtures__/youtube-captions-watch.html", import.meta.url),
+      "utf8",
+    );
+    const player = readFileSync(
+      new URL("../strategies/__fixtures__/youtube-player.json", import.meta.url),
+      "utf8",
+    );
+    const captions = readFileSync(
+      new URL("../strategies/__fixtures__/youtube-captions.srv3.xml", import.meta.url),
+      "utf8",
+    );
+    const youtubeApi: FetchApi = async (input, init) => {
+      const requested = String(input);
+      if (init?.method === "POST" && requested.includes("/youtubei/v1/player")) {
+        return new Response(player);
+      }
+      if (requested.includes("/api/timedtext")) return new Response(captions);
+      return new Response("{}");
+    };
+    const fetchOne = (html: string, fetchApi: FetchApi) =>
+      createItemFetcher({
+        fetchPage: async (requested) => ({ url: requested, html }),
+        fetchJson: noJson,
+        fetchApi,
+        extractArticle,
+        sites: [],
+      })(watchUrl, { archiveFallback: false, progress: () => {} });
+
+    it("adds the channel, upload date and transcript of a YouTube video", async () => {
+      const outcome = await fetchOne(watchPage, youtubeApi);
+
+      expect(outcome.result).toMatchObject({
+        kind: "video",
+        author: "Keeb Maker",
+        publishedAt: "2024-03-09T18:15:00.000Z",
+        transcript: { language: "en-GB", auto: false },
+      });
+      expect(outcome.result.transcript?.segments).toHaveLength(4);
+    });
+
+    it("still succeeds, without a transcript, when the captions cannot be fetched", async () => {
+      const outcome = await fetchOne(watchPage, noApi);
+
+      expect(outcome.result).toMatchObject({ kind: "video", author: "Keeb Maker" });
+      expect(outcome.result).not.toHaveProperty("transcript");
+    });
+
+    it("adds the byline of a regular article", async () => {
+      const html = article.replace(
+        "<head>",
+        '<head><meta name="author" content="Ada"><meta property="article:published_time" content="2024-01-02T03:04:05Z">',
+      );
+      const { run } = setUp({ pages: { [url]: html } });
+
+      expect((await run()).result).toMatchObject({
+        author: "Ada",
+        publishedAt: "2024-01-02T03:04:05.000Z",
+      });
+    });
   });
 });

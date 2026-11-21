@@ -9,9 +9,11 @@ import type { StrategyName } from "../models/strategy-name.js";
 import type { StrategyResult } from "../models/strategy-result.js";
 import { siteAdapters } from "../sites/site-adapters.js";
 import { findArchivedCopy } from "../strategies/find-archived-copy.js";
+import { readPageByline } from "../strategies/read-byline.js";
 import { readPageMedia, withPageMedia } from "../strategies/read-media.js";
 import { pageImages, readMetadata } from "../strategies/read-metadata.js";
 import { readOembed } from "../strategies/read-oembed.js";
+import { readYoutubeTranscript } from "../strategies/read-youtube-transcript.js";
 
 // The site blocks or limits Hako: other public routes may still work. Any other page error
 // (gone, DNS, timeout, private address…) is about the page itself, so it's final.
@@ -86,7 +88,9 @@ export function createItemFetcher(deps: ItemFetcherDeps): FetchItem {
       page = await deps.fetchPage(url);
       progress("extracting_text");
       const article = await deps.extractArticle(page.html, page.url);
-      media = readPageMedia(page);
+      media = { ...readPageMedia(page), ...readPageByline(page) };
+      const transcript = await readYoutubeTranscript(page, deps.fetchApi, deps.logger);
+      if (transcript) media.transcript = transcript;
       const result = withPageMedia({ ...article, via: "page" }, media);
       const assessment = assessPage(page.html, url, article);
       if (assessment.ok) return ok(result);

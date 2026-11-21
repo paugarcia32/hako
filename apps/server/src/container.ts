@@ -74,6 +74,7 @@ import { createUndoService } from "@hako/core/undo";
 import { closeDb, createStore, createUsersRepository, openDb, runMigrations } from "@hako/db";
 import {
   createFeedFetcher,
+  createGuardedFetch,
   createImageFetcher,
   createItemFetcher,
   createJsonFetcher,
@@ -137,7 +138,9 @@ export function createContainer(deps: ContainerDeps): Container {
             maxFileBytes: config.maxFileBytes,
           }),
         fetchJson: deps.fetchJson ?? createJsonFetcher({ allowPrivate: config.fetchAllowPrivate }),
+        fetchApi: deps.fetchApi ?? createGuardedFetch({ allowPrivate: config.fetchAllowPrivate }),
         extractArticle,
+        logger: log.child({ component: "extractors" }),
       }),
       files: fileRuntime,
     }),

@@ -10,6 +10,7 @@ import { AppShell } from "./components/layout/app-shell.js";
 import { RequireSession } from "./components/layout/require-session.js";
 import { FeedsPageSearch } from "./models/feeds-page-search.js";
 import { ItemDetailSearch } from "./models/item-detail-search.js";
+import { ItemPanelSearch } from "./models/item-panel-search.js";
 import { JobsPageSearch } from "./models/jobs-page-search.js";
 import { SearchPageSearch } from "./models/search-page-search.js";
 import { StatusPageSearch } from "./models/status-page-search.js";
@@ -126,6 +127,7 @@ const routeTree = rootRoute.addChildren([
   createRoute({
     getParentRoute: () => rootRoute,
     path: "/views/$viewId",
+    validateSearch: (search) => ItemPanelSearch.parse(search),
     component: SmartViewPage,
   }),
   createRoute({

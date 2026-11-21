@@ -8,6 +8,7 @@ import type { FeedsRepository } from "./feeds-repository.js";
 import type { FileTextRepository } from "./file-text-repository.js";
 import type { ImportsRepository } from "./imports-repository.js";
 import type { ItemContentRepository } from "./item-content-repository.js";
+import type { ItemTranscriptRepository } from "./item-transcript-repository.js";
 import type { ItemsRepository } from "./items-repository.js";
 import type { JobsRepository } from "./jobs-repository.js";
 import type { NotesRepository } from "./notes-repository.js";
@@ -22,6 +23,7 @@ import type { TrashRepository } from "./trash-repository.js";
 export type Repositories = {
   items: ItemsRepository;
   itemContent: ItemContentRepository;
+  itemTranscripts: ItemTranscriptRepository;
   chunks: ChunksRepository;
   assets: AssetsRepository;
   fileText: FileTextRepository;

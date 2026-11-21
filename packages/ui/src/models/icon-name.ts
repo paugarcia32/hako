@@ -35,6 +35,8 @@ export type IconName =
   | "sort"
   | "filter"
   | "chevronDown"
+  | "chevronUp"
+  | "expand"
   | "chevronRight"
   | "copy"
   | "key"

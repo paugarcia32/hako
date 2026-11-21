@@ -459,3 +459,123 @@ describe("enqueuePendingFetches", () => {
     ]);
   });
 });
+
+describe("fetch_item handler: author, date and transcript", () => {
+  const filler = (n: number) =>
+    Array.from({ length: n }, (_, i) => `Filler sentence ${i} about gardening and soil.`).join(" ");
+  const transcript = {
+    language: "en",
+    auto: true,
+    segments: [
+      { start: 0, text: "Welcome to the show about zeppelins." },
+      { start: 30, text: "Now the second part about quokkas." },
+    ],
+    chapters: [
+      { start: 0, title: "Intro" },
+      { start: 30, title: "Marsupials" },
+    ],
+  };
+  const video: ExtractedArticle = {
+    title: "A talk",
+    contentMd: "",
+    wordCount: 0,
+    kind: "video",
+    author: "Ada Lovelace",
+    publishedAt: "2026-03-01T10:00:00.000Z",
+    transcript,
+  };
+
+  function handlerFor(runtime: ReturnType<typeof setUp>, article: ExtractedArticle) {
+    return createFetchItemHandler({
+      store: runtime.store,
+      now: runtime.now,
+      enqueue: () => true,
+      fetchItem: pageItemFetcher(
+        async (url) => ({ url, html: "" }),
+        async () => article,
+      ),
+    });
+  }
+
+  it("saves the author, publication date and transcript", async () => {
+    const runtime = setUp(video);
+    const { item } = runtime.items.create(user, { url: "https://video.example/a" });
+
+    await runtime.handler.run({ itemId: item.id }, ctx);
+
+    expect(runtime.items.get(item.id)).toMatchObject({
+      author: "Ada Lovelace",
+      publishedAt: new Date("2026-03-01T10:00:00.000Z"),
+    });
+    expect(runtime.store.itemTranscripts.find(item.id)).toMatchObject(transcript);
+  });
+
+  it("clears them when a refetch no longer finds them", async () => {
+    const runtime = setUp(video);
+    const { item } = runtime.items.create(user, { url: "https://video.example/a" });
+    await runtime.handler.run({ itemId: item.id }, ctx);
+
+    await handlerFor(runtime, { title: "A talk", contentMd: "", wordCount: 0, kind: "video" }).run(
+      { itemId: item.id },
+      ctx,
+    );
+
+    const refetched = runtime.items.get(item.id);
+    expect(refetched.author).toBeUndefined();
+    expect(refetched.publishedAt).toBeUndefined();
+    expect(runtime.store.itemTranscripts.find(item.id)).toBeUndefined();
+    expect(runtime.store.chunks.listForItem(item.id)).toEqual([]);
+  });
+
+  it("replaces the transcript on a refetch", async () => {
+    const runtime = setUp(video);
+    const { item } = runtime.items.create(user, { url: "https://video.example/a" });
+    await runtime.handler.run({ itemId: item.id }, ctx);
+
+    const next = { ...transcript, language: "es", auto: false };
+    await handlerFor(runtime, { ...video, transcript: next }).run({ itemId: item.id }, ctx);
+
+    expect(runtime.store.itemTranscripts.find(item.id)).toMatchObject({
+      language: "es",
+      auto: false,
+    });
+  });
+
+  it("makes the transcript searchable, with its chapter as the heading", async () => {
+    const runtime = setUp(video);
+    const { item } = runtime.items.create(user, { url: "https://video.example/a" });
+    await runtime.handler.run({ itemId: item.id }, ctx);
+
+    expect(runtime.items.list({ q: "quokkas" }).items.map((i) => i.id)).toEqual([item.id]);
+    expect(runtime.store.chunks.listForItem(item.id).map((c) => c.headingPath)).toEqual([
+      "Intro",
+      "Marsupials",
+    ]);
+  });
+
+  it("indexes the page text and the transcript together", async () => {
+    const runtime = setUp({
+      ...video,
+      contentMd: `# Notes
+
+${filler(40)} wombat`,
+      wordCount: 450,
+    });
+    const { item } = runtime.items.create(user, { url: "https://video.example/a" });
+    await runtime.handler.run({ itemId: item.id }, ctx);
+
+    expect(runtime.items.list({ q: "wombat" }).items.map((i) => i.id)).toEqual([item.id]);
+    expect(runtime.items.list({ q: "zeppelins" }).items.map((i) => i.id)).toEqual([item.id]);
+  });
+
+  it("keeps pasted text as the content and leaves its chunks alone", async () => {
+    const runtime = setUp(video);
+    const { item } = runtime.items.create(user, { url: "https://video.example/a" });
+    runtime.items.setContent(user, item.id, "my pasted words about wombats");
+
+    await runtime.handler.run({ itemId: item.id }, ctx);
+
+    expect(runtime.items.getWithContent(item.id).content?.contentMd).toContain("pasted words");
+    expect(runtime.items.list({ q: "wombats" }).items.map((i) => i.id)).toEqual([item.id]);
+  });
+});

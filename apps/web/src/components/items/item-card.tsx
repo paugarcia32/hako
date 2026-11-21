@@ -18,14 +18,15 @@ import { fetchReason } from "../../lib/fetch-error-message.js";
 import { fileDetails } from "../../lib/file-details.js";
 import { domainOf, formatDuration, formatRowDate } from "../../lib/format.js";
 import { hako } from "../../lib/hako-client.js";
+import { onPlainClick } from "../../lib/on-plain-click.js";
 import { colorToken } from "../../lib/smart-view-color.js";
 import { useLibraryMutation } from "../../queries/use-library-mutation.js";
 import { ItemActions } from "./item-actions.js";
 import { NoteMarkers } from "./note-markers.js";
 
-type Props = { item: ItemSummary };
+type Props = { item: ItemSummary; open?: boolean; onOpen(id: string): void };
 
-export function ItemCard({ item }: Props) {
+export function ItemCard({ item, open = false, onOpen }: Props) {
   const toast = useToast();
   const [active, setActive] = useState(false);
   const retry = useLibraryMutation((_: undefined, mutation) =>
@@ -37,7 +38,12 @@ export function ItemCard({ item }: Props) {
   const source = item.siteName ?? (item.url ? domainOf(item.url) : fileDetails(item));
 
   return (
-    <li className="group/card relative mb-4 break-inside-avoid overflow-hidden rounded-lg border bg-surface transition-colors duration-fast ease-out focus-within:border-strong hover:border-strong">
+    <li
+      className={cx(
+        "group/card relative mb-4 break-inside-avoid overflow-hidden rounded-lg border bg-surface transition-colors duration-fast ease-out focus-within:border-strong hover:border-strong",
+        open && "border-strong",
+      )}
+    >
       {isVideo ? (
         <div className="relative grid aspect-video place-items-center border-b bg-hover text-faint">
           {item.image && (
@@ -88,6 +94,7 @@ export function ItemCard({ item }: Props) {
           to="/items/$itemId"
           params={{ itemId: item.id }}
           search={{}}
+          onClick={(event) => onPlainClick(event, () => onOpen(item.id))}
           className={cx(
             "no-underline after:absolute after:inset-0",
             pending && item.url

@@ -1,6 +1,6 @@
 import type { ItemPage, ItemWithContent } from "@hako/core/items";
 import type { ItemRecord } from "@hako/db";
-import type { ItemDetail, ItemSummary } from "@hako/schemas";
+import { type ItemDetail, type ItemSummary, ItemTranscript } from "@hako/schemas";
 import { toItemFetch } from "./job.js";
 import { toProjectRef } from "./project-ref.js";
 
@@ -39,12 +39,15 @@ export function toItemSummary(item: ItemRecord): ItemSummary {
   return summary;
 }
 
-export function toItemDetail({ item, content, fetchJob }: ItemWithContent): ItemDetail {
+export function toItemDetail({ item, content, transcript, fetchJob }: ItemWithContent): ItemDetail {
   const detail: ItemDetail = { ...toItemSummary(item), editedFields: item.editedFields };
   if (content) {
     detail.contentMd = content.contentMd;
     detail.wordCount = content.wordCount;
   }
+  if (item.author) detail.author = item.author;
+  if (item.publishedAt) detail.publishedAt = item.publishedAt.toISOString();
+  if (transcript) detail.transcript = ItemTranscript.parse(transcript);
   if (fetchJob) detail.fetch = toItemFetch(fetchJob);
   if (item.fetchTried) detail.fetchTried = item.fetchTried;
   return detail;

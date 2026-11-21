@@ -26,6 +26,8 @@ export type HakoArchiveItem = {
   title: string;
   description?: string;
   siteName?: string;
+  author?: string;
+  publishedAt?: string;
   status: ItemStatus;
   project?: string;
   tags: string[];
@@ -36,6 +38,12 @@ export type HakoArchiveItem = {
   notes: HakoArchiveNote[];
   // The page text Hako read (Markdown).
   content?: string;
+  transcript?: {
+    language: string;
+    auto: boolean;
+    segments: { start: number; text: string }[];
+    chapters: { start: number; title: string }[];
+  };
   file?: {
     path: string;
     kind: FileKind;

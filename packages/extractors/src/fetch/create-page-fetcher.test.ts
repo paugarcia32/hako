@@ -2,11 +2,13 @@ import { createServer, type RequestListener } from "node:http";
 import { gzipSync } from "node:zlib";
 import { AppError } from "@hako/errors";
 import { describe, expect, it, onTestFinished } from "vitest";
+import type { HttpRequest } from "../models/http-request.js";
 import type { HttpResponse } from "../models/http-response.js";
 import type { HttpTransport } from "../models/http-transport.js";
 import type { ResolveHost } from "../models/resolve-host.js";
 import {
   createFeedFetcher,
+  createGuardedFetch,
   createImageFetcher,
   createJsonFetcher,
   createPageFetcher,
@@ -461,5 +463,165 @@ describe("fetchImage", () => {
     });
 
     expect(await codeOf(fetcher("https://cdn.example/a.png"))).toBe("fetch_blocked");
+  });
+});
+
+describe("guarded fetch", () => {
+  function recordingTransport(respond: (request: HttpRequest) => HttpResponse) {
+    const requests: HttpRequest[] = [];
+    const transport: HttpTransport = async (request) => {
+      requests.push(request);
+      return respond(request);
+    };
+    return { transport, requests };
+  }
+
+  it("sends POST bodies and headers through the transport and returns a standard Response", async () => {
+    const { transport, requests } = recordingTransport(() =>
+      fakeResponse(200, { "content-type": "application/json" }, '{"ok":true}'),
+    );
+    const guarded = createGuardedFetch({ allowPrivate: true, transport });
+
+    const res = await guarded("https://www.youtube.com/youtubei/v1/player?prettyPrint=false", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "User-Agent": "test-agent" },
+      body: JSON.stringify({ videoId: "abc" }),
+    });
+
+    expect(res.ok).toBe(true);
+    expect(await res.json()).toEqual({ ok: true });
+    expect(requests).toHaveLength(1);
+    expect(requests[0]).toMatchObject({
+      method: "POST",
+      body: '{"videoId":"abc"}',
+      headers: { "content-type": "application/json", "user-agent": "test-agent" },
+    });
+    expect(requests[0]?.url.href).toBe(
+      "https://www.youtube.com/youtubei/v1/player?prettyPrint=false",
+    );
+  });
+
+  it("sends the body of a real POST to a local server", async () => {
+    const base = await localServer((req, res) => {
+      const chunks: Buffer[] = [];
+      req.on("data", (chunk: Buffer) => chunks.push(chunk));
+      req.on("end", () => {
+        res
+          .writeHead(200, { "Content-Type": "text/plain" })
+          .end(`${req.method} ${req.headers["content-length"]} ${Buffer.concat(chunks)}`);
+      });
+    });
+    const guarded = createGuardedFetch({ allowPrivate: true });
+
+    const res = await guarded(`${base}/x`, { method: "POST", body: "héllo" });
+
+    expect(await res.text()).toBe("POST 6 héllo");
+  });
+
+  it("refuses private hosts and non-http URLs without sending anything", async () => {
+    const { transport, requests } = recordingTransport(() => fakeResponse(200, {}, "x"));
+    const guarded = createGuardedFetch({
+      allowPrivate: false,
+      resolveHost: fakeDns({
+        "intranet.example": ["192.168.1.2"],
+        "ok.example": ["93.184.216.34"],
+      }),
+      transport,
+    });
+
+    await expect(
+      guarded("http://127.0.0.1/x", { method: "POST", body: "{}" }),
+    ).rejects.toMatchObject({
+      code: "fetch_blocked",
+    });
+    await expect(guarded("http://intranet.example/x")).rejects.toMatchObject({
+      code: "fetch_blocked",
+    });
+    await expect(guarded("file:///etc/passwd")).rejects.toMatchObject({ code: "fetch_blocked" });
+    expect(requests).toEqual([]);
+    expect(await (await guarded("http://ok.example/x")).text()).toBe("x");
+  });
+
+  it("refuses methods other than GET and POST", async () => {
+    const { transport, requests } = recordingTransport(() => fakeResponse(200, {}));
+    const guarded = createGuardedFetch({ allowPrivate: true, transport });
+
+    await expect(guarded("https://a.example/x", { method: "DELETE" })).rejects.toMatchObject({
+      code: "fetch_blocked",
+    });
+    expect(requests).toEqual([]);
+  });
+
+  it("follows redirects for GET, checking the host of each hop", async () => {
+    const { transport, requests } = recordingTransport((request) =>
+      request.url.hostname === "a.example"
+        ? fakeResponse(302, { location: "http://intranet.example/next" })
+        : fakeResponse(200, {}, "arrived"),
+    );
+    const guarded = createGuardedFetch({
+      allowPrivate: false,
+      resolveHost: fakeDns({ "a.example": ["93.184.216.34"], "intranet.example": ["10.0.0.5"] }),
+      transport,
+    });
+
+    await expect(guarded("http://a.example/x")).rejects.toMatchObject({ code: "fetch_blocked" });
+    expect(requests).toHaveLength(1);
+
+    const hop = recordingTransport((request) =>
+      request.url.hostname === "a.example"
+        ? fakeResponse(301, { location: "http://b.example/next" })
+        : fakeResponse(200, {}, "arrived"),
+    );
+    const followed = createGuardedFetch({
+      allowPrivate: false,
+      resolveHost: fakeDns({ "a.example": ["93.184.216.34"], "b.example": ["93.184.216.35"] }),
+      transport: hop.transport,
+    });
+
+    expect(await (await followed("http://a.example/x")).text()).toBe("arrived");
+    expect(hop.requests.map((r) => r.url.href)).toEqual([
+      "http://a.example/x",
+      "http://b.example/next",
+    ]);
+  });
+
+  it("returns the redirect of a POST instead of following it", async () => {
+    const { transport, requests } = recordingTransport(() =>
+      fakeResponse(302, { location: "http://elsewhere.example/" }),
+    );
+    const guarded = createGuardedFetch({ allowPrivate: true, transport });
+
+    const res = await guarded("http://a.example/x", { method: "POST", body: "{}" });
+
+    expect(res.status).toBe(302);
+    expect(res.headers.get("location")).toBe("http://elsewhere.example/");
+    expect(requests).toHaveLength(1);
+  });
+
+  it("returns error statuses as responses", async () => {
+    const { transport } = recordingTransport(() => fakeResponse(404, {}, "nope"));
+    const guarded = createGuardedFetch({ allowPrivate: true, transport });
+
+    const res = await guarded("http://a.example/x");
+
+    expect(res.ok).toBe(false);
+    expect(res.status).toBe(404);
+  });
+
+  it("refuses bodies over the size limit", async () => {
+    const { transport } = recordingTransport(() => fakeResponse(200, {}, "x".repeat(100)));
+    const guarded = createGuardedFetch({ allowPrivate: true, transport, maxBytes: 10 });
+
+    await expect(guarded("http://a.example/x")).rejects.toMatchObject({ code: "fetch_too_large" });
+  });
+
+  it("times out", async () => {
+    const hanging: HttpTransport = ({ signal }) =>
+      new Promise((_resolve, reject) => {
+        signal.addEventListener("abort", () => reject(signal.reason));
+      });
+    const guarded = createGuardedFetch({ allowPrivate: true, transport: hanging, timeoutMs: 20 });
+
+    await expect(guarded("http://a.example/x")).rejects.toMatchObject({ code: "fetch_timeout" });
   });
 });
