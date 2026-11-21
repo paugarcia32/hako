@@ -14,11 +14,13 @@ import {
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { errorMessage } from "../../lib/error-message.js";
-import { fetchReason } from "../../lib/fetch-error-message.js";
+import { fetchReason, fetchShortReason } from "../../lib/fetch-error-message.js";
+import { fetchIndicatorState } from "../../lib/fetch-progress-text.js";
 import { fileDetails } from "../../lib/file-details.js";
 import { domainOf, formatDuration, formatRowDate } from "../../lib/format.js";
 import { hako } from "../../lib/hako-client.js";
 import { onPlainClick } from "../../lib/on-plain-click.js";
+import { showsUrl } from "../../lib/shows-url.js";
 import { colorToken } from "../../lib/smart-view-color.js";
 import { useLibraryMutation } from "../../queries/use-library-mutation.js";
 import { ItemActions } from "./item-actions.js";
@@ -35,6 +37,7 @@ export function ItemCard({ item, open = false, onOpen }: Props) {
   const pending = item.fetchStatus === "pending";
   const failed = item.fetchStatus === "failed";
   const isVideo = item.type === "video";
+  const showUrl = showsUrl(item);
   const source = item.siteName ?? (item.url ? domainOf(item.url) : fileDetails(item));
 
   return (
@@ -81,7 +84,14 @@ export function ItemCard({ item, open = false, onOpen }: Props) {
           {item.agentName && (
             <OriginMarker origin="agent" agent={item.agentName} label={item.agentName} />
           )}
-          {pending && <FetchIndicator state={item.fetchStatus} />}
+          {pending && (
+            <FetchIndicator
+              state={fetchIndicatorState(item)}
+              {...(item.fetchProgress?.state === "retrying" && {
+                attempt: `${item.fetchProgress.attempt} of ${item.fetchProgress.maxAttempts}`,
+              })}
+            />
+          )}
           {(failed || item.fetchStatus === "limited") && (
             <FetchIndicator
               state={item.fetchStatus}
@@ -97,23 +107,23 @@ export function ItemCard({ item, open = false, onOpen }: Props) {
           onClick={(event) => onPlainClick(event, () => onOpen(item.id))}
           className={cx(
             "no-underline after:absolute after:inset-0",
-            pending && item.url
+            showUrl
               ? "break-all font-mono text-mono-xs text-tertiary"
               : item.type === "post"
                 ? "line-clamp-5 text-base text-primary"
                 : "line-clamp-3 text-base-medium text-primary",
           )}
         >
-          {pending && item.url ? item.url : item.title}
+          {showUrl ? item.url : item.title}
         </Link>
         {!pending && item.description && (
           <p className="line-clamp-3 text-secondary text-sm">{item.description}</p>
         )}
-        {pending && <Skeleton variant="text" lines={3} className="pt-1" />}
+        {pending && <Skeleton variant="text" lines={2} className="pt-1" />}
         {failed && (
           <div className="relative flex items-center justify-between gap-2 pt-1">
             <span className="min-w-0 text-danger text-xs">
-              Fetch failed{fetchReason(item) ? ` · ${fetchReason(item)}` : ""}
+              {fetchShortReason(item) ?? "Fetch failed"}
             </span>
             <Button
               size="sm"

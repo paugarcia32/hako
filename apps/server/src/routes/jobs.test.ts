@@ -3,6 +3,7 @@ import { indexItemJob } from "@hako/core/search";
 import type { FetchPage } from "@hako/extractors";
 import {
   ItemDetail,
+  ItemListResponse,
   ItemSummary,
   Job,
   JobListResponse,
@@ -214,5 +215,98 @@ describe("GET /api/items/:id fetch details", () => {
 
     expect(detail).toMatchObject({ fetchStatus: "failed", fetchError: "fetch_http_4xx" });
     expect(detail.fetch).toBeUndefined();
+  });
+});
+
+describe("fetch progress and failure on item summaries", () => {
+  async function listed(api: ReturnType<typeof apiClient>, id: string) {
+    const { items } = ItemListResponse.parse(await (await api.get("/api/items")).json());
+    return items.find((i) => i.id === id);
+  }
+
+  it("is queued before any attempt", async () => {
+    const { api, save } = await setUp();
+    const item = await save("https://example.com/a");
+
+    expect((await listed(api, item.id))?.fetchProgress).toEqual({
+      state: "queued",
+      attempt: 1,
+      maxAttempts: 3,
+    });
+  });
+
+  it("is running during the first attempt", async () => {
+    const { api, container, save } = await setUp();
+    const item = await save("https://example.com/a");
+    container.db.$client.exec("UPDATE jobs SET status = 'running', attempts = 1");
+
+    expect((await listed(api, item.id))?.fetchProgress).toEqual({
+      state: "running",
+      attempt: 1,
+      maxAttempts: 3,
+    });
+  });
+
+  it("is retrying with the next attempt while waiting after a failure", async () => {
+    const { api, container, save } = await setUp();
+    const item = await save("https://example.com/a");
+    container.db.$client.exec(
+      "UPDATE jobs SET attempts = 1, error_code = 'fetch_timeout', run_at = run_at + 60000",
+    );
+
+    expect((await listed(api, item.id))?.fetchProgress).toEqual({
+      state: "retrying",
+      attempt: 2,
+      maxAttempts: 3,
+    });
+    const detail = ItemDetail.parse(await (await api.get(`/api/items/${item.id}`)).json());
+    expect(detail.fetchProgress).toMatchObject({ state: "retrying", attempt: 2 });
+  });
+
+  it("is retrying on a later running attempt", async () => {
+    const { api, container, save } = await setUp();
+    const item = await save("https://example.com/a");
+    container.db.$client.exec("UPDATE jobs SET status = 'running', attempts = 2");
+
+    expect((await listed(api, item.id))?.fetchProgress).toEqual({
+      state: "retrying",
+      attempt: 2,
+      maxAttempts: 3,
+    });
+  });
+
+  it("shows the failure reason of a failed fetch and no progress", async () => {
+    const { api, container, save } = await setUp();
+    const item = await save(blockedUrl);
+    await container.jobs.runDue();
+
+    const found = await listed(api, item.id);
+
+    expect(found?.fetchFailure).toMatchObject({
+      code: "fetch_http_4xx",
+      details: { httpStatus: 403, host: "medium.com" },
+    });
+    expect(found?.fetchProgress).toBeUndefined();
+  });
+
+  it("has neither field for a fetched item", async () => {
+    const { api, container, save } = await setUp();
+    const item = await save("https://example.com/a");
+    await container.jobs.runDue();
+
+    const found = await listed(api, item.id);
+
+    expect(found?.fetchStatus).toBe("ok");
+    expect(found?.fetchProgress).toBeUndefined();
+    expect(found?.fetchFailure).toBeUndefined();
+  });
+
+  it("has no failure once the job was cleaned up", async () => {
+    const { api, container, save } = await setUp();
+    const item = await save(blockedUrl);
+    await container.jobs.runDue();
+    container.db.$client.exec("DELETE FROM jobs");
+
+    expect((await listed(api, item.id))?.fetchFailure).toBeUndefined();
   });
 });

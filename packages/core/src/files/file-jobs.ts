@@ -1,6 +1,7 @@
+import { processFileJobType } from "@hako/db";
 import type { JobRequest } from "@hako/jobs";
 
-export const processFileJobType = "process_file";
+export { processFileJobType };
 export const ocrFileJobType = "ocr_file";
 
 export function processFileJob(itemId: string): JobRequest {

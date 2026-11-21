@@ -102,6 +102,7 @@ export { ImportSummary } from "./imports/import-summary.js";
 export { ImportTrashResult } from "./imports/import-trash-result.js";
 export { CreateItemInput } from "./items/create-item-input.js";
 export { EditableField, editableFields } from "./items/editable-field.js";
+export { FetchProgress } from "./items/fetch-progress.js";
 export { FetchStatus, fetchStatuses } from "./items/fetch-status.js";
 export { ItemDetail } from "./items/item-detail.js";
 export { ItemExistsDetails } from "./items/item-exists-details.js";

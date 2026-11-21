@@ -16,6 +16,8 @@ type Props = {
 
 function describe(state: FetchState, attempt: string | undefined): string {
   switch (state) {
+    case "queued":
+      return "Queued";
     case "pending":
       return "Fetching…";
     case "retrying":
@@ -44,6 +46,7 @@ export function FetchIndicator({
   const busy = state === "pending" || state === "retrying";
   let icon = <Icon name="checkCircle" size="nav" className="text-success" />;
   if (busy) icon = <Icon name="loader" size="nav" spin className="text-warning" />;
+  if (state === "queued") icon = <Icon name="clock" size="nav" className="text-tertiary" />;
   if (state === "failed") icon = <Icon name="alert" size="nav" className="text-danger" />;
   // Not an error: the item is there, only its content is missing.
   if (state === "limited") icon = <Icon name="link" size="nav" className="text-tertiary" />;
@@ -70,7 +73,7 @@ export function FetchIndicator({
         "inline-flex items-center gap-1.5 whitespace-nowrap text-xs",
         state === "failed" && "text-danger",
         state === "retrying" && "text-warning",
-        (state === "pending" || state === "limited") && "text-tertiary",
+        (state === "pending" || state === "queued" || state === "limited") && "text-tertiary",
         state === "ok" && "text-success",
         className,
       )}

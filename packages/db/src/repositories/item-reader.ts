@@ -1,6 +1,8 @@
-import { eq, inArray, type SQL, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, type SQL, sql } from "drizzle-orm";
 import { agentSourcePrefix } from "../models/agent-source.js";
+import { fetchItemJobType, processFileJobType } from "../models/content-job-types.js";
 import type { DbExecutor } from "../models/db-executor.js";
+import type { ItemContentJob } from "../models/item-content-job.js";
 import type { ItemFile } from "../models/item-file.js";
 import type { ItemImage } from "../models/item-image.js";
 import type { ItemRecord } from "../models/item-record.js";
@@ -11,6 +13,7 @@ import type { NoteCounts } from "../models/note-counts.js";
 import { apikey } from "../schema/auth.js";
 import { feeds } from "../schema/feeds.js";
 import { assets, items, itemTags, notes, projects, tags } from "../schema/items.js";
+import { jobs } from "../schema/jobs.js";
 
 export const itemWithProject = {
   item: items,
@@ -64,6 +67,40 @@ export function createItemReader(db: DbExecutor) {
       .all();
     for (const { itemId, mine, agents } of rows) {
       byItem.set(itemId, { mine: mine > 0, agents });
+    }
+    return byItem;
+  }
+
+  function contentJobsByItem(itemIds: string[]): Map<string, ItemContentJob> {
+    const byItem = new Map<string, ItemContentJob>();
+    if (itemIds.length === 0) return byItem;
+    const rows = db
+      .select({
+        itemId: jobs.targetId,
+        status: jobs.status,
+        attempts: jobs.attempts,
+        maxAttempts: jobs.maxAttempts,
+        errorCode: jobs.errorCode,
+        errorDetails: jobs.errorDetails,
+      })
+      .from(jobs)
+      .where(
+        and(
+          eq(jobs.targetKind, "item"),
+          inArray(jobs.targetId, itemIds),
+          inArray(jobs.type, [fetchItemJobType, processFileJobType]),
+        ),
+      )
+      .orderBy(desc(jobs.createdAt), desc(jobs.id))
+      .all();
+    for (const { itemId, errorCode, errorDetails, ...job } of rows) {
+      if (itemId === null || byItem.has(itemId)) continue;
+      const record: ItemContentJob = job;
+      if (errorCode !== null) {
+        record.error = { code: errorCode };
+        if (errorDetails !== null) record.error.details = errorDetails;
+      }
+      byItem.set(itemId, record);
     }
     return byItem;
   }
@@ -139,6 +176,11 @@ export function createItemReader(db: DbExecutor) {
     const files = filesById(rows.flatMap((r) => r.item.fileAssetId ?? []));
     const tagMap = tagsByItem(ids);
     const noteCounts = noteCountsByItem(ids);
+    const contentJobs = contentJobsByItem(
+      rows.flatMap((r) =>
+        r.item.fetchStatus === "pending" || r.item.fetchStatus === "failed" ? r.item.id : [],
+      ),
+    );
     const agentNames = agentNamesBySource(rows.map((r) => r.item.source));
     return rows.map(
       ({ item, projectName, projectColor, projectIcon, sourceFeedTitle }): ItemRecord => {
@@ -187,6 +229,8 @@ export function createItemReader(db: DbExecutor) {
         if (file) record.file = file;
         const image = item.imageAssetId ? images.get(item.imageAssetId) : undefined;
         if (image) record.image = image;
+        const contentJob = contentJobs.get(item.id);
+        if (contentJob) record.contentJob = contentJob;
         const counts = noteCounts.get(item.id);
         if (counts) record.noteCounts = counts;
         if (item.readAt) record.readAt = item.readAt;

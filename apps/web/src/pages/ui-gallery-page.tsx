@@ -589,8 +589,9 @@ function ThemePanel({ theme }: PanelProps) {
 
       <Section title="Background jobs">
         <div className="flex max-w-80 flex-col gap-px">
-          <ActivityIndicator activeLabel="Fetching 4 items…" failed={2} />
-          <ActivityIndicator failed={1} />
+          <ActivityIndicator activeLabel="Fetching 3 items…" failed={2} />
+          <ActivityIndicator failed={2} />
+          <ActivityIndicator failed={0} />
         </div>
         <ul className="flex max-w-panel-width flex-col">
           <JobRow

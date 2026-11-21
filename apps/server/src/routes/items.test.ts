@@ -51,6 +51,16 @@ describe("POST /api/items", () => {
     expect(second.item.id).toBe(first.item.id);
   });
 
+  it("tells whether the item has a title of its own yet", async () => {
+    const { api } = await setUp();
+
+    const { item } = await saveItem(api, { url: "https://example.com/b" });
+    const renamed = await api.patch(`/api/items/${item.id}`, { title: "My notes" });
+
+    expect(item.untitled).toBe(true);
+    expect(ItemSummary.parse(await renamed.json()).untitled).toBe(false);
+  });
+
   it("logs the saved item", async () => {
     const { api, logs } = await setUp();
 

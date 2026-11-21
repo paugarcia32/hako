@@ -1,5 +1,6 @@
 import type { EditableField } from "./editable-field.js";
 import type { FetchStatus } from "./fetch-status.js";
+import type { ItemContentJob } from "./item-content-job.js";
 import type { ItemFile } from "./item-file.js";
 import type { ItemImage } from "./item-image.js";
 import type { ItemMetadata } from "./item-metadata.js";
@@ -34,6 +35,8 @@ export type ItemRecord = ItemMetadata & {
   fetchedAt?: Date;
   image?: ItemImage;
   file?: ItemFile;
+  // The latest content job of an item that is still pending or failed.
+  contentJob?: ItemContentJob;
   // Only set when the item has notes.
   noteCounts?: NoteCounts;
   createdAt: Date;

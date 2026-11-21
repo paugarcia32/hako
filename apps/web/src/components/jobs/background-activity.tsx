@@ -64,8 +64,7 @@ export function BackgroundActivity() {
 
   const activeLabel = data && activityLabel(data);
   const failed = data?.failed ?? 0;
-  // Opened with `g j` while nothing runs, the panel still needs an anchor.
-  if (!data || (!activeLabel && failed === 0 && !open)) return null;
+  if (!data) return null;
 
   return (
     <Popover

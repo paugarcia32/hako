@@ -1,3 +1,4 @@
+export { defaultTitle, isUntitled } from "./default-title.js";
 export { createItemService } from "./item-service.js";
 export type { ItemChanges } from "./models/item-changes.js";
 export type { ItemGroup } from "./models/item-group.js";

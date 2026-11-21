@@ -8,7 +8,7 @@ type Props = Omit<ComponentProps<"button">, "children"> & {
   failed: number;
 };
 
-// The app hides it when nothing is active and nothing failed.
+// Always visible: "All fetched" when idle, the active count while jobs run, "N failed" otherwise.
 export function ActivityIndicator({ activeLabel, failed, className, ...rest }: Props) {
   return (
     <button
@@ -22,18 +22,19 @@ export function ActivityIndicator({ activeLabel, failed, className, ...rest }: P
       {activeLabel && <Icon name="loader" size="nav" spin className="text-warning" />}
       {!activeLabel && failed > 0 && <Icon name="alert" size="nav" className="text-danger" />}
       {!activeLabel && failed === 0 && (
-        <Icon name="activity" size="nav" className="text-tertiary" />
+        <Icon name="checkCircle" size="nav" className="text-success" />
       )}
       {activeLabel && <span className="min-w-0 flex-1 truncate">{activeLabel}</span>}
       {!activeLabel && failed > 0 && (
-        <span className="min-w-0 flex-1 truncate text-danger">{failed} failed</span>
+        <span className="min-w-0 flex-1 truncate">{failed} failed</span>
       )}
       {!activeLabel && failed === 0 && (
-        <span className="min-w-0 flex-1 truncate">Background activity</span>
+        <span className="min-w-0 flex-1 truncate text-tertiary">All fetched</span>
       )}
       {activeLabel && failed > 0 && (
         <span className="shrink-0 text-danger text-xs">{failed} failed</span>
       )}
+      {!activeLabel && failed > 0 && <span className="shrink-0 text-tertiary text-xs">Review</span>}
     </button>
   );
 }

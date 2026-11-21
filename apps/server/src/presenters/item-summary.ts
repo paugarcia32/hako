@@ -1,6 +1,7 @@
-import type { ItemPage, ItemWithContent } from "@hako/core/items";
+import { type ItemPage, type ItemWithContent, isUntitled } from "@hako/core/items";
 import type { ItemRecord } from "@hako/db";
 import { type ItemDetail, type ItemSummary, ItemTranscript } from "@hako/schemas";
+import { toFetchProgress } from "./fetch-progress.js";
 import { toItemFetch } from "./job.js";
 import { toProjectRef } from "./project-ref.js";
 
@@ -8,6 +9,7 @@ export function toItemSummary(item: ItemRecord): ItemSummary {
   const summary: ItemSummary = {
     id: item.id,
     title: item.title,
+    untitled: isUntitled(item),
     type: item.type,
     status: item.status,
     tags: item.tags,
@@ -23,6 +25,14 @@ export function toItemSummary(item: ItemRecord): ItemSummary {
   if (item.project) summary.project = toProjectRef(item.project);
   if (item.sourceFeed) summary.sourceFeed = item.sourceFeed;
   if (item.fetchError) summary.fetchError = item.fetchError;
+  if (item.contentJob) {
+    if (item.fetchStatus === "pending") {
+      const progress = toFetchProgress(item.contentJob);
+      if (progress) summary.fetchProgress = progress;
+    } else if (item.fetchStatus === "failed" && item.contentJob.error) {
+      summary.fetchFailure = item.contentJob.error;
+    }
+  }
   if (item.fetchedVia) summary.fetchedVia = item.fetchedVia;
   if (item.description) summary.description = item.description;
   if (item.siteName) summary.siteName = item.siteName;

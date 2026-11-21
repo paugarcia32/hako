@@ -23,6 +23,7 @@ describe("fileDetails", () => {
   const base = {
     id: "1",
     title: "t",
+    untitled: false,
     type: "file" as const,
     status: "inbox" as const,
     tags: [],

@@ -1,6 +1,7 @@
+import { fetchItemJobType } from "@hako/db";
 import type { JobRequest } from "@hako/jobs";
 
-export const fetchItemJobType = "fetch_item";
+export { fetchItemJobType };
 
 export function fetchItemJob(itemId: string): JobRequest {
   return {

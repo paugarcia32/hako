@@ -12,10 +12,12 @@ import {
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { appendFilter } from "../../lib/append-filter.js";
-import { fetchReason } from "../../lib/fetch-error-message.js";
+import { fetchReason, fetchShortReason } from "../../lib/fetch-error-message.js";
+import { fetchIndicatorState, fetchProgressText } from "../../lib/fetch-progress-text.js";
 import { fileDetails } from "../../lib/file-details.js";
 import { domainOf, formatDuration, formatRowDate } from "../../lib/format.js";
 import { onPlainClick } from "../../lib/on-plain-click.js";
+import { showsUrl } from "../../lib/shows-url.js";
 import { colorToken } from "../../lib/smart-view-color.js";
 import { Favicon } from "./favicon.js";
 import { ItemActions } from "./item-actions.js";
@@ -49,6 +51,14 @@ export function ItemRow({
 }: Props) {
   const [active, setActive] = useState(false);
   const pending = item.fetchStatus === "pending";
+  const showUrl = showsUrl(item);
+  const failed = item.fetchStatus === "failed";
+  const stateText = pending
+    ? fetchProgressText(item.fetchProgress)
+    : failed
+      ? fetchShortReason(item)
+      : undefined;
+  const indicatorState = fetchIndicatorState(item);
   const unread = item.status === "inbox";
   const extraTags = item.tags.length - maxTags;
   const hasSnippets = (item.snippets?.length ?? 0) > 0;
@@ -95,14 +105,14 @@ export function ItemRow({
             search={{}}
             onClick={(event) => onPlainClick(event, () => onOpen(item.id))}
             className={
-              pending
+              showUrl
                 ? "min-w-0 truncate font-mono text-mono-xs text-tertiary no-underline"
                 : `min-w-0 animate-fade-in truncate no-underline ${unread ? "text-primary text-sm-medium" : "text-secondary text-sm"}`
             }
           >
-            {pending && item.url ? item.url : item.title}
+            {showUrl ? item.url : item.title}
           </Link>
-          {!pending && (
+          {!showUrl && (
             <span className="shrink-0 whitespace-nowrap text-tertiary text-xs">
               {item.siteName ?? (item.url ? domainOf(item.url) : fileDetails(item))}
               {item.durationSeconds !== undefined && ` · ${formatDuration(item.durationSeconds)}`}
@@ -156,12 +166,26 @@ export function ItemRow({
             </span>
           )}
           {showStatus && <StatusPill status={item.status} />}
+          {stateText && (
+            <span
+              className={cx(
+                "whitespace-nowrap text-xs",
+                failed
+                  ? "text-danger"
+                  : indicatorState === "retrying"
+                    ? "text-warning"
+                    : "text-tertiary",
+              )}
+            >
+              {stateText}
+            </span>
+          )}
           <span className="w-16 text-right text-tertiary text-xs tabular-nums">
             {formatRowDate(item.createdAt)}
           </span>
           <span className="inline-flex size-4 items-center justify-center">
             <FetchIndicator
-              state={item.fetchStatus}
+              state={indicatorState}
               compact
               {...(fetchReason(item) && { reason: fetchReason(item) })}
             />
