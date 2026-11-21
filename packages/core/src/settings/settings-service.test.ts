@@ -12,17 +12,30 @@ describe("settingsService", () => {
       trashRetention: 30,
       feedRefreshMinutes: 60,
       archiveFallback: false,
+      agentSessionGapMinutes: 30,
     });
     expect(settings.update(user, { trashRetention: "never" })).toEqual({
       trashRetention: "never",
       feedRefreshMinutes: 60,
       archiveFallback: false,
+      agentSessionGapMinutes: 30,
     });
     expect(settings.get()).toMatchObject({ trashRetention: "never" });
     expect(runtime.store.activity.list().at(-1)).toMatchObject({
       action: "settings.updated",
       data: { "trash.retentionDays": { from: 30, to: "never" } },
     });
+  });
+
+  it("groups agent actions 30 minutes apart by default and changes the gap", () => {
+    const runtime = createTestRuntime();
+    const settings = createSettingsService(runtime);
+
+    expect(settings.get().agentSessionGapMinutes).toBe(30);
+    expect(settings.update(user, { agentSessionGapMinutes: 90 }).agentSessionGapMinutes).toBe(90);
+    expect(
+      runtime.store.operations.findById(runtime.store.activity.list().at(-1)?.operationId ?? ""),
+    ).toMatchObject({ label: "Changed agent session gap" });
   });
 
   it("keeps the archive fallback off until the user turns it on", () => {

@@ -4,6 +4,7 @@ import { assertCanDelete } from "../auth/assert-can-delete.js";
 import { assertLevel } from "../auth/assert-level.js";
 import { assertUser } from "../auth/assert-user.js";
 import type { Actor } from "../auth/models/actor.js";
+import { decodeTimeIdCursor, encodeTimeIdCursor } from "../common/time-id-cursor.js";
 import { NotFoundError, notFound } from "../errors.js";
 import { itemsLabel } from "../items/item-labels.js";
 import { countLabel, quote } from "../operations/quote.js";
@@ -15,7 +16,6 @@ import type { PurgeTargets } from "./models/purge-targets.js";
 import type { TrashService } from "./models/trash-service.js";
 import type { TrashServiceDeps } from "./models/trash-service-deps.js";
 import { createDeletion, purgeItems, restoreItems, trashItems } from "./trash-actions.js";
-import { decodeTrashCursor, encodeTrashCursor } from "./trash-cursor.js";
 
 const deletionPageSize = 30;
 const itemPageSize = 50;
@@ -97,7 +97,7 @@ export function createTrashService(deps: TrashServiceDeps): TrashService {
         const retention = readTrashRetention(repos);
         const page = repos.trash.listDeletions({
           limit: deletionPageSize,
-          ...(cursor && { after: decodeTrashCursor(cursor) }),
+          ...(cursor && { after: decodeTimeIdCursor(cursor) }),
         });
         const entries = page.deletions.map((deletion) => {
           const preview = repos.trash.listItems(deletion.id, { limit: previewSize }).items;
@@ -106,7 +106,7 @@ export function createTrashService(deps: TrashServiceDeps): TrashService {
         });
         const itemCount = repos.trash.countItems();
         return page.next
-          ? { entries, itemCount, nextCursor: encodeTrashCursor(page.next) }
+          ? { entries, itemCount, nextCursor: encodeTimeIdCursor(page.next) }
           : { entries, itemCount };
       });
     },
@@ -120,10 +120,10 @@ export function createTrashService(deps: TrashServiceDeps): TrashService {
       }
       const page = store.trash.listItems(deletionId, {
         limit: itemPageSize,
-        ...(cursor && { after: decodeTrashCursor(cursor) }),
+        ...(cursor && { after: decodeTimeIdCursor(cursor) }),
       });
       return page.next
-        ? { items: page.items, nextCursor: encodeTrashCursor(page.next) }
+        ? { items: page.items, nextCursor: encodeTimeIdCursor(page.next) }
         : { items: page.items };
     },
 

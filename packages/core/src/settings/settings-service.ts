@@ -2,6 +2,7 @@ import type { JsonValue, Repositories } from "@hako/db";
 import { recordActivity } from "../activity/record-activity.js";
 import { assertUser } from "../auth/assert-user.js";
 import { withOperation } from "../operations/with-operation.js";
+import { agentSessionGapKey, readAgentSessionGapMinutes } from "./agent-session-gap.js";
 import { archiveFallbackKey, readArchiveFallback } from "./archive-fallback.js";
 import { feedRefreshKey, readFeedRefreshMinutes } from "./feed-refresh.js";
 import type { AppSettingsValues } from "./models/app-settings-values.js";
@@ -14,6 +15,7 @@ function read(repos: Pick<Repositories, "settings">): AppSettingsValues {
     trashRetention: readTrashRetention(repos),
     feedRefreshMinutes: readFeedRefreshMinutes(repos),
     archiveFallback: readArchiveFallback(repos),
+    agentSessionGapMinutes: readAgentSessionGapMinutes(repos),
   };
 }
 
@@ -57,6 +59,11 @@ export function createSettingsService(deps: SettingsServiceDeps): SettingsServic
         if (archive !== undefined && archive !== current.archiveFallback) {
           record(archiveFallbackKey, current.archiveFallback, archive);
           changed.push("archive fallback");
+        }
+        const gap = update.agentSessionGapMinutes;
+        if (gap !== undefined && gap !== current.agentSessionGapMinutes) {
+          record(agentSessionGapKey, current.agentSessionGapMinutes, gap);
+          changed.push("agent session gap");
         }
         if (changed.length > 0) op.setLabel(`Changed ${changed.join(" and ")}`);
         return read(repos);

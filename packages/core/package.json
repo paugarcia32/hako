@@ -29,6 +29,11 @@
       "types": "./dist/files/index.d.ts",
       "default": "./dist/files/index.js"
     },
+    "./history": {
+      "@hako/source": "./src/history/index.ts",
+      "types": "./dist/history/index.d.ts",
+      "default": "./dist/history/index.js"
+    },
     "./images": {
       "@hako/source": "./src/images/index.ts",
       "types": "./dist/images/index.d.ts",

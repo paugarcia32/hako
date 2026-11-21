@@ -1,3 +1,9 @@
+export {
+  agentSessionGapKey,
+  agentSessionGapMs,
+  defaultAgentSessionGapMinutes,
+  readAgentSessionGapMinutes,
+} from "./agent-session-gap.js";
 export { archiveFallbackKey, readArchiveFallback } from "./archive-fallback.js";
 export {
   defaultFeedRefreshMinutes,

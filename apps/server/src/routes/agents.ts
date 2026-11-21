@@ -1,0 +1,50 @@
+import {
+  type AgentListResponse,
+  type AgentOperationPage,
+  AgentOperationPageQuery,
+  type SessionUndoResponse,
+} from "@hako/schemas";
+import { Hono } from "hono";
+import { currentActor } from "../http/current-actor.js";
+import { parseQuery } from "../http/parse-query.js";
+import { requireSession } from "../http/require-session.js";
+import type { AppEnv } from "../models/app-env.js";
+import { toAgentOperation } from "../presenters/agent-operation.js";
+import { toAgentSummary } from "../presenters/agent-summary.js";
+
+export const agents = new Hono<AppEnv>()
+  .use(requireSession)
+  .get("/", (c) => {
+    const body: AgentListResponse = {
+      agents: c.var.container.services.history.listAgents(currentActor(c)).map(toAgentSummary),
+    };
+    return c.json(body);
+  })
+  .get("/:keyId/operations", (c) => {
+    const { cursor } = parseQuery(c, AgentOperationPageQuery);
+    const page = c.var.container.services.history.listOperations(
+      currentActor(c),
+      c.req.param("keyId"),
+      cursor,
+    );
+    const body: AgentOperationPage = {
+      agent: toAgentSummary(page.agent),
+      operations: page.operations.map(toAgentOperation),
+    };
+    if (page.nextCursor) body.nextCursor = page.nextCursor;
+    return c.json(body);
+  })
+  .post("/:keyId/sessions/:sessionId/undo", (c) => {
+    const keyId = c.req.param("keyId");
+    const sessionId = c.req.param("sessionId");
+    const body: SessionUndoResponse = c.var.container.services.history.undoSession(
+      currentActor(c),
+      keyId,
+      sessionId,
+    );
+    c.var.log.info(
+      { keyId, sessionId, undone: body.undone.length, skipped: body.skipped.length },
+      "agent session undone",
+    );
+    return c.json(body);
+  });

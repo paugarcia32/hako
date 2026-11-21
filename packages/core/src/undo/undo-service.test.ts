@@ -354,17 +354,73 @@ describe("undoService.undo", () => {
     );
   });
 
-  it("is for the web session and its own operations only", () => {
+  it("is for the web session, on its own operations and agents' ones", () => {
     const ctx = setUp();
     seed(ctx);
-    const byKey = ctx.op(() => ctx.items.create(keyActor("add"), { url: "https://agent.example" }));
     const byUser = ctx.op(() => ctx.trash.trash(user, itemIds(ctx)));
+    const byFeed = ctx.op(() =>
+      ctx.items.create({ kind: "feed", id: "feed-1" }, { url: "https://feed.example" }),
+    );
 
     expect(() => ctx.undo.undo(keyActor("reorganize", true), byUser)).toThrow(ForbiddenError);
-    expect(() => ctx.undo.undo(user, byKey)).toThrow(
+    expect(() => ctx.undo.undo(user, byFeed)).toThrow(
       expect.objectContaining({ code: "undo_not_allowed" }),
     );
     expect(() => ctx.undo.undo(user, "missing")).toThrow(NotFoundError);
+  });
+
+  it("undoes an agent's operation at any age", () => {
+    const ctx = setUp();
+    seed(ctx);
+    const item = ctx.store.items.findByNormalizedUrl("https://b.com/");
+    const byKey = ctx.op(() => ctx.items.update(agent, item?.id ?? "", { title: "Agent title" }));
+    ctx.advance(2 * 24 * undoWindowMs);
+
+    ctx.undo.undo(user, byKey);
+
+    expect(ctx.store.items.findById(item?.id ?? "")?.title).not.toBe("Agent title");
+  });
+
+  it("moves an item an agent saved to the trash instead of deleting it", () => {
+    const ctx = setUp();
+    const save = ctx.op(() =>
+      ctx.items.create(keyActor("add"), { url: "https://agent.example", tags: ["found"] }),
+    );
+    const id = ctx.store.items.findByNormalizedUrl("https://agent.example/")?.id ?? "";
+    ctx.advance(3 * undoWindowMs);
+
+    ctx.undo.undo(user, save);
+
+    expect(ctx.store.items.findById(id)).toBeUndefined();
+    expect(ctx.store.trash.allItemIds()).toEqual([id]);
+    expect(ctx.store.tags.findByNames(["found"])).toHaveLength(1);
+  });
+
+  it("keeps an item an agent saved when something changed it since", () => {
+    const ctx = setUp();
+    const save = ctx.op(() => ctx.items.create(keyActor("add"), { url: "https://agent.example" }));
+    const id = ctx.store.items.findByNormalizedUrl("https://agent.example/")?.id ?? "";
+    ctx.advance();
+    ctx.items.update(user, id, { tags: ["mine"] });
+    const before = snapshot(ctx);
+
+    expect(() => ctx.undo.undo(user, save)).toThrow(
+      expect.objectContaining({ code: "undo_conflict" }),
+    );
+    expect(snapshot(ctx)).toEqual(before);
+  });
+
+  it("trashes an agent's item again once the later change was undone", () => {
+    const ctx = setUp();
+    const save = ctx.op(() => ctx.items.create(keyActor("add"), { url: "https://agent.example" }));
+    const id = ctx.store.items.findByNormalizedUrl("https://agent.example/")?.id ?? "";
+    ctx.advance();
+    const tagging = ctx.op(() => ctx.items.update(user, id, { tags: ["mine"] }));
+    ctx.undo.undo(user, tagging);
+
+    ctx.undo.undo(user, save);
+
+    expect(ctx.store.trash.allItemIds()).toEqual([id]);
   });
 
   it("refuses operations that hold a change that can't be undone", () => {

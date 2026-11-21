@@ -1,26 +1,99 @@
-import { eq } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, like, max, or, type SQL, sql } from "drizzle-orm";
+import type { AgentOperationRecord } from "../models/agent-operation-record.js";
+import type { AgentOperationRow } from "../models/agent-operation-row.js";
 import type { DbExecutor } from "../models/db-executor.js";
 import type { OperationRecord } from "../models/operation-record.js";
 import type { OperationsRepository } from "../models/operations-repository.js";
 import { operations } from "../schema/items.js";
+import { olderThan } from "./older-than.js";
 
-function toRecord({ undoOf, undoneAt, ...row }: typeof operations.$inferSelect): OperationRecord {
+const agentActorPrefix = "apiKey:";
+
+function toRecord({
+  actorName,
+  undoOf,
+  undoneAt,
+  ...row
+}: typeof operations.$inferSelect): OperationRecord {
   const record: OperationRecord = row;
+  if (actorName !== null) record.actorName = actorName;
   if (undoOf !== null) record.undoOf = undoOf;
   if (undoneAt !== null) record.undoneAt = undoneAt;
   return record;
 }
 
+function toAgentRecord(row: AgentOperationRow): AgentOperationRecord {
+  const record: AgentOperationRecord = {
+    id: row.id,
+    actor: row.actor,
+    label: row.label,
+    createdAt: new Date(row.createdAt),
+    session: {
+      id: row.sessionId,
+      startedAt: new Date(row.sessionStartedAt),
+      endedAt: new Date(row.sessionEndedAt),
+      size: row.sessionSize,
+      position: row.sessionPosition,
+    },
+  };
+  if (row.actorName !== null) record.actorName = row.actorName;
+  if (row.undoOf !== null) record.undoOf = row.undoOf;
+  if (row.undoneAt !== null) record.undoneAt = new Date(row.undoneAt);
+  return record;
+}
+
+// An operation starts a session when the actor's previous one is more than the gap older. A session
+// is named after its first operation, so its id stays the same while newer operations come in.
+function sessionsOf(actor: string, gapMs: number): SQL {
+  return sql`WITH
+    marked AS (
+      SELECT *, CASE
+          WHEN created_at - lag(created_at) OVER (ORDER BY created_at, id) <= ${gapMs} THEN 0
+          ELSE 1
+        END AS starts
+      FROM operations WHERE actor = ${actor}
+    ),
+    numbered AS (
+      SELECT *, sum(starts) OVER (ORDER BY created_at, id ROWS UNBOUNDED PRECEDING) AS session_no
+      FROM marked
+    ),
+    sessions AS (
+      SELECT id, actor, actor_name AS actorName, label, undo_of AS undoOf, undone_at AS undoneAt,
+        created_at AS createdAt,
+        first_value(id) OVER ordered_session AS sessionId,
+        min(created_at) OVER whole_session AS sessionStartedAt,
+        max(created_at) OVER whole_session AS sessionEndedAt,
+        count(*) OVER whole_session AS sessionSize,
+        row_number() OVER ordered_session AS sessionPosition
+      FROM numbered
+      WINDOW ordered_session AS (PARTITION BY session_no ORDER BY created_at, id),
+        whole_session AS (PARTITION BY session_no)
+    )`;
+}
+
 export function createOperationsRepository(db: DbExecutor): OperationsRepository {
+  function findById(id: string): OperationRecord | undefined {
+    const row = db.select().from(operations).where(eq(operations.id, id)).get();
+    return row && toRecord(row);
+  }
+
+  function agentRows(actor: string, gapMs: number, where: SQL, limit?: number) {
+    const limitClause = limit === undefined ? sql`` : sql` LIMIT ${limit}`;
+    return db
+      .all<AgentOperationRow>(
+        sql`${sessionsOf(actor, gapMs)}
+          SELECT * FROM sessions WHERE ${where}
+          ORDER BY createdAt DESC, id DESC${limitClause}`,
+      )
+      .map(toAgentRecord);
+  }
+
   return {
     insert(operation) {
       db.insert(operations).values(operation).run();
     },
 
-    findById(id) {
-      const row = db.select().from(operations).where(eq(operations.id, id)).get();
-      return row && toRecord(row);
-    },
+    findById,
 
     setLabel(id, label) {
       db.update(operations).set({ label }).where(eq(operations.id, id)).run();
@@ -32,6 +105,85 @@ export function createOperationsRepository(db: DbExecutor): OperationsRepository
 
     delete(id) {
       db.delete(operations).where(eq(operations.id, id)).run();
+    },
+
+    listAgentActors(since) {
+      const rows = db
+        .select({
+          actor: operations.actor,
+          lastActivityAt: max(operations.createdAt),
+          recentCount: count(
+            sql`CASE WHEN ${operations.createdAt} >= ${since.getTime()} THEN 1 END`,
+          ),
+          // Spelled out: drizzle leaves `${operations.actor}` unqualified, which would mean `latest`.
+          actorName: sql<string | null>`(
+            SELECT latest.actor_name FROM operations AS latest
+            WHERE latest.actor = "operations"."actor" AND latest.actor_name IS NOT NULL
+            ORDER BY latest.created_at DESC LIMIT 1
+          )`,
+        })
+        .from(operations)
+        .where(like(operations.actor, `${agentActorPrefix}%`))
+        .groupBy(operations.actor)
+        .all();
+      return rows.flatMap(({ actor, lastActivityAt, recentCount, actorName }) => {
+        if (!lastActivityAt) return [];
+        const record = { actor, lastActivityAt, recentCount };
+        return [actorName === null ? record : { ...record, actorName }];
+      });
+    },
+
+    listAgentPage({ actor, gapMs, after, limit }) {
+      const where = after
+        ? sql`(createdAt < ${after.at.getTime()} OR (createdAt = ${after.at.getTime()} AND id < ${after.id}))`
+        : sql`1`;
+      const rows = agentRows(actor, gapMs, where, limit + 1);
+      const page = rows.slice(0, limit);
+      const last = page.at(-1);
+      return rows.length > limit && last
+        ? { operations: page, next: { at: last.createdAt, id: last.id } }
+        : { operations: page };
+    },
+
+    findAgentOperation(id, gapMs) {
+      const operation = findById(id);
+      if (!operation?.actor.startsWith(agentActorPrefix)) return undefined;
+      return agentRows(operation.actor, gapMs, sql`id = ${id}`)[0];
+    },
+
+    listSession(actor, sessionId, gapMs) {
+      return agentRows(actor, gapMs, sql`sessionId = ${sessionId}`);
+    },
+
+    findNeighbours({ actor, createdAt, id }) {
+      const older = db
+        .select({ id: operations.id })
+        .from(operations)
+        .where(
+          and(
+            eq(operations.actor, actor),
+            olderThan(operations.createdAt, operations.id, { at: createdAt, id }),
+          ),
+        )
+        .orderBy(desc(operations.createdAt), desc(operations.id))
+        .limit(1)
+        .get();
+      const newer = db
+        .select({ id: operations.id })
+        .from(operations)
+        .where(
+          and(
+            eq(operations.actor, actor),
+            or(
+              gt(operations.createdAt, createdAt),
+              and(eq(operations.createdAt, createdAt), gt(operations.id, id)),
+            ),
+          ),
+        )
+        .orderBy(asc(operations.createdAt), asc(operations.id))
+        .limit(1)
+        .get();
+      return { ...(older && { olderId: older.id }), ...(newer && { newerId: newer.id }) };
     },
   };
 }

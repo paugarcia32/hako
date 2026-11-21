@@ -19,6 +19,15 @@ export function createApiKeysRepository(db: DbExecutor): ApiKeysRepository {
         );
     },
 
+    list() {
+      return db
+        .select({ id: apikey.id, name: apikey.name })
+        .from(apikey)
+        .orderBy(apikey.createdAt)
+        .all()
+        .map(({ id, name }) => ({ id, name: name ?? "" }));
+    },
+
     findByIds(ids) {
       if (ids.length === 0) return [];
       return db

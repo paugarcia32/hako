@@ -4,7 +4,7 @@ import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from ".
 import { createItemService } from "../items/item-service.js";
 import { createProjectService } from "../projects/project-service.js";
 import { createTagService } from "../tags/tag-service.js";
-import { createTestRuntime, keyActor, user } from "../testing/index.js";
+import { createTestRuntime, insertApiKey, keyActor, user } from "../testing/index.js";
 import { createSmartViewService } from "./smart-view-service.js";
 
 const silent = pino({ level: "silent" });
@@ -18,15 +18,6 @@ function setUp() {
     projects: createProjectService(runtime),
     tags: createTagService(runtime),
   };
-}
-
-function insertApiKey(runtime: ReturnType<typeof createTestRuntime>, id: string, name: string) {
-  const at = Date.now();
-  runtime.db.$client
-    .prepare(
-      "INSERT INTO apikey (id, name, reference_id, key, created_at, updated_at) VALUES (?, ?, 'u', ?, ?, ?)",
-    )
-    .run(id, name, `hash-${id}`, at, at);
 }
 
 function viewActivity(store: ReturnType<typeof createTestRuntime>["store"]) {
@@ -230,7 +221,7 @@ describe("smartViewService broken refs", () => {
     const { views, items, projects } = runtime;
     items.create(user, { url: "https://a.com", tags: ["rust"] });
     projects.create(user, { name: "Hako" });
-    insertApiKey(runtime, "k1", "CLI");
+    insertApiKey(runtime.db, "k1", "CLI");
 
     const view = views.create(user, {
       name: "A",

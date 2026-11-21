@@ -10,6 +10,7 @@ export function toAppSettings(values: AppSettingsValues): AppSettings {
     trashRetentionDays: toDays(values.trashRetention),
     feedRefreshMinutes: values.feedRefreshMinutes,
     archiveFallback: values.archiveFallback,
+    agentSessionGapMinutes: values.agentSessionGapMinutes,
   };
 }
 
@@ -21,5 +22,8 @@ export function toSettingsUpdate(input: UpdateAppSettings): SettingsUpdate {
   }
   if (input.feedRefreshMinutes !== undefined) update.feedRefreshMinutes = input.feedRefreshMinutes;
   if (input.archiveFallback !== undefined) update.archiveFallback = input.archiveFallback;
+  if (input.agentSessionGapMinutes !== undefined) {
+    update.agentSessionGapMinutes = input.agentSessionGapMinutes;
+  }
   return update;
 }

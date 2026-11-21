@@ -16,13 +16,13 @@ import type { DbExecutor } from "../models/db-executor.js";
 import type { DeletionRecord } from "../models/deletion-record.js";
 import type { DeletionSummary } from "../models/deletion-summary.js";
 import type { ItemSelectRow } from "../models/item-select-row.js";
-import type { TrashCursor } from "../models/trash-cursor.js";
 import type { TrashRepository } from "../models/trash-repository.js";
 import type { TrashedItemRecord } from "../models/trashed-item-record.js";
 import type { TrashedProjectRecord } from "../models/trashed-project-record.js";
 import { assets, deletions, items, projects } from "../schema/items.js";
 import { createItemReader } from "./item-reader.js";
 import { trashedItems } from "./live-items.js";
+import { olderThan } from "./older-than.js";
 import { toProjectRecord } from "./projects-repository.js";
 
 const trashedProjects = isNotNull(projects.deletedAt);
@@ -34,18 +34,6 @@ function toDeletion({ projectId, ...row }: typeof deletions.$inferSelect): Delet
 function toTrashedProject(row: typeof projects.$inferSelect): TrashedProjectRecord | undefined {
   if (!row.deletedAt || !row.deletionId) return undefined;
   return { ...toProjectRecord(row), deletedAt: row.deletedAt, deletionId: row.deletionId };
-}
-
-function olderThan(
-  createdAt: typeof items.createdAt | typeof deletions.createdAt,
-  id: typeof items.id | typeof deletions.id,
-  cursor: TrashCursor | undefined,
-): SQL | undefined {
-  if (!cursor) return undefined;
-  return or(
-    lt(createdAt, cursor.createdAt),
-    and(eq(createdAt, cursor.createdAt), lt(id, cursor.id)),
-  );
 }
 
 export function createTrashRepository(db: DbExecutor): TrashRepository {
@@ -101,7 +89,7 @@ export function createTrashRepository(db: DbExecutor): TrashRepository {
       });
       const last = page.at(-1);
       return rows.length > limit && last
-        ? { deletions: page, next: { createdAt: last.createdAt, id: last.id } }
+        ? { deletions: page, next: { at: last.createdAt, id: last.id } }
         : { deletions: page };
     },
 
@@ -115,7 +103,7 @@ export function createTrashRepository(db: DbExecutor): TrashRepository {
       const page = toTrashed(rows.slice(0, limit));
       const last = page.at(-1);
       return rows.length > limit && last
-        ? { items: page, next: { createdAt: last.createdAt, id: last.id } }
+        ? { items: page, next: { at: last.createdAt, id: last.id } }
         : { items: page };
     },
 

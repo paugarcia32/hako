@@ -1,12 +1,12 @@
 import type { FeedEntryState } from "@hako/db";
 import { recordActivity } from "../activity/record-activity.js";
 import { assertLevel } from "../auth/assert-level.js";
+import { decodeTimeIdCursor, encodeTimeIdCursor } from "../common/time-id-cursor.js";
 import { notFound } from "../errors.js";
 import { requireProjectId } from "../items/revise-item.js";
 import { quote } from "../operations/quote.js";
 import { withOperation } from "../operations/with-operation.js";
 import { toStatesData } from "./entry-states.js";
-import { decodeEntryCursor, encodeEntryCursor } from "./feed-cursor.js";
 import type { FeedEntryList } from "./models/feed-entry-list.js";
 import type { FeedEntryService } from "./models/feed-entry-service.js";
 import type { FeedEntryServiceDeps } from "./models/feed-entry-service-deps.js";
@@ -28,10 +28,10 @@ export function createFeedEntryService(deps: FeedEntryServiceDeps): FeedEntrySer
         view: filter.view,
         limit: filter.limit ?? defaultPageSize,
         ...(filter.feedId && { feedId: filter.feedId }),
-        ...(filter.cursor && { after: decodeEntryCursor(filter.cursor) }),
+        ...(filter.cursor && { after: decodeTimeIdCursor(filter.cursor) }),
       });
       const page: FeedEntryList = { entries };
-      if (next) page.nextCursor = encodeEntryCursor(next);
+      if (next) page.nextCursor = encodeTimeIdCursor(next);
       return page;
     },
 

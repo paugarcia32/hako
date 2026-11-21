@@ -1,4 +1,6 @@
 import {
+  AgentListResponse,
+  AgentOperationPage,
   ApiKeyListResponse,
   ApiKeySummary,
   AppSettings,
@@ -36,6 +38,7 @@ import {
   MergePreview,
   type MergeTagsInput,
   Note,
+  OperationDetail,
   OpmlImportResult,
   type ProjectDeleteMode,
   ProjectDetail,
@@ -52,6 +55,7 @@ import {
   SaveItemResponse,
   SessionListResponse,
   SessionResponse,
+  SessionUndoResponse,
   type SetupInput,
   SetupStatusResponse,
   type SignInInput,
@@ -93,6 +97,7 @@ const smartViewPath = resource("/api/smart-views");
 const trashPath = resource("/api/trash");
 const trashItemPath = resource("/api/trash/items");
 const operationPath = resource("/api/operations");
+const agentPath = resource("/api/agents");
 const feedPath = resource("/api/feeds");
 const feedEntryPath = resource("/api/feed-entries");
 const jobPath = resource("/api/jobs");
@@ -257,7 +262,23 @@ export function createHakoClient(options: HakoClientOptions) {
       empty: () => http.json("/api/trash/empty", PurgeResponse, { method: "POST", body: {} }),
     },
 
+    agents: {
+      list: (signal?: AbortSignal) => http.json("/api/agents", AgentListResponse, { signal }),
+      operations: (keyId: string, cursor?: string, signal?: AbortSignal) =>
+        http.json(`${agentPath(keyId)}/operations${cursorQuery(cursor)}`, AgentOperationPage, {
+          signal,
+        }),
+      undoSession: (keyId: string, sessionId: string) =>
+        http.json(
+          `${agentPath(keyId)}/sessions/${encodeURIComponent(sessionId)}/undo`,
+          SessionUndoResponse,
+          { method: "POST", body: {} },
+        ),
+    },
+
     operations: {
+      get: (id: string, signal?: AbortSignal) =>
+        http.json(operationPath(id), OperationDetail, { signal }),
       undo: (id: string) =>
         http.json(`${operationPath(id)}/undo`, UndoResponse, { method: "POST", body: {} }),
     },

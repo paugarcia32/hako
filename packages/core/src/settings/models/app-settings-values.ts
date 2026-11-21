@@ -5,4 +5,5 @@ export type AppSettingsValues = {
   trashRetention: TrashRetention;
   feedRefreshMinutes: FeedRefreshMinutes;
   archiveFallback: boolean;
+  agentSessionGapMinutes: number;
 };

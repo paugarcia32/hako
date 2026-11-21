@@ -20,6 +20,7 @@ export function withOperation<T>(
     repos.operations.insert({
       id,
       actor: actorRef(actor),
+      ...(actor.kind === "apiKey" && { actorName: actor.name }),
       label,
       createdAt: deps.now(),
       ...(options.undoOf !== undefined && { undoOf: options.undoOf }),

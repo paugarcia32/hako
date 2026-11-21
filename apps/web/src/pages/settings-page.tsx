@@ -22,22 +22,18 @@ import { Link, useLocation } from "@tanstack/react-router";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { FeedList, FeedRefreshSetting, OpmlSetting } from "../components/feeds/feed-settings.js";
 import { AccountSection } from "../components/settings/account-section.js";
+import { AgentsSection } from "../components/settings/agents-section.js";
 import { ArchiveFallbackSetting } from "../components/settings/archive-fallback-setting.js";
 import { ConnectExtension } from "../components/settings/connect-extension.js";
 import { CopyField } from "../components/settings/copy-field.js";
 import { TrashRetentionSetting } from "../components/settings/trash-retention-setting.js";
+import { levelDescriptions } from "../lib/access-level-labels.js";
 import { errorMessage } from "../lib/error-message.js";
 import { hako } from "../lib/hako-client.js";
 import type { ApiKeysState } from "../models/api-keys-state.js";
 
 type CreateProps = { open: boolean; onOpenChange(open: boolean): void; onCreated(): Promise<void> };
 type RevokeProps = { apiKey: ApiKeySummary | undefined; onDone(revoked: boolean): void };
-
-const levelDescriptions: Record<AccessLevel, string> = {
-  read: "Read only",
-  add: "Read and add",
-  reorganize: "Read, add and reorganize",
-};
 
 const levelOptions = accessLevels.map((value) => ({ value, label: levelDescriptions[value] }));
 
@@ -221,7 +217,7 @@ export function SettingsPage() {
   }, [reload]);
 
   useEffect(() => {
-    if (hash === "account") document.getElementById("account")?.scrollIntoView();
+    if (hash === "account" || hash === "agents") document.getElementById(hash)?.scrollIntoView();
   }, [hash]);
 
   async function setCanDelete(key: ApiKeySummary, canDelete: boolean) {
@@ -297,6 +293,8 @@ export function SettingsPage() {
             </SettingsRow>
           ))}
       </SettingsSection>
+
+      <AgentsSection />
 
       <SettingsSection title="Feeds">
         <FeedRefreshSetting />

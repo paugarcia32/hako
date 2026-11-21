@@ -1,4 +1,5 @@
-import type { ItemFetchState } from "@hako/db";
+import type { ActivityRecord, ItemFetchState, ItemRecord } from "@hako/db";
+import { apiKeyIdOf } from "../activity/actor-ref.js";
 import { recordActivity } from "../activity/record-activity.js";
 import { ConflictError } from "../errors.js";
 import { dropItemText, storeItemText } from "../items/item-text.js";
@@ -22,10 +23,28 @@ function removeUnusedTags(op: OperationScope, names: string[]): void {
   }
 }
 
-export const undoItemCreated: Inverse = ({ op, row }) => {
+// An agent's save may be days old: it goes to the trash, and only while nothing touched it since.
+function trashAgentItem(
+  op: OperationScope,
+  row: ActivityRecord,
+  item: ItemRecord,
+  deletion: () => string,
+) {
+  const operation = op.repos.operations.findById(row.operationId);
+  if (!operation || op.repos.activity.hasLaterActivity(row, operation)) {
+    throw undoConflict(row, `${quote(item.title)} changed since`, item.title);
+  }
+  trashItems(op, [item.id], deletion());
+}
+
+export const undoItemCreated: Inverse = ({ op, row, fallbackDeletion }) => {
   const { createdTags } = parseData(row, ItemCreatedData);
   const item = op.repos.items.findById(row.targetId);
   if (!item) throw undoConflict(row, "the item was deleted since");
+  if (apiKeyIdOf(row.actor) !== undefined) {
+    trashAgentItem(op, row, item, fallbackDeletion);
+    return;
+  }
   op.repos.jobs.deleteQueuedForItems([item.id]);
   op.repos.feedEntries.resetForItems([item.id]);
   op.repos.items.delete(item.id);

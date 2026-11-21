@@ -203,6 +203,13 @@ export function AppCommands({ onNewProject }: Props) {
     run: () => void navigate({ to: "/feeds", search: {} }),
   });
   useCommand({
+    id: "go-agent-activity",
+    group: "Go to",
+    label: "Agent activity",
+    icon: "activity",
+    run: () => void navigate({ to: "/settings", hash: "agents" }),
+  });
+  useCommand({
     id: "go-trash",
     group: "Go to",
     label: "Trash",

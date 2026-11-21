@@ -1,3 +1,3 @@
-import type { TrashCursor } from "./trash-cursor.js";
+import type { TimeIdCursor } from "./time-id-cursor.js";
 
-export type TrashPageQuery = { after?: TrashCursor; limit: number };
+export type TrashPageQuery = { after?: TimeIdCursor; limit: number };

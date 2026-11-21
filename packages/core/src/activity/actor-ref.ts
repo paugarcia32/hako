@@ -4,8 +4,14 @@ export const apiKeyRefPrefix = "apiKey:";
 export const userRef = "user";
 export const feedRefPrefix = "feed:";
 
+export const deletedKeyName = "deleted key";
+
 export function apiKeyRef(id: string): string {
   return `${apiKeyRefPrefix}${id}`;
+}
+
+export function apiKeyIdOf(ref: string): string | undefined {
+  return ref.startsWith(apiKeyRefPrefix) ? ref.slice(apiKeyRefPrefix.length) : undefined;
 }
 
 export function actorRef(actor: Actor): string {

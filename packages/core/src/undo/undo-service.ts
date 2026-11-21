@@ -1,5 +1,5 @@
 import type { ActivityRecord, OperationRecord, Repositories } from "@hako/db";
-import { userRef } from "../activity/actor-ref.js";
+import { apiKeyIdOf, userRef } from "../activity/actor-ref.js";
 import { activityActions } from "../activity/models/activity-action.js";
 import { assertUser } from "../auth/assert-user.js";
 import { ConflictError, ForbiddenError, notFound } from "../errors.js";
@@ -18,11 +18,16 @@ function inverseOf(row: ActivityRecord): Inverse | undefined {
   return inverse === notUndoable ? undefined : inverse;
 }
 
+export function rowsAreUndoable(rows: ActivityRecord[]): boolean {
+  return rows.length > 0 && rows.every((row) => inverseOf(row) !== undefined);
+}
+
 function assertUndoable(repos: Repositories, operation: OperationRecord, now: Date): void {
-  if (operation.actor !== userRef) {
+  const byUser = operation.actor === userRef;
+  if (!byUser && apiKeyIdOf(operation.actor) === undefined) {
     throw new ForbiddenError(
       "undo_not_allowed",
-      "Only changes made in the web app can be undone here",
+      "Only changes made in the web app or by an agent can be undone",
       { id: operation.id },
     );
   }
@@ -34,13 +39,14 @@ function assertUndoable(repos: Repositories, operation: OperationRecord, now: Da
       id: operation.id,
     });
   }
-  if (now.getTime() - operation.createdAt.getTime() > undoWindowMs) {
+  // Agents' changes are undone from their history at any age; each inverse checks for conflicts.
+  if (byUser && now.getTime() - operation.createdAt.getTime() > undoWindowMs) {
     throw new ConflictError("undo_expired", "Changes can only be undone for an hour", {
       id: operation.id,
     });
   }
   const rows = repos.activity.listForOperation(operation.id);
-  if (rows.length === 0 || rows.some((row) => !inverseOf(row))) {
+  if (!rowsAreUndoable(rows)) {
     throw new ConflictError("not_undoable", "This change can't be undone", { id: operation.id });
   }
 }

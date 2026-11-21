@@ -157,12 +157,14 @@ describe("settings", () => {
       trashRetentionDays: 30,
       feedRefreshMinutes: 60,
       archiveFallback: false,
+      agentSessionGapMinutes: 30,
     });
     const res = await api.patch("/api/settings", { trashRetentionDays: null });
     expect(AppSettings.parse(await res.json())).toEqual({
       trashRetentionDays: null,
       feedRefreshMinutes: 60,
       archiveFallback: false,
+      agentSessionGapMinutes: 30,
     });
     const archive = await api.patch("/api/settings", { archiveFallback: true });
     expect(AppSettings.parse(await archive.json()).archiveFallback).toBe(true);

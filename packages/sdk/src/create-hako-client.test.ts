@@ -118,6 +118,67 @@ describe("createHakoClient", () => {
     });
   });
 
+  describe("agents history", () => {
+    const agent = { id: "k/1", name: "Claude", deleted: false, recentActions: 2 };
+    const session = {
+      id: "op-1",
+      startedAt: "2026-11-18T10:00:00.000Z",
+      endedAt: "2026-11-18T10:05:00.000Z",
+      size: 1,
+      position: 1,
+    };
+    const operation = {
+      id: "op-1",
+      label: "Saved a",
+      createdAt: "2026-11-18T10:00:00.000Z",
+      session,
+      targets: [],
+      targetCount: 0,
+    };
+
+    it("lists agents and pages their operations with an encoded key and cursor", async () => {
+      const { fetch, requests } = fakeFetch((request) =>
+        jsonResponse(
+          request.url.endsWith("/api/agents")
+            ? { agents: [agent] }
+            : { agent, operations: [operation] },
+        ),
+      );
+      const hako = createHakoClient({ baseUrl: "http://h", auth: bearer, fetch });
+
+      expect(await hako.agents.list()).toEqual({ agents: [agent] });
+      const page = await hako.agents.operations("k/1", "c 1");
+
+      expect(page.operations).toEqual([operation]);
+      expect(requests.map((r) => [r.method, r.url])).toEqual([
+        ["GET", "http://h/api/agents"],
+        ["GET", "http://h/api/agents/k%2F1/operations?cursor=c%201"],
+      ]);
+    });
+
+    it("posts a session undo and gets an operation detail", async () => {
+      const { fetch, requests } = fakeFetch((request) =>
+        jsonResponse(
+          request.method === "POST"
+            ? { undone: ["op-1"], skipped: [] }
+            : { agent, operation, changes: [], canUndo: true },
+        ),
+      );
+      const hako = createHakoClient({ baseUrl: "http://h", auth: bearer, fetch });
+
+      expect(await hako.agents.undoSession("k/1", "op/1")).toEqual({
+        undone: ["op-1"],
+        skipped: [],
+      });
+      expect((await hako.operations.get("op/1")).canUndo).toBe(true);
+
+      expect(requests.map((r) => [r.method, r.url])).toEqual([
+        ["POST", "http://h/api/agents/k%2F1/sessions/op%2F1/undo"],
+        ["GET", "http://h/api/operations/op%2F1"],
+      ]);
+    });
+  });
+
   describe("auth", () => {
     it("sends the key as a bearer token and omits cookies", async () => {
       const { fetch, requests } = fakeFetch(() => jsonResponse(health));

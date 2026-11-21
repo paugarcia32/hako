@@ -1,5 +1,6 @@
 import type { FeedEntryService, FeedService } from "@hako/core/feeds";
 import type { FileService } from "@hako/core/files";
+import type { HistoryService } from "@hako/core/history";
 import type { ImageService } from "@hako/core/images";
 import type { ItemService } from "@hako/core/items";
 import type { JobService } from "@hako/core/jobs";
@@ -39,6 +40,7 @@ export type Container = {
     smartViews: SmartViewService;
     trash: TrashService;
     undo: UndoService;
+    history: HistoryService;
     settings: SettingsService;
     feeds: FeedService;
     feedEntries: FeedEntryService;

@@ -1,0 +1,68 @@
+import type { Repositories } from "@hako/db";
+import type { TargetRef } from "@hako/schemas";
+import { feedDisplayTitle } from "../feeds/feed-rules.js";
+import type { TargetResolver } from "./models/target-resolver.js";
+
+type Found = Pick<TargetRef, "name" | "state">;
+
+const missingNames = {
+  item: "Deleted item",
+  project: "Deleted project",
+  tag: "Deleted tag",
+  smart_view: "Deleted view",
+  feed: "Removed feed",
+  feed_entry: "Removed entry",
+  job: "Finished job",
+  trash: "Trash",
+  settings: "Settings",
+} satisfies Record<TargetRef["type"], string>;
+
+const lookups = {
+  item: (repos, id) => {
+    const live = repos.items.findById(id);
+    if (live) return { name: live.title, state: "live" };
+    const trashed = repos.trash.findItem(id);
+    return trashed && { name: trashed.title, state: "trashed" };
+  },
+  project: (repos, id) => {
+    const trashed = repos.trash.findProject(id);
+    if (trashed) return { name: trashed.name, state: "trashed" };
+    const live = repos.projects.findById(id);
+    return live && { name: live.name, state: "live" };
+  },
+  tag: (repos, id) => {
+    const tag = repos.tags.findById(id);
+    return tag && { name: tag.name, state: "live" };
+  },
+  smart_view: (repos, id) => {
+    const view = repos.smartViews.findById(id);
+    return view && { name: view.name, state: "live" };
+  },
+  feed: (repos, id) => {
+    const feed = repos.feeds.findById(id);
+    return feed && { name: feedDisplayTitle(feed), state: "live" };
+  },
+  feed_entry: (repos, id) => {
+    const entry = repos.feedEntries.findById(id);
+    return entry && { name: entry.title, state: "live" };
+  },
+  job: (repos, id) => {
+    const job = repos.jobs.findById(id);
+    return job && { name: job.type, state: "live" };
+  },
+  trash: () => ({ name: "Trash", state: "live" }),
+  settings: (_repos, id) => ({ name: id, state: "live" }),
+} satisfies Record<TargetRef["type"], (repos: Repositories, id: string) => Found | undefined>;
+
+// One lookup per target for a whole response: a page of operations names the same items often.
+export function createTargetResolver(repos: Repositories): TargetResolver {
+  const cache = new Map<string, Found | undefined>();
+  return (type, id, fallbackName) => {
+    const key = `${type}:${id}`;
+    if (!cache.has(key)) cache.set(key, lookups[type](repos, id));
+    const found = cache.get(key);
+    return found
+      ? { type, id, ...found }
+      : { type, id, name: fallbackName ?? missingNames[type], state: "missing" };
+  };
+}

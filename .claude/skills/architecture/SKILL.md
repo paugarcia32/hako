@@ -91,6 +91,12 @@ Details in the `code-style` skill.
 - Delete means move to trash: it needs `reorganize` + Can delete (`requireDelete()` / `assertCanDelete`). Purge, empty trash and undo are web-session only.
 - Scheduled jobs reschedule themselves with `JobHandler.next` and a dedupe key, and are enqueued once at startup.
 
+## Agents history
+
+- Every new activity action also needs a describer in `core/src/history/describers.ts`, next to its inverse; both maps are exhaustive and tested.
+- Agent history is web-session only: API keys never read operations or activity. Sessions are computed when reading (`OperationsRepository.listAgentPage`), never stored.
+- The user's operations can be undone for an hour (toast, Ctrl/Cmd+Z); an agent's at any age from its history, where each inverse's conflict check is what keeps it safe.
+
 ## Background jobs
 
 - Every job type is registered with `visibility`. User-visible jobs set a `target` on enqueue, report progress with step codes, and fail with `AppError`s that have stable codes and public `details` (`publicFields`). Add the text for new codes and steps to the web's message map (`apps/web/src/lib/job-messages.ts`).

@@ -19,6 +19,7 @@ import {
   ocrFileJobType,
   processFileJobType,
 } from "@hako/core/files";
+import { createHistoryService } from "@hako/core/history";
 import {
   createAssetStore,
   createImageService,
@@ -169,6 +170,7 @@ export function createContainer(deps: ContainerDeps): Container {
       smartViews,
       trash,
       undo: createUndoService(runtime),
+      history: createHistoryService(runtime),
       settings: createSettingsService(runtime),
       feeds: createFeedService(feedRuntime),
       feedEntries: createFeedEntryService(runtime),

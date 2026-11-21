@@ -15,9 +15,11 @@ import { SearchPageSearch } from "./models/search-page-search.js";
 import { StatusSearch } from "./models/status-search.js";
 import { TagsPageSearch } from "./models/tags-page-search.js";
 import { TrashPageSearch } from "./models/trash-page-search.js";
+import { AgentHistoryPage } from "./pages/agent-history-page.js";
 import { FeedsPage } from "./pages/feeds-page.js";
 import { ItemDetailPage } from "./pages/item-detail-page.js";
 import { JobsPage } from "./pages/jobs-page.js";
+import { OperationDetailPage } from "./pages/operation-detail-page.js";
 import { ProjectPage } from "./pages/project-page.js";
 import { ProjectsPage } from "./pages/projects-page.js";
 import { SearchPage } from "./pages/search-page.js";
@@ -146,6 +148,16 @@ const routeTree = rootRoute.addChildren([
     path: "/settings/jobs",
     validateSearch: (search) => JobsPageSearch.parse(search),
     component: JobsPage,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/settings/agents/$keyId",
+    component: AgentHistoryPage,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/settings/agents/$keyId/operations/$operationId",
+    component: OperationDetailPage,
   }),
   ...(import.meta.env.DEV
     ? [

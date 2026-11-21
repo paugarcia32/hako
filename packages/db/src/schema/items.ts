@@ -53,6 +53,7 @@ export const operations = sqliteTable(
   {
     id: text("id").primaryKey(),
     actor: text("actor").notNull(),
+    actorName: text("actor_name"),
     label: text("label").notNull(),
     undoOf: text("undo_of").references((): AnySQLiteColumn => operations.id, {
       onDelete: "set null",
@@ -60,7 +61,10 @@ export const operations = sqliteTable(
     undoneAt: timestamp("undone_at"),
     createdAt: timestamp("created_at").notNull(),
   },
-  (t) => [index("operations_created_idx").on(t.createdAt)],
+  (t) => [
+    index("operations_created_idx").on(t.createdAt),
+    index("operations_actor_idx").on(t.actor, t.createdAt, t.id),
+  ],
 );
 
 export const deletions = sqliteTable(

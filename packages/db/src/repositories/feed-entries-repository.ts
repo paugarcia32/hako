@@ -20,6 +20,7 @@ import type { FeedEntryRecord } from "../models/feed-entry-record.js";
 import type { FeedEntryState } from "../models/feed-entry-state.js";
 import { feedEntries, feeds } from "../schema/feeds.js";
 import { items, projects } from "../schema/items.js";
+import { olderThan } from "./older-than.js";
 
 const entryColumns = {
   entry: feedEntries,
@@ -139,15 +140,7 @@ export function createFeedEntriesRepository(db: DbExecutor): FeedEntriesReposito
     list(query) {
       const conditions: (SQL | undefined)[] = [viewCondition(query.view)];
       if (query.feedId) conditions.push(eq(feedEntries.feedId, query.feedId));
-      if (query.after) {
-        const { publishedAt, id } = query.after;
-        conditions.push(
-          or(
-            lt(feedEntries.publishedAt, publishedAt),
-            and(eq(feedEntries.publishedAt, publishedAt), lt(feedEntries.id, id)),
-          ),
-        );
-      }
+      conditions.push(olderThan(feedEntries.publishedAt, feedEntries.id, query.after));
       const rows = select(and(...conditions))
         .orderBy(desc(feedEntries.publishedAt), desc(feedEntries.id))
         .limit(query.limit + 1)
@@ -155,7 +148,7 @@ export function createFeedEntriesRepository(db: DbExecutor): FeedEntriesReposito
       const page = rows.slice(0, query.limit).map(toRecord);
       const last = page.at(-1);
       return rows.length > query.limit && last
-        ? { entries: page, next: { publishedAt: last.publishedAt, id: last.id } }
+        ? { entries: page, next: { at: last.publishedAt, id: last.id } }
         : { entries: page };
     },
 

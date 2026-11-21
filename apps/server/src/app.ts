@@ -12,6 +12,7 @@ import type { AppEnv, HakoApp } from "./models/app-env.js";
 import type { AppOptions } from "./models/app-options.js";
 import type { Container } from "./models/container.js";
 import { account } from "./routes/account.js";
+import { agents } from "./routes/agents.js";
 import { apiKeys } from "./routes/api-keys.js";
 import { assets } from "./routes/assets.js";
 import { feedEntries } from "./routes/feed-entries.js";
@@ -55,6 +56,7 @@ export function createApp(container: Container, options: AppOptions = {}): HakoA
   app.route("/api/tags", tags);
   app.route("/api/smart-views", smartViews);
   app.route("/api/trash", trash);
+  app.route("/api/agents", agents);
   app.route("/api/operations", operations);
   app.route("/api/settings", settings);
   app.route("/api/feeds", feeds);

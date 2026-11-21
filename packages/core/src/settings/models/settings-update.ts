@@ -5,4 +5,5 @@ export type SettingsUpdate = {
   trashRetention?: TrashRetention;
   feedRefreshMinutes?: FeedRefreshMinutes;
   archiveFallback?: boolean;
+  agentSessionGapMinutes?: number;
 };
