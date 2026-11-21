@@ -2,6 +2,7 @@ import type { ActivityLogRepository } from "./activity-log-repository.js";
 import type { ApiKeysRepository } from "./api-keys-repository.js";
 import type { AssetsRepository } from "./assets-repository.js";
 import type { ChunksRepository } from "./chunks-repository.js";
+import type { ExportsRepository } from "./exports-repository.js";
 import type { FeedEntriesRepository } from "./feed-entries-repository.js";
 import type { FeedsRepository } from "./feeds-repository.js";
 import type { FileTextRepository } from "./file-text-repository.js";
@@ -38,4 +39,5 @@ export type Repositories = {
   feeds: FeedsRepository;
   feedEntries: FeedEntriesRepository;
   imports: ImportsRepository;
+  exports: ExportsRepository;
 };

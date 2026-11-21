@@ -6,6 +6,7 @@ import { createActivityLogRepository } from "./activity-log-repository.js";
 import { createApiKeysRepository } from "./api-keys-repository.js";
 import { createAssetsRepository } from "./assets-repository.js";
 import { createChunksRepository } from "./chunks-repository.js";
+import { createExportsRepository } from "./exports-repository.js";
 import { createFeedEntriesRepository } from "./feed-entries-repository.js";
 import { createFeedsRepository } from "./feeds-repository.js";
 import { createFileTextRepository } from "./file-text-repository.js";
@@ -43,6 +44,7 @@ function createRepositories(db: DbExecutor): Repositories {
     feeds: createFeedsRepository(db),
     feedEntries: createFeedEntriesRepository(db),
     imports: createImportsRepository(db),
+    exports: createExportsRepository(db),
   };
 }
 

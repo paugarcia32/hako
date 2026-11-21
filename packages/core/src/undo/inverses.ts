@@ -81,4 +81,6 @@ export const inverses: Record<ActivityAction, Inverse | typeof notUndoable> = {
   // An import is taken back from its page (move its items to the trash), not as one undo.
   "import.started": notUndoable,
   "import.completed": notUndoable,
+  // An export changes nothing in the library.
+  "export.created": notUndoable,
 };

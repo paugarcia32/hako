@@ -27,6 +27,11 @@ export function jobTitle(job: Job): { title: string; mono: boolean } {
   return { title: jobTypeLabel(job.type), mono: false };
 }
 
+// The export a finished job produced, whose file can be downloaded.
+export function downloadableExportId(job: Job): string | undefined {
+  return job.target.kind === "export" && job.status === "done" ? job.target.id : undefined;
+}
+
 export function jobStatusLine(job: Job, running: number, now: Date): string {
   switch (job.status) {
     case "running":

@@ -1,0 +1,31 @@
+import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { exportFormats } from "../models/export-format.js";
+import type { ExportScopeRecord } from "../models/export-scope-record.js";
+import { exportStatuses } from "../models/export-status.js";
+
+const timestamp = (name: string) => integer(name, { mode: "timestamp_ms" });
+
+export const exports = sqliteTable(
+  "exports",
+  {
+    id: text("id").primaryKey(),
+    status: text("status", { enum: exportStatuses }).notNull(),
+    format: text("format", { enum: exportFormats }).notNull(),
+    scope: text("scope", { mode: "json" }).$type<ExportScopeRecord>().notNull(),
+    filename: text("filename").notNull(),
+    actor: text("actor").notNull(),
+    bytes: integer("bytes"),
+    items: integer("items"),
+    files: integer("files"),
+    errorCode: text("error_code"),
+    createdAt: timestamp("created_at").notNull(),
+    updatedAt: timestamp("updated_at").notNull(),
+    startedAt: timestamp("started_at"),
+    finishedAt: timestamp("finished_at"),
+    expiresAt: timestamp("expires_at"),
+  },
+  (t) => [
+    index("exports_created_idx").on(t.createdAt, t.id),
+    index("exports_status_expires_idx").on(t.status, t.expiresAt),
+  ],
+);

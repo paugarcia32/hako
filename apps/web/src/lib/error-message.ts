@@ -1,5 +1,6 @@
 import { maxPasswordLength, minPasswordLength } from "@hako/schemas";
 import { HakoApiError } from "@hako/sdk";
+import { exportErrorText } from "./export-text.js";
 import { importErrorText } from "./import-text.js";
 
 const codeMessages: Record<string, string> = {
@@ -15,7 +16,9 @@ export function errorMessage(err: unknown): string {
   if (err instanceof HakoApiError) {
     if (err.status === 429) return tooManyAttempts;
     const mapped = err.code
-      ? (codeMessages[err.code] ?? importErrorText(err.code, err.details))
+      ? (codeMessages[err.code] ??
+        importErrorText(err.code, err.details) ??
+        exportErrorText(err.code))
       : undefined;
     if (mapped) return mapped;
   }

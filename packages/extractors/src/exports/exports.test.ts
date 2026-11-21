@@ -148,4 +148,30 @@ describe("createZipWriter", () => {
     expect(files["files/abc/doc.pdf"]).toEqual(original);
     expect(sink.writableEnded).toBe(true);
   });
+
+  it("writes a file piece by piece", async () => {
+    const chunks: Buffer[] = [];
+    const sink = new Writable({
+      write(chunk: Buffer, _encoding, done) {
+        chunks.push(chunk);
+        done();
+      },
+    });
+    const lines = Array.from(
+      { length: 300 },
+      (_, i) => `{"n":${i}}
+`,
+    );
+
+    const zip = createZipWriter(sink);
+    const entry = zip.openFile("items.jsonl", { compress: true });
+    for (const line of lines) await entry.write(new TextEncoder().encode(line));
+    await entry.close();
+    await zip.addFile("hako-export.json", new TextEncoder().encode("{}"), { compress: true });
+    await zip.finish();
+
+    const files = unzipSync(new Uint8Array(Buffer.concat(chunks)));
+    expect(strFromU8(files["items.jsonl"] ?? new Uint8Array())).toBe(lines.join(""));
+    expect(strFromU8(files["hako-export.json"] ?? new Uint8Array())).toBe("{}");
+  });
 });

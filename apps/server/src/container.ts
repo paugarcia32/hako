@@ -1,6 +1,15 @@
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import {
+  cleanupExportsJob,
+  cleanupExportsJobType,
+  createCleanupExportsHandler,
+  createExportFileStore,
+  createExportService,
+  createRunExportHandler,
+  runExportJobType,
+} from "@hako/core/exports";
+import {
   createFeedEntryService,
   createFeedService,
   createPurgeFeedEntriesHandler,
@@ -171,6 +180,11 @@ export function createContainer(deps: ContainerDeps): Container {
   jobs.register(runImportJobType, createRunImportHandler(importRuntime));
   jobs.register(cleanupImportsJobType, createCleanupImportsHandler(importRuntime));
 
+  const items = createItemService(runtime);
+  const exportRuntime = { ...runtime, items, assets, files: createExportFileStore(config.dataDir) };
+  jobs.register(runExportJobType, createRunExportHandler(exportRuntime));
+  jobs.register(cleanupExportsJobType, createCleanupExportsHandler(exportRuntime));
+
   return {
     config,
     log,
@@ -181,7 +195,7 @@ export function createContainer(deps: ContainerDeps): Container {
     jobs,
     services: {
       setup,
-      items: createItemService(runtime),
+      items,
       notes: createNoteService(runtime),
       images: createImageService(imageRuntime),
       files: createFileService(fileRuntime),
@@ -196,6 +210,7 @@ export function createContainer(deps: ContainerDeps): Container {
       feedEntries: createFeedEntryService(runtime),
       jobs: createJobService({ ...runtime, catalog: jobs }),
       imports: createImportService({ ...importRuntime, trash }),
+      exports: createExportService(exportRuntime),
     },
     version,
     start() {
@@ -210,6 +225,7 @@ export function createContainer(deps: ContainerDeps): Container {
       jobs.enqueue(purgeFeedEntriesJob());
       jobs.enqueue(sweepAssetsJob());
       jobs.enqueue(cleanupImportsJob());
+      jobs.enqueue(cleanupExportsJob());
       const images = enqueueImageBackfill(runtime);
       if (images > 0) log.info({ enqueued: images }, "images of older items enqueued");
       jobs.start();

@@ -8,6 +8,7 @@ export type OverlayState = {
   openShortcuts(): void;
   openAddItem(): void;
   openImport(file?: File): void;
+  openExport(query?: string): void;
   openNewSmartView(query?: string): void;
   openSmartViewDialog(state: SmartViewDialogState): void;
   openProjectDialog(state: ProjectDialogState): void;

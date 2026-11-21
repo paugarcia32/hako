@@ -2,11 +2,13 @@ import type { ProjectSummary } from "@hako/schemas";
 import { useToast } from "@hako/ui";
 import { type ReactNode, useCallback, useMemo, useState } from "react";
 import { OverlayContext, SessionContext } from "../../lib/app-context.js";
+import type { ExportDialogState } from "../../models/export-dialog-state.js";
 import type { FeedDialogState } from "../../models/feed-dialog-state.js";
 import type { ImportDialogState } from "../../models/import-dialog-state.js";
 import type { ProjectDialogState } from "../../models/project-dialog-state.js";
 import type { SignedInSession } from "../../models/signed-in-session.js";
 import type { SmartViewDialogState } from "../../models/smart-view-dialog-state.js";
+import { ExportDialog } from "../exports/export-dialog.js";
 import { AddFeedDialog } from "../feeds/add-feed-dialog.js";
 import { FeedDialogs } from "../feeds/feed-dialogs.js";
 import { ImportDialog } from "../imports/import-dialog.js";
@@ -30,6 +32,7 @@ export function AppShell({ session, children }: Props) {
   const [adding, setAdding] = useState(false);
   const [addingFile, setAddingFile] = useState<File>();
   const [importDialog, setImportDialog] = useState<ImportDialogState>();
+  const [exportDialog, setExportDialog] = useState<ExportDialogState>();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [smartViewDialog, setSmartViewDialog] = useState<SmartViewDialogState>();
@@ -42,6 +45,7 @@ export function AppShell({ session, children }: Props) {
     () => ({
       openAddItem: () => setAdding(true),
       openImport: (file?: File) => setImportDialog({ file }),
+      openExport: (query?: string) => setExportDialog({ query }),
       openPalette: () => setPaletteOpen((open) => !open),
       openShortcuts: () => setShortcutsOpen(true),
       openNewSmartView: (query = "") => setSmartViewDialog({ mode: "create", query }),
@@ -99,6 +103,11 @@ export function AppShell({ session, children }: Props) {
           open={importDialog !== undefined}
           file={importDialog?.file}
           onClose={() => setImportDialog(undefined)}
+        />
+        <ExportDialog
+          open={exportDialog !== undefined}
+          query={exportDialog?.query}
+          onClose={() => setExportDialog(undefined)}
         />
         <SmartViewDialog state={smartViewDialog} onClose={() => setSmartViewDialog(undefined)} />
         <ProjectDialog state={projectDialog} onClose={() => setProjectDialog(undefined)} />

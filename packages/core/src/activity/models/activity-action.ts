@@ -43,6 +43,7 @@ export const activityActions = [
   "job.dismissed",
   "import.started",
   "import.completed",
+  "export.created",
 ] as const;
 
 export type ActivityAction = (typeof activityActions)[number];

@@ -23,6 +23,7 @@ import type { JobRecord } from "../models/job-record.js";
 import type { JobState } from "../models/job-state.js";
 import type { JobView } from "../models/job-view.js";
 import type { JobsRepository } from "../models/jobs-repository.js";
+import { exports } from "../schema/exports.js";
 import { imports } from "../schema/imports.js";
 import { items } from "../schema/items.js";
 import { jobs } from "../schema/jobs.js";
@@ -40,6 +41,7 @@ const activeRank = sql<number>`case when ${jobs.status} = 'running' then 0 else 
 
 const targetItem = and(eq(jobs.targetKind, "item"), eq(items.id, jobs.targetId));
 const targetImport = and(eq(jobs.targetKind, "import"), eq(imports.id, jobs.targetId));
+const targetExport = and(eq(jobs.targetKind, "export"), eq(exports.id, jobs.targetId));
 const batchActive = sql<number>`coalesce(sum(${jobs.status} in ('queued', 'running')), 0)`;
 const batchDone = sql<number>`coalesce(sum(${jobs.status} = 'done'), 0)`;
 const batchFailed = sql<number>`coalesce(sum(${jobs.status} = 'failed' and ${jobs.dismissedAt} is null), 0)`;
@@ -124,13 +126,16 @@ export function createJobsRepository(db: DbExecutor): JobsRepository {
     return db
       .select({
         job: jobs,
-        title: sql<string | null>`coalesce(${items.title}, ${imports.filename})`,
+        title: sql<
+          string | null
+        >`coalesce(${items.title}, ${imports.filename}, ${exports.filename})`,
         url: items.url,
         fetchStatus: items.fetchStatus,
       })
       .from(jobs)
       .leftJoin(items, targetItem)
-      .leftJoin(imports, targetImport);
+      .leftJoin(imports, targetImport)
+      .leftJoin(exports, targetExport);
   }
 
   function queuePositions(now: Date): Map<string, number> {

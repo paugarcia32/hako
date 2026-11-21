@@ -20,6 +20,7 @@ import {
 } from "@hako/ui";
 import { Link, useLocation } from "@tanstack/react-router";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { ExportSetting } from "../components/exports/export-setting.js";
 import { FeedList, FeedRefreshSetting, OpmlSetting } from "../components/feeds/feed-settings.js";
 import { ImportSetting } from "../components/imports/import-setting.js";
 import { AccountSection } from "../components/settings/account-section.js";
@@ -218,7 +219,8 @@ export function SettingsPage() {
   }, [reload]);
 
   useEffect(() => {
-    if (hash === "account" || hash === "agents") document.getElementById(hash)?.scrollIntoView();
+    if (hash === "account" || hash === "agents" || hash === "data")
+      document.getElementById(hash)?.scrollIntoView();
   }, [hash]);
 
   async function setCanDelete(key: ApiKeySummary, canDelete: boolean) {
@@ -302,10 +304,11 @@ export function SettingsPage() {
         <FeedList />
       </SettingsSection>
 
-      <SettingsSection title="Data">
+      <SettingsSection id="data" title="Data">
         <TrashRetentionSetting />
         <OpmlSetting />
         <ImportSetting />
+        <ExportSetting />
         <ArchiveFallbackSetting />
         <SettingsRow
           label="Background jobs"

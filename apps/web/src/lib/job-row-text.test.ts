@@ -4,6 +4,7 @@ import {
   batchProgress,
   batchStatusLine,
   batchTitle,
+  downloadableExportId,
   formatElapsed,
   jobStatusLine,
   jobTitle,
@@ -105,5 +106,27 @@ describe("batch rows", () => {
   it("has a progress between 0 and 1", () => {
     expect(batchProgress({ ...batch, done: 450, total: 900 })).toBe(0.5);
     expect(batchProgress({ ...batch, total: 0 })).toBeUndefined();
+  });
+});
+
+describe("downloadableExportId", () => {
+  const exportJob = (overrides: Partial<Job>) =>
+    job({
+      type: "run_export",
+      target: { kind: "export", id: "e1", title: "hako.html" },
+      ...overrides,
+    });
+
+  it("is the export id once the job is done", () => {
+    expect(downloadableExportId(exportJob({ status: "done" }))).toBe("e1");
+  });
+
+  it("is missing while running and for other jobs", () => {
+    expect(downloadableExportId(exportJob({ status: "running" }))).toBeUndefined();
+    expect(downloadableExportId(job({ status: "done" }))).toBeUndefined();
+  });
+
+  it("titles a done export row with its filename", () => {
+    expect(jobTitle(exportJob({ status: "done" })).title).toBe("hako.html");
   });
 });

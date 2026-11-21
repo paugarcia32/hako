@@ -41,3 +41,18 @@ export function domainOf(url: string | undefined): string {
   if (!url) return "";
   return URL.canParse(url) ? new URL(url).hostname.replace(/^www\./, "") : url;
 }
+
+const byteUnits = ["KB", "MB", "GB"];
+
+// "512 B", "1.4 MB": one decimal under 10, none above.
+export function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  let value = bytes / 1024;
+  let unit = 0;
+  while (value >= 1024 && unit < byteUnits.length - 1) {
+    value /= 1024;
+    unit += 1;
+  }
+  const text = value < 10 ? value.toFixed(1) : Math.round(value).toString();
+  return `${text.replace(/\.0$/, "")} ${byteUnits[unit]}`;
+}

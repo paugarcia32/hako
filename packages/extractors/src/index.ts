@@ -72,6 +72,7 @@ export type { ResolveHost } from "./models/resolve-host.js";
 export type { SiteAdapter } from "./models/site-adapter.js";
 export { type StrategyName, strategyNames } from "./models/strategy-name.js";
 export type { StrategyResult } from "./models/strategy-result.js";
+export type { ZipEntryWriter } from "./models/zip-entry-writer.js";
 export type { ZipFileOptions } from "./models/zip-file-options.js";
 export type { ZipWriter } from "./models/zip-writer.js";
 export { createOcrEngine } from "./ocr/create-ocr-engine.js";

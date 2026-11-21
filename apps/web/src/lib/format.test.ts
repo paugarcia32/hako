@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatRowDate } from "./format.js";
+import { formatBytes, formatRowDate } from "./format.js";
 
 const now = new Date(2026, 10, 18, 15, 0);
 const at = (...parts: [number, number, number, number, number]) => new Date(...parts).toISOString();
@@ -20,5 +20,19 @@ describe("formatRowDate", () => {
 
   it("shows dates from another year with the year", () => {
     expect(formatRowDate(at(2025, 10, 12, 10, 0), now)).toMatch(/2025/);
+  });
+});
+
+describe("formatBytes", () => {
+  it.each([
+    [0, "0 B"],
+    [512, "512 B"],
+    [1024, "1 KB"],
+    [1536, "1.5 KB"],
+    [250 * 1024, "250 KB"],
+    [1.4 * 1024 * 1024, "1.4 MB"],
+    [3 * 1024 ** 3, "3 GB"],
+  ])("shows %s bytes as %s", (bytes, expected) => {
+    expect(formatBytes(bytes)).toBe(expected);
   });
 });

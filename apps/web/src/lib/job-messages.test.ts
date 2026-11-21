@@ -114,3 +114,11 @@ describe("import jobs", () => {
     expect(jobStepText("import.items")).toBe("Adding items");
   });
 });
+
+describe("export jobs", () => {
+  it("names the export job type and steps", () => {
+    expect(jobTypeLabel("run_export")).toBe("Exporting library");
+    expect(jobStepText("export.items")).toBe("Writing items");
+    expect(jobStepText("export.files")).toBe("Copying files");
+  });
+});

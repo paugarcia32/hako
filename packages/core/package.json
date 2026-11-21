@@ -19,6 +19,11 @@
       "types": "./dist/errors.d.ts",
       "default": "./dist/errors.js"
     },
+    "./exports": {
+      "@hako/source": "./src/exports/index.ts",
+      "types": "./dist/exports/index.d.ts",
+      "default": "./dist/exports/index.js"
+    },
     "./feeds": {
       "@hako/source": "./src/feeds/index.ts",
       "types": "./dist/feeds/index.d.ts",
@@ -131,6 +136,7 @@
   "devDependencies": {
     "@hako/config": "workspace:*",
     "@types/node": "catalog:",
+    "fflate": "catalog:",
     "sharp": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"

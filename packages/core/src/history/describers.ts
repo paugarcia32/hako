@@ -179,4 +179,5 @@ export const describers: Record<ActivityAction, Describer> = {
   "job.dismissed": summary("Dismissed the job"),
   "import.started": summary("Started importing bookmarks"),
   "import.completed": summary("Imported bookmarks"),
+  "export.created": summary("Exported the library"),
 };

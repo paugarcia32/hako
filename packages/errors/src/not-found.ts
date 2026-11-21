@@ -4,6 +4,7 @@ import type { NotFoundResource } from "./models/not-found-resource.js";
 
 const labels: Record<NotFoundResource, string> = {
   api_key: "API key",
+  export: "Export",
   feed: "Feed",
   feed_entry: "Feed entry",
   file: "File",

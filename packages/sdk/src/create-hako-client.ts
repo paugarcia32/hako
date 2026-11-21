@@ -19,6 +19,9 @@ import {
   type EditableField,
   EntryUpdateResponse,
   ExpiringTrashResponse,
+  ExportListResponse,
+  type ExportRequest,
+  ExportSummary,
   Feed,
   type FeedEntryListQuery,
   FeedEntryListResponse,
@@ -109,6 +112,7 @@ const feedPath = resource("/api/feeds");
 const feedEntryPath = resource("/api/feed-entries");
 const jobPath = resource("/api/jobs");
 const importPath = resource("/api/imports");
+const exportPath = resource("/api/exports");
 const sessionPath = resource("/api/account/sessions");
 const Enqueued = z.object({ enqueued: z.number() });
 const cursorQuery = (cursor?: string) => (cursor ? `?cursor=${encodeURIComponent(cursor)}` : "");
@@ -499,6 +503,26 @@ export function createHakoClient(options: HakoClientOptions) {
           body: {},
           ...mutation,
         }),
+    },
+
+    exports: {
+      // Runs in the background; the file can be downloaded once the export is `done`.
+      create: (
+        request: Partial<ExportRequest> & Pick<ExportRequest, "format">,
+        mutation?: MutationOptions,
+      ) => http.json("/api/exports", ExportSummary, { method: "POST", body: request, ...mutation }),
+      // Exports whose file can still be downloaded, or that are still running.
+      list: (signal?: AbortSignal) => http.json("/api/exports", ExportListResponse, { signal }),
+      get: (id: string, signal?: AbortSignal) =>
+        http.json(exportPath(id), ExportSummary, { signal }),
+      cancel: (id: string, mutation?: MutationOptions) =>
+        http.json(`${exportPath(id)}/cancel`, ExportSummary, {
+          method: "POST",
+          body: {},
+          ...mutation,
+        }),
+      // For a link or `<a download>`: the session cookie authenticates it.
+      fileUrl: (id: string) => joinUrl(options.baseUrl, `${exportPath(id)}/file`),
     },
 
     feedEntries: {

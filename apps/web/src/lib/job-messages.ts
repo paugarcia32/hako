@@ -29,6 +29,8 @@ const stepTexts: Record<string, string> = {
   ocr_page: "Reading the scanned pages",
   "import.read": "Reading file",
   "import.items": "Adding items",
+  "export.items": "Writing items",
+  "export.files": "Copying files",
 };
 
 const strategyLabels: Record<string, string> = {
@@ -276,5 +278,6 @@ export function jobTypeLabel(type: string): string {
   if (type === "ocr_file") return "Read scanned text";
   if (type === "read_import") return "Reading bookmarks file";
   if (type === "run_import") return "Importing bookmarks";
+  if (type === "run_export") return "Exporting library";
   return type.replaceAll("_", " ");
 }

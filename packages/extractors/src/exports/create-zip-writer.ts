@@ -34,6 +34,20 @@ export function createZipWriter(writable: Writable): ZipWriter {
       file.push(bytes, true);
       await settle();
     },
+    openFile(name, { compress }) {
+      const file = compress ? new ZipDeflate(name, { level: 6 }) : new ZipPassThrough(name);
+      zip.add(file);
+      return {
+        async write(bytes) {
+          file.push(bytes);
+          await settle();
+        },
+        async close() {
+          file.push(new Uint8Array(0), true);
+          await settle();
+        },
+      };
+    },
     async finish() {
       zip.end();
       await settle();

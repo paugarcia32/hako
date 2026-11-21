@@ -9,6 +9,7 @@ export const targetTypes = [
   "feed_entry",
   "job",
   "import",
+  "export",
   "trash",
   "settings",
 ] as const;

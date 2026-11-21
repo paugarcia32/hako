@@ -1,7 +1,14 @@
 import type { Job } from "@hako/schemas";
-import { Button, IconButton, JobRow, Menu, type MenuEntry } from "@hako/ui";
+import { Button, buttonClassName, IconButton, JobRow, Menu, type MenuEntry } from "@hako/ui";
 import type { ReactNode } from "react";
-import { jobProgress, jobStatusLine, jobTime, jobTitle } from "../../lib/job-row-text.js";
+import { hako } from "../../lib/hako-client.js";
+import {
+  downloadableExportId,
+  jobProgress,
+  jobStatusLine,
+  jobTime,
+  jobTitle,
+} from "../../lib/job-row-text.js";
 import type { useJobActions } from "../../queries/use-job-actions.js";
 
 type Props = {
@@ -18,6 +25,7 @@ export function JobListRow({ job, running, now, actions, canCancel, details }: P
   const { title, mono } = jobTitle(job);
   const isItem = job.target.kind === "item" && job.target.id !== undefined;
   const isImport = job.target.kind === "import" && job.target.id !== undefined;
+  const exportId = downloadableExportId(job);
   const failed = job.status === "failed";
   const cancellable = canCancel && (job.status === "queued" || job.status === "retrying");
   const menu: MenuEntry[] = [];
@@ -31,13 +39,22 @@ export function JobListRow({ job, running, now, actions, canCancel, details }: P
   }
 
   const progress = jobProgress(job);
-  const hasButtons = failed || cancellable || details;
+  const hasButtons = failed || cancellable || details || exportId;
   const buttons = hasButtons ? (
     <>
       {failed && (
         <Button size="sm" icon="refresh" onClick={() => actions.retry(job)}>
           Retry
         </Button>
+      )}
+      {exportId && (
+        <a
+          href={hako.exports.fileUrl(exportId)}
+          download={title}
+          className={buttonClassName("secondary", "sm")}
+        >
+          Download
+        </a>
       )}
       {cancellable && (
         <Button size="sm" variant="ghost" onClick={() => actions.cancel(job)}>

@@ -1,9 +1,10 @@
 import type { ProjectSummary, SmartView } from "@hako/schemas";
 import { useToast } from "@hako/ui";
 import { useQuery } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
+import { useLocation, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { useCommand, useOverlays, useShortcut, useTheme } from "../../lib/app-context.js";
 import { errorMessage } from "../../lib/error-message.js";
+import { exportViewQuery } from "../../lib/export-view-query.js";
 import { hako } from "../../lib/hako-client.js";
 import type { ThemeChoice } from "../../models/theme-choice.js";
 import { projectsQuery, smartViewsQuery } from "../../queries/library-queries.js";
@@ -13,6 +14,7 @@ import { useOperationToast } from "../../queries/use-operation-toast.js";
 type Props = { onNewProject(): void };
 type ThemeProps = { choice: ThemeChoice; label: string; icon: "sun" | "moon" | "monitor" };
 type ProjectProps = { project: ProjectSummary };
+type ExportViewProps = { query: string };
 type SmartViewProps = { view: SmartView };
 
 function ThemeCommand({ choice, label, icon }: ThemeProps) {
@@ -24,6 +26,18 @@ function ThemeCommand({ choice, label, icon }: ThemeProps) {
     icon,
     ...(theme.choice === choice && { hint: "Current" }),
     run: () => theme.setChoice(choice),
+  });
+  return null;
+}
+
+function ExportViewCommand({ query }: ExportViewProps) {
+  const overlays = useOverlays();
+  useCommand({
+    id: "export-view",
+    group: "Actions",
+    label: "Export this view…",
+    icon: "download",
+    run: () => overlays.openExport(query),
   });
   return null;
 }
@@ -57,6 +71,14 @@ export function AppCommands({ onNewProject }: Props) {
   const overlays = useOverlays();
   const projects = useQuery(projectsQuery);
   const smartViews = useQuery(smartViewsQuery);
+  const pathname = useLocation({ select: (location) => location.pathname });
+  const { viewId } = useParams({ strict: false });
+  const { q } = useSearch({ strict: false });
+  const viewQuery = exportViewQuery(
+    pathname,
+    q,
+    smartViews.data?.find((view) => view.id === viewId)?.query,
+  );
   const operations = useOperationToast();
   const undoLast = () => void operations.undoLast();
   const toast = useToast();
@@ -85,6 +107,13 @@ export function AppCommands({ onNewProject }: Props) {
     label: "Import bookmarks…",
     icon: "upload",
     run: () => overlays.openImport(),
+  });
+  useCommand({
+    id: "export-library",
+    group: "Actions",
+    label: "Export library…",
+    icon: "download",
+    run: () => overlays.openExport(),
   });
   useCommand({
     id: "new-project",
@@ -243,6 +272,7 @@ export function AppCommands({ onNewProject }: Props) {
       <ThemeCommand choice="light" label="Light theme" icon="sun" />
       <ThemeCommand choice="dark" label="Dark theme" icon="moon" />
       <ThemeCommand choice="system" label="System theme" icon="monitor" />
+      {viewQuery !== undefined && <ExportViewCommand query={viewQuery} />}
       {projects.data?.map((project) => (
         <ProjectCommand key={project.id} project={project} />
       ))}

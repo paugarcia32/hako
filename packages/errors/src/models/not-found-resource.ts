@@ -1,5 +1,6 @@
 export type NotFoundResource =
   | "api_key"
+  | "export"
   | "feed"
   | "feed_entry"
   | "file"
