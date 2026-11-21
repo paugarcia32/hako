@@ -162,6 +162,13 @@
       "when": 1795273180829,
       "tag": "0022_item_author_transcript",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "6",
+      "when": 1795273900000,
+      "tag": "0023_chunk_start_seconds",
+      "breakpoints": true
     }
   ]
 }

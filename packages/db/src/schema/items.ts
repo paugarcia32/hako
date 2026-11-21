@@ -5,6 +5,7 @@ import {
   index,
   integer,
   primaryKey,
+  real,
   sqliteTable,
   text,
   uniqueIndex,
@@ -210,6 +211,8 @@ export const itemTranscripts = sqliteTable("item_transcripts", {
   auto: integer("auto", { mode: "boolean" }).notNull(),
   segments: text("segments", { mode: "json" }).$type<TranscriptSegment[]>().notNull(),
   chapters: text("chapters", { mode: "json" }).$type<TranscriptChapter[]>().notNull(),
+  // The `chunkerVersion` its chunks were made with (see `item_content`).
+  indexVersion: integer("index_version"),
   createdAt: timestamp("created_at").notNull(),
   updatedAt: timestamp("updated_at").notNull(),
 });
@@ -251,6 +254,8 @@ export const chunks = sqliteTable(
     headingPath: text("heading_path"),
     // The PDF page the chunk was read from.
     page: integer("page"),
+    // Set on chunks of a video transcript: the start (in seconds) of the text the chunk begins with.
+    startSeconds: real("start_seconds"),
   },
   (t) => [index("chunks_item_idx").on(t.itemId, t.ord), index("chunks_note_idx").on(t.noteId)],
 );

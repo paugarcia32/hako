@@ -1,5 +1,5 @@
 import { cx } from "@hako/ui";
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { formatDuration } from "../../lib/format.js";
 import { activeParagraphIndex, groupTranscript } from "../../lib/group-transcript.js";
 import { languageName } from "../../lib/language-name.js";
@@ -13,15 +13,33 @@ type Props = {
   chapters: TranscriptChapter[];
   // Seconds the player is at; undefined before it has played.
   currentTime: number | undefined;
+  // Time to show and scroll to when opened from a search result.
+  at?: number;
   // Without it the timestamps are plain text (a video with no player).
   onSeek?(seconds: number): void;
 };
 
 const timestampClass = "pt-1 text-left font-mono text-mono-xs";
 
-export function ItemTranscript({ language, auto, segments, chapters, currentTime, onSeek }: Props) {
+export function ItemTranscript({
+  language,
+  auto,
+  segments,
+  chapters,
+  currentTime,
+  at,
+  onSeek,
+}: Props) {
   const blocks = useMemo(() => groupTranscript(segments, chapters), [segments, chapters]);
-  const active = activeParagraphIndex(blocks, onSeek ? currentTime : undefined);
+  const active = activeParagraphIndex(blocks, (onSeek ? currentTime : undefined) ?? at);
+  const target = useRef<HTMLDivElement>(null);
+  const targetIndex = activeParagraphIndex(blocks, at);
+
+  useEffect(() => {
+    if (at === undefined) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    target.current?.scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
+  }, [at]);
   const details = [auto ? "Auto-generated" : undefined, languageName(language)]
     .filter(Boolean)
     .join(" · ");
@@ -40,6 +58,7 @@ export function ItemTranscript({ language, auto, segments, chapters, currentTime
         ) : (
           <div
             key={`paragraph-${block.start}`}
+            ref={index === targetIndex ? target : null}
             className={cx(
               "grid grid-cols-[auto_1fr] gap-x-3 rounded-md p-2",
               index === active && "bg-hover",

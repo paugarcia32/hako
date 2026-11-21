@@ -1,11 +1,13 @@
 import type { EditableField, ItemDetail, UpdateItemInput } from "@hako/schemas";
 import { Icon, IconButton, Menu, type MenuEntry, Skeleton, TypeIcon, useToast } from "@hako/ui";
 import { useNavigate } from "@tanstack/react-router";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useCommand } from "../../lib/app-context.js";
 import { errorMessage } from "../../lib/error-message.js";
 import { domainOf } from "../../lib/format.js";
 import { hako } from "../../lib/hako-client.js";
+import { useFindPassage } from "../../lib/use-find-passage.js";
+import { useItemTarget } from "../../lib/use-item-target.js";
 import { useYouTubePlayer } from "../../lib/use-youtube-player.js";
 import { youtubeIdOf } from "../../lib/youtube-id-of.js";
 import { useLibraryMutation } from "../../queries/use-library-mutation.js";
@@ -29,6 +31,8 @@ export function ItemDetailContent({ item, onDeleted }: Props) {
   const navigate = useNavigate();
   const toast = useToast();
   const player = useYouTubePlayer();
+  const { at, find } = useItemTarget();
+  const article = useRef<HTMLElement>(null);
   const [title, setTitle] = useState(item.title);
   const [description, setDescription] = useState(item.description ?? "");
   const [shown, setShown] = useState({ title: item.title, description: item.description });
@@ -45,6 +49,12 @@ export function ItemDetailContent({ item, onDeleted }: Props) {
   const edited = new Set(item.editedFields);
   const videoId = item.type === "video" ? youtubeIdOf(item.url) : undefined;
   const seek = videoId ? player.seekTo : undefined;
+  const { ready, seekPaused } = player;
+  const canSeek = videoId !== undefined;
+  useEffect(() => {
+    if (at !== undefined && canSeek && ready) seekPaused(at);
+  }, [at, canSeek, ready, seekPaused]);
+  useFindPassage(article, find);
   const setContent = useLibraryMutation(
     (markdown: string, mutation) => hako.items.setContent(item.id, markdown, mutation),
     {},
@@ -190,7 +200,7 @@ export function ItemDetailContent({ item, onDeleted }: Props) {
   const hasMedia = videoId !== undefined || showImage || watchHref !== undefined;
 
   return (
-    <article className="flex flex-col">
+    <article ref={article} className="flex flex-col">
       {(videoId || showImage || watchHref) && (
         <div className="flex flex-col gap-2 px-6 pt-6">
           {videoId && <ItemVideoPlayer videoId={videoId} title={item.title} player={player} />}
@@ -293,6 +303,7 @@ export function ItemDetailContent({ item, onDeleted }: Props) {
           segments={item.transcript.segments}
           chapters={item.transcript.chapters}
           currentTime={player.currentTime}
+          {...(at !== undefined && { at })}
           {...(seek && { onSeek: seek })}
         />
       )}

@@ -7,6 +7,8 @@ export type ItemTranscriptRecord = {
   auto: boolean;
   segments: TranscriptSegment[];
   chapters: TranscriptChapter[];
+  // The `chunkerVersion` its chunks were made with; unset until it was chunked with a start time.
+  indexVersion?: number;
   createdAt: Date;
   updatedAt: Date;
 };

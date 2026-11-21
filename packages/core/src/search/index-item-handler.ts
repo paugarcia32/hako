@@ -28,9 +28,11 @@ export function createIndexItemHandler({
           return read ? indexFileText(repos, item) : 0;
         }
         const content = repos.itemContent.find(itemId);
-        const chunks = itemChunks(content?.contentMd, repos.itemTranscripts.find(itemId));
+        const transcript = repos.itemTranscripts.find(itemId);
+        const chunks = itemChunks(content?.contentMd, transcript);
         repos.chunks.replaceForItem(itemId, chunks);
         if (content) repos.itemContent.setIndexVersion(itemId, chunkerVersion);
+        if (transcript) repos.itemTranscripts.setIndexVersion(itemId, chunkerVersion);
         return chunks.length;
       });
       log.debug({ itemId, chunkCount, chunkerVersion }, "item indexed");

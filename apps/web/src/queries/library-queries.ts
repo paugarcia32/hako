@@ -1,5 +1,10 @@
 import type { FeedEntryView, ItemListQuery, TagListFilter, TagListSort } from "@hako/schemas";
-import { infiniteQueryOptions, type QueryClient, queryOptions } from "@tanstack/react-query";
+import {
+  infiniteQueryOptions,
+  keepPreviousData,
+  type QueryClient,
+  queryOptions,
+} from "@tanstack/react-query";
 
 const pendingPollMs = 3000;
 
@@ -112,7 +117,8 @@ export function itemNotesQuery(itemId: string) {
   });
 }
 
-export function itemsQuery(filter: ItemListQuery) {
+// keepPrevious shows the last results while a changed filter loads (search as you type).
+export function itemsQuery(filter: ItemListQuery, keepPrevious = false) {
   return infiniteQueryOptions({
     queryKey: ["items", filter],
     // An empty string stands for "first page" so the page param stays a plain string.
@@ -120,6 +126,7 @@ export function itemsQuery(filter: ItemListQuery) {
       hako.items.list(pageParam ? { ...filter, cursor: pageParam } : filter, signal),
     initialPageParam: "",
     getNextPageParam: (last) => last.nextCursor,
+    ...(keepPrevious && { placeholderData: keepPreviousData }),
     refetchInterval: (query) => {
       const pages = query.state.data?.pages ?? [];
       const pending = pages.some((page) => page.items.some((i) => i.fetchStatus === "pending"));

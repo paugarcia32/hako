@@ -9,6 +9,7 @@ export const youtubeOrigin = "https://www.youtube-nocookie.com";
 export function useYouTubePlayer(): YouTubePlayer {
   const frame = useRef<HTMLIFrameElement>(null);
   const [currentTime, setCurrentTime] = useState<number | undefined>();
+  const [ready, setReady] = useState(false);
 
   const send = useCallback((message: object) => {
     frame.current?.contentWindow?.postMessage(JSON.stringify(message), youtubeOrigin);
@@ -27,9 +28,20 @@ export function useYouTubePlayer(): YouTubePlayer {
     [send],
   );
 
+  // The player has no seek-without-play: seeking an unstarted video starts it, so pause after.
+  const seekPaused = useCallback(
+    (seconds: number) => {
+      send({ event: "command", func: "seekTo", args: [seconds, true] });
+      send({ event: "command", func: "pauseVideo", args: [] });
+      setCurrentTime(Math.max(1, Math.floor(seconds)));
+    },
+    [send],
+  );
+
   useEffect(() => {
     function onMessage(event: MessageEvent) {
       if (event.origin !== youtubeOrigin || event.source !== frame.current?.contentWindow) return;
+      setReady(true);
       const time = currentTimeOf(event.data);
       if (time !== undefined && time > 0) setCurrentTime(Math.floor(time));
     }
@@ -37,5 +49,5 @@ export function useYouTubePlayer(): YouTubePlayer {
     return () => window.removeEventListener("message", onMessage);
   }, []);
 
-  return { frame, listen, seekTo, currentTime };
+  return { frame, listen, seekTo, seekPaused, ready, currentTime };
 }

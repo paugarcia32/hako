@@ -9,7 +9,7 @@ export function useItemPanel() {
   function show(id: string | undefined) {
     void navigate({
       to: ".",
-      search: { ...search, item: id },
+      search: { ...search, item: id, at: undefined, find: undefined },
       replace: id !== undefined && item !== undefined,
       resetScroll: false,
     });

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { ValidationError } from "../errors.js";
 import { createFetchItemHandler } from "../ingestion/fetch-item-handler.js";
 import { createProjectService } from "../projects/project-service.js";
+import { createIndexItemHandler } from "../search/index-item-handler.js";
 import { createTestRuntime, pageItemFetcher, testJobContext, user } from "../testing/index.js";
 import { createItemService } from "./item-service.js";
 
@@ -247,5 +248,49 @@ describe("itemService.list with filters only", () => {
 
     expect(items.list({ q: "kafka", tag: "x" }).items.map((i) => i.id)).toEqual([a]);
     expect(items.list({ q: "kafka", status: "archived" }).items).toEqual([]);
+  });
+});
+
+describe("snippet locations", () => {
+  const transcript = (itemId: string) => ({
+    itemId,
+    language: "en",
+    auto: true,
+    segments: [
+      { start: 0, text: "Welcome." },
+      { start: 1122, text: "Now the zeppelin part." },
+    ],
+    chapters: [{ start: 1000, title: "Later" }],
+    updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+  });
+
+  it("numbers page passages as paragraphs and gives transcript passages their start time", async () => {
+    const { save, article, items, store, ...runtime } = setUp();
+    const id = await save(
+      "https://a.example",
+      article("Talk", `${filler(40)}\n\n## Lyrics\n\nThe zeppelin part.`),
+    );
+    store.itemTranscripts.replace(transcript(id));
+    await createIndexItemHandler({ store, ...runtime }).run({ itemId: id }, ctx);
+
+    const snippets = items.list({ q: "zeppelin" }).snippets?.get(id) ?? [];
+
+    const content = snippets.find((s) => s.time === undefined);
+    const spoken = snippets.find((s) => s.time !== undefined);
+    expect(content?.paragraph).toBeGreaterThan(0);
+    expect(spoken).toMatchObject({ time: 1122 });
+    expect(spoken?.paragraph).toBeUndefined();
+  });
+
+  it("keeps the page of PDF passages and gives notes no paragraph", () => {
+    const { items, store } = setUp();
+    const { item } = items.create(user, { url: "https://a.example" });
+    store.chunks.replaceForItem(item.id, [{ text: "zeppelin on page seven", page: 7 }]);
+
+    const [snippet] = items.list({ q: "zeppelin" }).snippets?.get(item.id) ?? [];
+
+    expect(snippet?.page).toBe(7);
+    expect(snippet?.paragraph).toBeUndefined();
+    expect(snippet?.time).toBeUndefined();
   });
 });

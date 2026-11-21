@@ -8,6 +8,7 @@ export function enqueueStaleIndexes({ store, enqueue }: StaleIndexesDeps): numbe
   let enqueued = 0;
   const itemIds = new Set([
     ...store.itemContent.listIdsIndexedBefore(chunkerVersion),
+    ...store.itemTranscripts.listIdsIndexedBefore(chunkerVersion),
     ...store.fileText.listItemIdsIndexedBefore(chunkerVersion),
     ...store.notes.listItemIdsIndexedBefore(chunkerVersion),
   ]);

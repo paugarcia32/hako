@@ -111,7 +111,12 @@ export function createFetchItemHandler(deps: FetchItemHandlerDeps): JobHandler<F
         }
         if (keepsText) return true;
         if (transcript) {
-          repos.itemTranscripts.replace({ itemId, ...transcript, updatedAt: now });
+          repos.itemTranscripts.replace({
+            itemId,
+            ...transcript,
+            indexVersion: chunkerVersion,
+            updatedAt: now,
+          });
         } else {
           repos.itemTranscripts.delete(itemId);
         }

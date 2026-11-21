@@ -136,6 +136,26 @@ describe("GET /api/items?q=", () => {
     expect(archived.items).toEqual([]);
   });
 
+  it("returns where each passage is: paragraph, or time in a transcript", async () => {
+    const { api, container } = await setUp();
+    const { item } = await saveItem(api, { url: "https://example.com/talk" });
+    const store = createStore(container.db);
+    store.chunks.replaceForItem(item.id, [
+      { text: "A zeppelin in the page text." },
+      { text: "A zeppelin in the talk.", startSeconds: 1122 },
+    ]);
+
+    const body = ItemListResponse.parse(await (await api.get("/api/items?q=zeppelin")).json());
+
+    const snippets = body.items[0]?.snippets ?? [];
+    expect(snippets.map((s) => [s.paragraph, s.time])).toEqual(
+      expect.arrayContaining([
+        [1, undefined],
+        [undefined, 1122],
+      ]),
+    );
+  });
+
   it("answers like a plain list for filters only or a blank q", async () => {
     const { api } = await setUp();
     const { item } = await saveItem(api, { url: "https://example.com/a", tags: ["rust"] });

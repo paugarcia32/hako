@@ -68,3 +68,38 @@ describe("enqueueStaleIndexes", () => {
     );
   });
 });
+
+describe("transcripts", () => {
+  const transcript = (itemId: string, indexVersion?: number) => ({
+    itemId,
+    language: "en",
+    auto: true,
+    segments: [{ start: 42, text: "Spoken words about kafka." }],
+    chapters: [],
+    updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+    ...(indexVersion !== undefined && { indexVersion }),
+  });
+
+  it("indexes a video that only has a transcript, with start times", async () => {
+    const { items, handler, store } = setUp();
+    const { item } = items.create(user, { url: "https://a.example" });
+    store.itemTranscripts.replace(transcript(item.id));
+
+    await handler.run({ itemId: item.id }, ctx);
+
+    expect(store.chunks.listForItem(item.id)).toMatchObject([{ startSeconds: 42 }]);
+    expect(store.itemTranscripts.find(item.id)?.indexVersion).toBe(chunkerVersion);
+  });
+
+  it("enqueues transcripts that were not chunked with the current version", () => {
+    const { items, store, enqueue, enqueued } = setUp();
+    const old = items.create(user, { url: "https://a.example" }).item;
+    const current = items.create(user, { url: "https://b.example" }).item;
+    store.itemTranscripts.replace(transcript(old.id));
+    store.itemTranscripts.replace(transcript(current.id, chunkerVersion));
+    enqueued.length = 0;
+
+    expect(enqueueStaleIndexes({ store, enqueue })).toBe(1);
+    expect(enqueued.map((j) => j.dedupeKey)).toEqual([`index_item:${old.id}`]);
+  });
+});

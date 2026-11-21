@@ -203,6 +203,7 @@ describe("searching notes", () => {
 
     expect(page.items).toHaveLength(2);
     expect(page.snippets?.get(item.id)?.[0]?.note).toEqual({ author: "user" });
+    expect(page.snippets?.get(item.id)?.[0]?.paragraph).toBeUndefined();
   });
 
   it("keeps note chunks when the item's text is pasted or reindexed", async () => {
