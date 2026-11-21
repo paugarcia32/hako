@@ -80,6 +80,13 @@ export function AppCommands({ onNewProject }: Props) {
     run: overlays.openAddItem,
   });
   useCommand({
+    id: "import-bookmarks",
+    group: "Actions",
+    label: "Import bookmarks…",
+    icon: "upload",
+    run: () => overlays.openImport(),
+  });
+  useCommand({
     id: "new-project",
     group: "Actions",
     label: "New project…",

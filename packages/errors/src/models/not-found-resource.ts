@@ -4,6 +4,7 @@ export type NotFoundResource =
   | "feed_entry"
   | "file"
   | "image"
+  | "import"
   | "item"
   | "job"
   | "note"

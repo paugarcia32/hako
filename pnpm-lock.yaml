@@ -69,6 +69,12 @@ catalogs:
     cmdk:
       specifier: 1.1.1
       version: 1.1.1
+    csv-parse:
+      specifier: 7.0.3
+      version: 7.0.3
+    csv-stringify:
+      specifier: 6.9.0
+      version: 6.9.0
     defuddle:
       specifier: 0.19.6
       version: 0.19.6
@@ -81,9 +87,15 @@ catalogs:
     feedsmith:
       specifier: 3.0.1
       version: 3.0.1
+    fflate:
+      specifier: 0.8.3
+      version: 0.8.3
     hono:
       specifier: 4.13.19
       version: 4.13.19
+    htmlparser2:
+      specifier: 12.0.0
+      version: 12.0.0
     ipaddr.js:
       specifier: 2.5.0
       version: 2.5.0
@@ -423,12 +435,24 @@ importers:
       '@napi-rs/canvas':
         specifier: 'catalog:'
         version: 1.1.1
+      csv-parse:
+        specifier: 'catalog:'
+        version: 7.0.3
+      csv-stringify:
+        specifier: 'catalog:'
+        version: 6.9.0
       defuddle:
         specifier: 'catalog:'
         version: 0.19.6
       feedsmith:
         specifier: 'catalog:'
         version: 3.0.1
+      fflate:
+        specifier: 'catalog:'
+        version: 0.8.3
+      htmlparser2:
+        specifier: 'catalog:'
+        version: 12.0.0
       ipaddr.js:
         specifier: 'catalog:'
         version: 2.5.0
@@ -3193,6 +3217,12 @@ packages:
   csstype@3.2.3:
     resolution: {integrity: sha512-z1HGKcYy2xA8AGQfwrn0PAy+PB7X/GSj3UVJW9qKyn43xWa+gl5nXmU4qqLMRzWVLFC8KusUX8T/0kCiOYpAIQ==}
 
+  csv-parse@7.0.3:
+    resolution: {integrity: sha512-YFd3QM/yo17vH91L1IOZuvl09zM0zEEtdfTcOCKWcMdM++MNaQSyp09slXyFCLaPXvHstQFx/xC8myiFHSMUvw==}
+
+  csv-stringify@6.9.0:
+    resolution: {integrity: sha512-6b3e29CILFfSQ2nDRuZMRROzQOpPuJ+s8zPB5H7eK5ncXBbFOyVuRLU5Sx/zAUmVri3Ly49GyC8NEme4SVSAbA==}
+
   dateformat@4.6.3:
     resolution: {integrity: sha512-2P0p0pFGzHS5EMnhdxQi7aJN+iMheud0UhG4dlE1DLAlvL8JHjJJTX/CSm4JXwV0Ka5nGk3zC5mcb5bUQUxxMA==}
 
@@ -3482,6 +3512,9 @@ packages:
     resolution: {integrity: sha512-P4puSPGXvIcA5wYvJJCap+nbO2tVemZ39fpkx68ZtkbAGtzw4eNJ0BDm8tLb25UWD8yL8j47eDG2uwfzprTiZA==}
     engines: {node: '>=14'}
 
+  fflate@0.8.3:
+    resolution: {integrity: sha512-tbZNuJrLwGUp3zshBtdy4W+ORxZuIh8a5ilyIEQDC5rY1f3U20JMry0Ll3WBzU58EZKsEuJFXhb5gwv8CsPvgA==}
+
   filesize@11.0.34:
     resolution: {integrity: sha512-IlP6n9IeHCAmwM/iOMQz1NgJ3g3uLvp8JMl0oWEfPmULJhuh73XYQNWEqFitklYbBrlxaIHRMuMPcIUnkgTtuw==}
     engines: {node: '>= 10.8.0'}
@@ -3537,6 +3570,10 @@ packages:
 
   htmlparser2@10.1.0:
     resolution: {integrity: sha512-VTZkM9GWRAtEpveh7MSF6SjjrpNVNNVJfFup7xTY3UpFtm67foy9HDVXneLtFVt4pMz5kZtgNcvCniNFb1hlEQ==}
+
+  htmlparser2@12.0.0:
+    resolution: {integrity: sha512-Tz7u1i95/g2x2jz81+x0FBVhBhY5aRTvD3tXXdFaljuNdzDLJ8UGNRrTcj2cgQvAg3iW/h77Fz15nLW0L0CrZw==}
+    engines: {node: '>=20.19.0'}
 
   idb-keyval@6.3.0:
     resolution: {integrity: sha512-um+2dgAWmYsu615EXpWVwSmapJhON0G43t3Ka/EVaohzPQXSMqKEqeDK/oIW3Ow+BXaF2PvSc+oBTFp793A5Ow==}
@@ -6765,6 +6802,10 @@ snapshots:
 
   csstype@3.2.3: {}
 
+  csv-parse@7.0.3: {}
+
+  csv-stringify@6.9.0: {}
+
   dateformat@4.6.3: {}
 
   debug@4.4.3:
@@ -7019,6 +7060,8 @@ snapshots:
       entities: 7.0.1
       fast-xml-parser: 5.11.2
 
+  fflate@0.8.3: {}
+
   filesize@11.0.34: {}
 
   fsevents@2.3.3:
@@ -7078,6 +7121,13 @@ snapshots:
       domhandler: 5.0.3
       domutils: 3.2.2
       entities: 7.0.1
+
+  htmlparser2@12.0.0:
+    dependencies:
+      domelementtype: 3.0.0
+      domhandler: 6.0.1
+      domutils: 4.0.2
+      entities: 8.1.0
 
   idb-keyval@6.3.0: {}
 

@@ -50,6 +50,9 @@ export function useJobActions() {
       if (job.target.kind === "item" && job.target.id) {
         void navigate({ to: "/items/$itemId", params: { itemId: job.target.id }, search: {} });
       }
+      if (job.target.kind === "import" && job.target.id) {
+        void navigate({ to: "/settings/imports/$importId", params: { importId: job.target.id } });
+      }
     },
     retryingFailed: retryFailed.isPending,
   };

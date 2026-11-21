@@ -5,6 +5,7 @@ import type { ChunksRepository } from "./chunks-repository.js";
 import type { FeedEntriesRepository } from "./feed-entries-repository.js";
 import type { FeedsRepository } from "./feeds-repository.js";
 import type { FileTextRepository } from "./file-text-repository.js";
+import type { ImportsRepository } from "./imports-repository.js";
 import type { ItemContentRepository } from "./item-content-repository.js";
 import type { ItemsRepository } from "./items-repository.js";
 import type { JobsRepository } from "./jobs-repository.js";
@@ -36,4 +37,5 @@ export type Repositories = {
   settings: SettingsRepository;
   feeds: FeedsRepository;
   feedEntries: FeedEntriesRepository;
+  imports: ImportsRepository;
 };

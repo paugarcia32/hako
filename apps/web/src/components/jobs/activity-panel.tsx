@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useRef } from "react";
 import { jobListQuery } from "../../queries/job-queries.js";
 import { useJobActions } from "../../queries/use-job-actions.js";
+import { JobBatchRow } from "./job-batch-row.js";
 import { JobListRow } from "./job-list-row.js";
 
 type Props = {
@@ -62,7 +63,12 @@ export function ActivityPanel({ summary, onClose, onViewAll }: Props) {
       now.getTime() - new Date(job.finishedAt).getTime() < hour,
   );
   const rowProps = { running: summary.running, now, actions };
-  const empty = activeJobs.length === 0 && failedJobs.length === 0 && recent.length === 0;
+  const batches = summary.batches;
+  const empty =
+    activeJobs.length === 0 &&
+    batches.length === 0 &&
+    failedJobs.length === 0 &&
+    recent.length === 0;
   const loading = active.isPending || failed.isPending || done.isPending;
 
   return (
@@ -85,8 +91,11 @@ export function ActivityPanel({ summary, onClose, onViewAll }: Props) {
 
       {empty && !loading && <p className="px-2 py-4 text-tertiary text-sm">Nothing running</p>}
 
-      {activeJobs.length > 0 && (
+      {(activeJobs.length > 0 || batches.length > 0) && (
         <Section label={`In progress · ${summary.running + summary.queued + summary.retrying}`}>
+          {batches.map((batch) => (
+            <JobBatchRow key={batch.id} batch={batch} />
+          ))}
           {activeJobs.map((job) => (
             <JobListRow key={job.id} job={job} {...rowProps} />
           ))}

@@ -17,12 +17,17 @@ type Props = {
 export function JobListRow({ job, running, now, actions, canCancel, details }: Props) {
   const { title, mono } = jobTitle(job);
   const isItem = job.target.kind === "item" && job.target.id !== undefined;
+  const isImport = job.target.kind === "import" && job.target.id !== undefined;
   const failed = job.status === "failed";
   const cancellable = canCancel && (job.status === "queued" || job.status === "retrying");
   const menu: MenuEntry[] = [];
   if (failed) menu.push({ label: "Dismiss", icon: "x", onSelect: () => actions.dismiss(job) });
-  if (isItem) {
-    menu.push({ label: "Open item", icon: "external", onSelect: () => actions.openTarget(job) });
+  if (isItem || isImport) {
+    menu.push({
+      label: isItem ? "Open item" : "Open import",
+      icon: "external",
+      onSelect: () => actions.openTarget(job),
+    });
   }
 
   const progress = jobProgress(job);
@@ -68,7 +73,7 @@ export function JobListRow({ job, running, now, actions, canCancel, details }: P
       {...((!failed || details) && { time: jobTime(job, now) })}
       {...(progress !== undefined && job.status === "running" && { progress })}
       {...(buttons && { actions: buttons })}
-      {...(isItem && { onOpen: () => actions.openTarget(job) })}
+      {...((isItem || isImport) && { onOpen: () => actions.openTarget(job) })}
     >
       {details?.expanded && details.content}
     </JobRow>

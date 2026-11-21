@@ -7,6 +7,7 @@ export type JobListQuery = {
   group: JobListGroup;
   type?: string;
   target?: { kind: JobTargetKind; id: string };
+  batchId?: string;
   cursor?: JobCursor;
   limit: number;
   now: Date;

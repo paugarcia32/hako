@@ -9,6 +9,7 @@ const labels: Record<NotFoundResource, string> = {
   file: "File",
   image: "Image",
   item: "Item",
+  import: "Import",
   job: "Job",
   note: "Note",
   operation: "Operation",

@@ -3,6 +3,7 @@ import type { ExtractedArticle } from "@hako/extractors";
 import { createJobRunner } from "@hako/jobs";
 import { pino } from "pino";
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import { ConflictError, ForbiddenError, NotFoundError } from "../errors.js";
 import { enqueuePendingFetches } from "../ingestion/enqueue-pending-fetches.js";
 import { createFetchItemHandler } from "../ingestion/fetch-item-handler.js";
@@ -106,6 +107,7 @@ describe("jobService.list and get", () => {
       failed: 0,
       byType: { fetch_item: { active: 1, failed: 0 } },
       workers: 1,
+      batches: [],
     });
   });
 });
@@ -167,8 +169,8 @@ describe("jobService.retryFailed", () => {
     const { job: dismissed } = await failedFetch("https://medium.com/c");
     jobs.dismiss(user, dismissed.id);
 
-    expect(jobs.retryFailed(user, "import")).toEqual({ retried: 0 });
-    expect(jobs.retryFailed(user, fetchItemJobType)).toEqual({ retried: 2 });
+    expect(jobs.retryFailed(user, { type: "import" })).toEqual({ retried: 0 });
+    expect(jobs.retryFailed(user, { type: fetchItemJobType })).toEqual({ retried: 2 });
     expect(jobs.get(dismissed.id).state).toBe("failed");
     expect(jobs.summary()).toMatchObject({ queued: 2, failed: 0 });
   });
@@ -207,6 +209,45 @@ describe("jobService.cancel", () => {
     expect(() => jobs.cancel(user, claimed?.id ?? "")).toThrow(
       expect.objectContaining({ code: "job_running" }),
     );
+  });
+  it("asks a running job of a cancellable type to stop and records it", () => {
+    const { jobs, runner, store, now } = setUp();
+    runner.register("long_work", {
+      payload: z.object({}),
+      visibility: "user",
+      cancellable: true,
+      run: async () => {},
+    });
+    runner.enqueue({ type: "long_work", payload: {}, target: { kind: "import", id: "imp-1" } });
+    const claimed = store.jobs.claimNext(["long_work"], now());
+
+    const job = jobs.cancel(user, claimed?.id ?? "");
+
+    expect(job.status).toBe("running");
+    expect(store.jobs.findById(job.id)?.cancelRequestedAt).toEqual(now());
+    expect(store.activity.list().at(-1)?.action).toBe("job.cancelled");
+  });
+});
+
+describe("jobService batches", () => {
+  it("lists and retries the failed jobs of one batch only", async () => {
+    const { jobs, runner } = setUp();
+    runner.register("batch_work", {
+      payload: z.object({}),
+      visibility: "user",
+      run: async () => {
+        throw new ConflictError("nope", "Nope");
+      },
+    });
+    runner.enqueue({ type: "batch_work", payload: {}, batchId: "imp-1" });
+    runner.enqueue({ type: "batch_work", payload: {}, batchId: "imp-2" });
+    await runner.runDue();
+
+    const failed = jobs.list({ status: "failed", batchId: "imp-1" }).jobs;
+    expect(failed.map((j) => j.batchId)).toEqual(["imp-1"]);
+    expect(jobs.retryFailed(user, { batchId: "imp-1" })).toEqual({ retried: 1 });
+    expect(jobs.list({ status: "failed", batchId: "imp-2" }).jobs).toHaveLength(1);
+    expect(jobs.list({ status: "failed" }).jobs).toEqual([]);
   });
 });
 

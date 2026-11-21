@@ -11,6 +11,8 @@ export type JobRecord = {
   dedupeKey?: string;
   status: JobStatus;
   target: JobTarget;
+  batchId?: string;
+  priority: number;
   attempts: number;
   maxAttempts: number;
   runAt: Date;
@@ -21,6 +23,7 @@ export type JobRecord = {
   startedAt?: Date;
   finishedAt?: Date;
   dismissedAt?: Date;
+  cancelRequestedAt?: Date;
   createdAt: Date;
   updatedAt: Date;
 };

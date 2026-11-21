@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { JobBatch } from "./job-batch.js";
 
 const count = z.number().int().nonnegative();
 
@@ -10,5 +11,7 @@ export const JobsSummary = z.object({
   failed: count,
   byType: z.record(z.string(), z.object({ active: count, failed: count })),
   workers: z.number().int().positive(),
+  // Batches with active jobs; their jobs are left out of the `active` list.
+  batches: z.array(JobBatch),
 });
 export type JobsSummary = z.infer<typeof JobsSummary>;

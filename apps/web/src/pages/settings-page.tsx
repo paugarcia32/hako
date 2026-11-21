@@ -21,6 +21,7 @@ import {
 import { Link, useLocation } from "@tanstack/react-router";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { FeedList, FeedRefreshSetting, OpmlSetting } from "../components/feeds/feed-settings.js";
+import { ImportSetting } from "../components/imports/import-setting.js";
 import { AccountSection } from "../components/settings/account-section.js";
 import { AgentsSection } from "../components/settings/agents-section.js";
 import { ArchiveFallbackSetting } from "../components/settings/archive-fallback-setting.js";
@@ -304,6 +305,7 @@ export function SettingsPage() {
       <SettingsSection title="Data">
         <TrashRetentionSetting />
         <OpmlSetting />
+        <ImportSetting />
         <ArchiveFallbackSetting />
         <SettingsRow
           label="Background jobs"

@@ -1,17 +1,18 @@
 import { useEffect } from "react";
+import { routeFileIntake } from "../../lib/file-intake-route.js";
 import { isTypingTarget } from "../../lib/is-typing-target.js";
-import { isSupportedFile } from "../../lib/supported-files.js";
 import type { FileIntakeOptions } from "../../models/file-intake-options.js";
 
-// A file dropped on the window, or pasted outside a text field, is handed to `onFile` (the first
-// one Hako reads) or, when none is readable, to `onUnsupported`. A drop another area already took
+// A file dropped on the window, or pasted outside a text field, is handed to `onImportFile` (a
+// bookmarks export), `onFile` (the first one Hako reads) or, when none is readable, to `onUnsupported`. A drop another area already took
 // (defaultPrevented) is left alone; any other drop of files is stopped so the browser stays here.
-export function useFileIntake({ onFile, onUnsupported }: FileIntakeOptions) {
+export function useFileIntake({ onFile, onImportFile, onUnsupported }: FileIntakeOptions) {
   useEffect(() => {
     const take = (files: File[]) => {
-      const supported = files.find(isSupportedFile);
-      if (supported) onFile(supported);
-      else if (files[0]) onUnsupported(files[0]);
+      const route = routeFileIntake(files);
+      if (route?.kind === "import") onImportFile(route.file);
+      else if (route?.kind === "file") onFile(route.file);
+      else if (route) onUnsupported(route.file);
     };
     const onDragOver = (event: DragEvent) => {
       if (event.dataTransfer?.types.includes("Files")) event.preventDefault();
@@ -38,5 +39,5 @@ export function useFileIntake({ onFile, onUnsupported }: FileIntakeOptions) {
       window.removeEventListener("drop", onDrop);
       window.removeEventListener("paste", onPaste);
     };
-  }, [onFile, onUnsupported]);
+  }, [onFile, onImportFile, onUnsupported]);
 }

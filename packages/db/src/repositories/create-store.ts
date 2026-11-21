@@ -9,6 +9,7 @@ import { createChunksRepository } from "./chunks-repository.js";
 import { createFeedEntriesRepository } from "./feed-entries-repository.js";
 import { createFeedsRepository } from "./feeds-repository.js";
 import { createFileTextRepository } from "./file-text-repository.js";
+import { createImportsRepository } from "./imports-repository.js";
 import { createItemContentRepository } from "./item-content-repository.js";
 import { createItemsRepository } from "./items-repository.js";
 import { createJobsRepository } from "./jobs-repository.js";
@@ -41,6 +42,7 @@ function createRepositories(db: DbExecutor): Repositories {
     settings: createSettingsRepository(db),
     feeds: createFeedsRepository(db),
     feedEntries: createFeedEntriesRepository(db),
+    imports: createImportsRepository(db),
   };
 }
 

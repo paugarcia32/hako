@@ -1,0 +1,5 @@
+﻿URL,Title,Note,Tags,Folder,Created,Status
+https://example.com/g1,Generic one,A note,"a, b",a/b,1700000000,read
+https://example.com/g2,Generic two,,,,2026-01-02T03:04:05Z,
+https://example.com/g3,,,,,1700000000000,archived
+,No url,,,,,

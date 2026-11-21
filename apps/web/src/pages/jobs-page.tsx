@@ -3,6 +3,7 @@ import { Button, EmptyState, Select, Skeleton, Tabs, TabsPanel } from "@hako/ui"
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
+import { JobBatchRow } from "../components/jobs/job-batch-row.js";
 import { JobListRow } from "../components/jobs/job-list-row.js";
 import { errorMessage } from "../lib/error-message.js";
 import { jobErrorText, jobTypeLabel } from "../lib/job-messages.js";
@@ -71,13 +72,17 @@ function JobList({ status, type }: ListProps) {
     );
   }
   const jobs = pages.data.pages.flatMap((page) => page.jobs);
-  if (jobs.length === 0) {
+  const batches = status === "active" && !type ? (summary.data?.batches ?? []) : [];
+  if (jobs.length === 0 && batches.length === 0) {
     return <EmptyState icon="activity" {...emptyCopy[status]} />;
   }
   const now = new Date();
   return (
     <div className="flex flex-col gap-4">
       <ul className="flex flex-col divide-y">
+        {batches.map((batch) => (
+          <JobBatchRow key={batch.id} batch={batch} />
+        ))}
         {jobs.map((job) => (
           <JobListRow
             key={job.id}

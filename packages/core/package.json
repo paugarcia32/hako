@@ -39,6 +39,11 @@
       "types": "./dist/images/index.d.ts",
       "default": "./dist/images/index.js"
     },
+    "./imports": {
+      "@hako/source": "./src/imports/index.ts",
+      "types": "./dist/imports/index.d.ts",
+      "default": "./dist/imports/index.js"
+    },
     "./ingestion": {
       "@hako/source": "./src/ingestion/index.ts",
       "types": "./dist/ingestion/index.d.ts",

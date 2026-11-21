@@ -7,6 +7,8 @@ export type NewJob = {
   payload: JsonValue;
   dedupeKey?: string;
   target?: JobTarget;
+  batchId?: string;
+  priority?: number;
   maxAttempts: number;
   runAt: Date;
   createdAt: Date;

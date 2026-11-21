@@ -1,4 +1,4 @@
-import type { Job } from "@hako/schemas";
+import type { Job, JobBatch } from "@hako/schemas";
 import { jobErrorText, jobStepText, jobTypeLabel } from "./job-messages.js";
 
 const second = 1000;
@@ -62,4 +62,17 @@ export function jobTime(job: Job, now: Date): string {
 export function jobProgress(job: Job): number | undefined {
   const { done, total } = job.progress ?? {};
   return done !== undefined && total ? done / total : undefined;
+}
+
+export function batchTitle(batch: JobBatch): string {
+  return `Fetching imported pages · ${batch.title}`;
+}
+
+export function batchStatusLine(batch: JobBatch): string {
+  const progress = `${batch.done} / ${batch.total}`;
+  return batch.failed > 0 ? `${progress} · ${batch.failed} failed` : progress;
+}
+
+export function batchProgress(batch: JobBatch): number | undefined {
+  return batch.total > 0 ? batch.done / batch.total : undefined;
 }

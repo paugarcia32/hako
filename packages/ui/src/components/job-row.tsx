@@ -3,6 +3,7 @@ import { cx } from "../lib/cx.js";
 import type { IconName } from "../models/icon-name.js";
 import type { JobRowState } from "../models/job-row-state.js";
 import { Icon } from "./icon.js";
+import { ProgressBar } from "./progress-bar.js";
 
 type Props = {
   state: JobRowState;
@@ -95,21 +96,7 @@ export function JobRow({
               {status}
             </p>
           )}
-          {progress !== undefined && (
-            <div
-              role="progressbar"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={Math.round(progress * 100)}
-              aria-label={`${title} progress`}
-              className="h-1 w-full overflow-hidden rounded-full bg-hover"
-            >
-              <div
-                className="h-full rounded-full bg-(--text-tertiary) transition-[width] duration-base ease-out"
-                style={{ width: `${Math.min(100, Math.max(0, progress * 100))}%` }}
-              />
-            </div>
-          )}
+          {progress !== undefined && <ProgressBar value={progress} label={`${title} progress`} />}
         </div>
         {actions && <div className="flex shrink-0 items-center gap-1">{actions}</div>}
       </div>

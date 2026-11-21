@@ -127,6 +127,20 @@
       "when": 1795224057175,
       "tag": "0017_agents_history",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "6",
+      "when": 1795258876898,
+      "tag": "0018_job_batches",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "6",
+      "when": 1795259370995,
+      "tag": "0019_imports",
+      "breakpoints": true
     }
   ]
 }

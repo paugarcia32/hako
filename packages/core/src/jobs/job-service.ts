@@ -69,7 +69,12 @@ export function createJobService(deps: JobServiceDeps): JobService {
 
   return {
     summary() {
-      return { ...store.jobs.counts(catalog.userTypes()), workers: catalog.workers };
+      const types = catalog.userTypes();
+      return {
+        ...store.jobs.counts(types),
+        workers: catalog.workers,
+        batches: store.jobs.listActiveBatches(types),
+      };
     },
 
     list(filter) {
@@ -81,6 +86,7 @@ export function createJobService(deps: JobServiceDeps): JobService {
         limit: filter.limit ?? defaultPageSize,
         now: deps.now(),
         ...(filter.itemId && { target: { kind: "item", id: filter.itemId } }),
+        ...(filter.batchId && { batchId: filter.batchId }),
         ...(filter.cursor && { cursor: decodeJobCursor(filter.cursor) }),
       });
       const result: JobPage = { jobs: page.jobs };
@@ -111,13 +117,13 @@ export function createJobService(deps: JobServiceDeps): JobService {
       });
     },
 
-    retryFailed(actor, type) {
+    retryFailed(actor, filter = {}) {
       assertLevel(actor, "reorganize");
       return withOperation(deps, actor, "Retried failed jobs", (op) => {
         const userTypes = catalog.userTypes();
-        const types = type ? userTypes.filter((t) => t === type) : userTypes;
+        const types = filter.type ? userTypes.filter((t) => t === filter.type) : userTypes;
         let retried = 0;
-        for (const id of op.repos.jobs.listFailedIds(types)) {
+        for (const id of op.repos.jobs.listFailedIds(types, filter.batchId)) {
           const job = requireView(op.repos, id);
           if (requeue(op, job).id === job.id) retried++;
         }
@@ -132,9 +138,12 @@ export function createJobService(deps: JobServiceDeps): JobService {
         const { repos } = op;
         const job = requireView(repos, id);
         if (job.status === "running") {
-          throw new ConflictError("job_running", "A running job can't be cancelled", { id });
-        }
-        if (!repos.jobs.cancel(id, deps.now())) {
+          if (!catalog.isCancellable(job.type)) {
+            throw new ConflictError("job_running", "A running job can't be cancelled", { id });
+          }
+          // The runner aborts the job within a second; it ends as cancelled there.
+          if (!repos.jobs.requestCancel(id, deps.now())) return job;
+        } else if (!repos.jobs.cancel(id, deps.now())) {
           throw new ConflictError("job_not_cancellable", "Only queued jobs can be cancelled", {
             id,
             status: job.state,

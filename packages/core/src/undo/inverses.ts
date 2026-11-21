@@ -78,4 +78,7 @@ export const inverses: Record<ActivityAction, Inverse | typeof notUndoable> = {
   "job.retried": notUndoable,
   "job.cancelled": notUndoable,
   "job.dismissed": notUndoable,
+  // An import is taken back from its page (move its items to the trash), not as one undo.
+  "import.started": notUndoable,
+  "import.completed": notUndoable,
 };

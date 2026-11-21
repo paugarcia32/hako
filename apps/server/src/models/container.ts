@@ -2,6 +2,7 @@ import type { FeedEntryService, FeedService } from "@hako/core/feeds";
 import type { FileService } from "@hako/core/files";
 import type { HistoryService } from "@hako/core/history";
 import type { ImageService } from "@hako/core/images";
+import type { ImportService } from "@hako/core/imports";
 import type { ItemService } from "@hako/core/items";
 import type { JobService } from "@hako/core/jobs";
 import type { NoteService } from "@hako/core/notes";
@@ -45,6 +46,7 @@ export type Container = {
     feeds: FeedService;
     feedEntries: FeedEntryService;
     jobs: JobService;
+    imports: ImportService;
   };
   version: string;
   // Recovers interrupted jobs and starts the job runner.

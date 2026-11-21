@@ -31,6 +31,17 @@ import {
   sweepAssetsJobType,
 } from "@hako/core/images";
 import {
+  cleanupImportsJob,
+  cleanupImportsJobType,
+  createCleanupImportsHandler,
+  createImportFileStore,
+  createImportService,
+  createReadImportHandler,
+  createRunImportHandler,
+  readImportJobType,
+  runImportJobType,
+} from "@hako/core/imports";
+import {
   createFetchItemHandler,
   enqueuePendingFetches,
   fetchItemJobType,
@@ -151,6 +162,15 @@ export function createContainer(deps: ContainerDeps): Container {
   jobs.register(scheduleFeedRefreshJobType, createScheduleFeedRefreshHandler(runtime));
   jobs.register(purgeFeedEntriesJobType, createPurgeFeedEntriesHandler(runtime));
 
+  const importRuntime = {
+    ...runtime,
+    files: createImportFileStore(config.dataDir),
+    maxFileBytes: config.maxFileBytes,
+  };
+  jobs.register(readImportJobType, createReadImportHandler(importRuntime));
+  jobs.register(runImportJobType, createRunImportHandler(importRuntime));
+  jobs.register(cleanupImportsJobType, createCleanupImportsHandler(importRuntime));
+
   return {
     config,
     log,
@@ -175,6 +195,7 @@ export function createContainer(deps: ContainerDeps): Container {
       feeds: createFeedService(feedRuntime),
       feedEntries: createFeedEntryService(runtime),
       jobs: createJobService({ ...runtime, catalog: jobs }),
+      imports: createImportService({ ...importRuntime, trash }),
     },
     version,
     start() {
@@ -188,6 +209,7 @@ export function createContainer(deps: ContainerDeps): Container {
       jobs.enqueue(scheduleFeedRefreshJob());
       jobs.enqueue(purgeFeedEntriesJob());
       jobs.enqueue(sweepAssetsJob());
+      jobs.enqueue(cleanupImportsJob());
       const images = enqueueImageBackfill(runtime);
       if (images > 0) log.info({ enqueued: images }, "images of older items enqueued");
       jobs.start();

@@ -3,11 +3,13 @@ import { useToast } from "@hako/ui";
 import { type ReactNode, useCallback, useMemo, useState } from "react";
 import { OverlayContext, SessionContext } from "../../lib/app-context.js";
 import type { FeedDialogState } from "../../models/feed-dialog-state.js";
+import type { ImportDialogState } from "../../models/import-dialog-state.js";
 import type { ProjectDialogState } from "../../models/project-dialog-state.js";
 import type { SignedInSession } from "../../models/signed-in-session.js";
 import type { SmartViewDialogState } from "../../models/smart-view-dialog-state.js";
 import { AddFeedDialog } from "../feeds/add-feed-dialog.js";
 import { FeedDialogs } from "../feeds/feed-dialogs.js";
+import { ImportDialog } from "../imports/import-dialog.js";
 import { AddItemDialog } from "../items/add-item-dialog.js";
 import { DeleteProjectDialog } from "../projects/delete-project-dialog.js";
 import { ProjectDialog } from "../projects/project-dialog.js";
@@ -27,6 +29,7 @@ export function AppShell({ session, children }: Props) {
   const toast = useToast();
   const [adding, setAdding] = useState(false);
   const [addingFile, setAddingFile] = useState<File>();
+  const [importDialog, setImportDialog] = useState<ImportDialogState>();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [smartViewDialog, setSmartViewDialog] = useState<SmartViewDialogState>();
@@ -38,6 +41,7 @@ export function AppShell({ session, children }: Props) {
   const overlays = useMemo(
     () => ({
       openAddItem: () => setAdding(true),
+      openImport: (file?: File) => setImportDialog({ file }),
       openPalette: () => setPaletteOpen((open) => !open),
       openShortcuts: () => setShortcutsOpen(true),
       openNewSmartView: (query = "") => setSmartViewDialog({ mode: "create", query }),
@@ -55,11 +59,16 @@ export function AppShell({ session, children }: Props) {
     setAddingFile(file);
     setAdding(true);
   }, []);
+  const handleImportFile = useCallback((file: File) => setImportDialog({ file }), []);
   const handleUnsupported = useCallback(
     () => toast.show({ message: "Hako can't read this kind of file", tone: "danger" }),
     [toast],
   );
-  useFileIntake({ onFile: handleFile, onUnsupported: handleUnsupported });
+  useFileIntake({
+    onFile: handleFile,
+    onImportFile: handleImportFile,
+    onUnsupported: handleUnsupported,
+  });
 
   return (
     <SessionContext.Provider value={session}>
@@ -85,6 +94,11 @@ export function AppShell({ session, children }: Props) {
             setAdding(false);
             setAddingFile(undefined);
           }}
+        />
+        <ImportDialog
+          open={importDialog !== undefined}
+          file={importDialog?.file}
+          onClose={() => setImportDialog(undefined)}
         />
         <SmartViewDialog state={smartViewDialog} onClose={() => setSmartViewDialog(undefined)} />
         <ProjectDialog state={projectDialog} onClose={() => setProjectDialog(undefined)} />

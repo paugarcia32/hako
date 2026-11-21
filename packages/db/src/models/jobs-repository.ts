@@ -1,3 +1,5 @@
+import type { JobBatchCounts } from "./job-batch-counts.js";
+import type { JobBatchRecord } from "./job-batch-record.js";
 import type { JobCounts } from "./job-counts.js";
 import type { JobFailureRecord } from "./job-failure-record.js";
 import type { JobListPage } from "./job-list-page.js";
@@ -17,8 +19,12 @@ export type JobsRepository = {
   latestForTarget(type: string, kind: JobTargetKind, id: string): JobRecord | undefined;
   list(query: JobListQuery): JobListPage;
   counts(types: string[]): JobCounts;
-  listFailedIds(types: string[]): string[];
-  claimNext(types: string[], now: Date): JobRecord | undefined;
+  // Batches with at least one active job, oldest first.
+  listActiveBatches(types: string[]): JobBatchRecord[];
+  countBatch(batchId: string): JobBatchCounts;
+  listFailedIds(types: string[], batchId?: string): string[];
+  // Jobs below `minPriority` are left in the queue.
+  claimNext(types: string[], now: Date, minPriority?: number): JobRecord | undefined;
   setProgress(id: string, progress: JobProgress): void;
   complete(id: string, now: Date): void;
   retry(id: string, runAt: Date, failure: JobFailureRecord, now: Date): void;
@@ -27,9 +33,16 @@ export type JobsRepository = {
   requeue(id: string, now: Date): boolean;
   // Queued (not running) jobs only; false otherwise.
   cancel(id: string, now: Date): boolean;
+  // Running jobs only; the runner aborts them. False otherwise.
+  requestCancel(id: string, now: Date): boolean;
+  // The ids among `ids` whose cancellation was requested.
+  listCancelRequested(ids: string[]): string[];
+  // Ends a running job whose cancellation was requested.
+  markCancelled(id: string, now: Date): void;
   // Failed, not yet dismissed jobs only; false otherwise.
   dismiss(id: string, now: Date): boolean;
   dismissFailedWithDedupeKey(dedupeKey: string, now: Date): number;
+  // Jobs whose cancellation was requested end as cancelled instead.
   requeueRunning(now: Date): number;
   deleteDoneBefore(cutoff: Date): number;
   deleteFailedOrCancelledBefore(cutoff: Date): number;

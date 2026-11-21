@@ -219,6 +219,8 @@ describe("undoService.undo", () => {
     for (const action of activityActions) expect(inverses[action]).toBeDefined();
     expect(activityActions.filter((action) => inverses[action] === notUndoable).sort()).toEqual([
       "feed.unsubscribed",
+      "import.completed",
+      "import.started",
       "item.fields_reset",
       "item.refetch_requested",
       "job.cancelled",

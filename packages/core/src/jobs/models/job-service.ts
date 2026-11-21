@@ -9,7 +9,7 @@ export type JobService = {
   list(filter: JobListFilter): JobPage;
   get(id: string): JobView;
   retry(actor: Actor, id: string): JobView;
-  retryFailed(actor: Actor, type?: string): { retried: number };
+  retryFailed(actor: Actor, filter?: { type?: string; batchId?: string }): { retried: number };
   cancel(actor: Actor, id: string): JobView;
   dismiss(actor: Actor, id: string): JobView;
 };

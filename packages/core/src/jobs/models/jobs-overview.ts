@@ -1,3 +1,3 @@
-import type { JobCounts } from "@hako/db";
+import type { JobBatchRecord, JobCounts } from "@hako/db";
 
-export type JobsOverview = JobCounts & { workers: number };
+export type JobsOverview = JobCounts & { workers: number; batches: JobBatchRecord[] };

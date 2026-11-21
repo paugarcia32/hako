@@ -7,6 +7,7 @@ import type { JobVisibility } from "./job-visibility.js";
 
 export type RegisteredHandler = {
   visibility: JobVisibility;
+  cancellable: boolean;
   run(payload: JsonValue, ctx: JobContext): Promise<void>;
   onFailed(payload: JsonValue, failure: JobFailure, ctx: JobContext): void;
   next(payload: JsonValue, ctx: JobContext): JobRequest | undefined;

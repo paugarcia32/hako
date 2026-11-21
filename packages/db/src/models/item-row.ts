@@ -14,6 +14,8 @@ export type ItemRow = {
   // Defaults to none on insert.
   editedFields?: EditableField[];
   description?: string;
+  // The image a page (or an imported file) points at; stored by the image job.
+  imageUrl?: string;
   type: ItemType;
   status: ItemStatus;
   projectId?: string;

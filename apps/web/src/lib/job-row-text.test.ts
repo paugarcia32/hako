@@ -1,6 +1,13 @@
-import type { Job } from "@hako/schemas";
+import type { Job, JobBatch } from "@hako/schemas";
 import { describe, expect, it } from "vitest";
-import { formatElapsed, jobStatusLine, jobTitle } from "./job-row-text.js";
+import {
+  batchProgress,
+  batchStatusLine,
+  batchTitle,
+  formatElapsed,
+  jobStatusLine,
+  jobTitle,
+} from "./job-row-text.js";
 
 const now = new Date("2026-11-20T10:00:00.000Z");
 
@@ -75,5 +82,28 @@ describe("jobTitle", () => {
 
     expect(jobTitle(job({ target }))).toEqual({ title: "https://a.example/x", mono: true });
     expect(jobTitle(job({ target, status: "done" }))).toEqual({ title: "A page", mono: false });
+  });
+});
+
+describe("batch rows", () => {
+  const batch: JobBatch = {
+    id: "i1",
+    kind: "import",
+    title: "bookmarks.html",
+    total: 4500,
+    active: 4000,
+    done: 320,
+    failed: 12,
+  };
+
+  it("names the import and counts done, total and failures", () => {
+    expect(batchTitle(batch)).toBe("Fetching imported pages · bookmarks.html");
+    expect(batchStatusLine(batch)).toBe("320 / 4500 · 12 failed");
+    expect(batchStatusLine({ ...batch, failed: 0 })).toBe("320 / 4500");
+  });
+
+  it("has a progress between 0 and 1", () => {
+    expect(batchProgress({ ...batch, done: 450, total: 900 })).toBe(0.5);
+    expect(batchProgress({ ...batch, total: 0 })).toBeUndefined();
   });
 });

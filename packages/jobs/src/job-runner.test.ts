@@ -9,7 +9,9 @@ import type { JobFailure } from "./models/job-failure.js";
 
 const Payload = z.object({ n: z.number() });
 
-function setUp(options: { concurrency?: number } = {}) {
+function setUp(
+  options: { concurrency?: number; lowPriorityWorkers?: number; pollIntervalMs?: number } = {},
+) {
   const { db } = createTestDb();
   const store = createStore(db);
   let time = Date.parse("2026-01-01T00:00:00.000Z");
@@ -394,5 +396,112 @@ describe("jobRunner", () => {
     await stopped;
 
     expect(store.jobs.findById("job-1")?.status).toBe("done");
+  });
+  it("runs higher-priority jobs first and stores the batch", async () => {
+    const { runner, store } = setUp({ concurrency: 1 });
+    const seen: number[] = [];
+    runner.register("work", {
+      payload: Payload,
+      visibility: "user",
+      run: async ({ n }) => {
+        seen.push(n);
+      },
+    });
+
+    runner.enqueue({ type: "work", payload: { n: 1 }, priority: -1, batchId: "import-1" });
+    runner.enqueue({ type: "work", payload: { n: 2 } });
+    await runner.runDue();
+
+    expect(seen).toEqual([2, 1]);
+    expect(store.jobs.findById("job-1")).toMatchObject({ batchId: "import-1", priority: -1 });
+  });
+
+  it("never gives the last free worker to a low-priority job", async () => {
+    const { runner, store } = setUp({ concurrency: 2 });
+    const releases: (() => void)[] = [];
+    const started: number[] = [];
+    runner.register("work", {
+      payload: Payload,
+      visibility: "user",
+      run: ({ n }) =>
+        new Promise<void>((resolve) => {
+          started.push(n);
+          releases.push(resolve);
+        }),
+    });
+    for (const n of [1, 2, 3]) runner.enqueue({ type: "work", payload: { n }, priority: -1 });
+
+    const done = runner.runDue();
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(started).toEqual([1]);
+
+    runner.enqueue({ type: "work", payload: { n: 4 } });
+    await new Promise((resolve) => setImmediate(resolve));
+    releases.shift()?.();
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(started).toEqual([1, 4, 2]);
+
+    let finished = false;
+    void done.then(() => {
+      finished = true;
+    });
+    while (!finished) {
+      for (const release of releases.splice(0)) release();
+      await new Promise((resolve) => setImmediate(resolve));
+    }
+    expect(started).toEqual([1, 4, 2, 3]);
+    expect(store.jobs.findById("job-3")?.status).toBe("done");
+  });
+
+  it("aborts a running cancellable job when its cancellation is requested", async () => {
+    const { runner, store } = setUp({ pollIntervalMs: 5 });
+    let claimed = () => {};
+    const isClaimed = new Promise<void>((resolve) => {
+      claimed = resolve;
+    });
+    let attempts = 0;
+    runner.register("work", {
+      payload: Payload,
+      visibility: "user",
+      cancellable: true,
+      run: (_payload, ctx) =>
+        new Promise<void>((_resolve, reject) => {
+          attempts++;
+          claimed();
+          ctx.signal.addEventListener("abort", () => reject(ctx.signal.reason));
+        }),
+    });
+    runner.start();
+
+    runner.enqueue({ type: "work", payload: { n: 1 } });
+    await isClaimed;
+    expect(store.jobs.requestCancel("job-1", new Date())).toBe(true);
+    await vi.waitFor(() => expect(store.jobs.findById("job-1")?.status).toBe("cancelled"));
+
+    expect(attempts).toBe(1);
+    expect(runner.isCancellable("work")).toBe(true);
+  });
+
+  it("only asks running jobs to cancel", () => {
+    const { runner, store } = setUp();
+    runner.enqueue({ type: "work", payload: { n: 1 } });
+
+    expect(store.jobs.requestCancel("job-1", new Date())).toBe(false);
+    expect(runner.isCancellable("work")).toBe(false);
+  });
+
+  it("cancels, instead of requeueing, a job left running with a cancel request", () => {
+    const { runner, store } = setUp();
+    runner.enqueue({ type: "work", payload: { n: 1 } });
+    runner.enqueue({ type: "work", payload: { n: 2 } });
+    const at = new Date("2026-01-01T00:00:00.000Z");
+    store.jobs.claimNext(["work"], at);
+    store.jobs.claimNext(["work"], at);
+    store.jobs.requestCancel("job-1", at);
+
+    runner.recover();
+
+    expect(store.jobs.findById("job-1")?.status).toBe("cancelled");
+    expect(store.jobs.findById("job-2")?.status).toBe("queued");
   });
 });

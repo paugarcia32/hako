@@ -12,7 +12,8 @@ export type ActivityEntry = {
     | "settings"
     | "feed"
     | "feed_entry"
-    | "job";
+    | "job"
+    | "import";
   targetId: string;
   data: ActivityData;
 };

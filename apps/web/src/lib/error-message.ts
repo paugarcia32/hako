@@ -1,5 +1,6 @@
 import { maxPasswordLength, minPasswordLength } from "@hako/schemas";
 import { HakoApiError } from "@hako/sdk";
+import { importErrorText } from "./import-text.js";
 
 const codeMessages: Record<string, string> = {
   INVALID_PASSWORD: "The current password is wrong",
@@ -13,7 +14,9 @@ const tooManyAttempts = "Too many attempts. Wait a few seconds and try again.";
 export function errorMessage(err: unknown): string {
   if (err instanceof HakoApiError) {
     if (err.status === 429) return tooManyAttempts;
-    const mapped = err.code ? codeMessages[err.code] : undefined;
+    const mapped = err.code
+      ? (codeMessages[err.code] ?? importErrorText(err.code, err.details))
+      : undefined;
     if (mapped) return mapped;
   }
   return err instanceof Error ? err.message : String(err);

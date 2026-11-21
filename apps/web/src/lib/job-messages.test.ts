@@ -3,11 +3,12 @@ import {
   activityLabel,
   jobErrorText,
   jobStepText,
+  jobTypeLabel,
   limitedText,
   strategyLabel,
 } from "./job-messages.js";
 
-const summary = { running: 0, queued: 0, retrying: 0, failed: 0, workers: 2 };
+const summary = { running: 0, queued: 0, retrying: 0, failed: 0, workers: 2, batches: [] };
 
 describe("jobErrorText", () => {
   it("falls back to a generic message for codes it does not know", () => {
@@ -102,5 +103,14 @@ describe("strategyLabel", () => {
     expect(strategyLabel("reddit")).toBe("Reddit's embed");
     expect(strategyLabel("archive")).toBe("the Wayback Machine");
     expect(strategyLabel("new_site")).toBe("new site");
+  });
+});
+
+describe("import jobs", () => {
+  it("names the import job types and steps", () => {
+    expect(jobTypeLabel("read_import")).toBe("Reading bookmarks file");
+    expect(jobTypeLabel("run_import")).toBe("Importing bookmarks");
+    expect(jobStepText("import.read")).toBe("Reading file");
+    expect(jobStepText("import.items")).toBe("Adding items");
   });
 });

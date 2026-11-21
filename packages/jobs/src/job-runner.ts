@@ -34,9 +34,12 @@ export function createJobRunner(deps: JobRunnerDeps): JobRunner {
   const shutdownTimeoutMs = deps.shutdownTimeoutMs ?? 10_000;
   const progressIntervalMs = deps.progressIntervalMs ?? 1000;
   const backoffMs = deps.backoffMs ?? defaultBackoffMs;
+  const lowPriorityWorkers = deps.lowPriorityWorkers ?? Math.max(1, concurrency - 1);
 
   const handlers = new Map<string, RegisteredHandler>();
   const active = new Set<Promise<void>>();
+  const cancellable = new Map<string, AbortController>();
+  let lowPriorityRunning = 0;
   let running = false;
   let pollTimer: NodeJS.Timeout | undefined;
   let cleanupTimer: NodeJS.Timeout | undefined;
@@ -45,10 +48,22 @@ export function createJobRunner(deps: JobRunnerDeps): JobRunner {
     if (!running) return;
     clearTimeout(pollTimer);
     pollTimer = setTimeout(() => {
+      abortCancelRequested();
       fill();
       schedule(pollIntervalMs);
     }, delayMs);
     pollTimer.unref();
+  }
+
+  function abortCancelRequested() {
+    if (cancellable.size === 0) return;
+    try {
+      for (const id of jobs.listCancelRequested([...cancellable.keys()])) {
+        cancellable.get(id)?.abort();
+      }
+    } catch (err) {
+      log.warn({ err }, "cancel requests could not be read");
+    }
   }
 
   function cleanup() {
@@ -117,11 +132,14 @@ export function createJobRunner(deps: JobRunnerDeps): JobRunner {
 
   async function execute(job: JobRecord, handler: RegisteredHandler) {
     const progress = progressReporter(job);
+    const controller = new AbortController();
+    if (handler.cancellable) cancellable.set(job.id, controller);
     const ctx: JobContext = {
       jobId: job.id,
       attempt: job.attempts,
       log: log.child({ jobId: job.id, jobType: job.type, attempt: job.attempts }),
       progress: progress.report,
+      signal: controller.signal,
     };
     const startedAt = performance.now();
     ctx.log.debug("job claimed");
@@ -129,7 +147,10 @@ export function createJobRunner(deps: JobRunnerDeps): JobRunner {
       await handler.run(job.payload, ctx);
     } catch (err) {
       progress.stop();
-      if (isRetryable(err) && job.attempts < job.maxAttempts) {
+      if (controller.signal.aborted) {
+        jobs.markCancelled(job.id, now());
+        ctx.log.info("job cancelled");
+      } else if (isRetryable(err) && job.attempts < job.maxAttempts) {
         const failure = toFailure(err);
         const runAt = new Date(now().getTime() + backoffMs(job.attempts));
         jobs.retry(job.id, runAt, failure, now());
@@ -147,12 +168,16 @@ export function createJobRunner(deps: JobRunnerDeps): JobRunner {
   }
 
   function launch(job: JobRecord, handler: RegisteredHandler) {
+    const lowPriority = job.priority < 0;
+    if (lowPriority) lowPriorityRunning++;
     const task = execute(job, handler)
       .catch((err: unknown) => {
         // The job row could not be updated; recovery at the next startup picks it up again.
         log.error({ err, jobId: job.id }, "job runner error");
       })
       .finally(() => {
+        cancellable.delete(job.id);
+        if (lowPriority) lowPriorityRunning--;
         active.delete(task);
         schedule(0);
       });
@@ -161,7 +186,8 @@ export function createJobRunner(deps: JobRunnerDeps): JobRunner {
 
   function fill() {
     while (active.size < concurrency) {
-      const job = jobs.claimNext([...handlers.keys()], now());
+      const minPriority = lowPriorityRunning >= lowPriorityWorkers ? 0 : undefined;
+      const job = jobs.claimNext([...handlers.keys()], now(), minPriority);
       const handler = job && handlers.get(job.type);
       if (!job || !handler) return;
       launch(job, handler);
@@ -174,6 +200,7 @@ export function createJobRunner(deps: JobRunnerDeps): JobRunner {
     register(type, handler) {
       handlers.set(type, {
         visibility: handler.visibility,
+        cancellable: handler.cancellable ?? false,
         async run(payload, ctx) {
           const parsed = handler.payload.safeParse(payload);
           if (!parsed.success) {
@@ -202,6 +229,10 @@ export function createJobRunner(deps: JobRunnerDeps): JobRunner {
       return [...handlers].filter(([, h]) => h.visibility === "user").map(([type]) => type);
     },
 
+    isCancellable(type) {
+      return handlers.get(type)?.cancellable ?? false;
+    },
+
     runHook(name, job, repos) {
       handlers.get(job.type)?.hook(name, job.payload, repos);
     },
@@ -215,6 +246,8 @@ export function createJobRunner(deps: JobRunnerDeps): JobRunner {
         payload: request.payload,
         ...(request.dedupeKey !== undefined && { dedupeKey: request.dedupeKey }),
         ...(request.target !== undefined && { target: request.target }),
+        ...(request.batchId !== undefined && { batchId: request.batchId }),
+        ...(request.priority !== undefined && { priority: request.priority }),
         maxAttempts: request.maxAttempts ?? defaultMaxAttempts,
         runAt: request.runAt ?? at,
         createdAt: at,

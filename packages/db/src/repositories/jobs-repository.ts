@@ -1,4 +1,19 @@
-import { and, asc, desc, eq, inArray, isNull, lt, lte, ne, or, type SQL, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  lte,
+  ne,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import type { DbExecutor } from "../models/db-executor.js";
 import type { FetchStatus } from "../models/fetch-status.js";
 import type { JobCounts } from "../models/job-counts.js";
@@ -8,6 +23,7 @@ import type { JobRecord } from "../models/job-record.js";
 import type { JobState } from "../models/job-state.js";
 import type { JobView } from "../models/job-view.js";
 import type { JobsRepository } from "../models/jobs-repository.js";
+import { imports } from "../schema/imports.js";
 import { items } from "../schema/items.js";
 import { jobs } from "../schema/jobs.js";
 import { liveItems } from "./live-items.js";
@@ -18,9 +34,15 @@ const clearedProgress = { progressStep: null, progressDone: null, progressTotal:
 
 const isRetrying = sql`(${jobs.status} = 'queued' and ${jobs.attempts} > 0 and ${jobs.errorCode} is not null)`;
 const finishedOrder = sql`coalesce(${jobs.finishedAt}, ${jobs.updatedAt})`;
+// The order the runner claims due jobs in, whatever their type.
+const claimOrder = [desc(jobs.priority), asc(jobs.runAt), asc(jobs.createdAt), asc(jobs.id)];
 const activeRank = sql<number>`case when ${jobs.status} = 'running' then 0 else 1 end`;
 
 const targetItem = and(eq(jobs.targetKind, "item"), eq(items.id, jobs.targetId));
+const targetImport = and(eq(jobs.targetKind, "import"), eq(imports.id, jobs.targetId));
+const batchActive = sql<number>`coalesce(sum(${jobs.status} in ('queued', 'running')), 0)`;
+const batchDone = sql<number>`coalesce(sum(${jobs.status} = 'done'), 0)`;
+const batchFailed = sql<number>`coalesce(sum(${jobs.status} = 'failed' and ${jobs.dismissedAt} is null), 0)`;
 // Jobs of trashed items stay hidden like the items; a purged item's jobs show a bare target.
 const visibleTarget = or(ne(jobs.targetKind, "item"), isNull(items.id), liveItems);
 
@@ -31,6 +53,7 @@ function toRecord(row: JobRow): JobRecord {
     payload: row.payload,
     status: row.status,
     target: { kind: row.targetKind },
+    priority: row.priority,
     attempts: row.attempts,
     maxAttempts: row.maxAttempts,
     runAt: row.runAt,
@@ -39,6 +62,7 @@ function toRecord(row: JobRow): JobRecord {
   };
   if (row.targetId !== null) record.target.id = row.targetId;
   if (row.dedupeKey !== null) record.dedupeKey = row.dedupeKey;
+  if (row.batchId !== null) record.batchId = row.batchId;
   if (row.lockedAt !== null) record.lockedAt = row.lockedAt;
   if (row.progressStep !== null || row.progressDone !== null || row.progressTotal !== null) {
     record.progress = {};
@@ -54,6 +78,7 @@ function toRecord(row: JobRow): JobRecord {
   if (row.startedAt !== null) record.startedAt = row.startedAt;
   if (row.finishedAt !== null) record.finishedAt = row.finishedAt;
   if (row.dismissedAt !== null) record.dismissedAt = row.dismissedAt;
+  if (row.cancelRequestedAt !== null) record.cancelRequestedAt = row.cancelRequestedAt;
   return record;
 }
 
@@ -97,18 +122,23 @@ function cursorOf(query: JobListQuery, job: JobRecord): JobCursor {
 export function createJobsRepository(db: DbExecutor): JobsRepository {
   function viewSelect() {
     return db
-      .select({ job: jobs, title: items.title, url: items.url, fetchStatus: items.fetchStatus })
+      .select({
+        job: jobs,
+        title: sql<string | null>`coalesce(${items.title}, ${imports.filename})`,
+        url: items.url,
+        fetchStatus: items.fetchStatus,
+      })
       .from(jobs)
-      .leftJoin(items, targetItem);
+      .leftJoin(items, targetItem)
+      .leftJoin(imports, targetImport);
   }
 
-  // The runner claims due jobs in this order, whatever their type.
   function queuePositions(now: Date): Map<string, number> {
     const rows = db
       .select({ id: jobs.id })
       .from(jobs)
       .where(and(eq(jobs.status, "queued"), lte(jobs.runAt, now)))
-      .orderBy(asc(jobs.runAt), asc(jobs.createdAt), asc(jobs.id))
+      .orderBy(...claimOrder)
       .all();
     return new Map(rows.map((row, i) => [row.id, i + 1]));
   }
@@ -138,13 +168,14 @@ export function createJobsRepository(db: DbExecutor): JobsRepository {
 
   return {
     insert(job) {
-      const { target, ...rest } = job;
+      const { target, batchId, ...rest } = job;
       const result = db
         .insert(jobs)
         .values({
           ...rest,
           targetKind: target?.kind ?? "none",
           targetId: target?.id ?? null,
+          batchId: batchId ?? null,
           status: "queued",
           attempts: 0,
           updatedAt: job.createdAt,
@@ -193,6 +224,9 @@ export function createJobsRepository(db: DbExecutor): JobsRepository {
       if (query.target) {
         conditions.push(eq(jobs.targetKind, query.target.kind), eq(jobs.targetId, query.target.id));
       }
+      if (query.batchId) conditions.push(eq(jobs.batchId, query.batchId));
+      // Batched jobs are one row of their own (`listActiveBatches`) until asked for.
+      else if (!query.target) conditions.push(isNull(jobs.batchId));
       if (query.cursor) conditions.push(cursorCondition(query, query.cursor));
       const order =
         query.group === "active"
@@ -237,7 +271,41 @@ export function createJobsRepository(db: DbExecutor): JobsRepository {
       return counts;
     },
 
-    listFailedIds(types) {
+    listActiveBatches(types) {
+      if (types.length === 0) return [];
+      return db
+        .select({
+          id: sql<string>`${jobs.batchId}`,
+          title: sql<string>`coalesce(${imports.filename}, '')`,
+          total: sql<number>`count(*)`,
+          active: batchActive,
+          done: batchDone,
+          failed: batchFailed,
+        })
+        .from(jobs)
+        .leftJoin(imports, eq(imports.id, jobs.batchId))
+        .where(and(isNotNull(jobs.batchId), inArray(jobs.type, types)))
+        .groupBy(jobs.batchId)
+        .having(sql`${batchActive} > 0`)
+        .orderBy(sql`min(${jobs.createdAt})`)
+        .all();
+    },
+
+    countBatch(batchId) {
+      const row = db
+        .select({
+          total: sql<number>`count(*)`,
+          active: batchActive,
+          done: batchDone,
+          failed: batchFailed,
+        })
+        .from(jobs)
+        .where(eq(jobs.batchId, batchId))
+        .get();
+      return row ?? { total: 0, active: 0, done: 0, failed: 0 };
+    },
+
+    listFailedIds(types, batchId) {
       if (types.length === 0) return [];
       return db
         .select({ id: jobs.id })
@@ -249,6 +317,7 @@ export function createJobsRepository(db: DbExecutor): JobsRepository {
             eq(jobs.status, "failed"),
             isNull(jobs.dismissedAt),
             visibleTarget,
+            batchId === undefined ? undefined : eq(jobs.batchId, batchId),
           ),
         )
         .orderBy(asc(jobs.createdAt), asc(jobs.id))
@@ -256,13 +325,20 @@ export function createJobsRepository(db: DbExecutor): JobsRepository {
         .map((r) => r.id);
     },
 
-    claimNext(types, now) {
+    claimNext(types, now, minPriority) {
       if (types.length === 0) return undefined;
       const next = db
         .select({ id: jobs.id })
         .from(jobs)
-        .where(and(eq(jobs.status, "queued"), lte(jobs.runAt, now), inArray(jobs.type, types)))
-        .orderBy(asc(jobs.runAt), asc(jobs.createdAt), asc(jobs.id))
+        .where(
+          and(
+            eq(jobs.status, "queued"),
+            lte(jobs.runAt, now),
+            inArray(jobs.type, types),
+            minPriority === undefined ? undefined : gte(jobs.priority, minPriority),
+          ),
+        )
+        .orderBy(...claimOrder)
         .limit(1);
       const row = db
         .update(jobs)
@@ -352,6 +428,7 @@ export function createJobsRepository(db: DbExecutor): JobsRepository {
             startedAt: null,
             finishedAt: null,
             dismissedAt: null,
+            cancelRequestedAt: null,
             updatedAt: now,
           })
           .where(and(eq(jobs.id, id), inArray(jobs.status, ["failed", "cancelled"])))
@@ -367,6 +444,41 @@ export function createJobsRepository(db: DbExecutor): JobsRepository {
           .where(and(eq(jobs.id, id), eq(jobs.status, "queued")))
           .run().changes > 0
       );
+    },
+
+    requestCancel(id, now) {
+      return (
+        db
+          .update(jobs)
+          .set({ cancelRequestedAt: now, updatedAt: now })
+          .where(and(eq(jobs.id, id), eq(jobs.status, "running")))
+          .run().changes > 0
+      );
+    },
+
+    listCancelRequested(ids) {
+      if (ids.length === 0) return [];
+      return db
+        .select({ id: jobs.id })
+        .from(jobs)
+        .where(
+          and(inArray(jobs.id, ids), eq(jobs.status, "running"), isNotNull(jobs.cancelRequestedAt)),
+        )
+        .all()
+        .map((r) => r.id);
+    },
+
+    markCancelled(id, now) {
+      db.update(jobs)
+        .set({
+          status: "cancelled",
+          lockedAt: null,
+          ...clearedProgress,
+          finishedAt: now,
+          updatedAt: now,
+        })
+        .where(eq(jobs.id, id))
+        .run();
     },
 
     dismiss(id, now) {
@@ -390,6 +502,16 @@ export function createJobsRepository(db: DbExecutor): JobsRepository {
     },
 
     requeueRunning(now) {
+      db.update(jobs)
+        .set({
+          status: "cancelled",
+          lockedAt: null,
+          ...clearedProgress,
+          finishedAt: now,
+          updatedAt: now,
+        })
+        .where(and(eq(jobs.status, "running"), isNotNull(jobs.cancelRequestedAt)))
+        .run();
       return db
         .update(jobs)
         .set({ status: "queued", lockedAt: null, ...clearedProgress, runAt: now, updatedAt: now })

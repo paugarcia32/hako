@@ -21,6 +21,7 @@ export { Menu } from "./components/menu.js";
 export { OperationRow } from "./components/operation-row.js";
 export { OriginMarker } from "./components/origin-marker.js";
 export { Popover } from "./components/popover.js";
+export { ProgressBar } from "./components/progress-bar.js";
 export { ProjectBadge } from "./components/project-badge.js";
 export { ProjectIcon } from "./components/project-icon.js";
 export { SearchInput } from "./components/search-input.js";

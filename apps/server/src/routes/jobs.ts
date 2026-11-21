@@ -14,15 +14,20 @@ import { toJob, toJobList } from "../presenters/job.js";
 
 export const jobs = new Hono<AppEnv>()
   .get("/summary", requireLevel("read"), (c) => {
-    const body: JobsSummary = c.var.container.services.jobs.summary();
+    const { batches, ...summary } = c.var.container.services.jobs.summary();
+    const body: JobsSummary = {
+      ...summary,
+      batches: batches.map((batch) => ({ ...batch, kind: "import" })),
+    };
     return c.json(body);
   })
   .get("/", requireLevel("read"), (c) => {
-    const { status, type, itemId, cursor, limit } = parseQuery(c, JobListQuery);
+    const { status, type, itemId, batchId, cursor, limit } = parseQuery(c, JobListQuery);
     const page = c.var.container.services.jobs.list({
       status,
       ...(type && { type }),
       ...(itemId && { itemId }),
+      ...(batchId && { batchId }),
       ...(cursor && { cursor }),
       ...(limit && { limit }),
     });
@@ -32,12 +37,12 @@ export const jobs = new Hono<AppEnv>()
     return c.json(toJob(c.var.container.services.jobs.get(c.req.param("id"))));
   })
   .post("/retry-failed", requireLevel("reorganize"), async (c) => {
-    const { type } = await parseJson(c, RetryFailedRequest);
-    const body: RetryFailedResponse = c.var.container.services.jobs.retryFailed(
-      currentActor(c),
-      type,
-    );
-    c.var.log.info({ retried: body.retried, type }, "failed jobs retried");
+    const { type, batchId } = await parseJson(c, RetryFailedRequest);
+    const body: RetryFailedResponse = c.var.container.services.jobs.retryFailed(currentActor(c), {
+      ...(type && { type }),
+      ...(batchId && { batchId }),
+    });
+    c.var.log.info({ retried: body.retried, type, batchId }, "failed jobs retried");
     return c.json(body);
   })
   .post("/:id/retry", requireLevel("reorganize"), (c) => {

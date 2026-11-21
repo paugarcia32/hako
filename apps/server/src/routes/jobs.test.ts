@@ -111,6 +111,7 @@ describe("GET /api/jobs/summary", () => {
       failed: 1,
       byType: { fetch_item: { active: 1, failed: 1 } },
       workers: 1,
+      batches: [],
     });
   });
 });

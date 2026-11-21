@@ -25,6 +25,13 @@ import {
   FeedListResponse,
   HealthResponse,
   type ImageSize,
+  ImportDetail,
+  ImportEntryPage,
+  type ImportEntryQuery,
+  ImportListResponse,
+  type ImportOptions,
+  ImportSummary,
+  ImportTrashResult,
   ItemDetail,
   type ItemListQuery,
   ItemListResponse,
@@ -101,6 +108,7 @@ const agentPath = resource("/api/agents");
 const feedPath = resource("/api/feeds");
 const feedEntryPath = resource("/api/feed-entries");
 const jobPath = resource("/api/jobs");
+const importPath = resource("/api/imports");
 const sessionPath = resource("/api/account/sessions");
 const Enqueued = z.object({ enqueued: z.number() });
 const cursorQuery = (cursor?: string) => (cursor ? `?cursor=${encodeURIComponent(cursor)}` : "");
@@ -427,6 +435,7 @@ export function createHakoClient(options: HakoClientOptions) {
         if (query.status) params.set("status", query.status);
         if (query.type) params.set("type", query.type);
         if (query.itemId) params.set("itemId", query.itemId);
+        if (query.batchId) params.set("batchId", query.batchId);
         if (query.cursor) params.set("cursor", query.cursor);
         if (query.limit) params.set("limit", String(query.limit));
         const search = params.size > 0 ? `?${params}` : "";
@@ -445,6 +454,51 @@ export function createHakoClient(options: HakoClientOptions) {
         http.json(`${jobPath(id)}/cancel`, Job, { method: "POST", body: {}, ...mutation }),
       dismiss: (id: string, mutation?: MutationOptions) =>
         http.json(`${jobPath(id)}/dismiss`, Job, { method: "POST", body: {}, ...mutation }),
+    },
+
+    imports: {
+      // Reads the file in the background; the import is `ready` (with its preview) once read.
+      upload(file: Blob, name?: string, mutation?: MutationOptions) {
+        const form = new FormData();
+        form.set("file", file, name ?? (file instanceof File ? file.name : "bookmarks.html"));
+        return http.json("/api/imports", ImportSummary, { method: "POST", form, ...mutation });
+      },
+      list: (signal?: AbortSignal) => http.json("/api/imports", ImportListResponse, { signal }),
+      get: (id: string, signal?: AbortSignal) =>
+        http.json(importPath(id), ImportDetail, { signal }),
+      entries(id: string, query: Partial<ImportEntryQuery> = {}, signal?: AbortSignal) {
+        const params = new URLSearchParams();
+        if (query.outcome) params.set("outcome", query.outcome);
+        if (query.cursor) params.set("cursor", query.cursor);
+        if (query.limit) params.set("limit", String(query.limit));
+        const search = params.size > 0 ? `?${params}` : "";
+        return http.json(`${importPath(id)}/entries${search}`, ImportEntryPage, { signal });
+      },
+      start: (id: string, options: Partial<ImportOptions> = {}, mutation?: MutationOptions) =>
+        http.json(`${importPath(id)}/start`, ImportSummary, {
+          method: "POST",
+          body: options,
+          ...mutation,
+        }),
+      cancel: (id: string, mutation?: MutationOptions) =>
+        http.json(`${importPath(id)}/cancel`, ImportSummary, {
+          method: "POST",
+          body: {},
+          ...mutation,
+        }),
+      retryFailed: (id: string, mutation?: MutationOptions) =>
+        http.json(`${importPath(id)}/retry-failed`, RetryFailedResponse, {
+          method: "POST",
+          body: {},
+          ...mutation,
+        }),
+      // Moves the items this import created (and that are still live) to the trash.
+      trashItems: (id: string, mutation?: MutationOptions) =>
+        http.json(`${importPath(id)}/trash-items`, ImportTrashResult, {
+          method: "POST",
+          body: {},
+          ...mutation,
+        }),
     },
 
     feedEntries: {

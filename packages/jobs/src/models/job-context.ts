@@ -7,4 +7,6 @@ export type JobContext = {
   log: Logger;
   // Merged with what was reported before; written at most once per second.
   progress(update: JobProgress): void;
+  // Aborted when the user cancels a running job of a `cancellable` type.
+  signal: AbortSignal;
 };

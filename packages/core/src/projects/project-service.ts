@@ -1,16 +1,16 @@
 import type { ActivityData, ProjectRecord, ProjectWithCount, Repositories } from "@hako/db";
-import { ProjectColor, pickProjectColor } from "@hako/schemas";
 import { fieldChange } from "../activity/field-change.js";
 import { recordActivity } from "../activity/record-activity.js";
 import { assertCanDelete } from "../auth/assert-can-delete.js";
 import { assertLevel } from "../auth/assert-level.js";
-import { ConflictError, notFound, ValidationError } from "../errors.js";
+import { notFound, ValidationError } from "../errors.js";
 import { countLabel } from "../operations/quote.js";
 import { withOperation } from "../operations/with-operation.js";
 import { rewriteSmartViews } from "../smart-views/rewrite-smart-views.js";
 import { createDeletion } from "../trash/trash-actions.js";
 import type { ProjectService } from "./models/project-service.js";
 import type { ProjectServiceDeps } from "./models/project-service-deps.js";
+import { addProject, assertNameFree, cleanDescription } from "./project-actions.js";
 import { moveProjectToTrash } from "./project-trash.js";
 
 const editableFields = ["name", "description", "color", "icon"] as const;
@@ -21,28 +21,8 @@ function requireProject(repos: Repositories, id: string): ProjectRecord {
   return project;
 }
 
-function assertNameFree(repos: Repositories, name: string, exceptId?: string): void {
-  const taken = repos.projects.findByName(name);
-  if (taken && taken.id !== exceptId) {
-    throw new ConflictError("project_exists", `A project named "${taken.name}" already exists`, {
-      id: taken.id,
-    });
-  }
-}
-
 function withCount(repos: Repositories, project: ProjectRecord): ProjectWithCount {
   return { ...project, ...repos.projects.stats(project.id) };
-}
-
-function cleanDescription(description: string | undefined): string | undefined {
-  const trimmed = description?.trim();
-  return trimmed ? trimmed : undefined;
-}
-
-export function defaultProjectColor(repos: Repositories): ProjectColor {
-  return pickProjectColor(
-    repos.projects.list().map((p) => ProjectColor.catch("neutral").parse(p.color)),
-  );
 }
 
 export function createProjectService(deps: ProjectServiceDeps): ProjectService {
@@ -60,34 +40,9 @@ export function createProjectService(deps: ProjectServiceDeps): ProjectService {
     create(actor, input) {
       assertLevel(actor, "reorganize");
 
-      return withOperation(deps, actor, `Created project ${input.name.trim()}`, (op) => {
-        const { repos } = op;
-        const name = input.name.trim();
-        assertNameFree(repos, name);
-        const now = deps.now();
-        const project: ProjectRecord = {
-          id: deps.newId(),
-          name,
-          color: input.color ?? defaultProjectColor(repos),
-          icon: input.icon ?? "dot",
-          position: repos.projects.nextPosition(),
-          createdAt: now,
-          updatedAt: now,
-        };
-        const description = cleanDescription(input.description);
-        if (description) project.description = description;
-
-        repos.projects.insert(project);
-        const data: ActivityData = { name, color: project.color, icon: project.icon };
-        if (description) data.description = description;
-        recordActivity(op, {
-          action: "project.created",
-          targetType: "project",
-          targetId: project.id,
-          data,
-        });
-        return withCount(repos, project);
-      });
+      return withOperation(deps, actor, `Created project ${input.name.trim()}`, (op) =>
+        withCount(op.repos, addProject(op, input)),
+      );
     },
 
     update(actor, id, input) {

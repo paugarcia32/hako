@@ -1,0 +1,5 @@
+Title,URL,ID,Document tags,Saved date,Reading progress,Location,Seen
+Reader one,https://example.com/r1,01abc,"['python', 'web dev']",2026-03-04 10:30:00+00:00,0.5,later,true
+Reader two,https://example.com/r2,01abd,[],2026-03-05,1,archive,true
+Reader feed,https://example.com/r3,01abe,[],2026-03-06,0,feed,false
+Reader three,https://example.com/r4,01abf,"[""x""]",not a date,0,new,false

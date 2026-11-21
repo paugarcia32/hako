@@ -17,6 +17,10 @@ export const jobs = sqliteTable(
     status: text("status", { enum: jobStatuses }).notNull(),
     targetKind: text("target_kind", { enum: jobTargetKinds }).notNull().default("none"),
     targetId: text("target_id"),
+    // Jobs enqueued together for one piece of work (e.g. the fetches of an import).
+    batchId: text("batch_id"),
+    // Higher runs first; negative jobs never take the last free worker.
+    priority: integer("priority").notNull().default(0),
     attempts: integer("attempts").notNull().default(0),
     maxAttempts: integer("max_attempts").notNull(),
     runAt: timestamp("run_at").notNull(),
@@ -31,11 +35,14 @@ export const jobs = sqliteTable(
     startedAt: timestamp("started_at"),
     finishedAt: timestamp("finished_at"),
     dismissedAt: timestamp("dismissed_at"),
+    cancelRequestedAt: timestamp("cancel_requested_at"),
     createdAt: timestamp("created_at").notNull(),
     updatedAt: timestamp("updated_at").notNull(),
   },
   (t) => [
-    index("jobs_status_run_at_idx").on(t.status, t.runAt),
+    // Same order as the runner's claim, so the next job is the first index entry that is due.
+    index("jobs_claim_idx").on(t.status, sql`${t.priority} desc`, t.runAt, t.createdAt, t.id),
+    index("jobs_batch_idx").on(t.batchId, t.status),
     index("jobs_target_idx").on(t.targetKind, t.targetId, t.createdAt),
     uniqueIndex("jobs_active_dedupe_key_unique")
       .on(t.dedupeKey)

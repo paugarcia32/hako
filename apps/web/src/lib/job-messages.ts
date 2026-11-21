@@ -27,6 +27,8 @@ const stepTexts: Record<string, string> = {
   reading_metadata: "Reading the page's metadata",
   trying_archive: "Looking in the Wayback Machine",
   ocr_page: "Reading the scanned pages",
+  "import.read": "Reading file",
+  "import.items": "Adding items",
 };
 
 const strategyLabels: Record<string, string> = {
@@ -272,5 +274,7 @@ export function jobTypeLabel(type: string): string {
   if (type === "fetch_item") return "Fetch page";
   if (type === "process_file") return "Read file";
   if (type === "ocr_file") return "Read scanned text";
+  if (type === "read_import") return "Reading bookmarks file";
+  if (type === "run_import") return "Importing bookmarks";
   return type.replaceAll("_", " ");
 }

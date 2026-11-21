@@ -1,0 +1,6 @@
+URL,Title,Selection,Folder,Timestamp,Tags
+https://example.com/i1,Insta one,A selected quote,Unread,1700000000,"[""a"",""b""]"
+https://example.com/i2,Insta two,,Archive,1700000100,[]
+https://example.com/i3,Insta three,,Starred,1700000200,"[""c""]"
+https://example.com/i4,Insta four,,Reading list,1700000300,
+https://example.com/i5,Insta five,,,1700000400,[]

@@ -13,6 +13,7 @@ const missingNames = {
   feed: "Removed feed",
   feed_entry: "Removed entry",
   job: "Finished job",
+  import: "Import",
   trash: "Trash",
   settings: "Settings",
 } satisfies Record<TargetRef["type"], string>;
@@ -49,6 +50,10 @@ const lookups = {
   job: (repos, id) => {
     const job = repos.jobs.findById(id);
     return job && { name: job.type, state: "live" };
+  },
+  import: (repos, id) => {
+    const found = repos.imports.findById(id);
+    return found && { name: found.filename, state: "live" };
   },
   trash: () => ({ name: "Trash", state: "live" }),
   settings: (_repos, id) => ({ name: id, state: "live" }),

@@ -158,6 +158,7 @@ export function invalidateLibrary(queryClient: QueryClient) {
       "feeds",
       "feed-entries",
       "jobs",
+      "imports",
     ].map((key) => queryClient.invalidateQueries({ queryKey: [key] })),
   );
 }
