@@ -9,5 +9,6 @@ export type NotFoundResource =
   | "note"
   | "operation"
   | "project"
+  | "session"
   | "smart_view"
   | "tag";

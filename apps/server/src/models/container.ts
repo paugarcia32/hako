@@ -18,6 +18,7 @@ import type { Logger } from "pino";
 import type { ApiKeyManager } from "./api-key-manager.js";
 import type { Auth } from "./auth.js";
 import type { Config } from "./config.js";
+import type { SessionManager } from "./session-manager.js";
 
 export type Container = {
   config: Config;
@@ -25,6 +26,7 @@ export type Container = {
   db: Db;
   auth: Auth;
   apiKeys: ApiKeyManager;
+  sessions: SessionManager;
   jobs: JobRunner;
   services: {
     setup: SetupService;

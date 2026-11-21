@@ -1,9 +1,8 @@
 import { z } from "zod";
-
-export const minPasswordLength = 8;
+import { Password } from "../account/password.js";
 
 export const SetupInput = z.object({
   email: z.email(),
-  password: z.string().min(minPasswordLength).max(128),
+  password: Password,
 });
 export type SetupInput = z.infer<typeof SetupInput>;

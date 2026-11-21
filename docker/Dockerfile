@@ -38,7 +38,9 @@ ENV NODE_ENV=production \
 WORKDIR /app
 COPY --from=build --chown=node:node /out/apps/server apps/server
 COPY --from=build --chown=node:node /out/apps/web-dist apps/web/dist
-RUN mkdir -p /data && chown node:node /data
+RUN mkdir -p /data && chown node:node /data \
+ && printf "#!/bin/sh\nexec node /app/apps/server/dist/admin/main.js \"\$@\"\n" > /usr/local/bin/hako-admin \
+ && chmod 755 /usr/local/bin/hako-admin
 USER node
 VOLUME /data
 EXPOSE 3000

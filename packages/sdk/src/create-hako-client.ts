@@ -2,6 +2,8 @@ import {
   ApiKeyListResponse,
   ApiKeySummary,
   AppSettings,
+  type ChangeEmailInput,
+  type ChangePasswordInput,
   type CreateApiKeyInput,
   CreatedApiKey,
   type CreateFeed,
@@ -48,6 +50,7 @@ import {
   SavedEntry,
   SaveEntriesResponse,
   SaveItemResponse,
+  SessionListResponse,
   SessionResponse,
   type SetupInput,
   SetupStatusResponse,
@@ -93,6 +96,7 @@ const operationPath = resource("/api/operations");
 const feedPath = resource("/api/feeds");
 const feedEntryPath = resource("/api/feed-entries");
 const jobPath = resource("/api/jobs");
+const sessionPath = resource("/api/account/sessions");
 const Enqueued = z.object({ enqueued: z.number() });
 const cursorQuery = (cursor?: string) => (cursor ? `?cursor=${encodeURIComponent(cursor)}` : "");
 
@@ -468,6 +472,24 @@ export function createHakoClient(options: HakoClientOptions) {
           body: projectId ? { ids, projectId } : { ids },
           ...mutation,
         }),
+    },
+
+    account: {
+      async changePassword(input: ChangePasswordInput): Promise<void> {
+        await http.json("/api/auth/change-password", Ignored, { method: "POST", body: input });
+      },
+      async changeEmail(input: ChangeEmailInput): Promise<void> {
+        await http.json("/api/auth/change-email", Ignored, { method: "POST", body: input });
+      },
+      sessions: {
+        async list(signal?: AbortSignal) {
+          return (await http.json("/api/account/sessions", SessionListResponse, { signal }))
+            .sessions;
+        },
+        revoke: (id: string) => http.empty(sessionPath(id), { method: "DELETE" }),
+        revokeOthers: () =>
+          http.empty("/api/account/sessions/revoke-others", { method: "POST", body: {} }),
+      },
     },
 
     apiKeys: {

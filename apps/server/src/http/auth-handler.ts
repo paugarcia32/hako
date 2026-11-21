@@ -7,6 +7,8 @@ const loggedEvents = [
   { suffix: "/sign-in/email", ok: "login succeeded", failed: "login failed" },
   { suffix: "/sign-up/email", ok: "account created", failed: "sign-up rejected" },
   { suffix: "/sign-out", ok: "logged out", failed: "logout failed" },
+  { suffix: "/change-password", ok: "password changed", failed: "password change failed" },
+  { suffix: "/change-email", ok: "email changed", failed: "email change failed" },
 ];
 
 export const authHandler: Handler<AppEnv> = async (c) => {

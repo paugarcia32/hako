@@ -38,6 +38,16 @@ export async function signUpOwner(app: HakoApp, credentials = ownerCredentials) 
   return { cookie: sessionCookie(res) };
 }
 
+export async function signInOwner(
+  app: HakoApp,
+  headers: Record<string, string> = {},
+  credentials = ownerCredentials,
+) {
+  const res = await app.request(authRequest("/api/auth/sign-in/email", credentials, headers));
+  if (!res.ok) throw new Error(`Sign-in failed with ${res.status}: ${await res.text()}`);
+  return { cookie: sessionCookie(res) };
+}
+
 export async function createTestApiKey(
   app: HakoApp,
   cookie: string,

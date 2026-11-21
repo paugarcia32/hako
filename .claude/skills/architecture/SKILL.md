@@ -114,6 +114,10 @@ Details in the `code-style` skill.
 - Uploads go through `FileService` (`core/src/files`), which checks the size with `assertMaxBytes` and the content with `sniffFileKind` before anything is written. Reading text and pages is the `process_file` job; scanned pages and images get `ocr_file`. Both read through `AssetStore.readFile`.
 - Table rebuilds in migrations are safe only because `runMigrations` turns foreign keys off around them; a new migration that rebuilds a table needs nothing else, but test that its children survive (see `file-upload-migration.test.ts`).
 
+## Account
+
+- Account actions (password, email, sessions) are web-session only. `hako-admin` (`apps/server/src/admin/`) is the only path that changes credentials outside HTTP; it is a server tool that talks to the database, not the SDK CLI. Session tokens never leave `session-manager.ts`.
+
 ## Notes
 
 - Notes have an author. The user's note (one per item) is user-only; API keys only add notes, never edit or delete them. Note text is indexed as `chunks` with a `note_id`: code that replaces an item's content chunks (`replaceForItem`) never touches note chunks.

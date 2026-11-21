@@ -10,6 +10,8 @@
     "dev": "node --watch --import tsx --conditions=@hako/source --env-file=.env.development src/main.ts",
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/main.js",
+    "admin": "node dist/admin/main.js",
+    "admin:dev": "node --import tsx --conditions=@hako/source --env-file=.env.development src/admin/main.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "auth:schema": "turbo run build --filter=@hako/server^... && auth generate --config better-auth.config.ts --output ../../packages/db/src/schema/auth.ts --yes"

@@ -1,10 +1,11 @@
 import { apiKey } from "@better-auth/api-key";
 import { authSchema } from "@hako/db";
-import { minPasswordLength } from "@hako/schemas";
+import { maxPasswordLength, minPasswordLength } from "@hako/schemas";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError } from "better-auth/api";
 import type { AuthDeps } from "../models/auth-deps.js";
+import { requirePasswordForEmailChange } from "./require-password-for-email-change.js";
 
 export const authBasePath = "/api/auth";
 export const clientIpHeader = "x-hako-client-ip";
@@ -22,8 +23,12 @@ export function createAuth({ config, db, log, secret, setup, smartViews }: AuthD
       enabled: true,
       requireEmailVerification: false,
       minPasswordLength,
+      maxPasswordLength,
       autoSignIn: true,
     },
+    // No mail server: the setup account is never verified, so the email changes right away.
+    user: { changeEmail: { enabled: true, updateEmailWithoutVerification: true } },
+    hooks: { before: requirePasswordForEmailChange },
     databaseHooks: {
       user: {
         create: {

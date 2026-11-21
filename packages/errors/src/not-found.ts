@@ -13,6 +13,7 @@ const labels: Record<NotFoundResource, string> = {
   note: "Note",
   operation: "Operation",
   project: "Project",
+  session: "Session",
   smart_view: "Smart view",
   tag: "Tag",
 };

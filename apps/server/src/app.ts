@@ -11,6 +11,7 @@ import { requestLogger } from "./http/request-logger.js";
 import type { AppEnv, HakoApp } from "./models/app-env.js";
 import type { AppOptions } from "./models/app-options.js";
 import type { Container } from "./models/container.js";
+import { account } from "./routes/account.js";
 import { apiKeys } from "./routes/api-keys.js";
 import { assets } from "./routes/assets.js";
 import { feedEntries } from "./routes/feed-entries.js";
@@ -45,6 +46,7 @@ export function createApp(container: Container, options: AppOptions = {}): HakoA
   app.route("/api/health", health);
   app.route("/api/setup", setup);
   app.route("/api/me", me);
+  app.route("/api/account", account);
   app.route("/api/api-keys", apiKeys);
   app.route("/api/items", items);
   app.route("/api/files", files);

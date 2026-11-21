@@ -88,6 +88,7 @@ export type { NoteRow } from "./models/note-row.js";
 export type { NotesRepository } from "./models/notes-repository.js";
 export type { OperationRecord } from "./models/operation-record.js";
 export type { OperationsRepository } from "./models/operations-repository.js";
+export type { Owner } from "./models/owner.js";
 export type { ProjectRecord } from "./models/project-record.js";
 export type { ProjectRef } from "./models/project-ref.js";
 export type { ProjectStats } from "./models/project-stats.js";

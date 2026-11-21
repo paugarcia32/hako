@@ -150,6 +150,70 @@ describe("createHakoClient", () => {
     });
   });
 
+  describe("account", () => {
+    const cookie = { kind: "cookie" } as const;
+    const session = {
+      id: "s/1",
+      device: { browser: "Firefox", os: "Windows" },
+      createdAt: "2026-11-18T10:00:00.000Z",
+      lastActiveAt: "2026-11-18T11:00:00.000Z",
+      current: false,
+    };
+
+    it("changes the password and the email through Better Auth's endpoints", async () => {
+      const { fetch, requests } = fakeFetch(() => jsonResponse({ status: true }));
+      const hako = createHakoClient({ baseUrl: "http://h", auth: cookie, fetch });
+
+      await hako.account.changePassword({
+        currentPassword: "old password",
+        newPassword: "new password",
+        revokeOtherSessions: true,
+      });
+      await hako.account.changeEmail({ newEmail: "a@b.co", currentPassword: "old password" });
+
+      expect(requests.map((r) => `${r.method} ${r.url}`)).toEqual([
+        "POST http://h/api/auth/change-password",
+        "POST http://h/api/auth/change-email",
+      ]);
+      expect(await requests[0]?.json()).toEqual({
+        currentPassword: "old password",
+        newPassword: "new password",
+        revokeOtherSessions: true,
+      });
+    });
+
+    it("lists and revokes sessions", async () => {
+      const { fetch, requests } = fakeFetch((request) =>
+        request.method === "GET"
+          ? jsonResponse({ sessions: [session] })
+          : new Response(null, { status: 204 }),
+      );
+      const hako = createHakoClient({ baseUrl: "http://h", auth: cookie, fetch });
+
+      expect(await hako.account.sessions.list()).toEqual([session]);
+      await hako.account.sessions.revoke("s/1");
+      await hako.account.sessions.revokeOthers();
+
+      expect(requests.map((r) => `${r.method} ${r.url}`)).toEqual([
+        "GET http://h/api/account/sessions",
+        "DELETE http://h/api/account/sessions/s%2F1",
+        "POST http://h/api/account/sessions/revoke-others",
+      ]);
+    });
+
+    it("maps a wrong current password to its Better Auth code", async () => {
+      const { fetch } = fakeFetch(() =>
+        jsonResponse({ code: "INVALID_PASSWORD", message: "Invalid password" }, 400),
+      );
+
+      const err = await createHakoClient({ baseUrl: "http://h", auth: cookie, fetch })
+        .account.changeEmail({ newEmail: "a@b.co", currentPassword: "wrong" })
+        .catch((e: unknown) => e);
+
+      expect(err).toMatchObject({ status: 400, code: "INVALID_PASSWORD" });
+    });
+  });
+
   describe("responses", () => {
     it("parses responses with the schemas", async () => {
       const { fetch } = fakeFetch(() =>

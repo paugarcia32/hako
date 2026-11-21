@@ -5,6 +5,7 @@ export {
   createTestApiKey,
   ownerCredentials,
   sessionCookie,
+  signInOwner,
   signUpOwner,
   testBaseUrl,
 } from "./auth-helpers.js";

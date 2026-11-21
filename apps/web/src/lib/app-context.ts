@@ -4,6 +4,7 @@ import type { CommandRegistry } from "../models/command-registry.js";
 import type { OperationStack } from "../models/operation-stack.js";
 import type { OverlayState } from "../models/overlay-state.js";
 import type { ShortcutRegistry } from "../models/shortcut-registry.js";
+import type { SignedInSession } from "../models/signed-in-session.js";
 import type { ThemeState } from "../models/theme-state.js";
 
 export const ShortcutsContext = createContext<ShortcutRegistry | undefined>(undefined);
@@ -11,6 +12,7 @@ export const CommandsContext = createContext<CommandRegistry | undefined>(undefi
 export const ThemeContext = createContext<ThemeState | undefined>(undefined);
 export const OverlayContext = createContext<OverlayState | undefined>(undefined);
 export const OperationsContext = createContext<OperationStack | undefined>(undefined);
+export const SessionContext = createContext<SignedInSession | undefined>(undefined);
 
 function required<T>(value: T | undefined, name: string): T {
   if (value === undefined) throw new Error(`${name} is missing from the component tree`);
@@ -72,4 +74,8 @@ export function useCommand(command: AppCommand): void {
       }),
     [registry, id, label, group, icon, hint, keys],
   );
+}
+
+export function useSession(): SignedInSession {
+  return required(useContext(SessionContext), "SessionContext");
 }

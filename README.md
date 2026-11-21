@@ -53,6 +53,18 @@ The container runs as uid 1000: on Linux, make sure `./data` is writable by that
 | `HAKO_JOB_CONCURRENCY` | `2` | Background jobs (page fetches) run at the same time |
 | `HAKO_FETCH_ALLOW_PRIVATE` | `false` | `true` lets Hako fetch private/LAN addresses (homelab pages); off by default to block SSRF |
 
+### Locked out?
+
+There is no password reset by email. Reset it from inside the container:
+
+```bash
+docker compose -f docker/compose.yaml exec hako hako-admin reset-password
+```
+
+(With plain Docker: `docker exec -it <container> hako-admin reset-password`.)
+
+It asks for the new password (or use `--generate` to get a random one) and signs out every session; API keys keep working. `hako-admin change-email <email>` changes the login email, and `hako-admin` alone shows the account email. In development: `pnpm --filter @hako/server admin:dev reset-password`.
+
 ## Layout
 
 ```

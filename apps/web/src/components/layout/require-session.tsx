@@ -30,6 +30,9 @@ export function RequireSession({ children }: Props) {
   }, []);
 
   const signedIn = useCallback((email: string) => setState({ kind: "signedIn", email }), []);
+  const refresh = useCallback(async () => {
+    setState(await loadSessionState(new AbortController().signal));
+  }, []);
   const handleSignOut = useCallback(async () => {
     await hako.auth.signOut();
     setState({ kind: "signedOut" });
@@ -45,6 +48,6 @@ export function RequireSession({ children }: Props) {
     case "signedOut":
       return <LoginPage onDone={signedIn} />;
     case "signedIn":
-      return children({ email: state.email, signOut: handleSignOut });
+      return children({ email: state.email, signOut: handleSignOut, refresh });
   }
 }

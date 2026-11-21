@@ -171,7 +171,13 @@ export function Sidebar({ session, onSearch, onAddItem, onNewProject }: Props) {
         <Menu
           align="start"
           trigger={<SidebarItem icon="user" label={session.email} />}
-          items={[{ label: "Log out", onSelect: () => void session.signOut() }]}
+          items={[
+            {
+              label: "Account settings",
+              onSelect: () => void navigate({ to: "/settings", hash: "account" }),
+            },
+            { label: "Log out", onSelect: () => void session.signOut() },
+          ]}
         />
         {health.data && (
           <p className="px-2 pt-2 text-tertiary text-xs">Hako v{health.data.version}</p>

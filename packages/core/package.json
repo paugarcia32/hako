@@ -4,6 +4,11 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./account": {
+      "@hako/source": "./src/account/index.ts",
+      "types": "./dist/account/index.d.ts",
+      "default": "./dist/account/index.js"
+    },
     "./auth": {
       "@hako/source": "./src/auth/index.ts",
       "types": "./dist/auth/index.d.ts",

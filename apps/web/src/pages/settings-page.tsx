@@ -18,9 +18,10 @@ import {
   Switch,
   useToast,
 } from "@hako/ui";
-import { Link } from "@tanstack/react-router";
+import { Link, useLocation } from "@tanstack/react-router";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { FeedList, FeedRefreshSetting, OpmlSetting } from "../components/feeds/feed-settings.js";
+import { AccountSection } from "../components/settings/account-section.js";
 import { ArchiveFallbackSetting } from "../components/settings/archive-fallback-setting.js";
 import { ConnectExtension } from "../components/settings/connect-extension.js";
 import { CopyField } from "../components/settings/copy-field.js";
@@ -201,6 +202,7 @@ function RevokeKeyDialog({ apiKey, onDone }: RevokeProps) {
 export function SettingsPage() {
   const toast = useToast();
   const [state, setState] = useState<ApiKeysState>({ kind: "loading" });
+  const hash = useLocation({ select: (location) => location.hash });
   const [creating, setCreating] = useState(false);
   const [revoking, setRevoking] = useState<ApiKeySummary>();
 
@@ -217,6 +219,10 @@ export function SettingsPage() {
     void reload(controller.signal);
     return () => controller.abort();
   }, [reload]);
+
+  useEffect(() => {
+    if (hash === "account") document.getElementById("account")?.scrollIntoView();
+  }, [hash]);
 
   async function setCanDelete(key: ApiKeySummary, canDelete: boolean) {
     try {
@@ -244,6 +250,8 @@ export function SettingsPage() {
   return (
     <div className="flex flex-col gap-8">
       <h1 className="text-primary text-xl">Settings</h1>
+
+      <AccountSection />
 
       <SettingsSection
         title="API keys"

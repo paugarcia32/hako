@@ -64,6 +64,7 @@ import { createJobRunner } from "@hako/jobs";
 import { createApiKeyManager } from "./auth/api-key-manager.js";
 import { resolveAuthSecret } from "./auth/auth-secret.js";
 import { createAuth } from "./auth/create-auth.js";
+import { createSessionManager } from "./auth/session-manager.js";
 import type { Container, ContainerDeps } from "./models/container.js";
 import { PackageJson } from "./models/package-json.js";
 
@@ -155,6 +156,7 @@ export function createContainer(deps: ContainerDeps): Container {
     db,
     auth,
     apiKeys: createApiKeyManager(auth),
+    sessions: createSessionManager(auth),
     jobs,
     services: {
       setup,

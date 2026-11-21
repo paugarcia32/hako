@@ -1,3 +1,9 @@
+export { ChangeEmailInput } from "./account/change-email-input.js";
+export { ChangePasswordInput } from "./account/change-password-input.js";
+export { maxPasswordLength, minPasswordLength, Password } from "./account/password.js";
+export { SessionDevice } from "./account/session-device.js";
+export { SessionListResponse } from "./account/session-list-response.js";
+export { SessionSummary } from "./account/session-summary.js";
 export { ApiKeyListResponse } from "./api-keys/api-key-list-response.js";
 export { ApiKeySummary } from "./api-keys/api-key-summary.js";
 export { browserExtensionKey } from "./api-keys/browser-extension-key.js";
@@ -7,7 +13,7 @@ export { UpdateApiKeyInput } from "./api-keys/update-api-key-input.js";
 export { AccessLevel, accessLevels } from "./auth/access-level.js";
 export { MeResponse } from "./auth/me-response.js";
 export { SessionResponse } from "./auth/session-response.js";
-export { minPasswordLength, SetupInput } from "./auth/setup-input.js";
+export { SetupInput } from "./auth/setup-input.js";
 export { SignInInput } from "./auth/sign-in-input.js";
 export { Description } from "./common/description.js";
 export { ApiErrorBody } from "./errors/api-error-body.js";

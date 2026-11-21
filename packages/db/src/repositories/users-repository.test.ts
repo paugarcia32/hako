@@ -13,3 +13,20 @@ describe("usersRepository.count", () => {
     expect(users.count()).toBe(1);
   });
 });
+
+describe("usersRepository.findOwner", () => {
+  it("returns undefined before setup", () => {
+    const { db } = createTestDb();
+    expect(createUsersRepository(db).findOwner()).toBeUndefined();
+  });
+
+  it("returns the account id and email", () => {
+    const { db } = createTestDb();
+    insertTestUser(db, "me@example.com");
+
+    expect(createUsersRepository(db).findOwner()).toEqual({
+      id: "user-me@example.com",
+      email: "me@example.com",
+    });
+  });
+});

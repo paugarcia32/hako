@@ -123,6 +123,20 @@ export function AppCommands({ onNewProject }: Props) {
     run: () => void navigate({ to: "/trash", search: { confirm: "empty" } }),
   });
   useCommand({
+    id: "change-password",
+    group: "Account",
+    label: "Change password…",
+    icon: "key",
+    run: () => void navigate({ to: "/settings", hash: "account" }),
+  });
+  useCommand({
+    id: "active-sessions",
+    group: "Account",
+    label: "Active sessions",
+    icon: "user",
+    run: () => void navigate({ to: "/settings", hash: "account" }),
+  });
+  useCommand({
     id: "add-feed",
     group: "Actions",
     label: "Add feed…",
