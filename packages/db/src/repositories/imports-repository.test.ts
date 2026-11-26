@@ -151,6 +151,29 @@ describe("jobsRepository batches", () => {
     expect(batch.jobs.map((j) => j.id)).toEqual(["job-2"]);
   });
 
+  it("lists a batch's failed jobs with the others, since each one is an item to retry", () => {
+    const store = setUp();
+    for (const [i, batchId] of [
+      [1, "imp-1"],
+      [2, undefined],
+    ] as const) {
+      store.jobs.insert({
+        id: `job-${i}`,
+        type: "fetch_item",
+        payload: {},
+        maxAttempts: 1,
+        runAt: at,
+        createdAt: at,
+        ...(batchId && { batchId }),
+      });
+      store.jobs.fail(`job-${i}`, { code: "http_404", message: "Not Found" }, at);
+    }
+
+    const failed = store.jobs.list({ types: ["fetch_item"], group: "failed", limit: 10, now: at });
+
+    expect(failed.jobs.map((j) => j.id).sort()).toEqual(["job-1", "job-2"]);
+  });
+
   it("titles a job whose target is an import with the file name", () => {
     const store = setUp();
     store.jobs.insert({

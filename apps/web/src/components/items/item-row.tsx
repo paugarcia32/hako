@@ -66,7 +66,7 @@ export function ItemRow({
   return (
     <li
       className={cx(
-        "group/row relative flex flex-col justify-center gap-1 rounded-md border border-transparent px-3 transition-colors duration-fast ease-out focus-within:border-strong focus-within:bg-hover hover:bg-hover",
+        "group/row @container/row relative flex flex-col justify-center gap-1 rounded-md border border-transparent px-3 transition-colors duration-fast ease-out focus-within:border-strong focus-within:bg-hover hover:bg-hover",
         hasSnippets ? "min-h-row-height py-1" : "h-row-height",
         selected && "bg-accent-soft",
         open && "border-strong bg-hover",
@@ -98,7 +98,7 @@ export function ItemRow({
             <Favicon url={item.faviconUrl} type={item.type} />
           </span>
         </span>
-        <div className="flex min-w-0 flex-1 items-center gap-2">
+        <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
           <Link
             to="/items/$itemId"
             params={{ itemId: item.id }}
@@ -113,13 +113,20 @@ export function ItemRow({
             {showUrl ? item.url : item.title}
           </Link>
           {!showUrl && (
-            <span className="shrink-0 whitespace-nowrap text-tertiary text-xs">
+            <span className="hidden shrink-0 whitespace-nowrap text-tertiary text-xs @xl/row:inline">
               {item.siteName ?? (item.url ? domainOf(item.url) : fileDetails(item))}
               {item.durationSeconds !== undefined && ` · ${formatDuration(item.durationSeconds)}`}
             </span>
           )}
           {item.agentName && (
-            <OriginMarker origin="agent" agent={item.agentName} className="shrink-0" />
+            <>
+              <span className="hidden shrink-0 @xl/row:inline-flex">
+                <OriginMarker origin="agent" agent={item.agentName} />
+              </span>
+              <span className="inline-flex shrink-0 @xl/row:hidden">
+                <OriginMarker origin="agent" agent={item.agentName} compact />
+              </span>
+            </>
           )}
         </div>
         <div
@@ -131,7 +138,7 @@ export function ItemRow({
           <NoteMarkers counts={item.noteCounts} />
           {item.project && (
             <Link
-              className={cx(metaLinkClass, "hidden max-w-40 sm:inline-flex")}
+              className={cx(metaLinkClass, "max-w-40")}
               {...(searchQuery === undefined
                 ? { to: "/projects/$projectId", params: { projectId: item.project.id } }
                 : {
@@ -139,15 +146,25 @@ export function ItemRow({
                     search: { q: appendFilter(searchQuery, "project", item.project.name) },
                   })}
             >
-              <ProjectBadge
-                name={item.project.name}
-                color={colorToken(item.project.color)}
-                icon={item.project.icon}
-              />
+              <span className="hidden min-w-0 @2xl/row:inline-flex">
+                <ProjectBadge
+                  name={item.project.name}
+                  color={colorToken(item.project.color)}
+                  icon={item.project.icon}
+                />
+              </span>
+              <span className="inline-flex @2xl/row:hidden">
+                <ProjectBadge
+                  name={item.project.name}
+                  color={colorToken(item.project.color)}
+                  icon={item.project.icon}
+                  compact
+                />
+              </span>
             </Link>
           )}
           {item.tags.length > 0 && (
-            <span className="hidden items-center gap-1 sm:flex">
+            <span className="hidden items-center gap-1 @3xl/row:flex">
               {item.tags.slice(0, maxTags).map((tag) => (
                 <Link
                   key={tag}
@@ -169,7 +186,7 @@ export function ItemRow({
           {stateText && (
             <span
               className={cx(
-                "whitespace-nowrap text-xs",
+                "hidden whitespace-nowrap text-xs @lg/row:inline",
                 failed
                   ? "text-danger"
                   : indicatorState === "retrying"

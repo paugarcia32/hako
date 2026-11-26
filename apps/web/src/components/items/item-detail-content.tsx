@@ -1,8 +1,19 @@
 import type { EditableField, ItemDetail, UpdateItemInput } from "@hako/schemas";
-import { Icon, IconButton, Menu, type MenuEntry, Skeleton, TypeIcon, useToast } from "@hako/ui";
+import {
+  cx,
+  EmptyState,
+  Icon,
+  IconButton,
+  Menu,
+  type MenuEntry,
+  Skeleton,
+  TypeIcon,
+  useToast,
+} from "@hako/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useCommand } from "../../lib/app-context.js";
+import { editableTitle } from "../../lib/editable-title.js";
 import { errorMessage } from "../../lib/error-message.js";
 import { domainOf } from "../../lib/format.js";
 import { hako } from "../../lib/hako-client.js";
@@ -33,13 +44,13 @@ export function ItemDetailContent({ item, onDeleted }: Props) {
   const player = useYouTubePlayer();
   const { at, find } = useItemTarget();
   const article = useRef<HTMLElement>(null);
-  const [title, setTitle] = useState(item.title);
+  const [title, setTitle] = useState(editableTitle(item));
   const [description, setDescription] = useState(item.description ?? "");
   const [shown, setShown] = useState({ title: item.title, description: item.description });
   // A save or a fetch changes the item under the open fields; remounting would reload the player.
   if (shown.title !== item.title || shown.description !== item.description) {
     setShown({ title: item.title, description: item.description });
-    setTitle(item.title);
+    setTitle(editableTitle(item));
     setDescription(item.description ?? "");
   }
   const [editingUrl, setEditingUrl] = useState(false);
@@ -93,7 +104,7 @@ export function ItemDetailContent({ item, onDeleted }: Props) {
 
   function saveTitle() {
     const trimmed = title.trim();
-    if (!trimmed) setTitle(item.title);
+    if (!trimmed) setTitle(editableTitle(item));
     else if (trimmed !== item.title) save({ title: trimmed });
   }
 
@@ -248,6 +259,7 @@ export function ItemDetailContent({ item, onDeleted }: Props) {
             aria-label="Title"
             title="Click to edit the title"
             value={title}
+            {...(item.untitled && item.url && { placeholder: item.url })}
             maxLength={500}
             rows={1}
             onChange={(e) => setTitle(e.target.value)}
@@ -257,9 +269,14 @@ export function ItemDetailContent({ item, onDeleted }: Props) {
                 e.preventDefault();
                 e.currentTarget.blur();
               }
-              if (e.key === "Escape") setTitle(item.title);
+              if (e.key === "Escape") setTitle(editableTitle(item));
             }}
-            className="-mx-2 field-sizing-content resize-none rounded-md bg-transparent px-2 py-0.5 text-primary text-reader-h1 outline-none transition-colors duration-fast ease-out hover:bg-hover focus-visible:bg-surface focus-visible:ring-1 focus-visible:ring-focus-ring"
+            className={cx(
+              "-mx-2 field-sizing-content resize-none rounded-md bg-transparent px-2 py-0.5 text-primary outline-none transition-colors duration-fast ease-out hover:bg-hover focus-visible:bg-surface focus-visible:ring-1 focus-visible:ring-focus-ring",
+              item.untitled && title === ""
+                ? "break-all font-mono text-base placeholder:text-primary"
+                : "text-reader-h1",
+            )}
           />
           {edited.has("title") && (
             <EditedMark field="title" onUseFetched={() => restoreFetched("title")} />
@@ -321,11 +338,19 @@ export function ItemDetailContent({ item, onDeleted }: Props) {
           )}
           <MarkdownContent markdown={item.contentMd} />
         </div>
+      ) : item.fetchStatus === "pending" ? (
+        <div className="px-6 py-6">
+          <Skeleton variant="text" lines={6} />
+        </div>
       ) : (
-        item.fetchStatus === "pending" && (
-          <div className="px-6 py-6">
-            <Skeleton variant="text" lines={6} />
-          </div>
+        !item.file &&
+        !item.transcript && (
+          <EmptyState
+            icon="note"
+            title="Nothing to read yet"
+            description="The text shows up here once a fetch works, or after you paste it in."
+            className="py-12"
+          />
         )
       )}
 

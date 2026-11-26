@@ -230,8 +230,9 @@ export function createJobsRepository(db: DbExecutor): JobsRepository {
         conditions.push(eq(jobs.targetKind, query.target.kind), eq(jobs.targetId, query.target.id));
       }
       if (query.batchId) conditions.push(eq(jobs.batchId, query.batchId));
-      // Batched jobs are one row of their own (`listActiveBatches`) until asked for.
-      else if (!query.target) conditions.push(isNull(jobs.batchId));
+      // Running and done batched jobs are one row of their own (`listActiveBatches`) until asked
+      // for; failed ones are listed, since each is an item to retry and the summary counts them.
+      else if (!query.target && query.group !== "failed") conditions.push(isNull(jobs.batchId));
       if (query.cursor) conditions.push(cursorCondition(query, query.cursor));
       const order =
         query.group === "active"
