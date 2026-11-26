@@ -95,3 +95,9 @@ export function formatSavedAt(iso: string, now: Date = new Date()): string {
   else if (date.toDateString() === yesterday.toDateString()) day = "yesterday";
   return `${day}, ${timeFormat.format(date)}`;
 }
+
+// "Sep 2", or "Sep 2, 2025" when it is not this year.
+export function formatShortDate(iso: string, now: Date = new Date()): string {
+  const date = new Date(iso);
+  return date.getFullYear() === now.getFullYear() ? monthDay.format(date) : dateFormat.format(date);
+}

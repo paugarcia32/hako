@@ -12,6 +12,7 @@ const item: ItemSummary = {
   id: "item-1",
   url: "https://example.com/",
   title: "example.com",
+  untitled: true,
   type: "link",
   status: "inbox",
   tags: [],
@@ -130,6 +131,7 @@ describe("createHakoClient", () => {
     const operation = {
       id: "op-1",
       label: "Saved a",
+      kind: "save",
       createdAt: "2026-11-18T10:00:00.000Z",
       session,
       targets: [],

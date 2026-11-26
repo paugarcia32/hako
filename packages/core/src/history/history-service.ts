@@ -13,11 +13,13 @@ import type { AgentRecord } from "./models/agent-record.js";
 import type { HistoryService } from "./models/history-service.js";
 import type { HistoryServiceDeps } from "./models/history-service-deps.js";
 import type { TargetResolver } from "./models/target-resolver.js";
+import { operationKindOf } from "./operation-kind.js";
 import { createTargetResolver } from "./resolve-targets.js";
 
 const pageSize = 50;
 const listedTargets = 3;
 const dayMs = 24 * 60 * 60 * 1000;
+const periodDays = { "1d": 1, "7d": 7, "30d": 30 } as const;
 // Rows that name no single thing: the trash, a setting, the order of a list.
 const unlistedTargets = new Set(["trash", "settings"]);
 
@@ -93,12 +95,11 @@ export function createHistoryService(deps: HistoryServiceDeps): HistoryService {
   ): AgentOperationView[] {
     const rows = repos.activity.listForOperations(operations.map((op) => op.id));
     return operations.map((operation) => {
-      const targets = targetsOf(
-        rows.filter((row) => row.operationId === operation.id),
-        ref,
-      );
+      const operationRows = rows.filter((row) => row.operationId === operation.id);
+      const targets = targetsOf(operationRows, ref);
       return {
         ...operation,
+        kind: operationKindOf(operationRows),
         targets: targets.slice(0, listedTargets),
         targetCount: targets.length,
       };
@@ -127,6 +128,33 @@ export function createHistoryService(deps: HistoryServiceDeps): HistoryService {
         return page.next
           ? { agent, operations, nextCursor: encodeTimeIdCursor(page.next) }
           : { agent, operations };
+      });
+    },
+
+    listFeed(actor, { agentId, period, cursor }) {
+      assertUser(actor);
+      return store.transaction((repos) => {
+        const agents = agentsByKey(repos);
+        if (agentId !== undefined && !agents.has(agentId)) throw notFound("api_key", agentId);
+        const page = repos.operations.listAgentFeed({
+          ...(agentId !== undefined && { actor: apiKeyRef(agentId) }),
+          ...(period !== "all" && {
+            since: new Date(deps.now().getTime() - periodDays[period] * dayMs),
+          }),
+          gapMs: agentSessionGapMs(repos),
+          limit: pageSize,
+          ...(cursor && { after: decodeTimeIdCursor(cursor) }),
+        });
+        const operations = withTargets(repos, page.operations, createTargetResolver(repos)).flatMap(
+          (operation) => {
+            const id = apiKeyIdOf(operation.actor);
+            const agent = id === undefined ? undefined : agents.get(id);
+            return agent ? [{ ...operation, agent }] : [];
+          },
+        );
+        return page.next
+          ? { operations, nextCursor: encodeTimeIdCursor(page.next) }
+          : { operations };
       });
     },
 

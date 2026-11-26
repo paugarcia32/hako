@@ -7,6 +7,7 @@ import {
   formatMonthYear,
   formatRowDate,
   formatSavedAt,
+  formatShortDate,
 } from "./format.js";
 
 const now = new Date(2026, 10, 18, 15, 0);
@@ -91,5 +92,15 @@ describe("formatSavedAt", () => {
 describe("formatMonthYear", () => {
   it("shows the month and the year", () => {
     expect(formatMonthYear(at(2019, 3, 15, 12, 0))).toContain("2019");
+  });
+});
+
+describe("formatShortDate", () => {
+  it("leaves out the year this year", () => {
+    expect(formatShortDate(at(2026, 8, 2, 10, 0), now)).not.toMatch(/2026/);
+  });
+
+  it("includes the year for another year", () => {
+    expect(formatShortDate(at(2025, 8, 2, 10, 0), now)).toMatch(/2025/);
   });
 });

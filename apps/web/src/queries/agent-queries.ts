@@ -1,3 +1,4 @@
+import type { AgentFeedPeriod } from "@hako/schemas";
 import { infiniteQueryOptions, type QueryClient, queryOptions } from "@tanstack/react-query";
 import { hako } from "../lib/hako-client.js";
 
@@ -7,11 +8,11 @@ export const agentsQuery = queryOptions({
   refetchOnWindowFocus: true,
 });
 
-export function agentOperationsQuery(keyId: string) {
+export function agentFeedQuery(agent: string | undefined, since: AgentFeedPeriod) {
   return infiniteQueryOptions({
-    queryKey: ["agents", "operations", keyId],
+    queryKey: ["agents", "feed", agent ?? "all", since],
     queryFn: ({ pageParam, signal }) =>
-      hako.agents.operations(keyId, pageParam || undefined, signal),
+      hako.agents.activity({ agent, since, cursor: pageParam || undefined }, signal),
     initialPageParam: "",
     getNextPageParam: (last) => last.nextCursor,
     refetchOnWindowFocus: true,

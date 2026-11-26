@@ -8,5 +8,7 @@ export const BetterAuthApiKey = z.object({
   permissions: z.unknown(),
   createdAt: z.coerce.date(),
   lastRequest: z.coerce.date().nullish(),
+  enabled: z.boolean().nullish(),
+  metadata: z.unknown(),
 });
 export type BetterAuthApiKey = z.infer<typeof BetterAuthApiKey>;

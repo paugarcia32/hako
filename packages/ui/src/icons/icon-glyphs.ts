@@ -35,6 +35,7 @@ import {
   Folder01Icon,
   FolderMoveToIcon,
   GameController01Icon,
+  GitMergeIcon,
   Globe02Icon,
   GridViewIcon,
   Home01Icon,
@@ -80,6 +81,7 @@ import {
   Upload04Icon,
   UserIcon,
   Video01Icon,
+  ViewIcon,
   Wrench01Icon,
 } from "@hugeicons/core-free-icons";
 import type { IconSvgElement } from "@hugeicons/react";
@@ -93,6 +95,7 @@ export const iconGlyphs: Record<IconName, IconSvgElement> = {
   search: Search01Icon,
   folder: Folder01Icon,
   move: FolderMoveToIcon,
+  merge: GitMergeIcon,
   tag: Tag01Icon,
   rss: RssIcon,
   settings: Settings01Icon,
@@ -128,6 +131,7 @@ export const iconGlyphs: Record<IconName, IconSvgElement> = {
   chevronRight: ArrowRight01Icon,
   copy: Copy01Icon,
   key: Key01Icon,
+  eye: ViewIcon,
   upload: Upload04Icon,
   book: BookOpen01Icon,
   clock: Clock01Icon,

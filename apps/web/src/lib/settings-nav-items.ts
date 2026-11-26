@@ -18,7 +18,6 @@ export const settingsNavGroups: SettingsNavGroup[] = [
         to: "/settings/agent-activity",
         alsoActiveUnder: ["/settings/agents"],
       },
-      { label: "Pending changes", badge: "soon" },
       { label: "Browser extension", to: "/settings/extension" },
     ],
   },
@@ -35,7 +34,6 @@ export const settingsNavGroups: SettingsNavGroup[] = [
 ];
 
 export function isSettingsNavItemActive(item: SettingsNavItem, pathname: string): boolean {
-  if (!item.to) return false;
   return [item.to, ...(item.alsoActiveUnder ?? [])].some(
     (base) => pathname === base || pathname.startsWith(`${base}/`),
   );

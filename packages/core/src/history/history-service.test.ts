@@ -252,3 +252,96 @@ describe("historyService.undoSession", () => {
     );
   });
 });
+
+describe("historyService.listFeed", () => {
+  const other: Actor = { ...agent, id: "k2", name: "Other" };
+
+  function twoAgents() {
+    const ctx = setUp();
+    insertApiKey(ctx.db, "k2", "Other");
+    return ctx;
+  }
+
+  it("lists every key's operations newest first, with sessions per key", () => {
+    const ctx = twoAgents();
+    ctx.save("https://a.com");
+    ctx.advance(minute);
+    ctx.save("https://b.com", other);
+    ctx.advance(minute);
+    ctx.save("https://c.com");
+    ctx.save("https://d.com", user);
+
+    const feed = ctx.history.listFeed(user, { period: "7d" });
+
+    expect(
+      feed.operations.map((op) => [op.targets[0]?.name, op.agent.id, op.session.size]),
+    ).toEqual([
+      ["c.com", "k1", 2],
+      ["b.com", "k2", 1],
+      ["a.com", "k1", 2],
+    ]);
+    expect(feed.operations[0]).toMatchObject({ kind: "save", agent: { name: "Claude" } });
+  });
+
+  it("keeps deleted keys' history", () => {
+    const ctx = setUp();
+    ctx.save("https://a.com", { ...agent, id: "gone", name: "Old bot" });
+
+    expect(ctx.history.listFeed(user, { period: "all" }).operations[0]?.agent).toMatchObject({
+      id: "gone",
+      name: "Old bot",
+      deleted: true,
+    });
+  });
+
+  it("filters by key and refuses an unknown one", () => {
+    const ctx = twoAgents();
+    ctx.save("https://a.com");
+    ctx.save("https://b.com", other);
+
+    const feed = ctx.history.listFeed(user, { period: "7d", agentId: "k2" });
+
+    expect(feed.operations.map((op) => op.agent.id)).toEqual(["k2"]);
+    expect(() => ctx.history.listFeed(user, { period: "7d", agentId: "nope" })).toThrow(
+      NotFoundError,
+    );
+  });
+
+  it("limits to the period but keeps whole sessions", () => {
+    const ctx = setUp();
+    ctx.save("https://old.com");
+    ctx.advance(2 * 24 * 60 * minute);
+    ctx.save("https://mid.com");
+    ctx.advance(10 * minute);
+    ctx.save("https://new.com");
+
+    const names = (period: "1d" | "7d" | "30d" | "all") =>
+      ctx.history.listFeed(user, { period }).operations.map((op) => op.targets[0]?.name);
+
+    expect(names("1d")).toEqual(["new.com", "mid.com"]);
+    expect(names("7d")).toEqual(["new.com", "mid.com", "old.com"]);
+    ctx.advance(10 * 24 * 60 * minute);
+    expect(names("7d")).toEqual([]);
+    expect(names("30d")).toHaveLength(3);
+    ctx.advance(30 * 24 * 60 * minute);
+    expect(names("30d")).toEqual([]);
+    expect(names("all")).toHaveLength(3);
+  });
+
+  it("pages with a cursor", () => {
+    const ctx = setUp();
+    for (let i = 0; i < 51; i++) ctx.save(`https://a.com/${i}`);
+
+    const first = ctx.history.listFeed(user, { period: "7d" });
+    const second = ctx.history.listFeed(user, { period: "7d", cursor: first.nextCursor });
+
+    expect(first.operations).toHaveLength(50);
+    expect(second.operations).toHaveLength(1);
+    expect(second.nextCursor).toBeUndefined();
+  });
+
+  it("is for the web session only", () => {
+    const ctx = setUp();
+    expect(() => ctx.history.listFeed(agent, { period: "7d" })).toThrow(ForbiddenError);
+  });
+});

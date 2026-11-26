@@ -26,7 +26,7 @@ export function OperationDetailPage() {
   const open = (id: string | undefined) => {
     if (id) void navigate({ to: route, params: { keyId, operationId: id } });
   };
-  const back = () => void navigate({ to: "/settings/agents/$keyId", params: { keyId } });
+  const back = () => void navigate({ to: "/settings/agent-activity", search: { agent: keyId } });
 
   async function undo() {
     if (!data?.canUndo || undoing) return;
@@ -62,8 +62,8 @@ export function OperationDetailPage() {
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-1">
         <Link
-          to="/settings/agents/$keyId"
-          params={{ keyId }}
+          to="/settings/agent-activity"
+          search={{ agent: keyId }}
           className="w-fit text-tertiary text-xs no-underline hover:underline"
         >
           {agent.name}

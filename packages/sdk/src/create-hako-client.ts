@@ -1,4 +1,6 @@
 import {
+  AgentFeedPage,
+  type AgentFeedQuery,
   AgentListResponse,
   AgentOperationPage,
   ApiKeyListResponse,
@@ -279,6 +281,16 @@ export function createHakoClient(options: HakoClientOptions) {
 
     agents: {
       list: (signal?: AbortSignal) => http.json("/api/agents", AgentListResponse, { signal }),
+      activity(query: Partial<AgentFeedQuery> = {}, signal?: AbortSignal) {
+        const params = new URLSearchParams();
+        if (query.agent) params.set("agent", query.agent);
+        if (query.since) params.set("since", query.since);
+        if (query.cursor) params.set("cursor", query.cursor);
+        const search = params.toString();
+        return http.json(`/api/agents/activity${search ? `?${search}` : ""}`, AgentFeedPage, {
+          signal,
+        });
+      },
       operations: (keyId: string, cursor?: string, signal?: AbortSignal) =>
         http.json(`${agentPath(keyId)}/operations${cursorQuery(cursor)}`, AgentOperationPage, {
           signal,

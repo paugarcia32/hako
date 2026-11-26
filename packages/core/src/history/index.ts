@@ -1,5 +1,7 @@
 export { describers } from "./describers.js";
 export { createHistoryService } from "./history-service.js";
+export type { AgentFeedQuery } from "./models/agent-feed-query.js";
+export type { AgentFeedView } from "./models/agent-feed-view.js";
 export type { AgentOperationPageView } from "./models/agent-operation-page-view.js";
 export type { AgentOperationView } from "./models/agent-operation-view.js";
 export type { AgentRecord } from "./models/agent-record.js";

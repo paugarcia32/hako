@@ -66,6 +66,7 @@ export function createAuth({ config, db, log, secret, setup, smartViews }: AuthD
         requireName: true,
         rateLimit: { enabled: false },
         enableSessionForAPIKeys: false,
+        enableMetadata: true,
       }),
     ],
   });

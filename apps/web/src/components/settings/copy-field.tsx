@@ -1,13 +1,35 @@
-import { Button, useToast } from "@hako/ui";
+import { Button, useToast, VisuallyHidden } from "@hako/ui";
+import { useId } from "react";
 
-type Props = { label: string; value: string };
+type Props = { label: string; value: string; hideLabel?: boolean };
 
-export function CopyField({ label, value }: Props) {
+export function CopyField({ label, value, hideLabel }: Props) {
   const toast = useToast();
+  const inputId = useId();
 
   async function copy() {
     await navigator.clipboard.writeText(value);
     toast.show({ message: `Copied ${label.toLowerCase()}`, tone: "success" });
+  }
+
+  if (hideLabel) {
+    return (
+      <div className="flex items-center gap-2">
+        <label htmlFor={inputId}>
+          <VisuallyHidden>{label}</VisuallyHidden>
+        </label>
+        <input
+          id={inputId}
+          readOnly
+          value={value}
+          onFocus={(event) => event.currentTarget.select()}
+          className="h-8 min-w-0 flex-1 rounded-sm border border-control bg-app px-3 font-mono text-mono-xs text-primary"
+        />
+        <Button icon="copy" aria-label={`Copy ${label.toLowerCase()}`} onClick={() => void copy()}>
+          Copy
+        </Button>
+      </div>
+    );
   }
 
   return (

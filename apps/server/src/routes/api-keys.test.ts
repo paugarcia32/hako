@@ -43,6 +43,66 @@ describe("/api/api-keys", () => {
     expect(res.status).toBe(401);
   });
 
+  it("keeps a revoked key in the list with its revocation time", async () => {
+    const { app } = createTestContainer();
+    const { cookie } = await signUpOwner(app);
+    const active = await createTestApiKey(app, cookie, "add");
+    const revoked = await createTestApiKey(app, cookie, "read");
+
+    await app.request(`/api/api-keys/${revoked.id}`, {
+      method: "DELETE",
+      headers: { Cookie: cookie, Origin: testBaseUrl },
+    });
+
+    const res = await app.request("/api/api-keys", { headers: { Cookie: cookie } });
+    const { apiKeys } = ApiKeyListResponse.parse(await res.json());
+    expect(apiKeys.find((key) => key.id === active.id)?.revokedAt).toBeUndefined();
+    const listed = apiKeys.find((key) => key.id === revoked.id);
+    expect(listed?.revokedAt).toBeDefined();
+    expect(Date.now() - new Date(listed?.revokedAt ?? 0).getTime()).toBeLessThan(60_000);
+  });
+
+  it("revoking an already revoked key keeps the first revocation time", async () => {
+    const { app } = createTestContainer();
+    const { cookie } = await signUpOwner(app);
+    const { id } = await createTestApiKey(app, cookie, "read");
+    const revoke = () =>
+      app.request(`/api/api-keys/${id}`, {
+        method: "DELETE",
+        headers: { Cookie: cookie, Origin: testBaseUrl },
+      });
+    const revokedAt = async () => {
+      const res = await app.request("/api/api-keys", { headers: { Cookie: cookie } });
+      return ApiKeyListResponse.parse(await res.json()).apiKeys[0]?.revokedAt;
+    };
+
+    expect((await revoke()).status).toBe(204);
+    const first = await revokedAt();
+    expect((await revoke()).status).toBe(204);
+
+    expect(first).toBeDefined();
+    expect(await revokedAt()).toBe(first);
+  });
+
+  it("does not allow changing a revoked key", async () => {
+    const { app } = createTestContainer();
+    const { cookie } = await signUpOwner(app);
+    const { id } = await createTestApiKey(app, cookie, "reorganize");
+    await app.request(`/api/api-keys/${id}`, {
+      method: "DELETE",
+      headers: { Cookie: cookie, Origin: testBaseUrl },
+    });
+
+    const res = await app.request(`/api/api-keys/${id}`, {
+      method: "PATCH",
+      headers: { ...json, Cookie: cookie },
+      body: JSON.stringify({ canDelete: true }),
+    });
+
+    expect(res.status).toBe(409);
+    expect(await res.json()).toMatchObject({ error: { code: "api_key_revoked" } });
+  });
+
   it("returns 404 when revoking an unknown key", async () => {
     const { app } = createTestContainer();
     const { cookie } = await signUpOwner(app);

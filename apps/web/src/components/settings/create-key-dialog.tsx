@@ -4,9 +4,12 @@ import { type FormEvent, useState } from "react";
 import { canDeleteHelp, levelDescriptions } from "../../lib/access-level-labels.js";
 import { errorMessage } from "../../lib/error-message.js";
 import { hako } from "../../lib/hako-client.js";
-import { CopyField } from "./copy-field.js";
 
-type Props = { open: boolean; onOpenChange(open: boolean): void; onCreated(): Promise<void> };
+type Props = {
+  open: boolean;
+  onOpenChange(open: boolean): void;
+  onCreated(created: CreatedApiKey): void;
+};
 
 const levelOptions = accessLevels.map((value) => ({ value, label: levelDescriptions[value] }));
 
@@ -14,7 +17,6 @@ export function CreateKeyDialog({ open, onOpenChange, onCreated }: Props) {
   const [name, setName] = useState("");
   const [level, setLevel] = useState<AccessLevel>("read");
   const [canDelete, setCanDelete] = useState(false);
-  const [created, setCreated] = useState<CreatedApiKey>();
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
 
@@ -23,7 +25,6 @@ export function CreateKeyDialog({ open, onOpenChange, onCreated }: Props) {
       setName("");
       setLevel("read");
       setCanDelete(false);
-      setCreated(undefined);
       setError(undefined);
     }
     onOpenChange(next);
@@ -34,33 +35,18 @@ export function CreateKeyDialog({ open, onOpenChange, onCreated }: Props) {
     setBusy(true);
     setError(undefined);
     try {
-      setCreated(
-        await hako.apiKeys.create({ name, level, canDelete: level === "reorganize" && canDelete }),
-      );
-      await onCreated();
+      const created = await hako.apiKeys.create({
+        name,
+        level,
+        canDelete: level === "reorganize" && canDelete,
+      });
+      handleOpenChange(false);
+      onCreated(created);
     } catch (err) {
       setError(errorMessage(err));
     } finally {
       setBusy(false);
     }
-  }
-
-  if (created) {
-    return (
-      <Dialog
-        open={open}
-        onOpenChange={handleOpenChange}
-        title={`Key created: ${created.name}`}
-        description="Copy it now. It will not be shown again."
-        actions={
-          <Button variant="primary" onClick={() => handleOpenChange(false)}>
-            Done
-          </Button>
-        }
-      >
-        <CopyField label="API key" value={created.key} />
-      </Dialog>
-    );
   }
 
   return (

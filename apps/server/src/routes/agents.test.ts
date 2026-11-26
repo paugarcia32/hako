@@ -1,4 +1,5 @@
 import {
+  AgentFeedPage,
   AgentListResponse,
   AgentOperationPage,
   AppSettings,
@@ -21,7 +22,7 @@ async function setUp() {
   const saved = await key.post("/api/items", { url: "https://example.com/agent" });
   const item = ItemSummary.parse(await saved.json());
   const operationId = saved.headers.get(operationIdHeader) ?? "";
-  return { api, key, keyId: created.id, item, operationId };
+  return { app, cookie, api, key, keyId: created.id, item, operationId };
 }
 
 describe("agent history routes", () => {
@@ -106,6 +107,41 @@ describe("agent history routes", () => {
     const body = SessionUndoResponse.parse(await res.json());
     expect(body.undone).toHaveLength(2);
     expect(body.skipped).toEqual([]);
+  });
+});
+
+describe("agent activity feed", () => {
+  it("lists every key's operations with their agent and kind", async () => {
+    const { app, cookie, api, keyId, item, operationId } = await setUp();
+    const second = await createTestApiKey(app, cookie, "reorganize");
+    await apiClient(app, second.key).post("/api/items", { url: "https://example.com/other" });
+
+    const res = await api.get("/api/agents/activity");
+
+    expect(res.status).toBe(200);
+    const page = AgentFeedPage.parse(await res.json());
+    expect(page.operations.map((op) => op.agent.id).sort()).toEqual([second.id, keyId].sort());
+    expect(page.operations.find((op) => op.id === operationId)).toMatchObject({
+      id: operationId,
+      kind: "save",
+      agent: { deleted: false },
+      targets: [{ id: item.id }],
+    });
+    expect(page.nextCursor).toBeUndefined();
+
+    const filtered = AgentFeedPage.parse(
+      await (await api.get(`/api/agents/activity?agent=${keyId}&since=all`)).json(),
+    );
+    expect(filtered.operations.map((op) => op.id)).toEqual([operationId]);
+  });
+
+  it("rejects a bad period or cursor and an unknown key, and refuses API keys", async () => {
+    const { api, key } = await setUp();
+
+    expect((await api.get("/api/agents/activity?since=2d")).status).toBe(400);
+    expect((await api.get("/api/agents/activity?cursor=")).status).toBe(400);
+    expect((await api.get("/api/agents/activity?agent=nope")).status).toBe(404);
+    expect((await key.get("/api/agents/activity")).status).toBe(403);
   });
 });
 

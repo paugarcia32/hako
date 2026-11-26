@@ -21,7 +21,7 @@ describe("isSettingsNavItemActive", () => {
     expect(activeLabels(pathname)).toEqual([label]);
   });
 
-  it("highlights nothing for the disabled item or unknown paths", () => {
+  it("highlights nothing for unknown paths", () => {
     expect(activeLabels("/settings")).toEqual([]);
     expect(activeLabels("/settings/importer")).toEqual([]);
   });

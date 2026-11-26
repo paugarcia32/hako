@@ -1,4 +1,6 @@
 import {
+  type AgentFeedPage,
+  AgentFeedQuery,
   type AgentListResponse,
   type AgentOperationPage,
   AgentOperationPageQuery,
@@ -9,6 +11,7 @@ import { currentActor } from "../http/current-actor.js";
 import { parseQuery } from "../http/parse-query.js";
 import { requireSession } from "../http/require-session.js";
 import type { AppEnv } from "../models/app-env.js";
+import { toAgentFeedOperation } from "../presenters/agent-feed-operation.js";
 import { toAgentOperation } from "../presenters/agent-operation.js";
 import { toAgentSummary } from "../presenters/agent-summary.js";
 
@@ -18,6 +21,17 @@ export const agents = new Hono<AppEnv>()
     const body: AgentListResponse = {
       agents: c.var.container.services.history.listAgents(currentActor(c)).map(toAgentSummary),
     };
+    return c.json(body);
+  })
+  .get("/activity", (c) => {
+    const { cursor, agent, since } = parseQuery(c, AgentFeedQuery);
+    const feed = c.var.container.services.history.listFeed(currentActor(c), {
+      period: since,
+      ...(agent && { agentId: agent }),
+      ...(cursor && { cursor }),
+    });
+    const body: AgentFeedPage = { operations: feed.operations.map(toAgentFeedOperation) };
+    if (feed.nextCursor) body.nextCursor = feed.nextCursor;
     return c.json(body);
   })
   .get("/:keyId/operations", (c) => {

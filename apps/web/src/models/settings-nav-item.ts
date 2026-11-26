@@ -12,7 +12,7 @@ export type SettingsPath =
 
 export type SettingsNavItem = {
   label: string;
-  to?: SettingsPath;
+  to: SettingsPath;
   alsoActiveUnder?: string[];
-  badge?: "api-key-count" | "soon";
+  badge?: "api-key-count";
 };

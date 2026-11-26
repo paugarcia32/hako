@@ -1,4 +1,5 @@
 import type { AgentActorRecord } from "./agent-actor-record.js";
+import type { AgentFeedQuery } from "./agent-feed-query.js";
 import type { AgentOperationPage } from "./agent-operation-page.js";
 import type { AgentOperationQuery } from "./agent-operation-query.js";
 import type { AgentOperationRecord } from "./agent-operation-record.js";
@@ -15,6 +16,8 @@ export type OperationsRepository = {
   listAgentActors(since: Date): AgentActorRecord[];
   // Newest first. A session ends where two operations are more than `gapMs` apart.
   listAgentPage(query: AgentOperationQuery): AgentOperationPage;
+  // Every agent's operations, newest first; sessions are still per agent.
+  listAgentFeed(query: AgentFeedQuery): AgentOperationPage;
   findAgentOperation(id: string, gapMs: number): AgentOperationRecord | undefined;
   // Newest first.
   listSession(actor: string, sessionId: string, gapMs: number): AgentOperationRecord[];

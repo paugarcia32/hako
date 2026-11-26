@@ -1,37 +1,44 @@
-import type { ApiKeySummary } from "@hako/schemas";
-import { Button, EmptyState, SettingsRow, Skeleton, Switch, useToast } from "@hako/ui";
+import type { ApiKeySummary, CreatedApiKey } from "@hako/schemas";
+import { Button, EmptyState, Skeleton, Tabs, TabsPanel, useToast } from "@hako/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { ApiKeyTable } from "../components/settings/api-key-table.js";
 import { CreateKeyDialog } from "../components/settings/create-key-dialog.js";
+import { NewKeyCard } from "../components/settings/new-key-card.js";
+import { PermissionLevels } from "../components/settings/permission-levels.js";
 import { RevokeKeyDialog } from "../components/settings/revoke-key-dialog.js";
 import { SettingsPageHeader } from "../components/settings/settings-page-header.js";
-import { canDeleteHelp, levelDescriptions } from "../lib/access-level-labels.js";
 import { errorMessage } from "../lib/error-message.js";
 import { hako } from "../lib/hako-client.js";
+import { agentsQuery } from "../queries/agent-queries.js";
 import { apiKeysQuery, invalidateApiKeys } from "../queries/api-key-queries.js";
-
-const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
-
-function describeKey(key: ApiKeySummary): string {
-  return [
-    levelDescriptions[key.level],
-    key.start && `${key.start}…`,
-    `created ${dateFormat.format(new Date(key.createdAt))}`,
-    key.lastUsedAt && `last used ${dateFormat.format(new Date(key.lastUsedAt))}`,
-  ]
-    .filter(Boolean)
-    .join(" · ");
-}
 
 export function ApiKeysSettingsPage() {
   const toast = useToast();
   const queryClient = useQueryClient();
   const keys = useQuery(apiKeysQuery);
+  const agents = useQuery(agentsQuery);
+  const [tab, setTab] = useState("active");
   const [creating, setCreating] = useState(false);
+  const [created, setCreated] = useState<CreatedApiKey>();
   const [revoking, setRevoking] = useState<ApiKeySummary>();
 
+  const activeKeys = keys.data?.filter((key) => !key.revokedAt) ?? [];
+  const revokedKeys = (keys.data?.filter((key) => key.revokedAt) ?? []).sort((a, b) =>
+    (b.revokedAt ?? "").localeCompare(a.revokedAt ?? ""),
+  );
+  const recentActions = new Map(
+    agents.data?.agents.map((agent) => [agent.id, agent.recentActions]),
+  );
+
   const reload = () => invalidateApiKeys(queryClient).then(() => undefined);
+
+  async function handleCreated(key: CreatedApiKey) {
+    setCreated(key);
+    setTab("active");
+    await reload();
+  }
 
   async function setCanDelete(key: ApiKeySummary, canDelete: boolean) {
     try {
@@ -49,10 +56,11 @@ export function ApiKeysSettingsPage() {
   }
 
   async function handleRevoked(revoked: boolean) {
-    const name = revoking?.name;
+    const key = revoking;
     setRevoking(undefined);
-    if (!revoked) return;
-    toast.show({ message: `Revoked ${name}`, tone: "success" });
+    if (!revoked || !key) return;
+    if (created?.id === key.id) setCreated(undefined);
+    toast.show({ message: `Revoked ${key.name}`, tone: "success" });
     await reload();
   }
 
@@ -62,8 +70,8 @@ export function ApiKeysSettingsPage() {
         title="API keys"
         description={
           <>
-            Keys let agents and scripts use Hako through MCP or the CLI. Each key has one permission
-            level, and everything it does shows up in{" "}
+            Keys let agents and scripts use Hako. Each key has one permission level, and everything
+            it does shows up in{" "}
             <Link to="/settings/agent-activity" className="text-primary">
               Agent activity
             </Link>
@@ -76,42 +84,62 @@ export function ApiKeysSettingsPage() {
           </Button>
         }
       />
-      <div className="flex flex-col">
-        {keys.isPending && <Skeleton variant="row" count={2} />}
-        {keys.isError && (
-          <p role="alert" className="text-danger text-sm">
-            {errorMessage(keys.error)}
-          </p>
-        )}
-        {keys.data?.length === 0 && (
-          <EmptyState
-            icon="key"
-            title="No API keys yet"
-            description="Create one for the CLI, a script or an agent."
-          />
-        )}
-        {keys.data?.map((key) => (
-          <SettingsRow key={key.id} label={key.name} description={describeKey(key)}>
-            {key.level === "reorganize" && (
-              <span
-                title={canDeleteHelp}
-                className="flex items-center gap-2 text-secondary text-sm"
-              >
-                Can delete
-                <Switch
-                  aria-label={`${key.name} can delete`}
-                  checked={key.canDelete}
-                  onCheckedChange={(next) => void setCanDelete(key, next)}
+      {keys.isPending && <Skeleton variant="row" count={3} />}
+      {keys.isError && (
+        <p role="alert" className="text-danger text-sm">
+          {errorMessage(keys.error)}
+        </p>
+      )}
+      {keys.data && (
+        <>
+          <Tabs
+            label="API keys"
+            value={tab}
+            onValueChange={setTab}
+            tabs={[
+              { value: "active", label: "Active", count: activeKeys.length },
+              { value: "revoked", label: "Revoked", count: revokedKeys.length },
+            ]}
+          >
+            <TabsPanel value="active" className="flex flex-col gap-6">
+              {created && <NewKeyCard created={created} onDismiss={() => setCreated(undefined)} />}
+              {activeKeys.length === 0 ? (
+                <EmptyState
+                  icon="key"
+                  title="No API keys yet"
+                  description="Create one for a script or an agent."
                 />
-              </span>
-            )}
-            <Button variant="danger" size="sm" onClick={() => setRevoking(key)}>
-              Revoke
-            </Button>
-          </SettingsRow>
-        ))}
-      </div>
-      <CreateKeyDialog open={creating} onOpenChange={setCreating} onCreated={reload} />
+              ) : (
+                <ApiKeyTable
+                  label="Active API keys"
+                  keys={activeKeys}
+                  recentActions={recentActions}
+                  onCanDeleteChange={(key, next) => void setCanDelete(key, next)}
+                  onRevoke={setRevoking}
+                />
+              )}
+            </TabsPanel>
+            <TabsPanel value="revoked">
+              {revokedKeys.length === 0 ? (
+                <EmptyState icon="key" title="No revoked keys" />
+              ) : (
+                <ApiKeyTable
+                  label="Revoked API keys"
+                  keys={revokedKeys}
+                  revoked
+                  recentActions={recentActions}
+                />
+              )}
+            </TabsPanel>
+          </Tabs>
+          <PermissionLevels activeKeys={activeKeys} />
+        </>
+      )}
+      <CreateKeyDialog
+        open={creating}
+        onOpenChange={setCreating}
+        onCreated={(key) => void handleCreated(key)}
+      />
       <RevokeKeyDialog apiKey={revoking} onDone={(revoked) => void handleRevoked(revoked)} />
     </>
   );

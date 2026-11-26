@@ -7,6 +7,7 @@ const item: ItemSummary = {
   id: "item-1",
   url: "https://example.com/",
   title: "example.com",
+  untitled: true,
   type: "link",
   status: "inbox",
   tags: [],

@@ -9,5 +9,6 @@ export const ApiKeySummary = z.object({
   start: z.string().optional(),
   createdAt: z.iso.datetime(),
   lastUsedAt: z.iso.datetime().optional(),
+  revokedAt: z.iso.datetime().optional(),
 });
 export type ApiKeySummary = z.infer<typeof ApiKeySummary>;

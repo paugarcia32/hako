@@ -5,6 +5,7 @@ export function toAgentOperation(operation: AgentOperationView): AgentOperation 
   const body: AgentOperation = {
     id: operation.id,
     label: operation.label,
+    kind: operation.kind,
     createdAt: operation.createdAt.toISOString(),
     session: {
       id: operation.session.id,

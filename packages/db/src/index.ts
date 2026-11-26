@@ -4,6 +4,7 @@ export type { ActivityLogRepository } from "./models/activity-log-repository.js"
 export type { ActivityRecord } from "./models/activity-record.js";
 export type { ActivityTargetRef } from "./models/activity-target-ref.js";
 export type { AgentActorRecord } from "./models/agent-actor-record.js";
+export type { AgentFeedQuery } from "./models/agent-feed-query.js";
 export type { AgentOperationPage } from "./models/agent-operation-page.js";
 export type { AgentOperationQuery } from "./models/agent-operation-query.js";
 export type { AgentOperationRecord } from "./models/agent-operation-record.js";

@@ -1,4 +1,5 @@
 import type { AgentSummary, OperationChange, OperationDetail, TargetRef } from "@hako/schemas";
+import type { LabelPart } from "../models/label-part.js";
 import type { SimpleChange } from "../models/simple-change.js";
 import { timeAgo } from "./feed-labels.js";
 import { formatDateTime } from "./format.js";
@@ -16,15 +17,43 @@ export function agentActivityLabel(agent: AgentSummary, now: Date = new Date()):
   return parts.length > 0 ? parts.join(" · ") : "No activity";
 }
 
-export function sessionRange(startedAt: string, endedAt: string, now: Date = new Date()): string {
+export function changesLabel(count: number): string {
+  return `${count} change${count === 1 ? "" : "s"}`;
+}
+
+// "11:48–11:53": the day is the label of the section the session sits in.
+export function sessionTimes(startedAt: string, endedAt: string, now: Date = new Date()): string {
   const start = new Date(startedAt);
   const end = new Date(endedAt);
-  const from = formatDateTime(startedAt, now);
+  const from = timeOfDay.format(start);
   if (start.toDateString() === end.toDateString()) {
     const until = timeOfDay.format(end);
-    return until === timeOfDay.format(start) ? from : `${from} – ${until}`;
+    return until === from ? from : `${from}–${until}`;
   }
-  return `${from} – ${formatDateTime(endedAt, now)}`;
+  return `${from}–${formatDateTime(endedAt, now)}`;
+}
+
+export function sessionMeta(
+  { startedAt, endedAt, size }: { startedAt: string; endedAt: string; size: number },
+  keyName: string,
+  levelName: string | undefined,
+  now: Date = new Date(),
+): string {
+  return [
+    sessionTimes(startedAt, endedAt, now),
+    `key ${keyName}`,
+    ...(levelName ? [levelName] : []),
+    changesLabel(size),
+  ].join(" · ");
+}
+
+// Only the web session can undo, so it was always the user.
+export function undoneLabel(undoneAt: string, now: Date = new Date()): string {
+  const when =
+    new Date(undoneAt).toDateString() === now.toDateString()
+      ? clockTime(undoneAt)
+      : formatDateTime(undoneAt, now);
+  return `Undone by you · ${when}`;
 }
 
 export function clockTime(iso: string): string {
@@ -91,3 +120,10 @@ export const undoBlockedText: Record<NonNullable<OperationDetail["undoBlockedRea
   already_undone: "Already undone",
   not_undoable: "This kind of change can't be undone",
 };
+
+export function labelParts(label: string): LabelPart[] {
+  return label
+    .split(/“([^”]*)”/)
+    .map((text, index) => ({ text, quoted: index % 2 === 1 }))
+    .filter((part) => part.text !== "");
+}

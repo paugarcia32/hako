@@ -34,7 +34,7 @@ export function RevokeKeyDialog({ apiKey, onDone }: Props) {
         }
       }}
       title={`Revoke "${apiKey?.name ?? ""}"?`}
-      description="Anything using it will stop working. This cannot be undone."
+      description="The key stops working now and moves to Revoked. Anything using it loses access."
       actions={
         <>
           <Button onClick={() => onDone(false)}>Cancel</Button>

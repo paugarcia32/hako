@@ -10,6 +10,7 @@ import {
 import { AppShell } from "./components/layout/app-shell.js";
 import { RequireSession } from "./components/layout/require-session.js";
 import { SettingsLayout } from "./components/settings/settings-layout.js";
+import { AgentActivitySearch } from "./models/agent-activity-search.js";
 import { FeedsPageSearch } from "./models/feeds-page-search.js";
 import { ItemDetailSearch } from "./models/item-detail-search.js";
 import { ItemPanelSearch } from "./models/item-panel-search.js";
@@ -20,7 +21,6 @@ import { StatusSearch } from "./models/status-search.js";
 import { TagsPageSearch } from "./models/tags-page-search.js";
 import { TrashPageSearch } from "./models/trash-page-search.js";
 import { AgentActivitySettingsPage } from "./pages/agent-activity-settings-page.js";
-import { AgentHistoryPage } from "./pages/agent-history-page.js";
 import { ApiKeysSettingsPage } from "./pages/api-keys-settings-page.js";
 import { AppearanceSettingsPage } from "./pages/appearance-settings-page.js";
 import { ExportSettingsPage } from "./pages/export-settings-page.js";
@@ -196,6 +196,7 @@ const routeTree = rootRoute.addChildren([
     createRoute({
       getParentRoute: () => settingsRoute,
       path: "agent-activity",
+      validateSearch: (search) => AgentActivitySearch.parse(search),
       component: AgentActivitySettingsPage,
     }),
     createRoute({
@@ -237,7 +238,12 @@ const routeTree = rootRoute.addChildren([
     createRoute({
       getParentRoute: () => settingsRoute,
       path: "agents/$keyId",
-      component: AgentHistoryPage,
+      beforeLoad: ({ params }) => {
+        throw redirect({
+          to: "/settings/agent-activity",
+          search: { agent: params.keyId, period: "all" },
+        });
+      },
     }),
     createRoute({
       getParentRoute: () => settingsRoute,

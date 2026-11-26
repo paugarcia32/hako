@@ -4,6 +4,14 @@ export { maxPasswordLength, minPasswordLength, Password } from "./account/passwo
 export { SessionDevice } from "./account/session-device.js";
 export { SessionListResponse } from "./account/session-list-response.js";
 export { SessionSummary } from "./account/session-summary.js";
+export { AgentFeedOperation } from "./agents/agent-feed-operation.js";
+export { AgentFeedPage } from "./agents/agent-feed-page.js";
+export {
+  AgentFeedPeriod,
+  agentFeedPeriods,
+  defaultAgentFeedPeriod,
+} from "./agents/agent-feed-period.js";
+export { AgentFeedQuery } from "./agents/agent-feed-query.js";
 export { AgentListResponse } from "./agents/agent-list-response.js";
 export { AgentOperation } from "./agents/agent-operation.js";
 export { AgentOperationPage } from "./agents/agent-operation-page.js";
@@ -17,6 +25,7 @@ export { AgentSummary } from "./agents/agent-summary.js";
 export { FieldChange } from "./agents/field-change.js";
 export { noteActions, OperationChange } from "./agents/operation-change.js";
 export { OperationDetail, undoBlockedReasons } from "./agents/operation-detail.js";
+export { OperationKind, operationKinds } from "./agents/operation-kind.js";
 export { SessionUndoResponse } from "./agents/session-undo-response.js";
 export { SkippedUndo } from "./agents/skipped-undo.js";
 export { TargetRef, targetStates, targetTypes } from "./agents/target-ref.js";

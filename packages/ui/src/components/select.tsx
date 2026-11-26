@@ -2,6 +2,7 @@ import { Select as SelectPrimitive } from "radix-ui";
 import { type ReactNode, useId } from "react";
 import { cx } from "../lib/cx.js";
 import type { ControlSize } from "../models/control-size.js";
+import type { IconName } from "../models/icon-name.js";
 import type { SelectOption } from "../models/select-option.js";
 import { controlFrameClassName, Field, fieldMessageId } from "./field.js";
 import { Icon } from "./icon.js";
@@ -14,6 +15,8 @@ type Props = {
   hint?: ReactNode;
   error?: ReactNode;
   placeholder?: string;
+  icon?: IconName;
+  iconClassName?: string;
   size?: ControlSize;
   disabled?: boolean;
   name?: string;
@@ -29,6 +32,8 @@ export function Select({
   hint,
   error,
   placeholder,
+  icon,
+  iconClassName,
   size = "md",
   disabled,
   name,
@@ -55,8 +60,11 @@ export function Select({
             size === "md" ? "h-control-md px-3" : "h-control-sm px-2",
           )}
         >
-          <span className="truncate">
-            <SelectPrimitive.Value placeholder={placeholder} />
+          <span className="flex min-w-0 items-center gap-2">
+            {icon && <Icon name={icon} size="nav" className={iconClassName} />}
+            <span className="truncate">
+              <SelectPrimitive.Value placeholder={placeholder} />
+            </span>
           </span>
           <SelectPrimitive.Icon>
             <Icon name="chevronDown" size="nav" className="text-tertiary" />
