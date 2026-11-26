@@ -82,6 +82,7 @@ const designSystemNames = [
   "shield",
   "chat",
   "drag",
+  "edit",
   "file",
   "image",
   "text",

@@ -82,4 +82,5 @@ export type IconName =
   | "shopping"
   | "shield"
   | "chat"
-  | "drag";
+  | "drag"
+  | "edit";

@@ -1,42 +1,22 @@
-import type { ProjectSummary } from "@hako/schemas";
-import {
-  Button,
-  cx,
-  EmptyState,
-  Icon,
-  IconButton,
-  Menu,
-  ProjectIcon,
-  Skeleton,
-  Tooltip,
-} from "@hako/ui";
+import { Button, cx, EmptyState, Icon, IconButton, Menu, ProjectIcon, Skeleton } from "@hako/ui";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { type DragEvent, useState } from "react";
 import { useOverlays } from "../lib/app-context.js";
 import { errorMessage } from "../lib/error-message.js";
-import { formatRowDate } from "../lib/format.js";
+import { formatCount } from "../lib/format.js";
+import { lastAddedLabel, projectsSummary, trashNote } from "../lib/project-labels.js";
 import { colorToken } from "../lib/smart-view-color.js";
+import type { ProjectRowProps } from "../models/project-row-props.js";
 import { projectsQuery, settingsQuery } from "../queries/library-queries.js";
 import { useProjectOrder } from "../queries/use-project-order.js";
 
-type RowProps = {
-  project: ProjectSummary;
-  index: number;
-  last: boolean;
-  dropTarget: boolean;
-  onMove(to: number): void;
-  onDragTarget(over: boolean): void;
-  onDropOn(event: DragEvent): void;
-};
-
 const dragType = "application/x-hako-project";
-const cell = "px-3 py-2.5 align-middle";
-const countCell = `${cell} w-20 text-right tabular-nums`;
-
-function Count({ n }: { n: number }) {
-  return <span className={n === 0 ? "text-faint" : "text-secondary"}>{n}</span>;
-}
+const grid =
+  "grid items-center gap-x-4 grid-cols-[16px_minmax(0,1fr)_56px_96px] @xl:grid-cols-[16px_minmax(140px,180px)_minmax(0,1fr)_56px_88px_96px] @3xl:grid-cols-[16px_minmax(140px,180px)_minmax(0,1fr)_56px_56px_64px_88px_96px]";
+const number = "text-right text-secondary text-sm tabular-nums";
+const reveal =
+  "invisible group-focus-within/row:visible group-hover/row:visible has-aria-expanded:visible";
 
 function ProjectRow({
   project,
@@ -46,8 +26,9 @@ function ProjectRow({
   onMove,
   onDragTarget,
   onDropOn,
-}: RowProps) {
+}: ProjectRowProps) {
   const overlays = useOverlays();
+  const edit = () => overlays.openProjectDialog({ mode: "edit", project });
   return (
     <tr
       draggable
@@ -63,70 +44,85 @@ function ProjectRow({
       onDragLeave={() => onDragTarget(false)}
       onDrop={onDropOn}
       className={cx(
-        "group/row border-b transition-colors duration-fast ease-out last:border-b-0 hover:bg-hover",
+        grid,
+        "group/row min-h-row-height rounded-md px-3 py-2 transition-colors duration-fast ease-out hover:bg-hover",
         dropTarget && "bg-hover",
       )}
     >
-      <td className={`${cell} w-8 pr-0`}>
-        <span
-          aria-hidden
-          className="inline-flex cursor-grab text-faint group-hover/row:text-tertiary"
+      <td
+        aria-hidden
+        title="Drag to reorder"
+        className={cx("inline-flex cursor-grab text-tertiary", reveal)}
+      >
+        <Icon name="drag" size="button" />
+      </td>
+      <td className="min-w-0">
+        <Link
+          to="/projects/$projectId"
+          params={{ projectId: project.id }}
+          className="inline-flex max-w-full items-center gap-2 text-primary text-sm-medium no-underline hover:underline"
         >
-          <Icon name="drag" size="nav" />
-        </span>
+          <ProjectIcon icon={project.icon} color={colorToken(project.color)} />
+          <span className="truncate">{project.name}</span>
+        </Link>
       </td>
-      <td className={`${cell} min-w-0`}>
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <Link
-            to="/projects/$projectId"
-            params={{ projectId: project.id }}
-            className="flex min-w-0 items-center gap-2 text-primary text-sm-medium no-underline hover:underline"
+      <td className="hidden min-w-0 @xl:block">
+        {project.description ? (
+          <span className="line-clamp-2 text-secondary text-sm">{project.description}</span>
+        ) : (
+          <Button
+            variant="ghost"
+            size="sm"
+            icon="plus"
+            className="-ml-2 font-normal text-tertiary"
+            onClick={() =>
+              overlays.openProjectDialog({ mode: "edit", project, focus: "description" })
+            }
           >
-            <ProjectIcon icon={project.icon} color={colorToken(project.color)} />
-            <span className="truncate">{project.name}</span>
-          </Link>
-          {project.description ? (
-            <p className="line-clamp-2 pl-5.5 text-secondary text-xs">{project.description}</p>
-          ) : (
-            <p className="flex items-center gap-1 pl-5.5 text-warning text-xs">
-              <Icon name="warning" size="nav" />
-              No description: agents won't know when to use it.
-            </p>
-          )}
+            Add a description
+          </Button>
+        )}
+      </td>
+      <td className={number}>{formatCount(project.counts.inbox)}</td>
+      <td className={cx(number, "hidden @3xl:block")}>{formatCount(project.counts.read)}</td>
+      <td className={cx(number, "hidden @3xl:block")}>{formatCount(project.counts.archived)}</td>
+      <td className="hidden whitespace-nowrap text-tertiary text-xs @xl:block">
+        {lastAddedLabel(project.lastItemAt)}
+      </td>
+      <td className={reveal}>
+        <div className="flex items-center justify-end gap-1">
+          <Button variant="ghost" size="sm" onClick={edit}>
+            Edit
+          </Button>
+          <Menu
+            align="end"
+            trigger={
+              <IconButton icon="more" label={`More actions for ${project.name}`} size="sm" />
+            }
+            items={[
+              { label: "Edit project…", icon: "edit", onSelect: edit },
+              {
+                label: "Move up",
+                icon: "chevronUp",
+                disabled: index === 0,
+                onSelect: () => onMove(index - 1),
+              },
+              {
+                label: "Move down",
+                icon: "chevronDown",
+                disabled: last,
+                onSelect: () => onMove(index + 1),
+              },
+              { type: "separator" },
+              {
+                label: "Delete project…",
+                icon: "trash",
+                danger: true,
+                onSelect: () => overlays.openDeleteProject(project),
+              },
+            ]}
+          />
         </div>
-      </td>
-      <td className={countCell}>
-        <Count n={project.counts.inbox} />
-      </td>
-      <td className={countCell}>
-        <Count n={project.counts.read} />
-      </td>
-      <td className={countCell}>
-        <Count n={project.counts.archived} />
-      </td>
-      <td className={`${cell} hidden w-28 text-right text-tertiary text-xs sm:table-cell`}>
-        {project.lastItemAt ? formatRowDate(project.lastItemAt) : "–"}
-      </td>
-      <td className={`${cell} w-10 pl-0`}>
-        <Menu
-          align="end"
-          trigger={<IconButton icon="more" label={`Project ${project.name} actions`} size="sm" />}
-          items={[
-            {
-              label: "Edit…",
-              onSelect: () => overlays.openProjectDialog({ mode: "edit", project }),
-            },
-            { label: "Move up", disabled: index === 0, onSelect: () => onMove(index - 1) },
-            { label: "Move down", disabled: last, onSelect: () => onMove(index + 1) },
-            { type: "separator" },
-            {
-              label: "Delete…",
-              icon: "trash",
-              danger: true,
-              onSelect: () => overlays.openDeleteProject(project),
-            },
-          ]}
-        />
       </td>
     </tr>
   );
@@ -138,7 +134,7 @@ export function ProjectsPage() {
   const overlays = useOverlays();
   const { ids, move } = useProjectOrder();
   const [dropTarget, setDropTarget] = useState<string>();
-  const retention = settings.data?.trashRetentionDays;
+  const newProject = () => overlays.openProjectDialog({ mode: "create" });
 
   function dropOn(event: DragEvent, targetId: string) {
     event.preventDefault();
@@ -149,13 +145,21 @@ export function ProjectsPage() {
 
   return (
     <section className="flex flex-col gap-6">
-      <header className="flex items-center gap-3">
-        <h1 className="min-w-0 flex-1 truncate text-primary text-xl">Projects</h1>
-        <Button
-          variant="primary"
-          icon="plus"
-          onClick={() => overlays.openProjectDialog({ mode: "create" })}
-        >
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex min-w-0 flex-col gap-1">
+          <div className="flex items-baseline gap-3">
+            <h1 className="truncate text-primary text-xl">Projects</h1>
+            {projects.isSuccess && (
+              <span className="shrink-0 text-base text-tertiary">
+                {projectsSummary(projects.data)}
+              </span>
+            )}
+          </div>
+          <p className="max-w-2xl text-base text-secondary">
+            Projects say what an item is for. Agents read each description to choose where to save.
+          </p>
+        </div>
+        <Button variant="primary" icon="plus" onClick={newProject}>
           New project
         </Button>
       </header>
@@ -174,34 +178,43 @@ export function ProjectsPage() {
           title="No projects yet"
           description="Group items by what they're for. Agents use the descriptions to file things."
           action={
-            <Button icon="plus" onClick={() => overlays.openProjectDialog({ mode: "create" })}>
+            <Button icon="plus" onClick={newProject}>
               New project
             </Button>
           }
         />
       ) : (
-        <div className="overflow-x-auto rounded-lg border">
-          <table className="w-full table-fixed border-collapse text-sm">
-            <thead>
-              <tr className="border-b text-left text-tertiary text-xs-medium">
-                <th className={`${cell} w-8 pr-0`}>
-                  <span className="sr-only">Drag to reorder</span>
+        <div className="@container">
+          <table aria-label="All projects" className="block w-full text-left">
+            <thead className="block">
+              <tr className={cx(grid, "border-b px-3 py-2 text-tertiary text-xs-medium")}>
+                <th scope="col">
+                  <span className="sr-only">Reorder</span>
                 </th>
-                <th className={cell}>Project</th>
-                <th className={`${countCell} font-normal`}>Inbox</th>
-                <th className={`${countCell} font-normal`}>Read</th>
-                <th className={`${countCell} font-normal`}>Archived</th>
-                <th className={`${cell} hidden w-28 text-right font-normal sm:table-cell`}>
-                  <Tooltip label="When the newest item was saved">
-                    <span>Last item</span>
-                  </Tooltip>
+                <th scope="col" className="text-left font-medium">
+                  Project
                 </th>
-                <th className={`${cell} w-10 pl-0`}>
+                <th scope="col" className="hidden text-left font-medium @xl:block">
+                  Description
+                </th>
+                <th scope="col" className="text-right font-medium">
+                  Inbox
+                </th>
+                <th scope="col" className="hidden text-right font-medium @3xl:block">
+                  Read
+                </th>
+                <th scope="col" className="hidden text-right font-medium @3xl:block">
+                  Archived
+                </th>
+                <th scope="col" className="hidden text-left font-medium @xl:block">
+                  Last added
+                </th>
+                <th scope="col">
                   <span className="sr-only">Actions</span>
                 </th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="block">
               {projects.data.map((project, index) => (
                 <ProjectRow
                   key={project.id}
@@ -216,14 +229,12 @@ export function ProjectsPage() {
               ))}
             </tbody>
           </table>
+          <div className="mx-3 mt-4 flex flex-wrap justify-between gap-x-4 gap-y-2 text-tertiary text-xs">
+            <span>Drag to reorder. The sidebar uses the same order.</span>
+            <span>{trashNote(settings.data?.trashRetentionDays)}</span>
+          </div>
         </div>
       )}
-
-      <p className="text-tertiary text-xs">
-        This is the order of the sidebar: drag a row or use its menu to move it. Deleted projects go
-        to the trash
-        {typeof retention === "number" ? ` for ${retention} days` : ""}, where you can restore them.
-      </p>
     </section>
   );
 }

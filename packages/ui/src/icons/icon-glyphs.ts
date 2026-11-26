@@ -27,6 +27,7 @@ import {
   Download01Icon,
   DragDropVerticalIcon,
   Dumbbell01Icon,
+  Edit02Icon,
   FavouriteIcon,
   File01Icon,
   FileTextIcon,
@@ -173,4 +174,5 @@ export const iconGlyphs: Record<IconName, IconSvgElement> = {
   shield: Shield01Icon,
   chat: BubbleChatIcon,
   drag: DragDropVerticalIcon,
+  edit: Edit02Icon,
 };

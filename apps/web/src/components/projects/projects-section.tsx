@@ -1,13 +1,4 @@
-import {
-  cx,
-  Icon,
-  IconButton,
-  Menu,
-  ProjectIcon,
-  SidebarItem,
-  SidebarSection,
-  Tooltip,
-} from "@hako/ui";
+import { cx, IconButton, Menu, ProjectIcon, SidebarItem, SidebarSection } from "@hako/ui";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { type DragEvent, useState } from "react";
@@ -37,21 +28,11 @@ export function ProjectsSection({ onNewProject }: Props) {
   return (
     <SidebarSection
       label="Projects"
-      action={
-        <span className="flex items-center">
-          <Tooltip label="All projects">
-            <Link
-              to="/projects"
-              aria-label="All projects"
-              className="inline-grid size-6 place-items-center rounded-md text-secondary transition-colors duration-fast ease-out hover:bg-hover hover:text-primary"
-            >
-              <Icon name="list" size="nav" />
-            </Link>
-          </Tooltip>
-          <IconButton icon="plus" label="New project" size="sm" onClick={onNewProject} />
-        </span>
-      }
+      action={<IconButton icon="plus" label="New project" size="sm" onClick={onNewProject} />}
     >
+      <SidebarItem asChild icon="folder" label="All projects" count={list.length}>
+        <Link to="/projects" activeOptions={{ exact: true }} />
+      </SidebarItem>
       {projects.isError && <p className="px-2 text-danger text-xs">{projects.error.message}</p>}
       {list.length === 0 && projects.isSuccess && (
         <p className="px-2 text-tertiary text-xs">No projects yet</p>

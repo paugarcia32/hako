@@ -25,6 +25,7 @@ export function ProjectDialog({ state, onClose }: Props) {
   const navigate = useNavigate();
   const projects = useQuery(projectsQuery);
   const editing = state?.mode === "edit" ? state.project : undefined;
+  const focusDescription = state?.mode === "edit" && state.focus === "description";
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [color, setColor] = useState<ProjectColor>("neutral");
@@ -99,7 +100,7 @@ export function ProjectDialog({ state, onClose }: Props) {
         <Input
           label="Name"
           required
-          autoFocus
+          autoFocus={!focusDescription}
           maxLength={100}
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -109,6 +110,7 @@ export function ProjectDialog({ state, onClose }: Props) {
           hint={`${description.length}/${maxDescription} · Helps you and agents pick the right project`}
           maxLength={maxDescription}
           rows={3}
+          autoFocus={focusDescription}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
         />
