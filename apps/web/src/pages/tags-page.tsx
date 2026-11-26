@@ -7,41 +7,46 @@ import {
 } from "@hako/schemas";
 import {
   Button,
+  Checkbox,
   EmptyState,
-  Icon,
-  IconButton,
+  Input,
   Menu,
   SegmentedControl,
   type SegmentOption,
   Skeleton,
-  TagTableHeader,
-  TagTableRow,
   useToast,
 } from "@hako/ui";
 import { useQuery } from "@tanstack/react-query";
-import { Link, useNavigate, useSearch } from "@tanstack/react-router";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ConfirmDialog } from "../components/shared/confirm-dialog.js";
 import { MergeTagsDialog } from "../components/tags/merge-tags-dialog.js";
 import { NewTagDialog } from "../components/tags/new-tag-dialog.js";
-import { TagDescriptionCell } from "../components/tags/tag-description-cell.js";
+import { TagDuplicatesBar } from "../components/tags/tag-duplicates-bar.js";
 import { TagDuplicatesPanel } from "../components/tags/tag-duplicates-panel.js";
-import { TagNameCell } from "../components/tags/tag-name-cell.js";
+import { TagRow } from "../components/tags/tag-row.js";
+import { TagTableHead } from "../components/tags/tag-table-head.js";
 import { useShortcut } from "../lib/app-context.js";
 import { errorMessage } from "../lib/error-message.js";
 import { hako } from "../lib/hako-client.js";
-import { lastUsedLabel, plural } from "../lib/tag-labels.js";
+import { plural } from "../lib/tag-labels.js";
 import { loadTagListPreference, saveTagListPreference } from "../lib/tag-list-preference.js";
+import {
+  filterTagsByText,
+  selectedItemCount,
+  showingLabel,
+  tagFilterCounts,
+} from "../lib/tag-list-view.js";
 import type { MergeDialogState } from "../models/merge-dialog-state.js";
 import type { TagsPageSearch } from "../models/tags-page-search.js";
-import { tagDuplicatesQuery, tagListQuery } from "../queries/library-queries.js";
+import { tagListQuery, tagsQuery } from "../queries/library-queries.js";
 import { useLibraryMutation } from "../queries/use-library-mutation.js";
 
-const filterOptions: SegmentOption[] = [
-  { value: "all", label: "All" },
-  { value: "unused", label: "Unused" },
-  { value: "agents", label: "Added by agents" },
-];
+const filterLabels: Record<TagListFilter, string> = {
+  all: "All",
+  unused: "Unused",
+  agents: "Added by agents",
+};
 
 const sortLabels: Record<TagListSort, string> = {
   most_used: "Most used",
@@ -110,7 +115,8 @@ export function TagsPage() {
   const filter: TagListFilter = search.filter ?? preference.filter;
   const sort: TagListSort = search.sort ?? preference.sort;
   const tags = useQuery(tagListQuery(filter, sort));
-  const duplicates = useQuery(tagDuplicatesQuery);
+  const allTags = useQuery(tagsQuery);
+  const [text, setText] = useState("");
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [active, setActive] = useState(0);
   const [renaming, setRenaming] = useState<string>();
@@ -126,10 +132,18 @@ export function TagsPage() {
   const accept = useLibraryMutation(hako.tags.accept, {});
   const reject = useLibraryMutation(hako.tags.reject, {});
 
-  const list = tags.data ?? [];
-  const selection = list.filter((t) => selected.has(t.id));
+  const loaded = tags.data ?? [];
+  const list = filterTagsByText(loaded, text);
+  const selection = loaded.filter((t) => selected.has(t.id));
   const suggestedSelection = selection.filter((t) => t.status === "suggested");
-  const duplicateCount = duplicates.data?.length ?? 0;
+  const allListed = list.length > 0 && list.every((t) => selected.has(t.id));
+  const counts = tagFilterCounts(allTags.data ?? []);
+  const filterOptions: SegmentOption[] = tagListFilters.map((value) => ({
+    value,
+    label: filterLabels[value],
+    ...(allTags.isSuccess && { count: counts[value] }),
+  }));
+  const showing = showingLabel(list.length, loaded.length);
 
   useEffect(() => {
     saveTagListPreference({ filter, sort });
@@ -159,7 +173,7 @@ export function TagsPage() {
   }
 
   function mergeInto(existing: { id: string; name: string }, source: TagSummary) {
-    const target = list.find((t) => t.id === existing.id);
+    const target = loaded.find((t) => t.id === existing.id);
     setMerging({ sources: [source], ...(target && { target }) });
   }
 
@@ -171,21 +185,98 @@ export function TagsPage() {
     reject.mutate(ids, { onSuccess: clearSelection, onError: failed });
   }
 
-  const deletingItems = (deleting ?? []).reduce((sum, t) => sum + t.itemCount, 0);
+  const deletingItems = selectedItemCount(deleting ?? []);
   const [firstDeleting] = deleting ?? [];
 
   return (
     <section className="flex flex-col gap-4">
-      <header className="flex flex-col gap-4">
-        <div className="flex items-center gap-3">
-          <h1 className="min-w-0 flex-1 truncate text-primary text-xl">Tags</h1>
-          <Button variant="primary" icon="plus" onClick={() => setSearch({ create: true })}>
-            New tag
-          </Button>
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex min-w-0 flex-col gap-1">
+          <div className="flex items-baseline gap-3">
+            <h1 className="truncate text-primary text-xl">Tags</h1>
+            {allTags.isSuccess && (
+              <span className="shrink-0 text-base text-tertiary">
+                {plural(allTags.data.length, "tag")}
+              </span>
+            )}
+          </div>
+          <p className="max-w-2xl text-base text-secondary">
+            Tags say what an item is about. Agents read the descriptions to tag the same way you do.
+          </p>
+        </div>
+        <Button variant="primary" icon="plus" onClick={() => setSearch({ create: true })}>
+          New tag
+        </Button>
+      </header>
+
+      <TagDuplicatesBar onReview={() => setSearch({ review: true })} />
+
+      {selection.length > 0 && (
+        <div
+          role="toolbar"
+          aria-label="Selection"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-accent-soft px-4 py-2"
+        >
+          <ClearSelectionShortcut onClear={clearSelection} />
+          <div className="flex items-center gap-3">
+            <Checkbox
+              checked={allListed}
+              indeterminate={!allListed}
+              onCheckedChange={(on) => setSelected(on ? new Set(list.map((t) => t.id)) : new Set())}
+              label={allListed ? "Clear selection" : "Select all"}
+              hideLabel
+            />
+            <span className="text-primary text-sm-medium">{selection.length} selected</span>
+            <span className="text-tertiary text-xs">
+              {plural(selectedItemCount(selection), "item")}
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {suggestedSelection.length > 0 && (
+              <>
+                <Button
+                  size="sm"
+                  icon="check"
+                  onClick={() => acceptTags(suggestedSelection.map((t) => t.id))}
+                >
+                  Accept
+                </Button>
+                <Button size="sm" onClick={() => rejectTags(suggestedSelection.map((t) => t.id))}>
+                  Reject
+                </Button>
+              </>
+            )}
+            <Button
+              size="sm"
+              icon="merge"
+              kbd="m"
+              onClick={() => setMerging({ sources: selection })}
+            >
+              Merge into…
+            </Button>
+            <Button size="sm" variant="danger" icon="trash" onClick={() => setDeleting(selection)}>
+              Delete tags
+            </Button>
+            <Button size="sm" variant="ghost" kbd="Esc" onClick={clearSelection}>
+              Clear
+            </Button>
+          </div>
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-50 flex-[0_1_20rem]">
+          <Input
+            icon="search"
+            aria-label="Filter tags"
+            placeholder="Filter tags"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+          />
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <SegmentedControl
-            label="Filter tags"
+            label="Show"
             options={filterOptions}
             value={filter}
             onValueChange={(value) => {
@@ -195,68 +286,21 @@ export function TagsPage() {
             }}
           />
           <Menu
-            align="start"
-            trigger={
-              <Button variant="ghost" size="sm" icon="sort" iconRight="chevronDown">
-                {sortLabels[sort]}
-              </Button>
-            }
+            align="end"
+            trigger={<Button icon="sort">{sortLabels[sort]}</Button>}
             items={tagListSorts.map((option) => ({
               label: sortLabels[option],
               checked: option === sort,
               onSelect: () => setSearch({ sort: option }),
             }))}
           />
-          <span className="flex-1" />
-          {filter === "unused" && list.length > 0 && (
-            <Button variant="danger" size="sm" icon="trash" onClick={() => setDeleting(list)}>
+          {filter === "unused" && loaded.length > 0 && (
+            <Button variant="danger" icon="trash" onClick={() => setDeleting(loaded)}>
               Delete unused
             </Button>
           )}
         </div>
-      </header>
-
-      {duplicateCount > 0 && (
-        <p className="flex items-center gap-2 rounded-md border px-4 py-3 text-secondary text-sm">
-          <Icon name="sparkle" size="nav" className="text-tertiary" />
-          <span className="flex-1">{plural(duplicateCount, "possible duplicate")}</span>
-          <Button size="sm" onClick={() => setSearch({ review: true })}>
-            Review…
-          </Button>
-        </p>
-      )}
-
-      {selection.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 rounded-md bg-hover px-3 py-2">
-          <ClearSelectionShortcut onClear={clearSelection} />
-          <span className="flex-1 text-secondary text-sm">
-            {plural(selection.length, "tag")} selected
-          </span>
-          {suggestedSelection.length > 0 && (
-            <>
-              <Button
-                size="sm"
-                icon="check"
-                onClick={() => acceptTags(suggestedSelection.map((t) => t.id))}
-              >
-                Accept
-              </Button>
-              <Button size="sm" onClick={() => rejectTags(suggestedSelection.map((t) => t.id))}>
-                Reject
-              </Button>
-            </>
-          )}
-          <Button size="sm" onClick={() => setMerging({ sources: selection })}>
-            Merge into…
-          </Button>
-          <Button size="sm" variant="danger" onClick={() => setDeleting(selection)}>
-            Delete tags
-          </Button>
-          <Button size="sm" variant="ghost" kbd="Esc" onClick={clearSelection}>
-            Clear
-          </Button>
-        </div>
-      )}
+      </div>
 
       {tags.isPending ? (
         <Skeleton variant="row" count={8} />
@@ -266,7 +310,7 @@ export function TagsPage() {
           title="Couldn't load tags"
           description={errorMessage(tags.error)}
         />
-      ) : list.length === 0 ? (
+      ) : loaded.length === 0 ? (
         <EmptyState
           icon="tag"
           title={filter === "all" ? "No tags yet" : "No tags here"}
@@ -278,8 +322,14 @@ export function TagsPage() {
                 : "Tag an item, or create a tag to describe what it's for."
           }
         />
+      ) : list.length === 0 ? (
+        <EmptyState
+          icon="search"
+          title="No tags match"
+          description={`Nothing is called like “${text.trim()}”.`}
+        />
       ) : (
-        <div className="flex flex-col">
+        <div className="@container flex flex-col">
           <TableShortcuts
             tags={list}
             active={active}
@@ -293,71 +343,29 @@ export function TagsPage() {
               if (tag.status === "suggested") acceptTags([tag.id]);
             }}
           />
-          <TagTableHeader />
+          <TagTableHead />
           <ul aria-label="Tags" className="flex flex-col gap-px pt-1">
             {list.map((tag, index) => (
-              <TagTableRow
-                key={tag.id}
-                name={tag.name}
+              <TagRow
+                key={`${tag.id}-${tag.name}`}
+                tag={tag}
                 selected={selected.has(tag.id)}
-                onSelectedChange={(on) => toggle(tag, on)}
                 active={index === active}
-                suggested={tag.status === "suggested"}
+                renaming={renaming === tag.id}
+                onSelectedChange={(on) => toggle(tag, on)}
                 onFocus={() => setActive(index)}
-                nameCell={
-                  <TagNameCell
-                    key={`${tag.id}-${tag.name}`}
-                    tag={tag}
-                    editing={renaming === tag.id}
-                    onEditingChange={(on) => setRenaming(on ? tag.id : undefined)}
-                    onRename={(name) => update.mutateAsync({ id: tag.id, name })}
-                    onMergeInto={(existing) => mergeInto(existing, tag)}
-                    onAccept={() => acceptTags([tag.id])}
-                    onReject={() => rejectTags([tag.id])}
-                  />
-                }
-                descriptionCell={
-                  <TagDescriptionCell
-                    key={`${tag.id}-${tag.description ?? ""}`}
-                    tag={tag}
-                    onSave={(description) => update.mutateAsync({ id: tag.id, description })}
-                  />
-                }
-                countCell={
-                  <Link
-                    to="/tags/$tagName"
-                    params={{ tagName: tag.name }}
-                    className="text-secondary no-underline hover:underline"
-                  >
-                    {tag.itemCount}
-                  </Link>
-                }
-                lastUsedLabel={lastUsedLabel(tag)}
-                actions={
-                  <Menu
-                    align="end"
-                    trigger={<IconButton icon="more" label={`${tag.name} actions`} size="sm" />}
-                    items={[
-                      { label: "Rename", kbd: "R", onSelect: () => setRenaming(tag.id) },
-                      {
-                        label: "Merge into…",
-                        icon: "layers",
-                        kbd: "M",
-                        onSelect: () => setMerging({ sources: [tag] }),
-                      },
-                      { type: "separator" },
-                      {
-                        label: "Delete…",
-                        icon: "trash",
-                        danger: true,
-                        onSelect: () => setDeleting([tag]),
-                      },
-                    ]}
-                  />
-                }
+                onRenamingChange={(on) => setRenaming(on ? tag.id : undefined)}
+                onRename={(name) => update.mutateAsync({ id: tag.id, name })}
+                onSaveDescription={(description) => update.mutateAsync({ id: tag.id, description })}
+                onMerge={() => setMerging({ sources: [tag] })}
+                onMergeInto={(existing) => mergeInto(existing, tag)}
+                onDelete={() => setDeleting([tag])}
+                onAccept={() => acceptTags([tag.id])}
+                onReject={() => rejectTags([tag.id])}
               />
             ))}
           </ul>
+          {showing && <p className="mx-3 mt-4 text-tertiary text-xs">{showing}</p>}
         </div>
       )}
 

@@ -5,6 +5,7 @@ import { useEffect, useId, useState } from "react";
 import { errorMessage } from "../../lib/error-message.js";
 import { hako } from "../../lib/hako-client.js";
 import { plural } from "../../lib/tag-labels.js";
+import { mergeSummary } from "../../lib/tag-list-view.js";
 import type { MergeDialogState } from "../../models/merge-dialog-state.js";
 import { tagsQuery } from "../../queries/library-queries.js";
 import { useLibraryMutation } from "../../queries/use-library-mutation.js";
@@ -17,7 +18,7 @@ type Props = {
 
 const maxOptions = 8;
 
-function MergePreviewText({ sources, target }: { sources: TagSummary[]; target: TagSummary }) {
+function MergeSummaryBox({ sources, target }: { sources: TagSummary[]; target: TagSummary }) {
   const input = { sourceIds: sources.map((s) => s.id), targetId: target.id };
   const preview = useQuery({
     // Outside the "tags" key: after the merge, invalidating it would ask again for gone tags.
@@ -25,24 +26,30 @@ function MergePreviewText({ sources, target }: { sources: TagSummary[]; target: 
     gcTime: 0,
     queryFn: ({ signal }) => hako.tags.previewMerge(input, signal),
   });
-  if (preview.isPending) return <Skeleton variant="text" lines={3} />;
-  if (preview.isError) {
-    return <p className="text-danger text-sm">{errorMessage(preview.error)}</p>;
-  }
-  const { itemsGaining, itemsAlreadyHaving, smartViewsUpdated } = preview.data;
-  const names = sources.map((s) => s.name).join(", ");
   return (
-    <ul className="flex flex-col gap-1 text-secondary text-sm">
-      <li>
-        {plural(itemsGaining, "item")} {itemsGaining === 1 ? "gets" : "get"} {target.name}.
-        {itemsAlreadyHaving > 0 && ` ${itemsAlreadyHaving} already had it.`}
-      </li>
-      <li>{names} will be deleted.</li>
-      {smartViewsUpdated.length > 0 && (
-        <li>{plural(smartViewsUpdated.length, "smart view")} will be updated.</li>
+    <div className="flex flex-col gap-1 rounded-md border p-3 text-secondary text-sm">
+      {preview.isPending ? (
+        <Skeleton variant="text" lines={2} />
+      ) : preview.isError ? (
+        <p className="text-danger">{errorMessage(preview.error)}</p>
+      ) : (
+        <MergeSummaryText summary={mergeSummary(sources, target, preview.data)} />
       )}
-      <li className="text-tertiary">You can undo this.</li>
-    </ul>
+      <p className="text-tertiary text-xs">You can undo this from the toast or Agent activity.</p>
+    </div>
+  );
+}
+
+function MergeSummaryText({ summary }: { summary: ReturnType<typeof mergeSummary> }) {
+  return (
+    <>
+      <p>
+        <span className="text-primary text-sm-medium">{summary.gaining}</span>
+        {summary.gets}
+      </p>
+      <p>{summary.deleted}</p>
+      {summary.smartViews && <p>{summary.smartViews}</p>}
+    </>
   );
 }
 
@@ -51,6 +58,7 @@ export function MergeTagsDialog({ state, onOpenChange, onMerged }: Props) {
   const [sources, setSources] = useState<TagSummary[]>([]);
   const [target, setTarget] = useState<TagSummary>();
   const [search, setSearch] = useState("");
+  const [cursor, setCursor] = useState(0);
   const [error, setError] = useState<string>();
   const merge = useLibraryMutation(hako.tags.merge, {});
   const listId = useId();
@@ -59,7 +67,8 @@ export function MergeTagsDialog({ state, onOpenChange, onMerged }: Props) {
     if (!state) return;
     setSources(state.sources);
     setTarget(state.target);
-    setSearch("");
+    setSearch(state.target?.name ?? "");
+    setCursor(0);
     setError(undefined);
   }, [state]);
 
@@ -68,12 +77,18 @@ export function MergeTagsDialog({ state, onOpenChange, onMerged }: Props) {
   const options = (tags.data ?? [])
     .filter((t) => !sourceIds.has(t.id) && t.name.toLowerCase().includes(query))
     .slice(0, maxOptions);
+  const highlighted = options[Math.min(cursor, options.length - 1)];
+
+  function pick(tag: TagSummary) {
+    setTarget(tag);
+    setSearch(tag.name);
+  }
 
   function swap() {
     const [source] = sources;
     if (!target || !source || sources.length !== 1) return;
     setSources([target]);
-    setTarget(source);
+    pick(source);
   }
 
   async function confirm() {
@@ -91,14 +106,23 @@ export function MergeTagsDialog({ state, onOpenChange, onMerged }: Props) {
     }
   }
 
+  function handleKey(key: string): boolean {
+    if (key === "ArrowDown") setCursor(Math.min(cursor + 1, options.length - 1));
+    else if (key === "ArrowUp") setCursor(Math.max(cursor - 1, 0));
+    else if (key === "Enter" && target && target.name === search) void confirm();
+    else if (key === "Enter" && highlighted) pick(highlighted);
+    else return false;
+    return true;
+  }
+
   return (
     <Dialog
       open={state !== undefined}
       onOpenChange={onOpenChange}
       title={
         sources.length === 1
-          ? `Merge ${sources[0]?.name ?? ""} into…`
-          : `Merge ${plural(sources.length, "tag")} into…`
+          ? `Merge ${sources[0]?.name ?? ""}`
+          : `Merge ${plural(sources.length, "tag")}`
       }
       actions={
         <>
@@ -107,6 +131,7 @@ export function MergeTagsDialog({ state, onOpenChange, onMerged }: Props) {
           </Button>
           <Button
             variant="primary"
+            icon="merge"
             disabled={!target}
             loading={merge.isPending}
             onClick={() => void confirm()}
@@ -116,67 +141,79 @@ export function MergeTagsDialog({ state, onOpenChange, onMerged }: Props) {
         </>
       }
     >
-      <div className="flex flex-wrap items-center gap-1">
+      <div className="flex flex-wrap items-center gap-2 text-secondary text-sm">
         {sources.map((source) => (
-          <TagChip key={source.id} label={source.name} size="md" />
+          <TagChip key={source.id} label={source.name} />
         ))}
-        <Icon name="chevronRight" size="nav" className="text-tertiary" />
-        {target ? (
-          <span className="inline-flex items-center gap-1">
-            <TagChip label={target.name} size="md" onRemove={() => setTarget(undefined)} />
-            {sources.length === 1 && (
-              <Button variant="ghost" size="sm" icon="refresh" onClick={swap}>
-                Swap
-              </Button>
-            )}
-          </span>
-        ) : (
-          <span className="text-tertiary text-sm">Pick a tag</span>
+        <span>will become</span>
+        {target && sources.length === 1 && (
+          <Button variant="ghost" size="sm" icon="refresh" onClick={swap}>
+            Swap
+          </Button>
         )}
       </div>
 
-      {!target && (
-        <div className="flex flex-col gap-1">
-          <Input
-            label="Merge into"
-            icon="search"
-            autoFocus
-            role="combobox"
-            aria-expanded={options.length > 0}
-            aria-controls={listId}
-            aria-autocomplete="list"
-            placeholder="Search tags"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            onKeyDown={(e) => {
-              const [first] = options;
-              if (e.key === "Enter" && first) {
-                e.preventDefault();
-                setTarget(first);
-              }
-            }}
-          />
-          <ul id={listId} aria-label="Tags" className="flex max-h-60 flex-col overflow-auto">
-            {options.map((option) => (
-              <li key={option.id}>
-                <button
-                  type="button"
-                  onClick={() => setTarget(option)}
-                  className={cx(
-                    "flex h-8 w-full cursor-pointer items-center gap-2 rounded-sm px-2 text-left text-primary text-sm hover:bg-hover",
-                  )}
-                >
-                  <Icon name="tag" size="nav" className="text-tertiary" />
-                  <span className="min-w-0 flex-1 truncate">{option.name}</span>
-                  <span className="text-tertiary text-xs tabular-nums">{option.itemCount}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
+      <div className="flex flex-col gap-1">
+        <Input
+          label="Target tag"
+          icon="tag"
+          autoFocus
+          role="combobox"
+          aria-expanded={options.length > 0}
+          aria-controls={listId}
+          aria-autocomplete="list"
+          aria-activedescendant={highlighted ? `${listId}-${highlighted.id}` : undefined}
+          placeholder="Search tags"
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setCursor(0);
+            if (target && e.target.value !== target.name) setTarget(undefined);
+          }}
+          onKeyDown={(e) => {
+            if (handleKey(e.key)) e.preventDefault();
+          }}
+        />
+        <div
+          id={listId}
+          role="listbox"
+          aria-label="Matching tags"
+          className="flex max-h-60 flex-col gap-0.5 overflow-auto pt-1"
+        >
+          {options.map((option) => (
+            <button
+              type="button"
+              role="option"
+              id={`${listId}-${option.id}`}
+              aria-selected={option.id === highlighted?.id}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => pick(option)}
+              className={cx(
+                "flex min-h-row-height w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left hover:bg-hover",
+                option.id === highlighted?.id && "bg-hover",
+              )}
+            >
+              <TagChip label={option.name} />
+              {option.description && (
+                <span className="min-w-0 flex-1 truncate text-tertiary text-xs">
+                  {option.description}
+                </span>
+              )}
+              <span className="ml-auto shrink-0 text-tertiary text-xs tabular-nums">
+                {plural(option.itemCount, "item")}
+              </span>
+            </button>
+          ))}
+          {options.length === 0 && (
+            <p className="flex items-center gap-2 px-2 py-2 text-tertiary text-xs">
+              <Icon name="search" size="nav" />
+              No tag matches “{search.trim()}”.
+            </p>
+          )}
         </div>
-      )}
+      </div>
 
-      {target && sources.length > 0 && <MergePreviewText sources={sources} target={target} />}
+      {target && sources.length > 0 && <MergeSummaryBox sources={sources} target={target} />}
       {error && (
         <p role="alert" className="text-danger text-sm">
           {error}

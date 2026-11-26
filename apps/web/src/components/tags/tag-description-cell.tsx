@@ -64,7 +64,8 @@ export function TagDescriptionCell({ tag, onSave }: Props) {
       <Button
         variant="ghost"
         size="sm"
-        className="-ml-2 text-tertiary"
+        icon="plus"
+        className="-ml-2 font-normal text-tertiary"
         onClick={() => setEditing(true)}
       >
         Add a description

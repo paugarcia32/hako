@@ -3,9 +3,10 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { type DragEvent, useState } from "react";
 import { useOverlays } from "../lib/app-context.js";
+import { dayLabel } from "../lib/day-label.js";
 import { errorMessage } from "../lib/error-message.js";
 import { formatCount } from "../lib/format.js";
-import { lastAddedLabel, projectsSummary, trashNote } from "../lib/project-labels.js";
+import { projectsSummary, trashNote } from "../lib/project-labels.js";
 import { colorToken } from "../lib/smart-view-color.js";
 import type { ProjectRowProps } from "../models/project-row-props.js";
 import { projectsQuery, settingsQuery } from "../queries/library-queries.js";
@@ -87,7 +88,7 @@ function ProjectRow({
       <td className={cx(number, "hidden @3xl:block")}>{formatCount(project.counts.read)}</td>
       <td className={cx(number, "hidden @3xl:block")}>{formatCount(project.counts.archived)}</td>
       <td className="hidden whitespace-nowrap text-tertiary text-xs @xl:block">
-        {lastAddedLabel(project.lastItemAt)}
+        {dayLabel(project.lastItemAt)}
       </td>
       <td className={reveal}>
         <div className="flex items-center justify-end gap-1">

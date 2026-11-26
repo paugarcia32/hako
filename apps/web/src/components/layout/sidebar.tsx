@@ -156,6 +156,9 @@ export function Sidebar({ session, onSearch, onAddItem, onNewProject }: Props) {
           </span>
         }
       >
+        <SidebarItem asChild icon="tag" label="All tags" count={tags.data?.length ?? 0}>
+          <Link to="/tags" activeOptions={{ exact: true }} />
+        </SidebarItem>
         {tags.isError && <p className="px-2 text-danger text-xs">{tags.error.message}</p>}
         {tags.data?.length === 0 && <p className="px-2 text-tertiary text-xs">No tags yet</p>}
         {tags.data?.map((tag) => (
