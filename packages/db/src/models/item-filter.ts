@@ -9,6 +9,7 @@ export type ItemFilter = { negated: boolean } & (
   | { kind: "status"; statuses: ItemStatus[] }
   | { kind: "type"; types: ItemType[] }
   | { kind: "source"; sources: SourceMatch[] }
+  | { kind: "import"; importIds: string[] }
   | { kind: "untagged" }
   | { kind: "failed" }
   | { kind: "limited" }

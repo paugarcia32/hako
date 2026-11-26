@@ -1,7 +1,19 @@
-import { and, eq, inArray, isNull, notExists, notInArray, or, type SQL, sql } from "drizzle-orm";
+import {
+  and,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  notExists,
+  notInArray,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import type { DbExecutor } from "../models/db-executor.js";
 import type { ItemFilter } from "../models/item-filter.js";
 import type { SourceMatch } from "../models/source-match.js";
+import { importEntries } from "../schema/imports.js";
 import { items, itemTags } from "../schema/items.js";
 
 function sourceCondition(match: SourceMatch): SQL {
@@ -27,6 +39,17 @@ function positive(db: DbExecutor, filter: ItemFilter): SQL | undefined {
       return inArray(items.type, filter.types);
     case "source":
       return or(...filter.sources.map(sourceCondition));
+    case "import":
+      return sql`${items.id} IN ${db
+        .select({ itemId: importEntries.itemId })
+        .from(importEntries)
+        .where(
+          and(
+            inArray(importEntries.importId, filter.importIds),
+            eq(importEntries.outcome, "created"),
+            isNotNull(importEntries.itemId),
+          ),
+        )}`;
     case "untagged":
       return notExists(
         db.select({ one: sql`1` }).from(itemTags).where(eq(itemTags.itemId, items.id)),

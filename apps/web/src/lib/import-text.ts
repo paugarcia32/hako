@@ -6,6 +6,7 @@ import type {
   ImportResults,
   ImportSummary,
 } from "@hako/schemas";
+import { formatCount } from "./format.js";
 import { jobErrorText, jobStepText } from "./job-messages.js";
 
 const csvProfileLabels: Record<CsvProfile, string> = {
@@ -33,8 +34,8 @@ const entryReasonTexts: Record<string, string> = {
 
 const readFailed = "Hako couldn't read this file";
 
-function plural(count: number, one: string, many: string): string {
-  return `${count} ${count === 1 ? one : many}`;
+export function plural(count: number, one: string, many: string): string {
+  return `${formatCount(count)} ${count === 1 ? one : many}`;
 }
 
 export function importFormatLabel({
@@ -42,7 +43,28 @@ export function importFormatLabel({
   csvProfile,
 }: Pick<ImportSummary, "format" | "csvProfile">): string {
   if (format === "netscape") return "Netscape HTML";
+  if (format === "pinboard") return "Pinboard JSON";
+  if (format === "urls") return "URL list";
   return csvProfileLabels[csvProfile ?? "generic"];
+}
+
+const csvProfileTitles: Record<CsvProfile, string> = {
+  generic: "CSV file",
+  raindrop: "Raindrop.io",
+  pocket: "Pocket",
+  instapaper: "Instapaper",
+  readwise: "Readwise Reader",
+};
+
+// The name of an import in the history: where its file came from.
+export function importTitle({
+  format,
+  csvProfile,
+}: Pick<ImportSummary, "format" | "csvProfile">): string {
+  if (format === "netscape") return "Browser bookmarks";
+  if (format === "pinboard") return "Pinboard";
+  if (format === "urls") return "List of URLs";
+  return csvProfileTitles[csvProfile ?? "generic"];
 }
 
 export function importErrorText(code: string, details?: unknown): string | undefined {
@@ -96,10 +118,6 @@ export function importItemCount(
   duplicates: ImportOptions["duplicates"],
 ): number {
   return counts.new + counts.trashed + (duplicates === "merge" ? counts.existing : 0);
-}
-
-export function importButtonLabel(count: number): string {
-  return `Import ${plural(count, "item", "items")}`;
 }
 
 export function importStatusLine(summary: ImportSummary): string {

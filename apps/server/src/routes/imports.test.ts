@@ -110,6 +110,8 @@ describe("an import from preview to done", () => {
       results: { created: 2, invalid: 1 },
       options: { folders: "tags", duplicates: "skip" },
     });
+    expect(done.readStartedAt).toBeDefined();
+    expect(done.readFinishedAt).toBeDefined();
     const invalid = ImportEntryPage.parse(
       await (await owner.get(`/api/imports/${id}/entries?outcome=invalid`)).json(),
     );

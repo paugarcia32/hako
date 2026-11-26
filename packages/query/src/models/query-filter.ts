@@ -5,6 +5,7 @@ export type QueryFilter = { negated: boolean } & (
   | { kind: "tag"; values: string[] }
   | { kind: "project"; values: string[] }
   | { kind: "source"; values: string[] }
+  | { kind: "import"; values: string[] }
   | { kind: "status"; values: QueryStatus[] }
   | { kind: "type"; values: QueryItemType[] }
   | { kind: "noProject" }

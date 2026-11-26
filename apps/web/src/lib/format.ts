@@ -101,3 +101,15 @@ export function formatShortDate(iso: string, now: Date = new Date()): string {
   const date = new Date(iso);
   return date.getFullYear() === now.getFullYear() ? monthDay.format(date) : dateFormat.format(date);
 }
+
+// "6s", "41 min", "2 h 5 min" for a span of milliseconds.
+export function formatElapsed(ms: number): string {
+  const seconds = Math.round(ms / 1000);
+  if (seconds < 1) return "under 1s";
+  if (seconds < 60) return `${seconds}s`;
+  const minutes = Math.round(seconds / 60);
+  if (minutes < 60) return `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
+}

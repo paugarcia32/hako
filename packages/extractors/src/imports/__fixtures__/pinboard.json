@@ -1,0 +1,30 @@
+[
+  {
+    "href": "https://example.com/read-later",
+    "description": "Read later",
+    "extended": "Worth a slow read",
+    "meta": "abc123",
+    "hash": "def456",
+    "time": "2023-11-14T22:13:20Z",
+    "shared": "no",
+    "toread": "yes",
+    "tags": "web css  design"
+  },
+  {
+    "href": "https://example.com/plain",
+    "description": "",
+    "extended": "",
+    "time": "not a date",
+    "shared": "yes",
+    "toread": "no",
+    "tags": ""
+  },
+  {
+    "href": "javascript:void(0)",
+    "description": "Bookmarklet",
+    "extended": "",
+    "time": "2023-11-14T22:13:20Z",
+    "toread": "no",
+    "tags": ""
+  }
+]

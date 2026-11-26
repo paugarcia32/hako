@@ -30,6 +30,8 @@ export { processImage } from "./images/process-image.js";
 export { decodeImportBytes } from "./imports/decode-import-bytes.js";
 export { parseImportCsv } from "./imports/parse-import-csv.js";
 export { parseNetscape } from "./imports/parse-netscape.js";
+export { parsePinboard } from "./imports/parse-pinboard.js";
+export { parseUrlList } from "./imports/parse-url-list.js";
 export { sniffImportFormat } from "./imports/sniff-import-format.js";
 export { createItemFetcher } from "./item-fetch/create-item-fetcher.js";
 export { assertMaxBytes } from "./limits/assert-max-bytes.js";

@@ -33,6 +33,8 @@ export function parseFilter(
       return { kind: "project", values, negated };
     case "source":
       return { kind: "source", values, negated };
+    case "import":
+      return { kind: "import", values, negated };
     case "status": {
       const statuses = allParse(values, (v) => QueryStatus.safeParse(v).data);
       return statuses && { kind: "status", values: statuses, negated };

@@ -187,6 +187,13 @@ describe("running an import", () => {
     expect(files.files.size).toBe(0);
   });
 
+  it("reports how long reading took", async () => {
+    const { imports, readFile } = setUp();
+    const id = await readFile();
+    expect(imports.get(id)).toMatchObject({ readStartedAt: expect.any(Date) });
+    expect(imports.get(id).readFinishedAt).toBeInstanceOf(Date);
+  });
+
   it("queues the fetches with low priority in the import's batch", async () => {
     const { imports, readFile, runner, store, now } = setUp();
     const id = await readFile();
@@ -353,5 +360,121 @@ describe("cancelling and taking back an import", () => {
 
     expect(imports.trashItems(user, id)).toEqual({ trashed: 2 });
     expect(itemByUrl("https://example.com/existing").id).toBe(existing.id);
+  });
+});
+
+const pinboardExport = JSON.stringify([
+  {
+    href: "https://example.com/pin-one",
+    description: "Pin one",
+    extended: "A note",
+    tags: "web  css",
+    time: "2023-11-14T22:13:20Z",
+    toread: "yes",
+    shared: "no",
+  },
+  {
+    href: "https://example.com/pin-two",
+    description: "Pin two",
+    extended: "",
+    tags: "",
+    time: "2023-11-15T10:00:00Z",
+    toread: "no",
+    shared: "yes",
+  },
+]);
+
+const urlList = `# my links
+
+https://example.com/list-one
+https://example.com/list-two
+not a url
+`;
+
+describe("importing a Pinboard export or a list of URLs", () => {
+  it("reads a Pinboard file and creates its links with tags, notes and dates", async () => {
+    const { imports, readFile, runner, itemByUrl, store } = setUp();
+
+    const id = await readFile(pinboardExport, "pinboard_export.json");
+    expect(imports.get(id).record).toMatchObject({ format: "pinboard", status: "ready" });
+    expect(imports.get(id).record.preview?.counts).toMatchObject({ total: 2, new: 2, invalid: 0 });
+    expect(imports.get(id).folders).toEqual([]);
+
+    imports.start(user, id, { ...defaults, defaultStatus: "archived" });
+    await runner.runDue();
+
+    const one = itemByUrl("https://example.com/pin-one");
+    const two = itemByUrl("https://example.com/pin-two");
+    expect(one).toMatchObject({
+      title: "Pin one",
+      status: "inbox",
+      createdAt: new Date("2023-11-14T22:13:20Z"),
+    });
+    expect(one.tags.sort()).toEqual(["css", "web"]);
+    expect(store.notes.findUserNote(one.id)?.bodyMd).toBe("A note");
+    expect(two.status).toBe("archived");
+    expect(store.notes.findUserNote(two.id)).toBeUndefined();
+  });
+
+  it("reads a list of URLs, counting the lines that are not URLs as invalid", async () => {
+    const { imports, readFile, runner, itemByUrl } = setUp();
+
+    const id = await readFile(urlList, "links.txt");
+    expect(imports.get(id).record).toMatchObject({ format: "urls", status: "ready" });
+    expect(imports.get(id).record.preview?.counts).toMatchObject({ total: 3, new: 2, invalid: 1 });
+
+    imports.start(user, id, defaults);
+    await runner.runDue();
+
+    expect(itemByUrl("https://example.com/list-one")).toMatchObject({ status: "inbox", tags: [] });
+    expect(imports.get(id).results).toMatchObject({ created: 2, invalid: 1 });
+  });
+
+  it("applies the upload size limit to both formats", async () => {
+    const { imports } = setUp();
+    const big = `https://example.com/${"a".repeat(1024 * 1024)}`;
+
+    await expect(
+      imports.upload(user, { bytes: new TextEncoder().encode(big), filename: "big.txt" }),
+    ).rejects.toMatchObject({ code: "file_too_large" });
+  });
+});
+
+describe("searching by import", () => {
+  it("lists the live items an import created, combined with other filters", async () => {
+    const { imports, readFile, runner, itemByUrl, items, store } = setUp();
+    const first = await readFile(urlList, "links.txt");
+    imports.start(user, first, defaults);
+    await runner.runDue();
+    const second = await readFile(pinboardExport, "pinboard_export.json");
+    imports.start(user, second, defaults);
+    await runner.runDue();
+    const ids = (q: string) =>
+      items
+        .list({ q })
+        .items.map((i) => i.id)
+        .sort();
+    const listOne = itemByUrl("https://example.com/list-one").id;
+    const listTwo = itemByUrl("https://example.com/list-two").id;
+    store.items.setFetchStatus(listTwo, "failed", "fetch_http_4xx");
+
+    expect(ids(`import:${first}`)).toEqual([listOne, listTwo].sort());
+    expect(ids(`import:${first} is:failed`)).toEqual([listTwo]);
+    expect(ids(`import:${first} -is:failed`)).toEqual([listOne]);
+    expect(ids(`import:${second} tag:web`)).toEqual([itemByUrl("https://example.com/pin-one").id]);
+    expect(ids(`-import:${first} -import:${second}`)).toEqual([]);
+  });
+
+  it("leaves out items that were trashed and matches nothing for an unknown import", async () => {
+    const { imports, readFile, runner, itemByUrl, items, trash } = setUp();
+    const id = await readFile(urlList, "links.txt");
+    imports.start(user, id, defaults);
+    await runner.runDue();
+    const listTwo = itemByUrl("https://example.com/list-two").id;
+    trash.trash(user, [itemByUrl("https://example.com/list-one").id]);
+
+    expect(items.list({ q: `import:${id}` }).items.map((i) => i.id)).toEqual([listTwo]);
+    expect(items.list({ q: "import:nope" }).items).toEqual([]);
+    expect(items.list({ q: "-import:nope" }).items.map((i) => i.id)).toEqual([listTwo]);
   });
 });

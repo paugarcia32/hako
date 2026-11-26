@@ -3,6 +3,7 @@ import {
   formatBytes,
   formatCount,
   formatDuration,
+  formatElapsed,
   formatItemCount,
   formatMonthYear,
   formatRowDate,
@@ -102,5 +103,17 @@ describe("formatShortDate", () => {
 
   it("includes the year for another year", () => {
     expect(formatShortDate(at(2025, 8, 2, 10, 0), now)).toMatch(/2025/);
+  });
+});
+
+describe("formatElapsed", () => {
+  it.each([
+    [400, "under 1s"],
+    [6_000, "6s"],
+    [41 * 60_000, "41 min"],
+    [2 * 3_600_000, "2 h"],
+    [2 * 3_600_000 + 5 * 60_000, "2 h 5 min"],
+  ])("shows %i ms as %s", (ms, expected) => {
+    expect(formatElapsed(ms)).toBe(expected);
   });
 });

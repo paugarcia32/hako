@@ -51,7 +51,10 @@ export function useJobActions() {
         void navigate({ to: "/items/$itemId", params: { itemId: job.target.id }, search: {} });
       }
       if (job.target.kind === "import" && job.target.id) {
-        void navigate({ to: "/settings/imports/$importId", params: { importId: job.target.id } });
+        void navigate({
+          to: "/settings/import",
+          search: { tab: "history", import: job.target.id },
+        });
       }
     },
     retryingFailed: retryFailed.isPending,

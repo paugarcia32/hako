@@ -1,0 +1,6 @@
+# Reading list
+
+https://example.com/one
+  https://example.com/two?utm_source=x  
+not a url
+ftp://example.com/file

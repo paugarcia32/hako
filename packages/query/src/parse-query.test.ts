@@ -33,6 +33,8 @@ describe("parseQuery", () => {
     ["source:user", only({ kind: "source", values: ["user"], negated: false })],
     ["source:agent", only({ kind: "source", values: ["agent"], negated: false })],
     ["source:cli", only({ kind: "source", values: ["cli"], negated: false })],
+    ["import:abc123", only({ kind: "import", values: ["abc123"], negated: false })],
+    ["-import:abc123", only({ kind: "import", values: ["abc123"], negated: true })],
     ['source:"my agent"', only({ kind: "source", values: ["my agent"], negated: false })],
   ])("parses %s", (input, expected) => {
     expect(parseQuery(input)).toEqual(expected);

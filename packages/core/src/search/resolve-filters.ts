@@ -47,6 +47,10 @@ function resolveFilter(repos: Repositories, filter: QueryFilter): ItemFilter | "
       const sources = resolveSources(repos, filter.values);
       return orNone(sources, { kind: "source", sources, negated });
     }
+    case "import": {
+      const importIds = filter.values.flatMap((id) => repos.imports.findById(id)?.id ?? []);
+      return orNone(importIds, { kind: "import", importIds: [...new Set(importIds)], negated });
+    }
     case "type": {
       const types = filter.values.filter(isItemType);
       return orNone(types, { kind: "type", types, negated });

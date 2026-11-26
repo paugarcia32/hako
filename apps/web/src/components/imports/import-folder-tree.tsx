@@ -1,6 +1,7 @@
 import type { ImportFolder } from "@hako/schemas";
+import { cx } from "@hako/ui";
 
-type Props = { folders: ImportFolder[] };
+type Props = { folders: ImportFolder[]; className?: string };
 type NodeProps = { folder: ImportFolder; depth: number };
 
 function FolderNode({ folder, depth }: NodeProps) {
@@ -29,12 +30,12 @@ function FolderNode({ folder, depth }: NodeProps) {
   );
 }
 
-export function ImportFolderTree({ folders }: Props) {
+export function ImportFolderTree({ folders, className }: Props) {
   if (folders.length === 0) return null;
   return (
     <ul
       aria-label="Folders in the file"
-      className="max-h-40 overflow-y-auto rounded-md border px-3 py-2"
+      className={cx("overflow-y-auto rounded-md border px-3 py-2", className ?? "max-h-40")}
     >
       {folders.map((folder) => (
         <FolderNode key={folder.name} folder={folder} depth={0} />

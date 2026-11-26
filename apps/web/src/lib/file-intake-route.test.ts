@@ -4,8 +4,8 @@ import { isImportFile, routeFileIntake } from "./file-intake-route.js";
 const file = (name: string) => new File(["x"], name);
 
 describe("routeFileIntake", () => {
-  it.each(["bookmarks.html", "export.HTM", "pocket.csv"])(
-    "sends %s to the import dialog",
+  it.each(["bookmarks.html", "export.HTM", "pocket.csv", "pinboard.json"])(
+    "sends %s to the import page",
     (name) => {
       expect(routeFileIntake([file(name)])).toMatchObject({ kind: "import" });
     },

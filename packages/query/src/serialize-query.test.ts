@@ -32,6 +32,8 @@ const syntaxRows = [
   "source:agent",
   "source:cli",
   'source:"my agent"',
+  "import:abc123",
+  "-import:abc123 is:failed",
   'project:"a, b"',
   'tag:"a b",c',
   "tag:rust,",

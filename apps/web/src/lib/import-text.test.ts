@@ -6,10 +6,10 @@ import {
   droppedText,
   entryReasonText,
   fetchProgressText,
-  importButtonLabel,
   importFormatLabel,
   importItemCount,
   importStatusLine,
+  importTitle,
   previewCountLines,
 } from "./import-text.js";
 
@@ -70,11 +70,6 @@ describe("importItemCount", () => {
     expect(importItemCount(counts, "skip")).toBe(323);
     expect(importItemCount(counts, "merge")).toBe(368);
   });
-
-  it("labels the import button with the count", () => {
-    expect(importButtonLabel(323)).toBe("Import 323 items");
-    expect(importButtonLabel(1)).toBe("Import 1 item");
-  });
 });
 
 describe("importFormatLabel", () => {
@@ -84,8 +79,23 @@ describe("importFormatLabel", () => {
     [{ format: "csv", csvProfile: "readwise" }, "Readwise Reader"],
     [{ format: "csv", csvProfile: "generic" }, "CSV"],
     [{ format: "csv" }, "CSV"],
+    [{ format: "pinboard" }, "Pinboard JSON"],
+    [{ format: "urls" }, "URL list"],
   ] as const)("labels %j as %s", (input, label) => {
     expect(importFormatLabel(input)).toBe(label);
+  });
+});
+
+describe("importTitle", () => {
+  it.each([
+    [{ format: "netscape" }, "Browser bookmarks"],
+    [{ format: "csv", csvProfile: "pocket" }, "Pocket"],
+    [{ format: "csv", csvProfile: "raindrop" }, "Raindrop.io"],
+    [{ format: "csv" }, "CSV file"],
+    [{ format: "pinboard" }, "Pinboard"],
+    [{ format: "urls" }, "List of URLs"],
+  ] as const)("names %j as %s", (input, title) => {
+    expect(importTitle(input)).toBe(title);
   });
 });
 

@@ -1,6 +1,6 @@
 import type { ImportSummary } from "@hako/schemas";
 import { describe, expect, it } from "vitest";
-import { importPollInterval } from "./import-poll.js";
+import { importListPollInterval, importPollInterval } from "./import-poll.js";
 
 function summary(overrides: Partial<ImportSummary>): ImportSummary {
   return {
@@ -29,5 +29,21 @@ describe("importPollInterval", () => {
     expect(importPollInterval(summary({ status: "ready" }))).toBe(false);
     expect(importPollInterval(summary({ fetch: idle }))).toBe(false);
     expect(importPollInterval(undefined)).toBe(false);
+  });
+});
+
+describe("importListPollInterval", () => {
+  it("uses the fastest interval of the list", () => {
+    const fetching = { total: 10, active: 4, done: 6, failed: 0 };
+    expect(
+      importListPollInterval([summary({ fetch: fetching }), summary({ status: "running" })]),
+    ).toBe(1000);
+    expect(importListPollInterval([summary({ fetch: fetching }), summary({})])).toBe(2000);
+  });
+
+  it("stops when nothing in the list is busy", () => {
+    expect(importListPollInterval([summary({})])).toBe(false);
+    expect(importListPollInterval([])).toBe(false);
+    expect(importListPollInterval(undefined)).toBe(false);
   });
 });

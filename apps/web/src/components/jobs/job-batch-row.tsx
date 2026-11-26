@@ -15,7 +15,7 @@ export function JobBatchRow({ batch }: Props) {
       status={batchStatusLine(batch)}
       {...(progress !== undefined && { progress })}
       onOpen={() =>
-        void navigate({ to: "/settings/imports/$importId", params: { importId: batch.id } })
+        void navigate({ to: "/settings/import", search: { tab: "history", import: batch.id } })
       }
     />
   );

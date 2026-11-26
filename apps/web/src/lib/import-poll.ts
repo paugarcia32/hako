@@ -9,3 +9,9 @@ export function importPollInterval(summary: ImportSummary | undefined): number |
   if (summary.status === "reading" || summary.status === "running") return busyPollMs;
   return (summary.fetch?.active ?? 0) > 0 ? fetchPollMs : false;
 }
+
+// The fastest interval any of the imports of the list needs.
+export function importListPollInterval(summaries: ImportSummary[] | undefined): number | false {
+  const intervals = (summaries ?? []).map(importPollInterval).filter((ms) => ms !== false);
+  return intervals.length > 0 ? Math.min(...intervals) : false;
+}

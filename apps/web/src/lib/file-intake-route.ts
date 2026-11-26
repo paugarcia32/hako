@@ -1,7 +1,7 @@
 import type { FileIntakeRoute } from "../models/file-intake-route.js";
 import { isSupportedFile } from "./supported-files.js";
 
-const importExtensions = [".html", ".htm", ".csv"];
+const importExtensions = [".html", ".htm", ".csv", ".json"];
 
 export const importFilesAccept = importExtensions.join(",");
 
@@ -10,7 +10,7 @@ export function isImportFile(file: File): boolean {
   return importExtensions.some((extension) => name.endsWith(extension));
 }
 
-// Bookmark exports open the import dialog; any other readable file opens the add file dialog.
+// Bookmark exports open the Import page; any other readable file opens the add file dialog.
 export function routeFileIntake(files: File[]): FileIntakeRoute | undefined {
   const bookmarks = files.find(isImportFile);
   if (bookmarks) return { kind: "import", file: bookmarks };

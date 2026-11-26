@@ -1,7 +1,7 @@
 import type { ImportEntryOutcome } from "@hako/schemas";
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { hako } from "../lib/hako-client.js";
-import { importPollInterval } from "../lib/import-poll.js";
+import { importListPollInterval, importPollInterval } from "../lib/import-poll.js";
 
 const entryPageSize = 50;
 
@@ -17,6 +17,7 @@ export function importQuery(id: string | undefined) {
 export const importsQuery = queryOptions({
   queryKey: ["imports", "list"],
   queryFn: ({ signal }) => hako.imports.list(signal),
+  refetchInterval: (query) => importListPollInterval(query.state.data?.imports),
 });
 
 export function importEntriesQuery(

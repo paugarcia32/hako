@@ -3,6 +3,7 @@ import type { AppCommand } from "../models/app-command.js";
 import type { CommandRegistry } from "../models/command-registry.js";
 import type { OperationStack } from "../models/operation-stack.js";
 import type { OverlayState } from "../models/overlay-state.js";
+import type { PendingImportFile } from "../models/pending-import-file.js";
 import type { ShortcutRegistry } from "../models/shortcut-registry.js";
 import type { SignedInSession } from "../models/signed-in-session.js";
 import type { ThemeState } from "../models/theme-state.js";
@@ -13,6 +14,7 @@ export const ThemeContext = createContext<ThemeState | undefined>(undefined);
 export const OverlayContext = createContext<OverlayState | undefined>(undefined);
 export const OperationsContext = createContext<OperationStack | undefined>(undefined);
 export const SessionContext = createContext<SignedInSession | undefined>(undefined);
+export const ImportIntakeContext = createContext<PendingImportFile | undefined>(undefined);
 export const PanelSlotContext = createContext<HTMLElement | undefined>(undefined);
 
 function required<T>(value: T | undefined, name: string): T {
@@ -26,6 +28,11 @@ export function useTheme(): ThemeState {
 
 export function useOperationStack(): OperationStack {
   return required(useContext(OperationsContext), "OperationsContext");
+}
+
+// The file a drop or paste handed to the Import page, until the page takes it.
+export function useImportIntake(): PendingImportFile {
+  return required(useContext(ImportIntakeContext), "ImportIntakeContext");
 }
 
 export function useOverlays(): OverlayState {

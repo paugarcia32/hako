@@ -12,6 +12,7 @@ import { RequireSession } from "./components/layout/require-session.js";
 import { SettingsLayout } from "./components/settings/settings-layout.js";
 import { AgentActivitySearch } from "./models/agent-activity-search.js";
 import { FeedsPageSearch } from "./models/feeds-page-search.js";
+import { ImportSettingsSearch } from "./models/import-settings-search.js";
 import { ItemDetailSearch } from "./models/item-detail-search.js";
 import { ItemPanelSearch } from "./models/item-panel-search.js";
 import { JobsPageSearch } from "./models/jobs-page-search.js";
@@ -27,7 +28,6 @@ import { ExportSettingsPage } from "./pages/export-settings-page.js";
 import { ExtensionSettingsPage } from "./pages/extension-settings-page.js";
 import { FeedsPage } from "./pages/feeds-page.js";
 import { FetchingSettingsPage } from "./pages/fetching-settings-page.js";
-import { ImportPage } from "./pages/import-page.js";
 import { ImportSettingsPage } from "./pages/import-settings-page.js";
 import { ItemDetailPage } from "./pages/item-detail-page.js";
 import { JobsPage } from "./pages/jobs-page.js";
@@ -207,6 +207,7 @@ const routeTree = rootRoute.addChildren([
     createRoute({
       getParentRoute: () => settingsRoute,
       path: "import",
+      validateSearch: (search) => ImportSettingsSearch.parse(search),
       component: ImportSettingsPage,
     }),
     createRoute({
@@ -233,7 +234,12 @@ const routeTree = rootRoute.addChildren([
     createRoute({
       getParentRoute: () => settingsRoute,
       path: "imports/$importId",
-      component: ImportPage,
+      beforeLoad: ({ params }) => {
+        throw redirect({
+          to: "/settings/import",
+          search: { tab: "history", import: params.importId },
+        });
+      },
     }),
     createRoute({
       getParentRoute: () => settingsRoute,

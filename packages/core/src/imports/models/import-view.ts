@@ -5,4 +5,6 @@ export type ImportView = {
   results?: Record<ImportEntryOutcome, number>;
   fetch?: JobBatchCounts;
   progress?: JobProgress;
+  readStartedAt?: Date;
+  readFinishedAt?: Date;
 };

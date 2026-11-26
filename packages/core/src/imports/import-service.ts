@@ -39,6 +39,9 @@ export function createImportService(deps: ImportServiceDeps): ImportService {
       const progress = activeJob(repos, record)?.progress;
       if (progress) view.progress = progress;
     }
+    const read = repos.jobs.latestForTarget(readImportJobType, "import", record.id);
+    if (read?.startedAt) view.readStartedAt = read.startedAt;
+    if (read?.finishedAt) view.readFinishedAt = read.finishedAt;
     if (record.startedAt) {
       view.results = repos.imports.countOutcomes(record.id);
       const fetch = repos.jobs.countBatch(record.id);

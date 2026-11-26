@@ -5,6 +5,8 @@ import {
   type ParsedEntry,
   parseImportCsv,
   parseNetscape,
+  parsePinboard,
+  parseUrlList,
 } from "@hako/extractors";
 import type { JobHandler } from "@hako/jobs";
 import { ImportJobPayload } from "@hako/schemas";
@@ -14,12 +16,19 @@ import { buildImportPreview } from "./import-preview.js";
 import type { ImportRuntime } from "./models/import-runtime.js";
 import { toImportEntries } from "./to-import-entries.js";
 
+const parsers = {
+  netscape: parseNetscape,
+  csv: (text) => parseImportCsv(text).entries,
+  pinboard: parsePinboard,
+  urls: parseUrlList,
+} as const satisfies Record<ImportFormat, (text: string) => ParsedEntry[]>;
+
 function parse(format: ImportFormat, bytes: Uint8Array): ParsedEntry[] {
   const text = decodeImportBytes(bytes);
   if (text === undefined) {
     throw new ValidationError("import_unrecognized", "This file is not a supported bookmarks file");
   }
-  return format === "netscape" ? parseNetscape(text) : parseImportCsv(text).entries;
+  return parsers[format](text);
 }
 
 // Reads the uploaded file into one row per entry and works out the preview. Nothing is

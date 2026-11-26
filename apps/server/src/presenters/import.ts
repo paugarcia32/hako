@@ -24,6 +24,8 @@ export function toImportSummary(view: ImportView): ImportSummary {
   if (view.results) summary.results = view.results;
   if (view.progress) summary.progress = view.progress;
   if (view.fetch) summary.fetch = view.fetch;
+  if (view.readStartedAt) summary.readStartedAt = view.readStartedAt.toISOString();
+  if (view.readFinishedAt) summary.readFinishedAt = view.readFinishedAt.toISOString();
   if (record.errorCode) summary.errorCode = record.errorCode;
   if (record.startedAt) summary.startedAt = record.startedAt.toISOString();
   if (record.finishedAt) summary.finishedAt = record.finishedAt.toISOString();

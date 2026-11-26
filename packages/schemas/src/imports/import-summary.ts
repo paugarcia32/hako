@@ -23,6 +23,10 @@ export const ImportSummary = z.object({
   // Set when `failed`: the reason, mapped to a text by the client.
   errorCode: z.string().optional(),
   createdAt: z.iso.datetime(),
+  // When the file was read: how long reading took.
+  readStartedAt: z.iso.datetime().optional(),
+  readFinishedAt: z.iso.datetime().optional(),
+  // Adding the items took startedAt → finishedAt.
   startedAt: z.iso.datetime().optional(),
   finishedAt: z.iso.datetime().optional(),
 });

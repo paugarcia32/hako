@@ -6,7 +6,7 @@ export function SettingsLayout() {
     <>
       <SettingsNav />
       <div className="min-w-0 flex-1 bg-surface md:border-l">
-        <div className="flex max-w-220 flex-col gap-6 px-4 py-6 md:px-8 md:py-12">
+        <div className="@container flex max-w-220 flex-col gap-6 px-4 py-6 md:px-8 md:py-12">
           <Outlet />
         </div>
       </div>
