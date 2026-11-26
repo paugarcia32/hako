@@ -1,26 +1,23 @@
-import { EmptyState, OriginMarker, SettingsRow, SettingsSection, Skeleton } from "@hako/ui";
+import { EmptyState, OriginMarker, SettingsRow, Skeleton } from "@hako/ui";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { levelDescriptions } from "../../lib/access-level-labels.js";
 import { agentActivityLabel } from "../../lib/agent-labels.js";
 import { errorMessage } from "../../lib/error-message.js";
-import { agentKeysQuery, agentsQuery } from "../../queries/agent-queries.js";
+import { agentsQuery } from "../../queries/agent-queries.js";
+import { apiKeysQuery } from "../../queries/api-key-queries.js";
 import { SessionGapSetting } from "./session-gap-setting.js";
 
-export const agentBadgeClass = "rounded-sm border px-1.5 text-secondary text-xs";
+const agentBadgeClass = "rounded-sm border px-1.5 text-secondary text-xs";
 
-export function AgentsSection() {
+export function AgentActivityContent() {
   const agents = useQuery(agentsQuery);
-  const keys = useQuery(agentKeysQuery);
+  const keys = useQuery(apiKeysQuery);
   const levels = new Map(keys.data?.map((key) => [key.id, key.level]));
   const now = new Date();
 
   return (
-    <SettingsSection
-      id="agents"
-      title="Agents"
-      description="What agents with an API key changed, grouped in sessions. You can undo any of it."
-    >
+    <div className="flex flex-col">
       {agents.isPending && <Skeleton variant="row" count={2} />}
       {agents.isError && (
         <p role="alert" className="text-danger text-sm">
@@ -31,7 +28,15 @@ export function AgentsSection() {
         <EmptyState
           icon="agent"
           title="No agent has changed anything yet"
-          description="No agent has changed anything yet. Create an API key above."
+          description={
+            <>
+              Create an{" "}
+              <Link to="/settings/api-keys" className="text-primary">
+                API key
+              </Link>{" "}
+              and point an agent at it.
+            </>
+          }
         />
       )}
       {agents.data?.agents.map((agent) => {
@@ -61,6 +66,6 @@ export function AgentsSection() {
         );
       })}
       <SessionGapSetting />
-    </SettingsSection>
+    </div>
   );
 }

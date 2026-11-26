@@ -83,11 +83,10 @@ export function AgentHistoryPage() {
   const header = (name?: string, deleted?: boolean) => (
     <header className="flex flex-col gap-1">
       <Link
-        to="/settings"
-        hash="agents"
+        to="/settings/agent-activity"
         className="w-fit text-tertiary text-xs no-underline hover:underline"
       >
-        Settings · Agents
+        Agent activity
       </Link>
       <h1 className="text-primary text-xl">
         {name ?? "Agent"}

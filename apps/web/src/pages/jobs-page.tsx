@@ -1,7 +1,7 @@
 import type { Job, JobListStatus } from "@hako/schemas";
 import { Button, EmptyState, Select, Skeleton, Tabs, TabsPanel } from "@hako/ui";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { Link, useNavigate, useSearch } from "@tanstack/react-router";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { JobBatchRow } from "../components/jobs/job-batch-row.js";
 import { JobListRow } from "../components/jobs/job-list-row.js";
@@ -141,9 +141,6 @@ export function JobsPage() {
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-1">
-        <Link to="/settings" className="w-fit text-tertiary text-xs no-underline hover:underline">
-          Settings
-        </Link>
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="flex-1 text-primary text-xl">Background jobs</h1>
           <Select

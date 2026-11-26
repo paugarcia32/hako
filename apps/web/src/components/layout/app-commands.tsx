@@ -163,14 +163,14 @@ export function AppCommands({ onNewProject }: Props) {
     group: "Account",
     label: "Change password…",
     icon: "key",
-    run: () => void navigate({ to: "/settings", hash: "account" }),
+    run: () => void navigate({ to: "/settings/profile" }),
   });
   useCommand({
     id: "active-sessions",
     group: "Account",
     label: "Active sessions",
     icon: "user",
-    run: () => void navigate({ to: "/settings", hash: "account" }),
+    run: () => void navigate({ to: "/settings/profile" }),
   });
   useCommand({
     id: "add-feed",
@@ -243,7 +243,7 @@ export function AppCommands({ onNewProject }: Props) {
     group: "Go to",
     label: "Agent activity",
     icon: "activity",
-    run: () => void navigate({ to: "/settings", hash: "agents" }),
+    run: () => void navigate({ to: "/settings/agent-activity" }),
   });
   useCommand({
     id: "go-trash",
@@ -264,7 +264,7 @@ export function AppCommands({ onNewProject }: Props) {
     group: "Go to",
     label: "Settings",
     icon: "settings",
-    run: () => void navigate({ to: "/settings" }),
+    run: () => void navigate({ to: "/settings/profile" }),
   });
 
   return (

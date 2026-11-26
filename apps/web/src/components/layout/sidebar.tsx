@@ -1,6 +1,6 @@
 import { IconButton, Kbd, Menu, SidebarItem, SidebarSection } from "@hako/ui";
 import { useQuery } from "@tanstack/react-query";
-import { Link, useNavigate, useParams } from "@tanstack/react-router";
+import { Link, useLocation, useNavigate, useParams } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import { formatCount } from "../../lib/format.js";
 import { formatKeys } from "../../lib/format-keys.js";
@@ -58,6 +58,9 @@ export function Sidebar({ session, onSearch, onAddItem, onNewProject }: Props) {
   const tags = useQuery(tagsQuery);
   const health = useQuery(healthQuery);
   const navigate = useNavigate();
+  const onSettings = useLocation({
+    select: (location) => location.pathname.startsWith("/settings"),
+  });
   const params = useParams({ strict: false });
 
   const renameTagMutation = useLibraryMutation(
@@ -182,8 +185,8 @@ export function Sidebar({ session, onSearch, onAddItem, onNewProject }: Props) {
 
       <div className="mt-auto flex flex-col gap-0.5 border-t pt-2">
         <BackgroundActivity />
-        <SidebarItem asChild icon="settings" label="Settings">
-          <Link to="/settings" />
+        <SidebarItem asChild icon="settings" label="Settings" active={onSettings}>
+          <Link to="/settings/profile" />
         </SidebarItem>
         <Menu
           align="start"
@@ -191,7 +194,7 @@ export function Sidebar({ session, onSearch, onAddItem, onNewProject }: Props) {
           items={[
             {
               label: "Account settings",
-              onSelect: () => void navigate({ to: "/settings", hash: "account" }),
+              onSelect: () => void navigate({ to: "/settings/profile" }),
             },
             { label: "Log out", onSelect: () => void session.signOut() },
           ]}

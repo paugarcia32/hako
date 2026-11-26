@@ -58,7 +58,7 @@ export function ExportDialog({ open, onClose, query }: Props) {
             tone: "success",
             action: {
               label: "View",
-              onClick: () => void navigate({ to: "/settings", hash: "data" }),
+              onClick: () => void navigate({ to: "/settings/export" }),
             },
           });
         },

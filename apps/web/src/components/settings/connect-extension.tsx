@@ -1,13 +1,14 @@
 import { browserExtensionKey, type CreatedApiKey } from "@hako/schemas";
 import { Button, SettingsRow } from "@hako/ui";
+import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { errorMessage } from "../../lib/error-message.js";
 import { hako } from "../../lib/hako-client.js";
+import { invalidateApiKeys } from "../../queries/api-key-queries.js";
 import { CopyField } from "./copy-field.js";
 
-type Props = { onCreated: () => Promise<void> };
-
-export function ConnectExtension({ onCreated }: Props) {
+export function ConnectExtension() {
+  const queryClient = useQueryClient();
   const [created, setCreated] = useState<CreatedApiKey>();
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -17,7 +18,7 @@ export function ConnectExtension({ onCreated }: Props) {
     setError(undefined);
     try {
       setCreated(await hako.apiKeys.create(browserExtensionKey));
-      await onCreated();
+      await invalidateApiKeys(queryClient);
     } catch (err) {
       setError(errorMessage(err));
     } finally {

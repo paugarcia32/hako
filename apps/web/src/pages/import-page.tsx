@@ -97,8 +97,11 @@ export function ImportPage() {
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-1">
-        <Link to="/settings" className="w-fit text-tertiary text-xs no-underline hover:underline">
-          Settings
+        <Link
+          to="/settings/import"
+          className="w-fit text-tertiary text-xs no-underline hover:underline"
+        >
+          Import
         </Link>
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="min-w-0 flex-1 truncate text-primary text-xl">{summary.filename}</h1>

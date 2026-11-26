@@ -73,11 +73,11 @@ export function SessionList({ state, onChanged }: Props) {
         </SettingsRow>
       ))}
       {hasOthers && (
-        <div className="flex justify-end py-2">
+        <SettingsRow label="Other devices" description="Sign out every device except this one.">
           <Button variant="danger" size="sm" onClick={() => setRevokingOthers(true)}>
             Sign out all other devices
           </Button>
-        </div>
+        </SettingsRow>
       )}
       <ConfirmDialog
         open={revoking !== undefined}

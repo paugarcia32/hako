@@ -7,12 +7,6 @@ export const agentsQuery = queryOptions({
   refetchOnWindowFocus: true,
 });
 
-export const agentKeysQuery = queryOptions({
-  queryKey: ["agents", "keys"],
-  queryFn: ({ signal }) => hako.apiKeys.list(signal),
-  refetchOnWindowFocus: true,
-});
-
 export function agentOperationsQuery(keyId: string) {
   return infiniteQueryOptions({
     queryKey: ["agents", "operations", keyId],

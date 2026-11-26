@@ -5,9 +5,11 @@ import {
   createRouter,
   lazyRouteComponent,
   Outlet,
+  redirect,
 } from "@tanstack/react-router";
 import { AppShell } from "./components/layout/app-shell.js";
 import { RequireSession } from "./components/layout/require-session.js";
+import { SettingsLayout } from "./components/settings/settings-layout.js";
 import { FeedsPageSearch } from "./models/feeds-page-search.js";
 import { ItemDetailSearch } from "./models/item-detail-search.js";
 import { ItemPanelSearch } from "./models/item-panel-search.js";
@@ -17,21 +19,29 @@ import { StatusPageSearch } from "./models/status-page-search.js";
 import { StatusSearch } from "./models/status-search.js";
 import { TagsPageSearch } from "./models/tags-page-search.js";
 import { TrashPageSearch } from "./models/trash-page-search.js";
+import { AgentActivitySettingsPage } from "./pages/agent-activity-settings-page.js";
 import { AgentHistoryPage } from "./pages/agent-history-page.js";
+import { ApiKeysSettingsPage } from "./pages/api-keys-settings-page.js";
+import { AppearanceSettingsPage } from "./pages/appearance-settings-page.js";
+import { ExportSettingsPage } from "./pages/export-settings-page.js";
+import { ExtensionSettingsPage } from "./pages/extension-settings-page.js";
 import { FeedsPage } from "./pages/feeds-page.js";
+import { FetchingSettingsPage } from "./pages/fetching-settings-page.js";
 import { ImportPage } from "./pages/import-page.js";
+import { ImportSettingsPage } from "./pages/import-settings-page.js";
 import { ItemDetailPage } from "./pages/item-detail-page.js";
 import { JobsPage } from "./pages/jobs-page.js";
 import { OperationDetailPage } from "./pages/operation-detail-page.js";
+import { ProfileSettingsPage } from "./pages/profile-settings-page.js";
 import { ProjectPage } from "./pages/project-page.js";
 import { ProjectsPage } from "./pages/projects-page.js";
 import { SearchPage } from "./pages/search-page.js";
-import { SettingsPage } from "./pages/settings-page.js";
 import { SmartViewPage } from "./pages/smart-view-page.js";
 import { StatusPage } from "./pages/status-page.js";
 import { TagPage } from "./pages/tag-page.js";
 import { TagsPage } from "./pages/tags-page.js";
 import { TrashPage } from "./pages/trash-page.js";
+import { TrashSettingsPage } from "./pages/trash-settings-page.js";
 import { TrashedItemPage } from "./pages/trashed-item-page.js";
 
 const rootRoute = createRootRoute({
@@ -47,6 +57,13 @@ const rootRoute = createRootRoute({
   notFoundComponent: () => (
     <EmptyState title="Page not found" description="The address doesn't match any page in Hako." />
   ),
+});
+
+const settingsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/settings",
+  staticData: { fullBleed: true },
+  component: SettingsLayout,
 });
 
 const routeTree = rootRoute.addChildren([
@@ -153,28 +170,81 @@ const routeTree = rootRoute.addChildren([
     validateSearch: (search) => FeedsPageSearch.parse(search),
     component: FeedsPage,
   }),
-  createRoute({ getParentRoute: () => rootRoute, path: "/settings", component: SettingsPage }),
-  createRoute({
-    getParentRoute: () => rootRoute,
-    path: "/settings/jobs",
-    validateSearch: (search) => JobsPageSearch.parse(search),
-    component: JobsPage,
-  }),
-  createRoute({
-    getParentRoute: () => rootRoute,
-    path: "/settings/imports/$importId",
-    component: ImportPage,
-  }),
-  createRoute({
-    getParentRoute: () => rootRoute,
-    path: "/settings/agents/$keyId",
-    component: AgentHistoryPage,
-  }),
-  createRoute({
-    getParentRoute: () => rootRoute,
-    path: "/settings/agents/$keyId/operations/$operationId",
-    component: OperationDetailPage,
-  }),
+  settingsRoute.addChildren([
+    createRoute({
+      getParentRoute: () => settingsRoute,
+      path: "/",
+      beforeLoad: () => {
+        throw redirect({ to: "/settings/profile" });
+      },
+    }),
+    createRoute({
+      getParentRoute: () => settingsRoute,
+      path: "profile",
+      component: ProfileSettingsPage,
+    }),
+    createRoute({
+      getParentRoute: () => settingsRoute,
+      path: "appearance",
+      component: AppearanceSettingsPage,
+    }),
+    createRoute({
+      getParentRoute: () => settingsRoute,
+      path: "api-keys",
+      component: ApiKeysSettingsPage,
+    }),
+    createRoute({
+      getParentRoute: () => settingsRoute,
+      path: "agent-activity",
+      component: AgentActivitySettingsPage,
+    }),
+    createRoute({
+      getParentRoute: () => settingsRoute,
+      path: "extension",
+      component: ExtensionSettingsPage,
+    }),
+    createRoute({
+      getParentRoute: () => settingsRoute,
+      path: "import",
+      component: ImportSettingsPage,
+    }),
+    createRoute({
+      getParentRoute: () => settingsRoute,
+      path: "export",
+      component: ExportSettingsPage,
+    }),
+    createRoute({
+      getParentRoute: () => settingsRoute,
+      path: "fetching",
+      component: FetchingSettingsPage,
+    }),
+    createRoute({
+      getParentRoute: () => settingsRoute,
+      path: "trash",
+      component: TrashSettingsPage,
+    }),
+    createRoute({
+      getParentRoute: () => settingsRoute,
+      path: "jobs",
+      validateSearch: (search) => JobsPageSearch.parse(search),
+      component: JobsPage,
+    }),
+    createRoute({
+      getParentRoute: () => settingsRoute,
+      path: "imports/$importId",
+      component: ImportPage,
+    }),
+    createRoute({
+      getParentRoute: () => settingsRoute,
+      path: "agents/$keyId",
+      component: AgentHistoryPage,
+    }),
+    createRoute({
+      getParentRoute: () => settingsRoute,
+      path: "agents/$keyId/operations/$operationId",
+      component: OperationDetailPage,
+    }),
+  ]),
   ...(import.meta.env.DEV
     ? [
         createRoute({
