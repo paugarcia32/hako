@@ -130,6 +130,7 @@ describe("jobsRepository batches", () => {
         ...(batchId && { batchId }),
       });
     }
+    expect(store.jobs.claimNext(["fetch_item"], at)?.id).toBe("job-1");
     store.jobs.complete("job-1", at);
 
     const batches = store.jobs.listActiveBatches(["fetch_item"]);
@@ -165,6 +166,7 @@ describe("jobsRepository batches", () => {
         createdAt: at,
         ...(batchId && { batchId }),
       });
+      store.jobs.claimNext(["fetch_item"], at);
       store.jobs.fail(`job-${i}`, { code: "http_404", message: "Not Found" }, at);
     }
 

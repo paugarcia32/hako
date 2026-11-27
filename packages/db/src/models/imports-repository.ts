@@ -15,6 +15,7 @@ export type ImportsRepository = {
   // Changes the status only from one of `from`; false when the import was in another one.
   transition(id: string, from: ImportStatus[], change: ImportChange, now: Date): boolean;
   listIdsWithStatus(status: ImportStatus, updatedBefore: Date): string[];
+  listIdsIn(statuses: ImportStatus[]): string[];
   insertEntries(entries: ImportEntryRecord[]): void;
   deleteEntries(importId: string): void;
   listPendingEntries(importId: string, limit: number): ImportEntryRecord[];

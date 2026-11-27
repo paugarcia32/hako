@@ -374,48 +374,57 @@ export function createJobsRepository(db: DbExecutor): JobsRepository {
     },
 
     complete(id, now) {
-      db.update(jobs)
-        .set({
-          status: "done",
-          lockedAt: null,
-          ...clearedProgress,
-          finishedAt: now,
-          updatedAt: now,
-        })
-        .where(eq(jobs.id, id))
-        .run();
+      return (
+        db
+          .update(jobs)
+          .set({
+            status: "done",
+            lockedAt: null,
+            ...clearedProgress,
+            finishedAt: now,
+            updatedAt: now,
+          })
+          .where(and(eq(jobs.id, id), eq(jobs.status, "running")))
+          .run().changes > 0
+      );
     },
 
     retry(id, runAt, failure, now) {
-      db.update(jobs)
-        .set({
-          status: "queued",
-          runAt,
-          errorCode: failure.code,
-          errorDetails: failure.details ?? null,
-          lastError: `${failure.code}: ${failure.message}`,
-          lockedAt: null,
-          ...clearedProgress,
-          updatedAt: now,
-        })
-        .where(eq(jobs.id, id))
-        .run();
+      return (
+        db
+          .update(jobs)
+          .set({
+            status: "queued",
+            runAt,
+            errorCode: failure.code,
+            errorDetails: failure.details ?? null,
+            lastError: `${failure.code}: ${failure.message}`,
+            lockedAt: null,
+            ...clearedProgress,
+            updatedAt: now,
+          })
+          .where(and(eq(jobs.id, id), eq(jobs.status, "running")))
+          .run().changes > 0
+      );
     },
 
     fail(id, failure, now) {
-      db.update(jobs)
-        .set({
-          status: "failed",
-          errorCode: failure.code,
-          errorDetails: failure.details ?? null,
-          lastError: `${failure.code}: ${failure.message}`,
-          lockedAt: null,
-          ...clearedProgress,
-          finishedAt: now,
-          updatedAt: now,
-        })
-        .where(eq(jobs.id, id))
-        .run();
+      return (
+        db
+          .update(jobs)
+          .set({
+            status: "failed",
+            errorCode: failure.code,
+            errorDetails: failure.details ?? null,
+            lastError: `${failure.code}: ${failure.message}`,
+            lockedAt: null,
+            ...clearedProgress,
+            finishedAt: now,
+            updatedAt: now,
+          })
+          .where(and(eq(jobs.id, id), eq(jobs.status, "running")))
+          .run().changes > 0
+      );
     },
 
     requeue(id, now) {
@@ -475,16 +484,19 @@ export function createJobsRepository(db: DbExecutor): JobsRepository {
     },
 
     markCancelled(id, now) {
-      db.update(jobs)
-        .set({
-          status: "cancelled",
-          lockedAt: null,
-          ...clearedProgress,
-          finishedAt: now,
-          updatedAt: now,
-        })
-        .where(eq(jobs.id, id))
-        .run();
+      return (
+        db
+          .update(jobs)
+          .set({
+            status: "cancelled",
+            lockedAt: null,
+            ...clearedProgress,
+            finishedAt: now,
+            updatedAt: now,
+          })
+          .where(and(eq(jobs.id, id), eq(jobs.status, "running")))
+          .run().changes > 0
+      );
     },
 
     dismiss(id, now) {
@@ -521,8 +533,12 @@ export function createJobsRepository(db: DbExecutor): JobsRepository {
       return db
         .update(jobs)
         .set({ status: "queued", lockedAt: null, ...clearedProgress, runAt: now, updatedAt: now })
-        .where(eq(jobs.status, "running"))
+        .where(and(eq(jobs.status, "running"), lt(jobs.attempts, jobs.maxAttempts)))
         .run().changes;
+    },
+
+    listRunning() {
+      return db.select().from(jobs).where(eq(jobs.status, "running")).all().map(toRecord);
     },
 
     deleteQueuedForItems(itemIds) {

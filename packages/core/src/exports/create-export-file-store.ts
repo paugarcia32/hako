@@ -2,15 +2,12 @@ import { createReadStream, createWriteStream } from "node:fs";
 import { mkdir, rename, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { finished } from "node:stream/promises";
+import { isMissing, listStoredEntries } from "../common/stored-entries.js";
 import { ValidationError } from "../errors.js";
 import type { ExportFileStore } from "./models/export-file-store.js";
 
 // Export ids are generated UUIDs; anything else never reaches the disk.
 const exportIdPattern = /^[A-Za-z0-9-]{1,64}$/;
-
-function isMissing(err: unknown): boolean {
-  return err instanceof Error && "code" in err && err.code === "ENOENT";
-}
 
 export function createExportFileStore(dataDir: string): ExportFileStore {
   const root = join(dataDir, "exports");
@@ -59,7 +56,13 @@ export function createExportFileStore(dataDir: string): ExportFileStore {
     },
 
     async remove(exportId) {
-      await rm(pathOf(exportId), { force: true });
+      const path = pathOf(exportId);
+      await rm(path, { force: true });
+      await rm(`${path}.tmp`, { force: true });
+    },
+
+    list() {
+      return listStoredEntries(root, "file");
     },
   };
 }

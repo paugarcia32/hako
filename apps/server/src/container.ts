@@ -116,7 +116,7 @@ export function createContainer(deps: ContainerDeps): Container {
   });
 
   const jobs = createJobRunner({
-    jobs: store.jobs,
+    store,
     log: log.child({ component: "jobs" }),
     now,
     newId,

@@ -54,7 +54,9 @@ export function createStore(db: Db): Store {
   return {
     ...createRepositories(db),
     transaction(work) {
-      return db.transaction((tx) => work(createRepositories(tx)));
+      // Immediate: the write lock is taken at BEGIN, so a transaction that reads and then writes
+      // never fails with SQLITE_BUSY against another connection (the admin CLI).
+      return db.transaction((tx) => work(createRepositories(tx)), { behavior: "immediate" });
     },
   };
 }

@@ -9,7 +9,7 @@ export type RegisteredHandler = {
   visibility: JobVisibility;
   cancellable: boolean;
   run(payload: JsonValue, ctx: JobContext): Promise<void>;
-  onFailed(payload: JsonValue, failure: JobFailure, ctx: JobContext): void;
+  onFailed(payload: JsonValue, failure: JobFailure, repos: Repositories, ctx: JobContext): void;
   next(payload: JsonValue, ctx: JobContext): JobRequest | undefined;
   hook(name: JobHookName, payload: JsonValue, repos: Repositories): void;
 };

@@ -174,7 +174,7 @@ describe("processing a file", () => {
     await expect(runtime.process(item.id)).rejects.toMatchObject({ code: "file_unreadable" });
     // The job runner calls onFailed once a job will not be retried; the handler records it.
     const handler = createProcessFileHandler(runtime.deps);
-    handler.onFailed?.({ itemId: item.id }, { code: "file_unreadable", message: "" } as never, ctx);
+    handler.onFailed?.({ itemId: item.id }, { code: "file_unreadable", message: "" }, store, ctx);
     expect(store.items.findById(item.id)).toMatchObject({
       fetchStatus: "failed",
       fetchError: "file_unreadable",

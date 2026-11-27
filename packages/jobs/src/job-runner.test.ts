@@ -17,7 +17,7 @@ function setUp(
   let time = Date.parse("2026-01-01T00:00:00.000Z");
   let seq = 0;
   const runner = createJobRunner({
-    jobs: store.jobs,
+    store,
     log: pino({ level: "silent" }),
     now: () => new Date(time),
     newId: () => `job-${++seq}`,
@@ -503,5 +503,66 @@ describe("jobRunner", () => {
 
     expect(store.jobs.findById("job-1")?.status).toBe("cancelled");
     expect(store.jobs.findById("job-2")?.status).toBe("queued");
+  });
+
+  it("fails, instead of requeueing, a job left running on its last attempt", () => {
+    const { runner, store, failures } = setUp();
+    runner.register("work", {
+      payload: Payload,
+      visibility: "user",
+      run: async () => {},
+      onFailed: (_payload, failure, repos) => {
+        failures.push(failure);
+        repos.settings.set("failed", true, new Date(0));
+      },
+    });
+    runner.enqueue({ type: "work", payload: { n: 1 }, maxAttempts: 1 });
+    runner.enqueue({ type: "work", payload: { n: 2 }, maxAttempts: 2 });
+    const at = new Date("2026-01-01T00:00:00.000Z");
+    store.jobs.claimNext(["work"], at);
+    store.jobs.claimNext(["work"], at);
+
+    runner.recover();
+
+    expect(store.jobs.findById("job-1")).toMatchObject({
+      status: "failed",
+      error: { code: "job_interrupted" },
+    });
+    expect(store.jobs.findById("job-2")?.status).toBe("queued");
+    expect(failures.map((f) => f.code)).toEqual(["job_interrupted"]);
+    expect(store.settings.get("failed")).toBe(true);
+  });
+
+  it("undoes only onFailed's own writes when it throws, and still fails the job", async () => {
+    const { runner, store } = setUp();
+    runner.register("work", {
+      payload: Payload,
+      visibility: "user",
+      run: async () => {
+        throw new ValidationError("bad", "Bad");
+      },
+      onFailed: (_payload, _failure, repos) => {
+        repos.settings.set("half-written", true, new Date(0));
+        throw new Error("hook broke");
+      },
+      next: () => ({ type: "work", payload: { n: 2 }, runAt: new Date("2027-01-01") }),
+    });
+    runner.enqueue({ type: "work", payload: { n: 1 } });
+
+    await runner.runDue();
+
+    expect(store.jobs.findById("job-1")?.status).toBe("failed");
+    expect(store.settings.get("half-written")).toBeUndefined();
+    expect(store.jobs.findById("job-2")?.status).toBe("queued");
+  });
+
+  it("leaves a job that is no longer running as it is", () => {
+    const { store, runner } = setUp();
+    runner.enqueue({ type: "work", payload: { n: 1 } });
+    const at = new Date("2026-01-01T00:00:00.000Z");
+
+    expect(store.jobs.complete("job-1", at)).toBe(false);
+    expect(store.jobs.fail("job-1", { code: "x", message: "x" }, at)).toBe(false);
+    expect(store.jobs.findById("job-1")?.status).toBe("queued");
   });
 });

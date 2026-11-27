@@ -101,16 +101,16 @@ export function createRefreshFeedHandler(
       );
     },
 
-    onFailed({ feedId }, failure, { log }) {
-      const feed = store.feeds.findById(feedId);
+    onFailed({ feedId }, failure, repos, { log }) {
+      const feed = repos.feeds.findById(feedId);
       if (!feed) return;
       const now = deps.now();
       const failures = feed.consecutiveFailures + 1;
-      store.feeds.update(feedId, {
+      repos.feeds.update(feedId, {
         lastFetchedAt: now,
         consecutiveFailures: failures,
         lastError: failure.code,
-        nextFetchAt: new Date(now.getTime() + backoffMs(feedRefreshIntervalMs(store), failures)),
+        nextFetchAt: new Date(now.getTime() + backoffMs(feedRefreshIntervalMs(repos), failures)),
         updatedAt: now,
       });
       log.warn({ feedId, code: failure.code, failures }, "feed refresh failed");

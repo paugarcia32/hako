@@ -61,6 +61,15 @@ export function createExportsRepository(db: DbExecutor): ExportsRepository {
       );
     },
 
+    listIdsIn(statuses) {
+      return db
+        .select({ id: exports.id })
+        .from(exports)
+        .where(inArray(exports.status, statuses))
+        .all()
+        .map((r) => r.id);
+    },
+
     listExpiredIds(now) {
       return db
         .select({ id: exports.id })

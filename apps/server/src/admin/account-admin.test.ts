@@ -36,6 +36,19 @@ describe("accountAdmin.resetPassword", () => {
     ).resolves.toBeDefined();
   });
 
+  it("keeps the old password when the sessions cannot be signed out", async () => {
+    const { app, container } = createTestContainer();
+    const { cookie } = await signUpOwner(app);
+    container.db.$client.exec(
+      "CREATE TRIGGER keep_sessions BEFORE DELETE ON session BEGIN SELECT RAISE(ABORT, 'boom'); END",
+    );
+
+    await expect(adminFor(container).resetPassword(newPassword)).rejects.toThrow("boom");
+
+    expect((await apiClient(app, cookie).get("/api/me")).status).toBe(200);
+    await expect(signInOwner(app)).resolves.toBeDefined();
+  });
+
   it("accepts a generated password", async () => {
     const { app, container } = createTestContainer();
     await signUpOwner(app);

@@ -21,7 +21,7 @@ function setUp() {
   const runtime = createTestRuntime();
   const { store } = runtime;
   const runner = createJobRunner({
-    jobs: store.jobs,
+    store,
     log: pino({ level: "silent" }),
     now: runtime.now,
     newId: runtime.newId,

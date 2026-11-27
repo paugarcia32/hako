@@ -11,6 +11,10 @@ const day = 24 * 60 * 60 * 1000;
 const doneRetentionMs = 7 * day;
 const failedRetentionMs = 30 * day;
 const cleanupIntervalMs = 6 * 60 * 60 * 1000;
+const interrupted: JobFailure = {
+  code: "job_interrupted",
+  message: "The server stopped during the job's last attempt",
+};
 
 export const defaultBackoffMs = (attempt: number) => 30_000 * 2 ** (attempt - 1);
 
@@ -28,7 +32,8 @@ function isRetryable(err: unknown): boolean {
 }
 
 export function createJobRunner(deps: JobRunnerDeps): JobRunner {
-  const { jobs, log, now } = deps;
+  const { store, log, now } = deps;
+  const { jobs } = store;
   const concurrency = deps.concurrency ?? 2;
   const pollIntervalMs = deps.pollIntervalMs ?? 1000;
   const shutdownTimeoutMs = deps.shutdownTimeoutMs ?? 10_000;
@@ -110,37 +115,63 @@ export function createJobRunner(deps: JobRunnerDeps): JobRunner {
     };
   }
 
-  function failFinally(job: JobRecord, handler: RegisteredHandler, ctx: JobContext, err: unknown) {
-    const failure = toFailure(err);
-    jobs.fail(job.id, failure, now());
-    ctx.log.warn({ err }, "job failed");
-    try {
-      handler.onFailed(job.payload, failure, ctx);
-    } catch (hookErr) {
-      ctx.log.error({ err: hookErr }, "job failure hook failed");
-    }
+  function contextOf(
+    job: JobRecord,
+    signal: AbortSignal,
+    progress: JobContext["progress"],
+  ): JobContext {
+    return {
+      jobId: job.id,
+      attempt: job.attempts,
+      log: log.child({ jobId: job.id, jobType: job.type, attempt: job.attempts }),
+      progress,
+      signal,
+    };
   }
 
+  // Inside the transaction that ends the job, as a savepoint: if it throws, only its own writes
+  // are undone and the job still ends.
   function enqueueNext(job: JobRecord, handler: RegisteredHandler, ctx: JobContext) {
     try {
-      const next = handler.next(job.payload, ctx);
-      if (next) runner.enqueue(next);
+      store.transaction((repos) => {
+        const next = handler.next(job.payload, ctx);
+        if (next) runner.enqueue(next, repos.jobs);
+      });
     } catch (err) {
       ctx.log.error({ err }, "next job could not be scheduled");
     }
+  }
+
+  // The job's row, what `onFailed` writes and the next job commit together, so a crash never
+  // leaves a failed job whose target still looks like it is running.
+  function failFinally(
+    job: JobRecord,
+    handler: RegisteredHandler | undefined,
+    ctx: JobContext,
+    failure: JobFailure,
+  ) {
+    store.transaction((repos) => {
+      if (!repos.jobs.fail(job.id, failure, now()) || !handler) return;
+      try {
+        store.transaction((hookRepos) => handler.onFailed(job.payload, failure, hookRepos, ctx));
+      } catch (hookErr) {
+        ctx.log.error({ err: hookErr }, "job failure hook failed");
+      }
+      enqueueNext(job, handler, ctx);
+    });
+  }
+
+  function complete(job: JobRecord, handler: RegisteredHandler, ctx: JobContext) {
+    store.transaction((repos) => {
+      if (repos.jobs.complete(job.id, now())) enqueueNext(job, handler, ctx);
+    });
   }
 
   async function execute(job: JobRecord, handler: RegisteredHandler) {
     const progress = progressReporter(job);
     const controller = new AbortController();
     if (handler.cancellable) cancellable.set(job.id, controller);
-    const ctx: JobContext = {
-      jobId: job.id,
-      attempt: job.attempts,
-      log: log.child({ jobId: job.id, jobType: job.type, attempt: job.attempts }),
-      progress: progress.report,
-      signal: controller.signal,
-    };
+    const ctx = contextOf(job, controller.signal, progress.report);
     const startedAt = performance.now();
     ctx.log.debug("job claimed");
     try {
@@ -156,14 +187,13 @@ export function createJobRunner(deps: JobRunnerDeps): JobRunner {
         jobs.retry(job.id, runAt, failure, now());
         ctx.log.info({ err, retryAt: runAt.toISOString() }, "job failed, will retry");
       } else {
-        failFinally(job, handler, ctx, err);
-        enqueueNext(job, handler, ctx);
+        failFinally(job, handler, ctx, toFailure(err));
+        ctx.log.warn({ err }, "job failed");
       }
       return;
     }
     progress.stop();
-    jobs.complete(job.id, now());
-    enqueueNext(job, handler, ctx);
+    complete(job, handler, ctx);
     ctx.log.debug({ durationMs: Math.round(performance.now() - startedAt) }, "job done");
   }
 
@@ -210,9 +240,9 @@ export function createJobRunner(deps: JobRunnerDeps): JobRunner {
           }
           await handler.run(parsed.data, ctx);
         },
-        onFailed(payload, failure, ctx) {
+        onFailed(payload, failure, repos, ctx) {
           const parsed = handler.payload.safeParse(payload);
-          if (parsed.success) handler.onFailed?.(parsed.data, failure, ctx);
+          if (parsed.success) handler.onFailed?.(parsed.data, failure, repos, ctx);
         },
         next(payload, ctx) {
           const parsed = handler.payload.safeParse(payload);
@@ -262,9 +292,16 @@ export function createJobRunner(deps: JobRunnerDeps): JobRunner {
       return inserted;
     },
 
+    // Handlers must be registered first: a job interrupted on its last attempt fails through
+    // its handler's `onFailed`.
     recover() {
       const requeued = jobs.requeueRunning(now());
       if (requeued > 0) log.info({ requeued }, "interrupted jobs requeued");
+      for (const job of jobs.listRunning()) {
+        const ctx = contextOf(job, new AbortController().signal, () => {});
+        failFinally(job, handlers.get(job.type), ctx, interrupted);
+        ctx.log.warn("job interrupted on its last attempt");
+      }
       cleanup();
     },
 

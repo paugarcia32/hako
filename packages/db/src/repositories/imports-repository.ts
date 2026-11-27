@@ -107,6 +107,15 @@ export function createImportsRepository(db: DbExecutor): ImportsRepository {
         .map((r) => r.id);
     },
 
+    listIdsIn(statuses) {
+      return db
+        .select({ id: imports.id })
+        .from(imports)
+        .where(inArray(imports.status, statuses))
+        .all()
+        .map((r) => r.id);
+    },
+
     insertEntries(entries) {
       for (let i = 0; i < entries.length; i += entriesPerInsert) {
         const rows = entries.slice(i, i + entriesPerInsert).map((entry) => ({

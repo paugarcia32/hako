@@ -115,6 +115,38 @@ Trashing sets `deleted_at` and `deletion_id` together. A `deletions` row groups 
 
 Rebuilding `items` drops its triggers, so a migration that rebuilds `items` must create them again.
 
+## Transactions
+
+The server has one connection, and better-sqlite3 transactions are synchronous, so a transaction never shares the connection with other work. The admin CLI opens a second connection while the server runs.
+
+- **One action, one transaction.** Every change the user makes goes through `withOperation` (or `continueOperation` for long work), which commits the `operations` row, the changes and the `activity_log` rows together.
+- **No `await` inside a transaction.** better-sqlite3 refuses a callback that returns a promise. Read files and call the network before the transaction, then write.
+- **Re-read after an `await`.** A handler that waited on the network reads its row again inside the transaction before it writes, so it never overwrites a change made in the meantime.
+- **State transitions name the state they leave.** Write `WHERE status IN (…)`, as `transition` and the job methods do, and act on whether a row changed.
+- **Transactions are `immediate`.** `store.transaction` takes the write lock at `BEGIN`, so a transaction that reads and then writes never fails with `SQLITE_BUSY` against the other connection.
+- **Keep them short.** A handler that writes thousands of rows splits them into batches (`run_import` commits 100 entries at a time). A long transaction blocks the event loop too, not just the database.
+
+### Jobs
+
+- Claiming a job is one `UPDATE … RETURNING`.
+- A handler commits its own result. The runner then ends the job, in one transaction with the next job.
+  - On a final failure, that transaction also holds `onFailed`, which writes through the `repos` it is given. It runs as a savepoint, so if it throws, only its own writes are undone and the job still fails.
+- A crash between a handler's commit and the end of its job runs the job again, so handlers must be idempotent. They guard on status, or replace what they wrote.
+- At startup, `recover()` requeues the jobs left running and fails, through `onFailed`, the ones that were on their last attempt.
+
+### Files
+
+A file can't take part in a transaction. Write the file first, then commit its row, and let a sweeper remove files that no row owns once they are older than `orphanGraceMs`:
+- Assets: `sweep_assets`.
+- Uploaded imports: `cleanup_imports`.
+- Exports: `cleanup_exports`.
+
+A crash then leaves at most a file to sweep, never a row without its file.
+
+### Durability
+
+WAL with `synchronous = NORMAL`. A commit survives the process crashing, but the last commits can be lost if the machine loses power. For a self-hosted single-user app, backups protect more than an fsync on every commit would.
+
 ## Migrations
 
 1. Change the schema in `packages/db/src/schema/`, then run `pnpm --filter @hako/db db:generate`.

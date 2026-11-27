@@ -1,5 +1,5 @@
 import { mkdtempSync, rmSync } from "node:fs";
-import { readFile } from "node:fs/promises";
+import { readdir, readFile, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseImportCsv, parseNetscape } from "@hako/extractors";
@@ -13,7 +13,7 @@ import { createAssetStore } from "../images/create-asset-store.js";
 import { createItemService } from "../items/item-service.js";
 import { createNoteService } from "../notes/note-service.js";
 import { createProjectService } from "../projects/project-service.js";
-import { createTestRuntime, user } from "../testing/index.js";
+import { createTestRuntime, testJobContext, user } from "../testing/index.js";
 import { createTrashService } from "../trash/trash-service.js";
 import { createCleanupExportsHandler } from "./cleanup-exports-handler.js";
 import { createExportFileStore } from "./create-export-file-store.js";
@@ -26,7 +26,7 @@ function setUp() {
   const dataDir = mkdtempSync(join(tmpdir(), "hako-exports-"));
   onTestFinished(() => rmSync(dataDir, { recursive: true, force: true }));
   const runner = createJobRunner({
-    jobs: runtime.store.jobs,
+    store: runtime.store,
     log: pino({ level: "silent" }),
     now: runtime.now,
     newId: runtime.newId,
@@ -192,6 +192,24 @@ describe("export lifecycle", () => {
     expect(exports.list()).toEqual([]);
     await expect(exports.download(id)).rejects.toMatchObject({ code: "export_expired" });
     await expect(readFile(join(dataDir, "exports", id))).rejects.toThrow();
+  });
+
+  it("sweeps files no export owns once they are old enough, and keeps the rest", async () => {
+    const { seed, exportNow, deps, dataDir, now } = setUp();
+    seed();
+    const { id } = await exportNow("html");
+    const dir = join(dataDir, "exports");
+    const old = new Date(now().getTime() - 2 * 60 * 60 * 1000);
+    for (const name of ["crashed.tmp", "unknown", "fresh.tmp"]) {
+      await writeFile(join(dir, name), "x");
+      if (name !== "fresh.tmp") await utimes(join(dir, name), old, old);
+      else await utimes(join(dir, name), now(), now());
+    }
+    await utimes(join(dir, id), old, old);
+
+    await createCleanupExportsHandler(deps).run({}, testJobContext().ctx);
+
+    expect((await readdir(dir)).sort()).toEqual(["fresh.tmp", id].sort());
   });
 
   it("records the export in the history", () => {

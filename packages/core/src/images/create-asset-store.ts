@@ -1,16 +1,13 @@
-import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { imageSizes } from "@hako/extractors";
+import { isMissing, listStoredEntries } from "../common/stored-entries.js";
 import { ValidationError } from "../errors.js";
 import type { AssetStore } from "./models/asset-store.js";
 
 // Asset ids are generated UUIDs; anything else (`..`, slashes) never reaches the disk.
 const assetIdPattern = /^[A-Za-z0-9-]{1,64}$/;
 const folderPattern = /^[A-Za-z0-9-]{1,64}(\.tmp)?$/;
-
-function isMissing(err: unknown): boolean {
-  return err instanceof Error && "code" in err && err.code === "ENOENT";
-}
 
 export function createAssetStore(dataDir: string): AssetStore {
   const root = join(dataDir, "assets");
@@ -65,19 +62,8 @@ export function createAssetStore(dataDir: string): AssetStore {
       await rm(folderOf(assetId), { recursive: true, force: true });
     },
 
-    async list() {
-      let names: string[];
-      try {
-        names = (await readdir(root, { withFileTypes: true }))
-          .filter((entry) => entry.isDirectory())
-          .map((entry) => entry.name);
-      } catch (err) {
-        if (isMissing(err)) return [];
-        throw err;
-      }
-      return Promise.all(
-        names.map(async (name) => ({ name, modifiedAt: (await stat(join(root, name))).mtime })),
-      );
+    list() {
+      return listStoredEntries(root, "directory");
     },
   };
 }

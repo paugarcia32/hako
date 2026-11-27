@@ -62,8 +62,8 @@ export function createProcessFileHandler(deps: FileDeps): JobHandler<ProcessFile
       log.info({ itemId, kind: file.kind, chunks, needsOcr }, "file processed");
     },
 
-    onFailed({ itemId }, failure, { log }) {
-      store.items.setFetchStatus(itemId, "failed", failure.code);
+    onFailed({ itemId }, failure, repos, { log }) {
+      repos.items.setFetchStatus(itemId, "failed", failure.code);
       log.warn({ itemId, code: failure.code }, "file processing failed");
     },
   };

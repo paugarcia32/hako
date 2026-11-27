@@ -237,7 +237,12 @@ describe("fetch_item handler", () => {
     });
     expect(items.get(item.id).fetchStatus).toBe("pending");
 
-    handler.onFailed?.({ itemId: item.id }, { code: "fetch_http_4xx", message: "Not found" }, ctx);
+    handler.onFailed?.(
+      { itemId: item.id },
+      { code: "fetch_http_4xx", message: "Not found" },
+      store,
+      ctx,
+    );
 
     expect(items.get(item.id)).toMatchObject({
       fetchStatus: "failed",
@@ -311,7 +316,7 @@ describe("fetch_item progress and errors", () => {
     async (_name, url, fetchPage, error) => {
       const runtime = createTestRuntime();
       const runner = createJobRunner({
-        jobs: runtime.store.jobs,
+        store: runtime.store,
         log: pino({ level: "silent" }),
         now: runtime.now,
         newId: runtime.newId,

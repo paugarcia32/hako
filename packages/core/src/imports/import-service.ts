@@ -65,18 +65,23 @@ export function createImportService(deps: ImportServiceDeps): ImportService {
       const sniffed = sniffImportFormat(bytes, filename);
       const id = deps.newId();
       await deps.files.write(id, bytes);
-      store.transaction((repos) => {
-        repos.imports.insert({
-          id,
-          format: sniffed.format,
-          ...(sniffed.format === "csv" && { csvProfile: sniffed.profile }),
-          filename: filename.trim() || "bookmarks",
-          bytes: bytes.byteLength,
-          createdBy: actorRef(actor),
-          createdAt: deps.now(),
+      try {
+        store.transaction((repos) => {
+          repos.imports.insert({
+            id,
+            format: sniffed.format,
+            ...(sniffed.format === "csv" && { csvProfile: sniffed.profile }),
+            filename: filename.trim() || "bookmarks",
+            bytes: bytes.byteLength,
+            createdBy: actorRef(actor),
+            createdAt: deps.now(),
+          });
+          deps.enqueue(readImportJob(id), repos.jobs);
         });
-        deps.enqueue(readImportJob(id), repos.jobs);
-      });
+      } catch (err) {
+        await deps.files.remove(id);
+        throw err;
+      }
       return viewOf(store, requireImport(store, id));
     },
 

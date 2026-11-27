@@ -1,14 +1,11 @@
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { isMissing, listStoredEntries } from "../common/stored-entries.js";
 import { ValidationError } from "../errors.js";
 import type { ImportFileStore } from "./models/import-file-store.js";
 
 // Import ids are generated UUIDs; anything else never reaches the disk.
 const importIdPattern = /^[A-Za-z0-9-]{1,64}$/;
-
-function isMissing(err: unknown): boolean {
-  return err instanceof Error && "code" in err && err.code === "ENOENT";
-}
 
 export function createImportFileStore(dataDir: string): ImportFileStore {
   const root = join(dataDir, "imports");
@@ -37,7 +34,13 @@ export function createImportFileStore(dataDir: string): ImportFileStore {
     },
 
     async remove(importId) {
-      await rm(pathOf(importId), { force: true });
+      const path = pathOf(importId);
+      await rm(path, { force: true });
+      await rm(`${path}.tmp`, { force: true });
+    },
+
+    list() {
+      return listStoredEntries(root, "file");
     },
   };
 }

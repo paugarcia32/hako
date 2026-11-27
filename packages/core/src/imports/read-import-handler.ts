@@ -1,4 +1,4 @@
-import type { ImportFormat } from "@hako/db";
+import type { ImportFormat, Repositories } from "@hako/db";
 import { AppError } from "@hako/errors";
 import {
   decodeImportBytes,
@@ -36,13 +36,17 @@ function parse(format: ImportFormat, bytes: Uint8Array): ParsedEntry[] {
 export function createReadImportHandler(deps: ImportRuntime): JobHandler<ImportJobPayload> {
   const { store } = deps;
 
-  function fail(importId: string, code: string) {
-    store.imports.transition(
+  function markFailed(repos: Repositories, importId: string, code: string) {
+    repos.imports.transition(
       importId,
       ["reading"],
       { status: "failed", errorCode: code, finishedAt: deps.now() },
       deps.now(),
     );
+  }
+
+  function fail(importId: string, code: string) {
+    markFailed(store, importId, code);
     return deps.files.remove(importId);
   }
 
@@ -91,8 +95,9 @@ export function createReadImportHandler(deps: ImportRuntime): JobHandler<ImportJ
       if (ready) log.info({ importId, entries: parsed.length }, "import file read");
     },
 
-    onFailed({ importId }) {
-      void fail(importId, "import_read_failed");
+    // The file stays for the imports cleanup: a sync hook cannot remove it.
+    onFailed({ importId }, _failure, repos) {
+      markFailed(repos, importId, "import_read_failed");
     },
   };
 }

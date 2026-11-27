@@ -23,7 +23,7 @@ const feedUrl = "https://blog.example.com/feed.xml";
 async function setup() {
   const runtime = createTestRuntime();
   const runner = createJobRunner({
-    jobs: runtime.store.jobs,
+    store: runtime.store,
     log,
     now: runtime.now,
     newId: runtime.newId,

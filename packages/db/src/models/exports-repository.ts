@@ -12,4 +12,5 @@ export type ExportsRepository = {
   transition(id: string, from: ExportStatus[], change: ExportChange, now: Date): boolean;
   // Done exports whose file is past `expiresAt`.
   listExpiredIds(now: Date): string[];
+  listIdsIn(statuses: ExportStatus[]): string[];
 };

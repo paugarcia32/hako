@@ -31,9 +31,8 @@ export function createAccountAdmin({ auth, users }: AccountAdminDeps): AccountAd
           parsed.error.issues,
         );
       }
-      const { password: hasher, internalAdapter } = await auth.$context;
-      await internalAdapter.updatePassword(owner.id, await hasher.hash(parsed.data));
-      await internalAdapter.deleteUserSessions(owner.id);
+      const { password: hasher } = await auth.$context;
+      users.replacePassword(owner.id, await hasher.hash(parsed.data), new Date());
       return owner;
     },
 

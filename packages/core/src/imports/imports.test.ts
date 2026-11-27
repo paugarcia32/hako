@@ -4,8 +4,9 @@ import { describe, expect, it } from "vitest";
 import { fetchItemJobType } from "../ingestion/fetch-item-job.js";
 import { createItemService } from "../items/item-service.js";
 import { createProjectService } from "../projects/project-service.js";
-import { createTestRuntime, keyActor, user } from "../testing/index.js";
+import { createTestRuntime, keyActor, testJobContext, user } from "../testing/index.js";
 import { createTrashService } from "../trash/trash-service.js";
+import { createCleanupImportsHandler } from "./cleanup-imports-handler.js";
 import { createImportService } from "./import-service.js";
 import type { ImportFileStore } from "./models/import-file-store.js";
 import { createReadImportHandler } from "./read-import-handler.js";
@@ -44,6 +45,10 @@ function memoryFiles(): ImportFileStore & { files: Map<string, Uint8Array> } {
     async remove(id) {
       files.delete(id);
     },
+    // Every file counts as old enough to be swept.
+    async list() {
+      return [...files.keys()].map((name) => ({ name, modifiedAt: new Date(0) }));
+    },
   };
 }
 
@@ -51,7 +56,7 @@ function setUp() {
   const runtime = createTestRuntime();
   const { store } = runtime;
   const runner = createJobRunner({
-    jobs: store.jobs,
+    store,
     log: pino({ level: "silent" }),
     now: runtime.now,
     newId: runtime.newId,
@@ -61,6 +66,7 @@ function setUp() {
   const deps = { ...runtime, enqueue: runner.enqueue, files, maxFileBytes: 1024 * 1024 };
   runner.register("read_import", createReadImportHandler(deps));
   runner.register("run_import", createRunImportHandler(deps));
+  const cleanup = createCleanupImportsHandler(deps);
   const trash = createTrashService({ ...runtime, enqueue: runner.enqueue });
   const imports = createImportService({ ...deps, trash });
   const items = createItemService({ ...runtime, enqueue: runner.enqueue });
@@ -97,6 +103,7 @@ function setUp() {
     projects,
     trash,
     readFile,
+    cleanUp: () => cleanup.run({}, testJobContext().ctx),
     seedExistingAndTrashed,
     itemByUrl,
   };
@@ -390,6 +397,34 @@ https://example.com/list-one
 https://example.com/list-two
 not a url
 `;
+
+describe("import files", () => {
+  it("removes the upload when its row cannot be saved", async () => {
+    const { imports, files, db } = setUp();
+    db.$client.exec(
+      "CREATE TRIGGER fail_import BEFORE INSERT ON imports BEGIN SELECT RAISE(ABORT, 'boom'); END",
+    );
+
+    await expect(
+      imports.upload(user, { bytes: new TextEncoder().encode(bookmarks), filename: "b.html" }),
+    ).rejects.toThrow("boom");
+    expect(files.files.size).toBe(0);
+  });
+
+  it("sweeps the files of finished or unknown imports and keeps the open ones", async () => {
+    const { imports, readFile, files, runner, cleanUp } = setUp();
+    const open = await readFile();
+    const done = await readFile();
+    await imports.start(user, done, defaults);
+    await runner.runDue();
+    files.files.set(done, new Uint8Array([1]));
+    files.files.set("never-inserted", new Uint8Array([1]));
+
+    await cleanUp();
+
+    expect([...files.files.keys()]).toEqual([open]);
+  });
+});
 
 describe("importing a Pinboard export or a list of URLs", () => {
   it("reads a Pinboard file and creates its links with tags, notes and dates", async () => {

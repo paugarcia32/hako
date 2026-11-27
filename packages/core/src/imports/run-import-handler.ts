@@ -76,9 +76,10 @@ export function createRunImportHandler(deps: ImportRuntime): JobHandler<ImportJo
       log.info({ importId, ...results }, "import done");
     },
 
-    onFailed({ importId }, failure) {
+    // The file stays for the imports cleanup: a sync hook cannot remove it.
+    onFailed({ importId }, failure, repos) {
       const now = deps.now();
-      store.imports.transition(
+      repos.imports.transition(
         importId,
         ["running"],
         { status: "failed", errorCode: failure.code, finishedAt: now },

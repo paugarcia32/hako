@@ -50,9 +50,9 @@ export function createRunExportHandler(deps: ExportRuntime): JobHandler<ExportJo
       else ctx.log.info({ exportId, format: found.format, bytes, ...counts }, "export done");
     },
 
-    onFailed({ exportId }, failure) {
+    onFailed({ exportId }, failure, repos) {
       const now = deps.now();
-      store.exports.transition(
+      repos.exports.transition(
         exportId,
         ["queued", "running"],
         { status: "failed", errorCode: failure.code, finishedAt: now },

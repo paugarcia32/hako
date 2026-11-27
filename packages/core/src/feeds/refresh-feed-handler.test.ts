@@ -28,7 +28,7 @@ async function setup(destination: "feeds" | "inbox" = "feeds") {
   const handler = createRefreshFeedHandler(deps);
   const refresh = () => handler.run({ feedId: feed.id }, ctx);
   const fail = (code: string) =>
-    handler.onFailed?.({ feedId: feed.id }, { code, message: code }, ctx);
+    handler.onFailed?.({ feedId: feed.id }, { code, message: code }, deps.store, ctx);
   return {
     runtime,
     server,
