@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en"><head><style data-dc-design-system-vars="">@layer{:root{--bg-app:#fafafa;--bg-surface:#ffffff;--bg-hover:#f2f2f2;--bg-raised:#ffffff;--accent-soft:#edf2f7;--border:#ebebeb;--border-strong:#d9d9d9;--border-control:#8f8f8f;--text-primary:#292929;--text-secondary:#4f4f4f;--text-tertiary:#6e6e6e;--text-faint:#a8a8a8;--bg-inverse:#292929;--text-inverse:#ffffff;--accent-ink:#2f5d8a;--accent-blue:#2563eb;--accent-indigo:#4f46e5;--accent-orange:#c2410c;--accent:#2f5d8a;--accent-hover:#244a6f;--on-accent:#ffffff;--focus-ring:#2f5d8a;--success:#15803d;--warning:#b45309;--danger:#b91c1c;--agent:#6e56cf;--overlay:#0000003d;--knob:#ffffff;--project-slate:#64748b;--project-teal:#0e9384;--project-sky:#0284c7;--project-rose:#e11d48;--project-sand:#a16207;--project-moss:#4d7c0f;--shadow-float:0 4px 16px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);--shadow-dialog:0 16px 48px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.04);--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-6:24px;--space-8:32px;--space-12:48px;--radius-sm:6px;--radius-md:8px;--radius-lg:12px;--radius-full:9999px;--row-height:36px;--control-md:32px;--control-sm:26px;--sidebar-width:240px;--panel-width:480px;--reader-measure:68ch;--icon-nav:14px;--icon-button:16px;--icon-card:20px;--duration-fast:120ms;--duration-base:180ms;--ease-out:cubic-bezier(0.16, 1, 0.3, 1);--font-sans:"Inter", system-ui, -apple-system, "Segoe UI", sans-serif;--font-mono:"JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;--text-text-xl:600 24px/32px var(--font-sans);--text-text-base-medium:500 14px/20px var(--font-sans);--text-text-base:400 14px/20px var(--font-sans);--text-text-sm-medium:500 13px/20px var(--font-sans);--text-text-sm:400 13px/20px var(--font-sans);--text-text-xs-medium:500 12px/16px var(--font-sans);--text-text-xs:400 12px/16px var(--font-sans);--text-reader-h1:600 20px/28px var(--font-sans);--text-reader-h2:600 18px/26px var(--font-sans);--text-reader-body:400 16px/1.65 var(--font-sans);--text-mono-xs:400 12px/18px var(--font-mono);}}</style>
+
+
+<meta charset="utf-8">
+<title>Hako · Add feed</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style></style>
+<style>
+body{margin:0}
+.hk{font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:-0.15px;-webkit-font-smoothing:antialiased}
+.hk *{box-sizing:border-box}
+.hk-light{--bg-app:#FAFAFA;--bg-surface:#FFFFFF;--bg-hover:#F2F2F2;--border:#EBEBEB;--border-strong:#D9D9D9;--border-control:#8F8F8F;--text-primary:#292929;--text-secondary:#4F4F4F;--text-tertiary:#6E6E6E;--text-faint:#A8A8A8;--accent:#2F5D8A;--accent-hover:#244A6F;--on-accent:#FFFFFF;--danger:#B91C1C;--overlay:rgba(0,0,0,0.24);--shadow-dialog:0 16px 48px rgba(0,0,0,0.14),0 2px 6px rgba(0,0,0,0.04)}
+.hk-dark{--bg-app:#1C1C1C;--bg-surface:#232323;--bg-hover:#2A2A2A;--border:#2E2E2E;--border-strong:#3D3D3D;--border-control:#6E6E6E;--text-primary:#E8E8E8;--text-secondary:#B4B4B4;--text-tertiary:#919191;--text-faint:#5C5C5C;--accent:#8DB4DB;--accent-hover:#A9C7E5;--on-accent:#0F1115;--danger:#F87171;--overlay:rgba(0,0,0,0.56);--shadow-dialog:0 16px 48px rgba(0,0,0,0.60),0 2px 6px rgba(0,0,0,0.30)}
+.hk :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hk-mono{font-family:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;letter-spacing:0;font-size:12px;line-height:18px}
+.hk-dialog{width:560px;background:var(--bg-surface);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow-dialog);display:flex;flex-direction:column}
+.hk-input{height:32px;width:100%;padding:0 12px;border:1px solid var(--border-control);border-radius:6px;background:var(--bg-surface);color:var(--text-primary)}
+.hk-input.is-focus{border-color:var(--accent)}
+.hk-input.is-error{border-color:var(--danger)}
+.hk-input:focus{outline:none}
+.hk-iconbtn{width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;border:0;padding:0;background:transparent;color:var(--text-secondary);border-radius:6px;cursor:pointer}
+.hk-iconbtn:hover{background:var(--bg-hover);color:var(--text-primary)}
+.hk-btn{height:32px;padding:0 12px;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--border-strong);background:var(--bg-surface);color:var(--text-secondary);border-radius:8px;font:inherit;font-size:13px;font-weight:500;cursor:pointer}
+.hk-btn:hover{background:var(--bg-hover);color:var(--text-primary)}
+.hk-primary{height:32px;padding:0 16px;display:inline-flex;align-items:center;gap:8px;border:0;background:var(--accent);color:var(--on-accent);border-radius:9999px;font:inherit;font-size:13px;font-weight:500;cursor:pointer}
+.hk-primary:hover{background:var(--accent-hover)}
+.hk-primary:disabled{opacity:0.45;cursor:not-allowed}
+.hk-option{display:grid;grid-template-columns:16px minmax(0,1fr);column-gap:12px;padding:12px;border:1px solid var(--border);border-radius:8px;cursor:pointer}
+.hk-option.is-on{border-color:var(--accent)}
+.hk-radio{appearance:none;width:16px;height:16px;margin:2px 0 0;border:1px solid var(--border-control);border-radius:9999px;background:var(--bg-surface)}
+.hk-radio:checked{border:5px solid var(--accent)}
+.hk-select{height:32px;padding:0 8px 0 12px;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--border-control);background:var(--bg-surface);color:var(--text-primary);border-radius:6px;font:inherit;font-size:13px;cursor:pointer}
+.hk-kbd{display:inline-flex;align-items:center;height:18px;padding:0 4px;border:1px solid var(--border-strong);border-radius:6px;background:var(--bg-surface);color:var(--text-tertiary);font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;font-size:12px;line-height:18px;letter-spacing:0}
+</style>
+</helmet>
+<div class="hk {{themeClass}}" style="position: relative; width: 1440px; height: 900px; box-sizing: border-box; background: var(--bg-app); color: var(--text-primary); overflow: hidden;">
+<div aria-hidden="true" style="position: absolute; inset: 0; background: var(--overlay);"></div>
+<div style="position: relative; height: 100%; display: flex; align-items: flex-start; justify-content: center; gap: 80px; padding-top: 96px;">
+
+<section class="hk-dialog" role="dialog" aria-modal="true" aria-labelledby="af-title">
+<div style="display: flex; align-items: center; justify-content: space-between; padding: 16px 16px 0 24px;">
+<h2 id="af-title" style="margin: 0; font-size: 14px; line-height: 20px; font-weight: 500;">Add feed</h2>
+<button class="hk-iconbtn" aria-label="Close (Esc)"><svg width="16" height="16" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.close}}"></path></svg></button>
+</div>
+<div style="padding: 16px 24px 24px; display: flex; flex-direction: column; gap: 16px;">
+<div style="display: flex; flex-direction: column; gap: 8px;">
+<label for="af-url" style="font-size: 13px; line-height: 20px; font-weight: 500; color: var(--text-primary);">Site or feed URL</label>
+<input id="af-url" class="hk-input hk-mono is-focus" type="url" value="slowbuild.dev">
+<span style="font-size: 12px; line-height: 16px; color: var(--text-tertiary);">A blog, a newsletter archive, a feed file or a YouTube channel.</span>
+</div>
+
+<fieldset style="margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 8px;">
+<legend style="padding: 0 0 8px; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--text-tertiary);">Found 2 feeds on slowbuild.dev</legend>
+<label class="hk-option is-on"><input class="hk-radio" type="radio" name="feed" checked="">
+<span style="display: flex; flex-direction: column; gap: 2px; min-width: 0;">
+<span style="font-size: 13px; line-height: 20px; font-weight: 500; color: var(--text-primary);">Slow Build · All posts</span>
+<span class="hk-mono" style="color: var(--text-tertiary);">slowbuild.dev/atom.xml · Atom</span>
+<span style="font-size: 12px; line-height: 16px; color: var(--text-tertiary);">About 3 posts a month · last one 4 days ago</span>
+</span></label>
+<label class="hk-option"><input class="hk-radio" type="radio" name="feed">
+<span style="display: flex; flex-direction: column; gap: 2px; min-width: 0;">
+<span style="font-size: 13px; line-height: 20px; font-weight: 500; color: var(--text-primary);">Slow Build · Short notes</span>
+<span class="hk-mono" style="color: var(--text-tertiary);">slowbuild.dev/notes/rss.xml · RSS</span>
+<span style="font-size: 12px; line-height: 16px; color: var(--text-tertiary);">About 12 posts a month · last one yesterday</span>
+</span></label>
+</fieldset>
+
+<div style="display: flex; flex-direction: column; gap: 4px; padding: 12px 0 0; border-top: 1px solid var(--border);">
+<span style="font-size: 12px; line-height: 16px; font-weight: 500; color: var(--text-tertiary); padding-bottom: 4px;">Latest posts</span>
+<sc-for list="{{preview}}" as="p" hint-placeholder-count="3">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 28px;">
+<span style="display: inline-flex; align-items: center; gap: 8px; min-width: 0; font-size: 13px; line-height: 20px; color: var(--text-secondary);"><svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="var(--text-tertiary)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: 0 0 auto;"><path d="{{icons.rss}}"></path></svg><span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{p.title}}</span></span>
+<span style="font-size: 12px; line-height: 16px; color: var(--text-tertiary); white-space: nowrap;">{{p.date}}</span>
+</div>
+</sc-for>
+</div>
+
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; align-items: center; padding-top: 12px; border-top: 1px solid var(--border);">
+<span style="display: flex; flex-direction: column; gap: 2px;">
+<span style="font-size: 13px; line-height: 20px; font-weight: 500; color: var(--text-primary);">New posts go to</span>
+<span style="font-size: 12px; line-height: 16px; color: var(--text-tertiary);">Feeds is a stream to skim. Save what’s worth keeping.</span>
+</span>
+<button class="hk-select" aria-label="New posts go to: Feeds">Feeds<svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="var(--text-tertiary)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.chevronDown}}"></path></svg></button>
+</div>
+</div>
+<div style="display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 16px 24px; border-top: 1px solid var(--border);">
+<button class="hk-btn">Cancel</button>
+<button class="hk-primary">Subscribe</button>
+</div>
+</section>
+
+<section class="hk-dialog" role="dialog" aria-modal="true" aria-labelledby="af2-title">
+<div style="display: flex; align-items: center; justify-content: space-between; padding: 16px 16px 0 24px;">
+<h2 id="af2-title" style="margin: 0; font-size: 14px; line-height: 20px; font-weight: 500;">Add feed</h2>
+<button class="hk-iconbtn" aria-label="Close (Esc)"><svg width="16" height="16" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.close}}"></path></svg></button>
+</div>
+<div style="padding: 16px 24px 24px; display: flex; flex-direction: column; gap: 16px;">
+<div style="display: flex; flex-direction: column; gap: 8px;">
+<label for="af2-url" style="font-size: 13px; line-height: 20px; font-weight: 500; color: var(--text-primary);">Site or feed URL</label>
+<input id="af2-url" class="hk-input hk-mono is-error" type="url" value="https://acme-tools.com/blog/launch-week" aria-invalid="true" aria-describedby="af2-err">
+<div id="af2-err" style="display: flex; align-items: flex-start; gap: 8px;">
+<span style="display: inline-flex; color: var(--danger); padding-top: 1px;"><svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.alert}}"></path></svg></span>
+<span style="display: flex; flex-direction: column; gap: 4px;">
+<span style="font-size: 12px; line-height: 16px; color: var(--danger);">No feed found at this address.</span>
+<span style="font-size: 12px; line-height: 16px; color: var(--text-tertiary);">Hako checked the page’s feed links and the usual paths: <span class="hk-mono">/feed</span>, <span class="hk-mono">/rss.xml</span>, <span class="hk-mono">/atom.xml</span>.</span>
+</span>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border);">
+<span style="font-size: 12px; line-height: 16px; font-weight: 500; color: var(--text-tertiary);">You can</span>
+<button class="hk-btn" style="justify-content: flex-start;"><svg width="16" height="16" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.search}}"></path></svg>Look on the homepage instead<span class="hk-mono" style="color: var(--text-tertiary);">acme-tools.com</span></button>
+<button class="hk-btn" style="justify-content: flex-start;"><svg width="16" height="16" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.inbox}}"></path></svg>Save this page to Inbox</button>
+</div>
+</div>
+<div style="display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 16px 24px; border-top: 1px solid var(--border);">
+<button class="hk-btn">Cancel</button>
+<button class="hk-primary" disabled="">Subscribe</button>
+</div>
+</section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;light&quot;,&quot;dark&quot;],&quot;default&quot;:&quot;light&quot;},&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:900}}">
+class Component extends DCLogic {
+  renderVals() {
+    var theme = this.props.theme ?? 'light';
+    return {
+      themeClass: theme === 'dark' ? 'hk-dark' : 'hk-light',
+      icons: {
+        close: 'M6 6l12 12 M18 6L6 18',
+        rss: 'M5 19h.01 M5 12a7 7 0 0 1 7 7 M5 5a14 14 0 0 1 14 14',
+        chevronDown: 'M6 9l6 6 6-6',
+        alert: 'M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z M12 8v5 M12 16h.01',
+        search: 'M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14z M20 20l-4-4',
+        inbox: 'M3 13h5l1.5 3h5l1.5-3h5 M3 13l2.5-8h13L21 13v6H3z'
+      },
+      preview: [
+        { title: 'Why I stopped writing migrations by hand', date: 'Nov 14' },
+        { title: 'A year of running everything on one small server', date: 'Nov 2' },
+        { title: 'Plain text is still the best file format', date: 'Oct 21' }
+      ]
+    };
+  }
+}
+</script>
+
+
+</body></html>

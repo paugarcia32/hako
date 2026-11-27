@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en"><head><style data-dc-design-system-vars="">@layer{:root{--bg-app:#fafafa;--bg-surface:#ffffff;--bg-hover:#f2f2f2;--bg-raised:#ffffff;--accent-soft:#edf2f7;--border:#ebebeb;--border-strong:#d9d9d9;--border-control:#8f8f8f;--text-primary:#292929;--text-secondary:#4f4f4f;--text-tertiary:#6e6e6e;--text-faint:#a8a8a8;--bg-inverse:#292929;--text-inverse:#ffffff;--accent-ink:#2f5d8a;--accent-blue:#2563eb;--accent-indigo:#4f46e5;--accent-orange:#c2410c;--accent:#2f5d8a;--accent-hover:#244a6f;--on-accent:#ffffff;--focus-ring:#2f5d8a;--success:#15803d;--warning:#b45309;--danger:#b91c1c;--agent:#6e56cf;--overlay:#0000003d;--knob:#ffffff;--project-slate:#64748b;--project-teal:#0e9384;--project-sky:#0284c7;--project-rose:#e11d48;--project-sand:#a16207;--project-moss:#4d7c0f;--shadow-float:0 4px 16px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);--shadow-dialog:0 16px 48px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.04);--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-6:24px;--space-8:32px;--space-12:48px;--radius-sm:6px;--radius-md:8px;--radius-lg:12px;--radius-full:9999px;--row-height:36px;--control-md:32px;--control-sm:26px;--sidebar-width:240px;--panel-width:480px;--reader-measure:68ch;--icon-nav:14px;--icon-button:16px;--icon-card:20px;--duration-fast:120ms;--duration-base:180ms;--ease-out:cubic-bezier(0.16, 1, 0.3, 1);--font-sans:"Inter", system-ui, -apple-system, "Segoe UI", sans-serif;--font-mono:"JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;--text-text-xl:600 24px/32px var(--font-sans);--text-text-base-medium:500 14px/20px var(--font-sans);--text-text-base:400 14px/20px var(--font-sans);--text-text-sm-medium:500 13px/20px var(--font-sans);--text-text-sm:400 13px/20px var(--font-sans);--text-text-xs-medium:500 12px/16px var(--font-sans);--text-text-xs:400 12px/16px var(--font-sans);--text-reader-h1:600 20px/28px var(--font-sans);--text-reader-h2:600 18px/26px var(--font-sans);--text-reader-body:400 16px/1.65 var(--font-sans);--text-mono-xs:400 12px/18px var(--font-mono);}}</style>
+
+
+<meta charset="utf-8">
+<title>Hako · Background activity</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style></style>
+<style>
+body{margin:0}
+.hk{font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:-0.15px;-webkit-font-smoothing:antialiased}
+.hk *{box-sizing:border-box}
+.hk-light{--bg-app:#FAFAFA;--bg-surface:#FFFFFF;--bg-hover:#F2F2F2;--bg-raised:#FFFFFF;--accent-soft:#EDF2F7;--border:#EBEBEB;--border-strong:#D9D9D9;--border-control:#8F8F8F;--text-primary:#292929;--text-secondary:#4F4F4F;--text-tertiary:#6E6E6E;--text-faint:#A8A8A8;--bg-inverse:#292929;--text-inverse:#FFFFFF;--accent:#2F5D8A;--accent-hover:#244A6F;--on-accent:#FFFFFF;--success:#15803D;--warning:#B45309;--danger:#B91C1C;--agent:#6E56CF;--project-slate:#64748B;--project-teal:#0E9384;--project-sky:#0284C7;--project-rose:#E11D48;--project-sand:#A16207;--project-moss:#4D7C0F;--shadow-float:0 4px 16px rgba(0,0,0,0.08),0 1px 2px rgba(0,0,0,0.04)}
+.hk-dark{--bg-app:#1C1C1C;--bg-surface:#232323;--bg-hover:#2A2A2A;--bg-raised:#363636;--accent-soft:#1E2833;--border:#2E2E2E;--border-strong:#3D3D3D;--border-control:#6E6E6E;--text-primary:#E8E8E8;--text-secondary:#B4B4B4;--text-tertiary:#919191;--text-faint:#5C5C5C;--bg-inverse:#E8E8E8;--text-inverse:#232323;--accent:#8DB4DB;--accent-hover:#A9C7E5;--on-accent:#0F1115;--success:#4ADE80;--warning:#FBBF24;--danger:#F87171;--agent:#A99BF0;--project-slate:#94A3B8;--project-teal:#2DD4BF;--project-sky:#38BDF8;--project-rose:#FB7185;--project-sand:#EAB308;--project-moss:#84CC16;--shadow-float:0 4px 16px rgba(0,0,0,0.40),0 1px 2px rgba(0,0,0,0.30)}
+.hk a{color:var(--accent)}
+.hk :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hk-mono{font-family:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;letter-spacing:0;font-size:12px;line-height:18px}
+.hk-label{font-size:12px;line-height:16px;font-weight:500;color:var(--text-tertiary)}
+.hk-nav{display:flex;align-items:center;gap:8px;width:100%;height:32px;padding:0 8px;border:0;background:transparent;border-radius:8px;color:var(--text-secondary);text-decoration:none;font:inherit;font-size:13px;line-height:20px;text-align:left;cursor:pointer}
+.hk .hk-nav{color:var(--text-secondary)}
+.hk-nav:hover{background:var(--bg-hover);color:var(--text-primary)}
+.hk .hk-nav.is-active{background:var(--bg-hover);color:var(--text-primary);font-weight:500}
+.hk-nav-label{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hk-count{font-size:12px;line-height:16px;font-weight:400;color:var(--text-tertiary)}
+.hk-iconbtn{width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;border:0;padding:0;background:transparent;color:var(--text-secondary);border-radius:6px;cursor:pointer}
+.hk-iconbtn:hover{background:var(--bg-hover);color:var(--text-primary)}
+.hk-btn{height:32px;padding:0 12px;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--border-strong);background:var(--bg-surface);color:var(--text-secondary);border-radius:8px;font:inherit;font-size:13px;font-weight:500;cursor:pointer}
+.hk-btn:hover{background:var(--bg-hover);color:var(--text-primary)}
+.hk-btn-sm{height:26px;padding:0 8px;gap:4px;border-radius:6px;font-size:12px}
+.hk-ghost{height:26px;padding:0 8px;display:inline-flex;align-items:center;gap:4px;border:0;background:transparent;color:var(--text-secondary);border-radius:6px;font:inherit;font-size:12px;font-weight:500;cursor:pointer}
+.hk-ghost:hover{background:var(--bg-hover);color:var(--text-primary)}
+.hk-primary{height:32px;padding:0 16px 0 12px;display:inline-flex;align-items:center;gap:8px;border:0;background:var(--accent);color:var(--on-accent);border-radius:9999px;font:inherit;font-size:13px;font-weight:500;cursor:pointer}
+.hk-kbd{display:inline-flex;align-items:center;height:18px;padding:0 4px;border:1px solid var(--border-strong);border-radius:6px;background:var(--bg-surface);color:var(--text-tertiary);font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;font-size:12px;line-height:18px;letter-spacing:0}
+.hk-seg{display:inline-flex;padding:2px;gap:2px;background:var(--bg-hover);border-radius:9999px}
+.hk-seg-opt{height:28px;padding:0 12px;display:inline-flex;align-items:center;gap:8px;border:0;background:transparent;border-radius:9999px;color:var(--text-secondary);font:inherit;font-size:13px;font-weight:500;cursor:pointer}
+.hk-seg-opt.is-on{background:var(--bg-raised);color:var(--text-primary)}
+.hk-row{position:relative;display:flex;align-items:center;gap:12px;height:36px;padding:0 12px;border-radius:8px}
+.hk-row:hover{background:var(--bg-hover)}
+.hk .hk-title{color:var(--text-primary);text-decoration:none;font-size:13px;line-height:20px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.hk .hk-url{color:var(--text-tertiary);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.hk-meta{font-size:12px;line-height:16px;color:var(--text-tertiary);white-space:nowrap}
+.hk-danger-meta{color:var(--danger)}
+.hk-dot{width:8px;height:8px;border-radius:9999px;flex:0 0 auto}
+.hk-pop{position:absolute;left:12px;bottom:92px;z-index:3;width:400px;max-width:calc(100vw - 24px);background:var(--bg-surface);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow-float);display:flex;flex-direction:column}
+.hk-job{display:grid;grid-template-columns:16px minmax(0,1fr) auto;column-gap:8px;align-items:start;padding:8px 12px;border-radius:8px}
+.hk-job:hover{background:var(--bg-hover)}
+.hk-bar{height:4px;border-radius:9999px;background:var(--bg-hover);overflow:hidden}
+.hk-toast{position:absolute;left:50%;bottom:32px;transform:translateX(-50%);z-index:2;display:flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;background:var(--bg-surface);border:1px solid var(--border);border-radius:8px;box-shadow:var(--shadow-float);white-space:nowrap}
+.hk-spin{animation:hk-spin 1s linear infinite;transform-origin:50% 50%}
+@keyframes hk-spin{to{transform:rotate(360deg)}}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media (prefers-reduced-motion:reduce){.hk-spin{animation-duration:3s}}
+</style>
+</helmet>
+<div class="hk {{themeClass}}" style="position: relative; display: flex; flex-wrap: wrap; min-height: 100vh; background: var(--bg-app); color: var(--text-primary);">
+
+<nav aria-label="Main" style="position: relative; flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 16px; padding: 16px 12px; background: var(--bg-app);">
+<div style="display: flex; align-items: center; justify-content: space-between; height: 32px; padding: 0 8px;">
+<span style="font-size: 14px; line-height: 20px; font-weight: 600; color: var(--text-primary);">Hako</span>
+<button class="hk-iconbtn" aria-label="Add item (N)" title="Add item · N"><svg width="16" height="16" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.plus}}"></path></svg></button>
+</div>
+<button class="hk-btn" style="width: 100%; justify-content: flex-start; padding: 0 8px; font-weight: 400; color: var(--text-tertiary); border-color: var(--border);">
+<svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.search}}"></path></svg>
+<span style="flex: 1 1 auto; text-align: left;">Search or jump to…</span>
+<span class="hk-kbd">⌘K</span>
+</button>
+<div style="display: flex; flex-direction: column; gap: 2px;">
+<sc-for list="{{nav}}" as="item" hint-placeholder-count="3">
+<a href="#" class="{{item.cls}}"><svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{item.icon}}"></path></svg><span class="hk-nav-label">{{item.label}}</span><span class="hk-count">{{item.count}}</span></a>
+</sc-for>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px;">
+<div style="display: flex; align-items: center; justify-content: space-between; height: 24px; padding: 0 4px 0 8px;"><span class="hk-label">Smart views</span><button class="hk-iconbtn" aria-label="New smart view"><svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.plus}}"></path></svg></button></div>
+<sc-for list="{{smartViews}}" as="item" hint-placeholder-count="3">
+<a href="#" class="hk-nav" title="{{item.query}}"><svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.smart}}"></path></svg><span class="hk-nav-label">{{item.label}}</span><span class="hk-count">{{item.count}}</span></a>
+</sc-for>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px;">
+<div style="display: flex; align-items: center; justify-content: space-between; height: 24px; padding: 0 4px 0 8px;"><span class="hk-label">Projects</span><button class="hk-iconbtn" aria-label="New project"><svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.plus}}"></path></svg></button></div>
+<sc-for list="{{projects}}" as="item" hint-placeholder-count="4">
+<a href="#" class="hk-nav"><span style="width: 14px; height: 14px; display: inline-flex; align-items: center; justify-content: center;"><span class="hk-dot" style="background: {{item.color}};"></span></span><span class="hk-nav-label">{{item.label}}</span><span class="hk-count">{{item.count}}</span></a>
+</sc-for>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px;">
+<div style="display: flex; align-items: center; justify-content: space-between; height: 24px; padding: 0 4px 0 8px;"><span class="hk-label">Tags</span><button class="hk-iconbtn" aria-label="Collapse tags" aria-expanded="true"><svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.chevronDown}}"></path></svg></button></div>
+<sc-for list="{{tags}}" as="item" hint-placeholder-count="5">
+<a href="#" class="hk-nav"><svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.tag}}"></path></svg><span class="hk-nav-label">{{item.label}}</span><span class="hk-count">{{item.count}}</span></a>
+</sc-for>
+<button class="hk-nav" style="color: var(--text-tertiary);"><span style="width: 14px;"></span><span class="hk-nav-label">Show all 29 tags</span></button>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px;">
+<div style="display: flex; align-items: center; justify-content: space-between; height: 24px; padding: 0 4px 0 8px;"><span class="hk-label">Feeds</span><button class="hk-iconbtn" aria-label="Add feed"><svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.plus}}"></path></svg></button></div>
+<sc-for list="{{feeds}}" as="item" hint-placeholder-count="5">
+<a href="#" class="hk-nav"><svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{item.icon}}"></path></svg><span class="hk-nav-label">{{item.label}}</span>
+<sc-if value="{{item.failed}}" hint-placeholder-val="{{false}}"><span title="Refresh failed: 404 Not Found" style="display: inline-flex; color: var(--danger);"><svg role="img" aria-label="Refresh failed" width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="{{icons.alert}}"></path></svg></span></sc-if>
+<sc-if value="{{item.ok}}" hint-placeholder-val="{{true}}"><span class="hk-count">{{item.count}}</span></sc-if>
+</a>
+</sc-for>
+</div>
+<div style="flex: 1 1 auto;"></div>
+<div style="display: flex; flex-direction: column; gap: 2px; padding-top: 8px; border-top: 1px solid var(--border);">
+<button class="hk-nav is-active" aria-expanded="true" aria-controls="activity" aria-label="Background activity: fetching 4 items, 2 failed">
+<svg class="hk-spin" width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="var(--warning)" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="{{icons.spinner}}"></path></svg>
+<span class="hk-nav-label">Fetching 4 items…</span>
+<span style="font-size: 12px; line-height: 16px; font-weight: 400; color: var(--danger);">2 failed</span>
+</button>
+<a href="#" class="hk-nav"><svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.settings}}"></path></svg><span class="hk-nav-label">Settings</span></a>
+</div>
+
+<section id="activity" class="hk-pop" role="dialog" aria-label="Background activity">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 12px 8px 16px;">
+<h2 style="margin: 0; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--text-primary);">Background activity</h2>
+<div style="display: flex; align-items: center; gap: 4px;">
+<button class="hk-ghost"><svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.retry}}"></path></svg>Retry failed</button>
+<button class="hk-iconbtn" aria-label="Close (Esc)"><svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.close}}"></path></svg></button>
+</div>
+</div>
+
+<div style="padding: 0 4px 8px; display: flex; flex-direction: column;">
+<h3 class="hk-label" style="margin: 0; padding: 8px 12px 4px;">In progress · 4</h3>
+<sc-for list="{{running}}" as="j" hint-placeholder-count="4">
+<div class="hk-job">
+<span style="display: inline-flex; padding-top: 2px;"><sc-if value="{{j.spinning}}" hint-placeholder-val="{{true}}"><svg class="hk-spin" role="img" aria-label="Running" width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="var(--warning)" stroke-width="1.8" stroke-linecap="round"><path d="{{icons.spinner}}"></path></svg></sc-if><sc-if value="{{j.queued}}" hint-placeholder-val="{{false}}"><svg role="img" aria-label="Queued" width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="var(--text-faint)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="{{icons.clock}}"></path></svg></sc-if></span>
+<div style="min-width: 0; display: flex; flex-direction: column; gap: 4px;">
+<span class="hk-mono" style="color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{j.url}}</span>
+<span style="font-size: 12px; line-height: 16px; color: var(--text-tertiary);">{{j.step}}</span>
+<sc-if value="{{j.hasBar}}" hint-placeholder-val="{{false}}"><div class="hk-bar" role="progressbar" aria-valuenow="{{j.pct}}" aria-valuemin="0" aria-valuemax="100" aria-label="Progress"><div style="width: {{j.pct}}%; height: 4px; background: var(--text-tertiary);"></div></div></sc-if>
+</div>
+<span class="hk-meta" style="padding-top: 1px;">{{j.time}}</span>
+</div>
+</sc-for>
+
+<h3 class="hk-label" style="margin: 0; padding: 12px 12px 4px; border-top: 1px solid var(--border); margin-top: 4px;">Failed · 2</h3>
+<sc-for list="{{failed}}" as="j" hint-placeholder-count="2">
+<div class="hk-job" style="align-items: center;">
+<span style="display: inline-flex; color: var(--danger);"><svg role="img" aria-label="Failed" width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="{{icons.alert}}"></path></svg></span>
+<div style="min-width: 0; display: flex; flex-direction: column; gap: 4px;">
+<span class="hk-mono" style="color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{j.url}}</span>
+<span style="font-size: 12px; line-height: 16px; color: var(--danger);">{{j.reason}}</span>
+</div>
+<button class="hk-btn hk-btn-sm"><svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.retry}}"></path></svg>Retry</button>
+</div>
+</sc-for>
+
+<h3 class="hk-label" style="margin: 0; padding: 12px 12px 4px; border-top: 1px solid var(--border); margin-top: 4px;">Done · last hour</h3>
+<sc-for list="{{done}}" as="j" hint-placeholder-count="2">
+<div class="hk-job" style="align-items: center;">
+<span style="display: inline-flex; color: var(--success);"><svg role="img" aria-label="Done" width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{icons.check}}"></path></svg></span>
+<span style="min-width: 0; font-size: 13px; line-height: 20px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{j.title}}</span>
+<span class="hk-meta">{{j.time}}</span>
+</div>
+</sc-for>
+</div>
+<div style="padding: 8px 16px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;">
+<span class="hk-meta">2 workers · queue is local to this server</span>
+<a href="#" style="font-size: 12px; line-height: 16px; text-decoration: none;">View all jobs</a>
+</div>
+</section>
+</nav>
+
+<main style="position: relative; flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; background: var(--bg-surface); border-left: 1px solid var(--border);">
+<header style="padding: 48px 32px 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;">
+<div style="display: flex; align-items: baseline; gap: 12px;">
+<h1 style="margin: 0; font-size: 24px; line-height: 32px; font-weight: 600; letter-spacing: -0.15px; color: var(--text-primary);">Inbox</h1>
+<span style="font-size: 14px; line-height: 20px; color: var(--text-tertiary);">13 items</span>
+</div>
+<div class="hk-seg" role="group" aria-label="View">
+<button class="hk-seg-opt is-on" aria-pressed="true"><svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.list}}"></path></svg>List</button>
+<button class="hk-seg-opt" aria-pressed="false"><svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.board}}"></path></svg>Board</button>
+</div>
+</header>
+<section aria-label="Items" style="padding: 24px 20px 96px; display: flex; flex-direction: column;">
+<h2 class="hk-label" style="margin: 0; padding: 16px 12px 8px;">Today</h2>
+<sc-for list="{{rows}}" as="item" hint-placeholder-count="8">
+<div class="hk-row">
+<span style="display: inline-flex; flex: 0 0 auto; color: var(--text-tertiary);"><svg role="img" aria-label="{{item.typeLabel}}" width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="{{item.icon}}"></path></svg></span>
+<div style="flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px;">
+<sc-if value="{{item.isUrl}}" hint-placeholder-val="{{false}}"><a href="#" class="hk-url hk-mono">{{item.url}}</a></sc-if>
+<sc-if value="{{item.hasTitle}}" hint-placeholder-val="{{true}}"><a href="#" class="hk-title">{{item.title}}</a></sc-if>
+<span class="{{item.metaClass}}">{{item.meta}}</span>
+</div>
+<div style="flex: 0 0 128px; display: flex; align-items: center; gap: 8px;">
+<sc-if value="{{item.project}}" hint-placeholder-val="{{false}}"><span class="hk-dot" style="background: {{item.projectColor}};"></span><span style="font-size: 12px; line-height: 16px; color: var(--text-secondary);">{{item.project}}</span></sc-if>
+</div>
+<span class="hk-meta" style="flex: 0 0 64px; text-align: right;">{{item.date}}</span>
+<span style="flex: 0 0 16px; display: inline-flex; justify-content: center;">
+<sc-if value="{{item.pending}}" hint-placeholder-val="{{false}}"><svg class="hk-spin" role="img" aria-label="Fetching" width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="var(--warning)" stroke-width="1.8" stroke-linecap="round"><path d="{{icons.spinner}}"></path></svg></sc-if>
+<sc-if value="{{item.queued}}" hint-placeholder-val="{{false}}"><svg role="img" aria-label="Queued" width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="var(--text-faint)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="{{icons.clock}}"></path></svg></sc-if>
+<sc-if value="{{item.failed}}" hint-placeholder-val="{{false}}"><span style="display: inline-flex; color: var(--danger);"><svg role="img" aria-label="Fetch failed" width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="{{icons.alert}}"></path></svg></span></sc-if>
+</span>
+</div>
+</sc-for>
+</section>
+
+<div class="hk-toast" role="status">
+<svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.check}}"></path></svg>
+<span style="font-size: 13px; line-height: 20px; color: var(--text-primary);">Saved to Inbox</span>
+<span class="hk-mono" style="color: var(--text-tertiary); max-width: 220px; overflow: hidden; text-overflow: ellipsis;">arxiv.org/pdf/2405.11963</span>
+<span style="width: 4px;"></span>
+<button class="hk-ghost">Undo</button>
+<button class="hk-ghost">Open</button>
+<button class="hk-iconbtn" aria-label="Dismiss"><svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.close}}"></path></svg></button>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;light&quot;,&quot;dark&quot;],&quot;default&quot;:&quot;light&quot;},&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:1080}}">
+class Component extends DCLogic {
+  renderVals() {
+    var theme = this.props.theme ?? 'light';
+    var I = {
+      inbox: 'M3 13h5l1.5 3h5l1.5-3h5 M3 13l2.5-8h13L21 13v6H3z',
+      all: 'M12 3l9 5-9 5-9-5z M3 12.5l9 5 9-5 M3 16.5l9 5 9-5',
+      archive: 'M3 4h18v4H3z M5 8v12h14V8 M10 12h4',
+      search: 'M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14z M20 20l-4-4',
+      smart: 'M4 5h16l-6 8v6l-4-2v-4z',
+      tag: 'M3 12V4h8l10 10-8 8z M8 7a1 1 0 1 0 0 2 1 1 0 1 0 0-2z',
+      rss: 'M5 19h.01 M5 12a7 7 0 0 1 7 7 M5 5a14 14 0 0 1 14 14',
+      settings: 'M4 7h10 M18 7h2 M16 5v4 M4 17h4 M12 17h8 M10 15v4',
+      article: 'M6 3h9l4 4v14H6z M14 3v5h5 M9 12h7 M9 16h7',
+      video: 'M3 6h18v12H3z M10 9.5v5l4.5-2.5z',
+      pdf: 'M6 3h9l4 4v14H6z M14 3v5h5 M9 18v-5h2a1.5 1.5 0 0 1 0 3H9',
+      tweet: 'M4 5h16v11h-9l-5 4v-4H4z',
+      link: 'M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1 M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1',
+      alert: 'M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z M12 8v5 M12 16h.01',
+      spinner: 'M12 3a9 9 0 1 0 9 9',
+      clock: 'M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z M12 7v5l3 2',
+      check: 'M5 12.5l4.5 4.5L19 7',
+      plus: 'M12 5v14 M5 12h14',
+      list: 'M9 6h11 M9 12h11 M9 18h11 M4.5 6h.01 M4.5 12h.01 M4.5 18h.01',
+      board: 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z',
+      chevronDown: 'M6 9l6 6 6-6',
+      close: 'M6 6l12 12 M18 6L6 18',
+      retry: 'M20 12a8 8 0 1 1-2.34-5.66 M20 4v4h-4'
+    };
+    var P = { hako: 'var(--project-teal)', infra: 'var(--project-slate)', 'reading-group': 'var(--project-rose)', 'home-lab': 'var(--project-moss)' };
+    var row = function (o) {
+      return {
+        icon: I[o.type], typeLabel: o.typeLabel,
+        isUrl: !!o.url, hasTitle: !o.url, url: o.url || '', title: o.title || '',
+        meta: o.meta || '', metaClass: o.state === 'failed' ? 'hk-meta hk-danger-meta' : 'hk-meta',
+        project: o.project || '', projectColor: P[o.project] || '', date: o.date,
+        pending: o.state === 'pending', queued: o.state === 'queued', failed: o.state === 'failed'
+      };
+    };
+    return {
+      themeClass: theme === 'dark' ? 'hk-dark' : 'hk-light',
+      icons: I,
+      nav: [
+        { label: 'Inbox', count: '13', icon: I.inbox, cls: 'hk-nav is-active' },
+        { label: 'All', count: '1,287', icon: I.all, cls: 'hk-nav' },
+        { label: 'Archive', count: '1,017', icon: I.archive, cls: 'hk-nav' }
+      ],
+      smartViews: [
+        { label: 'Rust videos to watch', count: '7', query: 'tag:rust type:video status:inbox' },
+        { label: 'Papers to read', count: '12', query: 'type:pdf status:inbox' },
+        { label: 'Added by agents', count: '31', query: 'origin:agent' }
+      ],
+      projects: [
+        { label: 'hako', count: '23', color: P.hako },
+        { label: 'infra', count: '41', color: P.infra },
+        { label: 'reading-group', count: '9', color: P['reading-group'] },
+        { label: 'home-lab', count: '12', color: P['home-lab'] }
+      ],
+      tags: [
+        { label: 'rust', count: '87' }, { label: 'self-hosting', count: '54' }, { label: 'databases', count: '38' },
+        { label: 'search', count: '26' }, { label: 'ai-agents', count: '21' }
+      ],
+      feeds: [
+        { label: 'All feeds', count: '18', icon: I.rss, ok: true, failed: false },
+        { label: 'Fieldnotes', count: '4', icon: I.rss, ok: true, failed: false },
+        { label: 'Julia Evans', count: '2', icon: I.rss, ok: true, failed: false },
+        { label: 'Jeff Geerling', count: '3', icon: I.video, ok: true, failed: false },
+        { label: 'Kernel Weekly', count: '', icon: I.rss, ok: false, failed: true }
+      ],
+      running: [
+        { url: 'https://arxiv.org/pdf/2405.11963', step: 'Queued · starts after the current 2', time: 'now', spinning: false, queued: true, hasBar: false, pct: 0 },
+        { url: 'https://www.youtube.com/watch?v=Jx9VvB2fQ0E', step: 'Downloading transcript', time: '12s', spinning: true, queued: false, hasBar: true, pct: 40 },
+        { url: 'https://brandur.org/postgres-queues', step: 'Extracting text', time: '4s', spinning: true, queued: false, hasBar: false, pct: 0 },
+        { url: 'https://jvns.ca/blog/2026/11/dns-debugging', step: 'Retrying (2 of 3) · timed out after 30s', time: '1m', spinning: true, queued: false, hasBar: false, pct: 0 }
+      ],
+      failed: [
+        { url: 'https://medium.com/@platform-notes/zero-downtime-postgres-upgrades', reason: '403 Forbidden · the site blocked the fetch' },
+        { url: 'https://wiki.home.lan/runbooks/backup.pdf', reason: 'DNS lookup failed for wiki.home.lan' }
+      ],
+      done: [
+        { title: 'Local-first software: you own your data, in spite of the cloud', time: '24m' },
+        { title: 'Full-text search in Rust with Tantivy · transcript 38:12', time: '2h' }
+      ],
+      rows: [
+        row({ type: 'link', typeLabel: 'Link', url: 'https://arxiv.org/pdf/2405.11963', meta: 'Queued', date: 'Just now', state: 'queued' }),
+        row({ type: 'link', typeLabel: 'Link', url: 'https://www.youtube.com/watch?v=Jx9VvB2fQ0E', meta: 'Fetching…', date: 'Just now', state: 'pending' }),
+        row({ type: 'link', typeLabel: 'Link', url: 'https://brandur.org/postgres-queues', meta: 'Fetching…', date: '1m ago', state: 'pending' }),
+        row({ type: 'link', typeLabel: 'Link', url: 'https://jvns.ca/blog/2026/11/dns-debugging', meta: 'Retrying (2 of 3)', date: '3m ago', state: 'pending' }),
+        row({ type: 'link', typeLabel: 'Link', url: 'https://wiki.home.lan/runbooks/backup.pdf', meta: 'DNS lookup failed', project: 'home-lab', date: '6m ago', state: 'failed' }),
+        row({ type: 'article', typeLabel: 'Article', title: 'Local-first software: you own your data, in spite of the cloud', meta: 'inkandswitch.com', project: 'hako', date: '24m ago' }),
+        row({ type: 'video', typeLabel: 'Video', title: 'Full-text search in Rust with Tantivy', meta: 'youtube.com · 38:12', project: 'hako', date: '2h ago' }),
+        row({ type: 'pdf', typeLabel: 'PDF', title: 'Hybrid retrieval: combining BM25 and dense embeddings', meta: 'arxiv.org · 14 pages', date: '3h ago' }),
+        row({ type: 'tweet', typeLabel: 'Tweet', title: 'Every self-hosted app eventually turns into a backup problem.', meta: 'x.com', date: '5h ago' }),
+        row({ type: 'link', typeLabel: 'Link', url: 'https://medium.com/@platform-notes/zero-downtime-postgres-upgrades', meta: '403 Forbidden', project: 'infra', date: 'Yesterday', state: 'failed' })
+      ]
+    };
+  }
+}
+</script>
+
+
+</body></html>

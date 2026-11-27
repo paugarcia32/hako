@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en"><head><style data-dc-design-system-vars="">@layer{:root{--bg-app:#fafafa;--bg-surface:#ffffff;--bg-hover:#f2f2f2;--bg-raised:#ffffff;--accent-soft:#edf2f7;--border:#ebebeb;--border-strong:#d9d9d9;--border-control:#8f8f8f;--text-primary:#292929;--text-secondary:#4f4f4f;--text-tertiary:#6e6e6e;--text-faint:#a8a8a8;--bg-inverse:#292929;--text-inverse:#ffffff;--accent-ink:#2f5d8a;--accent-blue:#2563eb;--accent-indigo:#4f46e5;--accent-orange:#c2410c;--accent:#2f5d8a;--accent-hover:#244a6f;--on-accent:#ffffff;--focus-ring:#2f5d8a;--success:#15803d;--warning:#b45309;--danger:#b91c1c;--agent:#6e56cf;--overlay:#0000003d;--knob:#ffffff;--project-slate:#64748b;--project-teal:#0e9384;--project-sky:#0284c7;--project-rose:#e11d48;--project-sand:#a16207;--project-moss:#4d7c0f;--shadow-float:0 4px 16px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);--shadow-dialog:0 16px 48px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.04);--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-6:24px;--space-8:32px;--space-12:48px;--radius-sm:6px;--radius-md:8px;--radius-lg:12px;--radius-full:9999px;--row-height:36px;--control-md:32px;--control-sm:26px;--sidebar-width:240px;--panel-width:480px;--reader-measure:68ch;--icon-nav:14px;--icon-button:16px;--icon-card:20px;--duration-fast:120ms;--duration-base:180ms;--ease-out:cubic-bezier(0.16, 1, 0.3, 1);--font-sans:"Inter", system-ui, -apple-system, "Segoe UI", sans-serif;--font-mono:"JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;--text-text-xl:600 24px/32px var(--font-sans);--text-text-base-medium:500 14px/20px var(--font-sans);--text-text-base:400 14px/20px var(--font-sans);--text-text-sm-medium:500 13px/20px var(--font-sans);--text-text-sm:400 13px/20px var(--font-sans);--text-text-xs-medium:500 12px/16px var(--font-sans);--text-text-xs:400 12px/16px var(--font-sans);--text-reader-h1:600 20px/28px var(--font-sans);--text-reader-h2:600 18px/26px var(--font-sans);--text-reader-body:400 16px/1.65 var(--font-sans);--text-mono-xs:400 12px/18px var(--font-mono);}}</style>
+
+
+<meta charset="utf-8">
+<title>Hako · Search</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style></style>
+<style>
+body{margin:0}
+.hk{font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:-0.15px;-webkit-font-smoothing:antialiased}
+.hk *{box-sizing:border-box}
+.hk-light{--bg-app:#FAFAFA;--bg-surface:#FFFFFF;--bg-hover:#F2F2F2;--bg-raised:#FFFFFF;--accent-soft:#EDF2F7;--border:#EBEBEB;--border-strong:#D9D9D9;--border-control:#8F8F8F;--text-primary:#292929;--text-secondary:#4F4F4F;--text-tertiary:#6E6E6E;--text-faint:#A8A8A8;--bg-inverse:#292929;--text-inverse:#FFFFFF;--accent:#2F5D8A;--accent-hover:#244A6F;--on-accent:#FFFFFF;--success:#15803D;--warning:#B45309;--danger:#B91C1C;--agent:#6E56CF;--project-slate:#64748B;--project-teal:#0E9384;--project-sky:#0284C7;--project-rose:#E11D48;--project-sand:#A16207;--project-moss:#4D7C0F;--shadow-float:0 4px 16px rgba(0,0,0,0.08),0 1px 2px rgba(0,0,0,0.04)}
+.hk-dark{--bg-app:#1C1C1C;--bg-surface:#232323;--bg-hover:#2A2A2A;--bg-raised:#363636;--accent-soft:#1E2833;--border:#2E2E2E;--border-strong:#3D3D3D;--border-control:#6E6E6E;--text-primary:#E8E8E8;--text-secondary:#B4B4B4;--text-tertiary:#919191;--text-faint:#5C5C5C;--bg-inverse:#E8E8E8;--text-inverse:#232323;--accent:#8DB4DB;--accent-hover:#A9C7E5;--on-accent:#0F1115;--success:#4ADE80;--warning:#FBBF24;--danger:#F87171;--agent:#A99BF0;--project-slate:#94A3B8;--project-teal:#2DD4BF;--project-sky:#38BDF8;--project-rose:#FB7185;--project-sand:#EAB308;--project-moss:#84CC16;--shadow-float:0 4px 16px rgba(0,0,0,0.40),0 1px 2px rgba(0,0,0,0.30)}
+.hk a{color:var(--accent)}
+.hk :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hk-mono{font-family:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;letter-spacing:0;font-size:12px;line-height:18px}
+.hk-label{font-size:12px;line-height:16px;font-weight:500;color:var(--text-tertiary)}
+.hk-nav{display:flex;align-items:center;gap:8px;width:100%;height:32px;padding:0 8px;border:0;background:transparent;border-radius:8px;color:var(--text-secondary);text-decoration:none;font:inherit;font-size:13px;line-height:20px;text-align:left;cursor:pointer}
+.hk .hk-nav{color:var(--text-secondary)}
+.hk-nav:hover{background:var(--bg-hover);color:var(--text-primary)}
+.hk .hk-nav.is-active{background:var(--bg-hover);color:var(--text-primary);font-weight:500}
+.hk-nav-label{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hk-count{font-size:12px;line-height:16px;font-weight:400;color:var(--text-tertiary)}
+.hk-iconbtn{width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;border:0;padding:0;background:transparent;color:var(--text-secondary);border-radius:6px;cursor:pointer}
+.hk-iconbtn:hover{background:var(--bg-hover);color:var(--text-primary)}
+.hk-btn{height:32px;padding:0 12px;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--border-strong);background:var(--bg-surface);color:var(--text-secondary);border-radius:8px;font:inherit;font-size:13px;font-weight:500;cursor:pointer}
+.hk-btn:hover{background:var(--bg-hover);color:var(--text-primary)}
+.hk-kbd{display:inline-flex;align-items:center;height:18px;padding:0 4px;border:1px solid var(--border-strong);border-radius:6px;background:var(--bg-surface);color:var(--text-tertiary);font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;font-size:12px;line-height:18px;letter-spacing:0}
+.hk-dot{width:8px;height:8px;border-radius:9999px;flex:0 0 auto}
+.hk-search{height:44px;width:100%;padding:0 96px 0 40px;border:1px solid var(--accent);border-radius:8px;background:var(--bg-surface);color:var(--text-primary);font:inherit;font-size:16px;letter-spacing:0}
+.hk-search:focus{outline:none}
+.hk-filter{height:28px;padding:0 8px 0 12px;display:inline-flex;align-items:center;gap:4px;border:1px solid var(--border-strong);background:var(--bg-surface);color:var(--text-secondary);border-radius:9999px;font:inherit;font-size:12px;font-weight:500;cursor:pointer}
+.hk-filter:hover{background:var(--bg-hover);color:var(--text-primary)}
+.hk-filter.is-set{background:var(--bg-hover);color:var(--text-primary);padding:0 4px 0 12px}
+.hk-filter-x{width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;border-radius:9999px}
+.hk-chip{display:inline-flex;align-items:center;height:20px;padding:0 8px;border:1px solid var(--border-strong);border-radius:6px;font-size:12px;line-height:16px;color:var(--text-secondary);white-space:nowrap}
+.hk-result{display:flex;flex-direction:column;gap:8px;padding:16px 0;border-bottom:1px solid var(--border)}
+.hk .hk-rtitle{color:var(--text-primary);text-decoration:none;font-size:14px;line-height:20px;font-weight:500}
+.hk .hk-rtitle:hover{text-decoration:underline}
+.hk .hk-passage{display:grid;grid-template-columns:56px minmax(0,1fr);column-gap:12px;padding:8px 12px;margin:0 -12px;border-radius:8px;text-decoration:none;color:var(--text-secondary)}
+.hk .hk-passage:hover{background:var(--bg-hover)}
+.hk-ref{color:var(--accent);padding-top:1px;white-space:nowrap}
+.hk-ptext{font-size:13px;line-height:20px;color:var(--text-secondary)}
+.hk-hit{font-weight:500;color:var(--text-primary)}
+.hk-spin{animation:hk-spin 1s linear infinite;transform-origin:50% 50%}
+@keyframes hk-spin{to{transform:rotate(360deg)}}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media (prefers-reduced-motion:reduce){.hk-spin{animation-duration:3s}}
+</style>
+</helmet>
+<div class="hk {{themeClass}}" style="display: flex; flex-wrap: wrap; min-height: 100vh; background: var(--bg-app); color: var(--text-primary);">
+
+<nav aria-label="Main" style="flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 16px; padding: 16px 12px; background: var(--bg-app);">
+<div style="display: flex; align-items: center; justify-content: space-between; height: 32px; padding: 0 8px;">
+<span style="font-size: 14px; line-height: 20px; font-weight: 600; color: var(--text-primary);">Hako</span>
+<button class="hk-iconbtn" aria-label="Add item (N)" title="Add item · N"><svg width="16" height="16" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.plus}}"></path></svg></button>
+</div>
+<button class="hk-btn" style="width: 100%; justify-content: flex-start; padding: 0 8px; font-weight: 500; color: var(--text-primary); border-color: var(--border-strong); background: var(--bg-hover);" aria-current="page">
+<svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.search}}"></path></svg>
+<span style="flex: 1 1 auto; text-align: left;">Search</span>
+<span class="hk-kbd">⌘K</span>
+</button>
+<div style="display: flex; flex-direction: column; gap: 2px;">
+<sc-for list="{{nav}}" as="item" hint-placeholder-count="3">
+<a href="#" class="hk-nav"><svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{item.icon}}"></path></svg><span class="hk-nav-label">{{item.label}}</span><span class="hk-count">{{item.count}}</span></a>
+</sc-for>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px;">
+<div style="display: flex; align-items: center; justify-content: space-between; height: 24px; padding: 0 4px 0 8px;"><span class="hk-label">Smart views</span><button class="hk-iconbtn" aria-label="New smart view"><svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.plus}}"></path></svg></button></div>
+<sc-for list="{{smartViews}}" as="item" hint-placeholder-count="3">
+<a href="#" class="hk-nav" title="{{item.query}}"><svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.smart}}"></path></svg><span class="hk-nav-label">{{item.label}}</span><span class="hk-count">{{item.count}}</span></a>
+</sc-for>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px;">
+<div style="display: flex; align-items: center; justify-content: space-between; height: 24px; padding: 0 4px 0 8px;"><span class="hk-label">Projects</span><button class="hk-iconbtn" aria-label="New project"><svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.plus}}"></path></svg></button></div>
+<sc-for list="{{projects}}" as="item" hint-placeholder-count="4">
+<a href="#" class="hk-nav"><span style="width: 14px; height: 14px; display: inline-flex; align-items: center; justify-content: center;"><span class="hk-dot" style="background: {{item.color}};"></span></span><span class="hk-nav-label">{{item.label}}</span><span class="hk-count">{{item.count}}</span></a>
+</sc-for>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px;">
+<div style="display: flex; align-items: center; justify-content: space-between; height: 24px; padding: 0 4px 0 8px;"><span class="hk-label">Tags</span><button class="hk-iconbtn" aria-label="Collapse tags" aria-expanded="true"><svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.chevronDown}}"></path></svg></button></div>
+<sc-for list="{{tags}}" as="item" hint-placeholder-count="5">
+<a href="#" class="hk-nav"><svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.tag}}"></path></svg><span class="hk-nav-label">{{item.label}}</span><span class="hk-count">{{item.count}}</span></a>
+</sc-for>
+<button class="hk-nav" style="color: var(--text-tertiary);"><span style="width: 14px;"></span><span class="hk-nav-label">Show all 29 tags</span></button>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px;">
+<div style="display: flex; align-items: center; justify-content: space-between; height: 24px; padding: 0 4px 0 8px;"><span class="hk-label">Feeds</span><button class="hk-iconbtn" aria-label="Add feed"><svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.plus}}"></path></svg></button></div>
+<sc-for list="{{feeds}}" as="item" hint-placeholder-count="5">
+<a href="#" class="hk-nav"><svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{item.icon}}"></path></svg><span class="hk-nav-label">{{item.label}}</span>
+<sc-if value="{{item.failed}}" hint-placeholder-val="{{false}}"><span title="Refresh failed: 404 Not Found" style="display: inline-flex; color: var(--danger);"><svg role="img" aria-label="Refresh failed" width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="{{icons.alert}}"></path></svg></span></sc-if>
+<sc-if value="{{item.ok}}" hint-placeholder-val="{{true}}"><span class="hk-count">{{item.count}}</span></sc-if>
+</a>
+</sc-for>
+</div>
+<div style="flex: 1 1 auto;"></div>
+<div style="display: flex; flex-direction: column; gap: 2px; padding-top: 8px; border-top: 1px solid var(--border);">
+<button class="hk-nav" aria-label="Background activity: fetching 1 item, 1 failed">
+<svg class="hk-spin" width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="var(--warning)" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="{{icons.spinner}}"></path></svg>
+<span class="hk-nav-label">Fetching 1 item…</span>
+<span style="font-size: 12px; line-height: 16px; color: var(--danger);">1 failed</span>
+</button>
+<a href="#" class="hk-nav"><svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.settings}}"></path></svg><span class="hk-nav-label">Settings</span></a>
+</div>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; background: var(--bg-surface); border-left: 1px solid var(--border);">
+<div style="max-width: 840px; padding: 48px 32px; display: flex; flex-direction: column; gap: 16px;">
+<h1 style="margin: 0; font-size: 24px; line-height: 32px; font-weight: 600; letter-spacing: -0.15px; color: var(--text-primary);">Search</h1>
+
+<div style="position: relative;">
+<label for="q" class="sr-only">Search everything</label>
+<span style="position: absolute; left: 14px; top: 14px; display: inline-flex; color: var(--text-tertiary);"><svg width="16" height="16" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.search}}"></path></svg></span>
+<input id="q" class="hk-search" type="search" value="how do I back up sqlite status:inbox,read" placeholder="Search text, or ask in plain words">
+<span style="position: absolute; right: 12px; top: 13px; display: inline-flex; gap: 4px;"><span class="hk-kbd">esc</span></span>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
+<button class="hk-filter" aria-label="Filter by type">Type<svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.chevronDown}}"></path></svg></button>
+<button class="hk-filter" aria-label="Filter by project">Project<svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.chevronDown}}"></path></svg></button>
+<button class="hk-filter" aria-label="Filter by tag">Tag<svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.chevronDown}}"></path></svg></button>
+<span class="hk-filter is-set"><span class="hk-mono">status:inbox,read</span><button class="hk-iconbtn hk-filter-x" aria-label="Remove status filter"><svg width="12" height="12" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.close}}"></path></svg></button></span>
+<div style="flex: 1 1 auto;"></div>
+<button class="hk-btn"><svg width="16" height="16" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.smart}}"></path></svg>Save as smart view</button>
+</div>
+
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 8px; border-bottom: 1px solid var(--border); padding-bottom: 8px;">
+<span class="hk-meta" style="font-size: 12px; line-height: 16px; color: var(--text-tertiary);">5 items · 8 passages · matched by text and meaning</span>
+<button class="hk-btn" style="height: 26px; padding: 0 8px; border: 0; font-size: 12px;">Best match<svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.chevronDown}}"></path></svg></button>
+</div>
+
+<div role="list" aria-label="Results">
+<sc-for list="{{results}}" as="r" hint-placeholder-count="5">
+<div role="listitem" class="hk-result">
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0;">
+<span style="display: inline-flex; flex: 0 0 auto; color: var(--text-tertiary);"><svg role="img" aria-label="{{r.typeLabel}}" width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="{{r.icon}}"></path></svg></span>
+<a href="#" class="hk-rtitle" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;">{{r.title}}</a>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding-left: 22px;">
+<span style="font-size: 12px; line-height: 16px; color: var(--text-tertiary);">{{r.meta}}</span>
+<sc-if value="{{r.project}}" hint-placeholder-val="{{false}}"><span style="display: inline-flex; align-items: center; gap: 8px; font-size: 12px; line-height: 16px; color: var(--text-secondary);"><span class="hk-dot" style="background: {{r.projectColor}};"></span>{{r.project}}</span></sc-if>
+<sc-for list="{{r.tags}}" as="tag" hint-placeholder-count="1"><span class="hk-chip">{{tag}}</span></sc-for>
+<sc-if value="{{r.agent}}" hint-placeholder-val="{{false}}"><span style="display: inline-flex; align-items: center; gap: 4px; font-size: 12px; line-height: 16px; color: var(--agent);"><svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.agent}}"></path></svg>Added by {{r.agent}}</span></sc-if>
+</div>
+<div style="display: flex; flex-direction: column; padding-left: 22px;">
+<sc-for list="{{r.passages}}" as="p" hint-placeholder-count="1">
+<a href="#" class="hk-passage" aria-label="Open at {{p.ref}}"><span class="hk-ref hk-mono">{{p.ref}}</span><span class="hk-ptext"><sc-for list="{{p.parts}}" as="part" hint-placeholder-count="3"><sc-if value="{{part.hit}}" hint-placeholder-val="{{false}}"><strong class="hk-hit">{{part.t}}</strong></sc-if><sc-if value="{{part.plain}}" hint-placeholder-val="{{true}}">{{part.t}}</sc-if></sc-for></span></a>
+</sc-for>
+</div>
+</div>
+</sc-for>
+</div>
+<p style="margin: 8px 0 0; font-size: 12px; line-height: 16px; color: var(--text-tertiary); display: flex; align-items: center; gap: 8px;"><span class="hk-kbd">j</span><span class="hk-kbd">k</span>move between passages <span class="hk-kbd">↵</span>open at that spot</p>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;light&quot;,&quot;dark&quot;],&quot;default&quot;:&quot;light&quot;},&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:1160}}">
+class Component extends DCLogic {
+  renderVals() {
+    var theme = this.props.theme ?? 'light';
+    var I = {
+      inbox: 'M3 13h5l1.5 3h5l1.5-3h5 M3 13l2.5-8h13L21 13v6H3z',
+      all: 'M12 3l9 5-9 5-9-5z M3 12.5l9 5 9-5 M3 16.5l9 5 9-5',
+      archive: 'M3 4h18v4H3z M5 8v12h14V8 M10 12h4',
+      search: 'M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14z M20 20l-4-4',
+      smart: 'M4 5h16l-6 8v6l-4-2v-4z',
+      tag: 'M3 12V4h8l10 10-8 8z M8 7a1 1 0 1 0 0 2 1 1 0 1 0 0-2z',
+      rss: 'M5 19h.01 M5 12a7 7 0 0 1 7 7 M5 5a14 14 0 0 1 14 14',
+      settings: 'M4 7h10 M18 7h2 M16 5v4 M4 17h4 M12 17h8 M10 15v4',
+      article: 'M6 3h9l4 4v14H6z M14 3v5h5 M9 12h7 M9 16h7',
+      video: 'M3 6h18v12H3z M10 9.5v5l4.5-2.5z',
+      pdf: 'M6 3h9l4 4v14H6z M14 3v5h5 M9 18v-5h2a1.5 1.5 0 0 1 0 3H9',
+      tweet: 'M4 5h16v11h-9l-5 4v-4H4z',
+      agent: 'M5 9h14v10H5z M12 5v4 M9 13.5h.01 M15 13.5h.01 M3 13v3 M21 13v3',
+      alert: 'M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z M12 8v5 M12 16h.01',
+      spinner: 'M12 3a9 9 0 1 0 9 9',
+      plus: 'M12 5v14 M5 12h14',
+      chevronDown: 'M6 9l6 6 6-6',
+      close: 'M6 6l12 12 M18 6L6 18'
+    };
+    var P = { hako: 'var(--project-teal)', infra: 'var(--project-slate)', 'reading-group': 'var(--project-rose)', 'home-lab': 'var(--project-moss)' };
+    // passage text: segments wrapped in [[ ]] are matches
+    var parts = function (s) {
+      return s.split(/(\[\[[^\]]+\]\])/).filter(function (x) { return x; }).map(function (x) {
+        var hit = x.indexOf('[[') === 0;
+        return { t: hit ? x.slice(2, -2) : x, hit: hit, plain: !hit };
+      });
+    };
+    var res = function (o) {
+      return {
+        icon: I[o.type], typeLabel: o.typeLabel, title: o.title, meta: o.meta,
+        project: o.project || '', projectColor: P[o.project] || '', tags: o.tags || [], agent: o.agent || '',
+        passages: o.passages.map(function (p) { return { ref: p[0], parts: parts(p[1]) }; })
+      };
+    };
+    return {
+      themeClass: theme === 'dark' ? 'hk-dark' : 'hk-light',
+      icons: I,
+      nav: [
+        { label: 'Inbox', count: '10', icon: I.inbox },
+        { label: 'All', count: '1,284', icon: I.all },
+        { label: 'Archive', count: '1,017', icon: I.archive }
+      ],
+      smartViews: [
+        { label: 'Rust videos to watch', count: '7', query: 'tag:rust type:video status:inbox' },
+        { label: 'Papers to read', count: '12', query: 'type:pdf status:inbox' },
+        { label: 'Added by agents', count: '31', query: 'origin:agent' }
+      ],
+      projects: [
+        { label: 'hako', count: '23', color: P.hako },
+        { label: 'infra', count: '41', color: P.infra },
+        { label: 'reading-group', count: '9', color: P['reading-group'] },
+        { label: 'home-lab', count: '12', color: P['home-lab'] }
+      ],
+      tags: [
+        { label: 'rust', count: '87' }, { label: 'self-hosting', count: '54' }, { label: 'databases', count: '38' },
+        { label: 'search', count: '26' }, { label: 'ai-agents', count: '21' }
+      ],
+      feeds: [
+        { label: 'All feeds', count: '18', icon: I.rss, ok: true, failed: false },
+        { label: 'Fieldnotes', count: '4', icon: I.rss, ok: true, failed: false },
+        { label: 'Julia Evans', count: '2', icon: I.rss, ok: true, failed: false },
+        { label: 'Jeff Geerling', count: '3', icon: I.video, ok: true, failed: false },
+        { label: 'Kernel Weekly', count: '', icon: I.rss, ok: false, failed: true }
+      ],
+      results: [
+        res({ type: 'rss', typeLabel: 'Feed item', title: 'Notes on running SQLite in production', meta: 'fieldnotes.dev · Yesterday', tags: ['databases', 'sqlite'], passages: [
+          ['¶ 6', 'Turn on WAL mode first. Then stream [[backups]] of the [[SQLite]] write-ahead log to object storage, so a restore loses seconds, not a day.'],
+          ['¶ 9', 'Never copy the database file while the app is writing to it. Use the [[backup]] API or VACUUM INTO and copy the result.']
+        ] }),
+        res({ type: 'pdf', typeLabel: 'PDF', title: 'SQLite: Past, Present, and Future', meta: 'vldb.org · 14 pages · Oct 3', project: 'reading-group', tags: ['databases', 'papers'], passages: [
+          ['p. 7', 'The online [[backup]] interface copies pages from a live [[database]] in small steps, so readers and writers are not blocked for long.']
+        ] }),
+        res({ type: 'video', typeLabel: 'Video', title: 'Home lab tour: Proxmox, ZFS and too many cables', meta: 'youtube.com · 24:05 · Mon', project: 'home-lab', tags: ['self-hosting'], passages: [
+          ['18:42', 'Every VM gets nightly ZFS snapshots, but the [[SQLite]] files get their own [[backup]] job, because a snapshot mid-write is not a consistent copy.'],
+          ['21:10', 'Once a month I actually [[restore]] one, otherwise I do not really know the [[backups]] work.']
+        ] }),
+        res({ type: 'article', typeLabel: 'Article', title: 'How Litestream replicates SQLite', meta: 'litestream.io · Sep 21', agent: 'research-bot', tags: ['sqlite'], passages: [
+          ['¶ 2', 'Litestream runs next to your app and continuously copies new [[WAL]] pages to S3-compatible storage. [[Restoring]] replays them onto the last snapshot.'],
+          ['¶ 11', 'Point-in-time [[restore]] lets you go back to any moment inside the retention window.']
+        ] }),
+        res({ type: 'tweet', typeLabel: 'Tweet', title: 'Every self-hosted app eventually turns into a backup problem.', meta: 'x.com · 5h ago', tags: ['self-hosting'], passages: [
+          ['Tweet', 'Every self-hosted app eventually turns into a [[backup]] problem. Plan for [[restores]] on day one, not after the first disk dies.']
+        ] })
+      ]
+    };
+  }
+}
+</script>
+
+
+</body></html>

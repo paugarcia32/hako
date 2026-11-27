@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en"><head><style data-dc-design-system-vars="">@layer{:root{--bg-app:#fafafa;--bg-surface:#ffffff;--bg-hover:#f2f2f2;--bg-raised:#ffffff;--accent-soft:#edf2f7;--border:#ebebeb;--border-strong:#d9d9d9;--border-control:#8f8f8f;--text-primary:#292929;--text-secondary:#4f4f4f;--text-tertiary:#6e6e6e;--text-faint:#a8a8a8;--bg-inverse:#292929;--text-inverse:#ffffff;--accent-ink:#2f5d8a;--accent-blue:#2563eb;--accent-indigo:#4f46e5;--accent-orange:#c2410c;--accent:#2f5d8a;--accent-hover:#244a6f;--on-accent:#ffffff;--focus-ring:#2f5d8a;--success:#15803d;--warning:#b45309;--danger:#b91c1c;--agent:#6e56cf;--overlay:#0000003d;--knob:#ffffff;--project-slate:#64748b;--project-teal:#0e9384;--project-sky:#0284c7;--project-rose:#e11d48;--project-sand:#a16207;--project-moss:#4d7c0f;--shadow-float:0 4px 16px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);--shadow-dialog:0 16px 48px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.04);--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-6:24px;--space-8:32px;--space-12:48px;--radius-sm:6px;--radius-md:8px;--radius-lg:12px;--radius-full:9999px;--row-height:36px;--control-md:32px;--control-sm:26px;--sidebar-width:240px;--panel-width:480px;--reader-measure:68ch;--icon-nav:14px;--icon-button:16px;--icon-card:20px;--duration-fast:120ms;--duration-base:180ms;--ease-out:cubic-bezier(0.16, 1, 0.3, 1);--font-sans:"Inter", system-ui, -apple-system, "Segoe UI", sans-serif;--font-mono:"JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;--text-text-xl:600 24px/32px var(--font-sans);--text-text-base-medium:500 14px/20px var(--font-sans);--text-text-base:400 14px/20px var(--font-sans);--text-text-sm-medium:500 13px/20px var(--font-sans);--text-text-sm:400 13px/20px var(--font-sans);--text-text-xs-medium:500 12px/16px var(--font-sans);--text-text-xs:400 12px/16px var(--font-sans);--text-reader-h1:600 20px/28px var(--font-sans);--text-reader-h2:600 18px/26px var(--font-sans);--text-reader-body:400 16px/1.65 var(--font-sans);--text-mono-xs:400 12px/18px var(--font-mono);}}</style>
+
+
+<meta charset="utf-8">
+<title>Hako · Settings · Import</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style></style>
+<style>
+body{margin:0}
+.hk{font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:-0.15px;-webkit-font-smoothing:antialiased}
+.hk *{box-sizing:border-box}
+.hk-light{--bg-app:#FAFAFA;--bg-surface:#FFFFFF;--bg-hover:#F2F2F2;--bg-raised:#FFFFFF;--border:#EBEBEB;--border-strong:#D9D9D9;--border-control:#8F8F8F;--text-primary:#292929;--text-secondary:#4F4F4F;--text-tertiary:#6E6E6E;--text-faint:#A8A8A8;--accent:#2F5D8A;--accent-hover:#244A6F;--on-accent:#FFFFFF;--success:#15803D;--warning:#B45309;--danger:#B91C1C;--agent:#6E56CF;--project-slate:#64748B;--project-teal:#0E9384;--project-rose:#E11D48;--project-moss:#4D7C0F}
+.hk-dark{--bg-app:#1C1C1C;--bg-surface:#232323;--bg-hover:#2A2A2A;--bg-raised:#363636;--border:#2E2E2E;--border-strong:#3D3D3D;--border-control:#6E6E6E;--text-primary:#E8E8E8;--text-secondary:#B4B4B4;--text-tertiary:#919191;--text-faint:#5C5C5C;--accent:#8DB4DB;--accent-hover:#A9C7E5;--on-accent:#0F1115;--success:#4ADE80;--warning:#FBBF24;--danger:#F87171;--agent:#A99BF0;--project-slate:#94A3B8;--project-teal:#2DD4BF;--project-rose:#FB7185;--project-moss:#84CC16}
+.hk a{color:var(--accent)}
+.hk :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hk-mono{font-family:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;letter-spacing:0;font-size:12px;line-height:18px}
+.hk-label{font-size:12px;line-height:16px;font-weight:500;color:var(--text-tertiary)}
+.hk-nav{display:flex;align-items:center;gap:8px;width:100%;height:32px;padding:0 8px;border:0;background:transparent;border-radius:8px;color:var(--text-secondary);text-decoration:none;font:inherit;font-size:13px;line-height:20px;text-align:left;cursor:pointer}
+.hk .hk-nav{color:var(--text-secondary)}
+.hk-nav:hover{background:var(--bg-hover);color:var(--text-primary)}
+.hk .hk-nav.is-active{background:var(--bg-hover);color:var(--text-primary);font-weight:500}
+.hk-nav-label{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hk-count{font-size:12px;line-height:16px;font-weight:400;color:var(--text-tertiary)}
+.hk-iconbtn{width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;border:0;padding:0;background:transparent;color:var(--text-secondary);border-radius:6px;cursor:pointer}
+.hk-iconbtn:hover{background:var(--bg-hover);color:var(--text-primary)}
+.hk-btn{height:32px;padding:0 12px;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--border-strong);background:var(--bg-surface);color:var(--text-secondary);border-radius:8px;font:inherit;font-size:13px;font-weight:500;cursor:pointer}
+.hk-btn:hover{background:var(--bg-hover);color:var(--text-primary)}
+.hk-primary{height:32px;padding:0 16px 0 12px;display:inline-flex;align-items:center;gap:8px;border:0;background:var(--accent);color:var(--on-accent);border-radius:9999px;font:inherit;font-size:13px;font-weight:500;cursor:pointer}
+.hk-primary:hover{background:var(--accent-hover)}
+.hk-select{height:32px;padding:0 8px 0 12px;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--border-control);background:var(--bg-surface);color:var(--text-primary);border-radius:6px;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+.hk-kbd{display:inline-flex;align-items:center;height:18px;padding:0 4px;border:1px solid var(--border-strong);border-radius:6px;background:var(--bg-surface);color:var(--text-tertiary);font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;font-size:12px;line-height:18px;letter-spacing:0}
+.hk-dot{width:8px;height:8px;border-radius:9999px;flex:0 0 auto}
+.hk-chip{display:inline-flex;align-items:center;height:20px;padding:0 8px;border:1px solid var(--border-strong);border-radius:6px;font-size:12px;line-height:16px;color:var(--text-secondary);white-space:nowrap}
+.hk-sub{display:flex;align-items:center;height:32px;padding:0 8px;border-radius:8px;color:var(--text-secondary);text-decoration:none;font-size:13px;line-height:20px}
+.hk .hk-sub{color:var(--text-secondary)}
+.hk-sub:hover{background:var(--bg-hover);color:var(--text-primary)}
+.hk .hk-sub.is-active{background:var(--bg-hover);color:var(--text-primary);font-weight:500}
+.hk-tabs{display:flex;gap:24px;border-bottom:1px solid var(--border)}
+.hk .hk-tab{display:inline-flex;align-items:center;gap:8px;height:40px;margin-bottom:-1px;border-bottom:2px solid transparent;font-size:13px;line-height:20px;font-weight:500;color:var(--text-tertiary);text-decoration:none}
+.hk .hk-tab.is-on{color:var(--text-primary);border-bottom-color:var(--text-primary)}
+.hk-source{display:grid;grid-template-columns:16px minmax(0,1fr);column-gap:12px;padding:12px;border:1px solid var(--border);border-radius:8px;cursor:pointer;background:var(--bg-surface)}
+.hk-source:hover{border-color:var(--border-strong)}
+.hk-source.is-on{border-color:var(--accent)}
+.hk-radio{appearance:none;width:16px;height:16px;margin:2px 0 0;border:1px solid var(--border-control);border-radius:9999px;background:var(--bg-surface)}
+.hk-radio:checked{border:5px solid var(--accent)}
+.hk-srow{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:32px;align-items:center;padding:16px 0;border-bottom:1px solid var(--border)}
+.hk-step{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:9999px;border:1px solid var(--border-strong);font-size:12px;line-height:16px;font-weight:500;color:var(--text-secondary)}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+</style>
+</helmet>
+<div class="hk {{themeClass}}" style="display: flex; flex-wrap: wrap; min-height: 100vh; background: var(--bg-app); color: var(--text-primary);">
+
+<nav aria-label="Main" style="flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 16px; padding: 16px 12px; background: var(--bg-app);">
+<div style="display: flex; align-items: center; justify-content: space-between; height: 32px; padding: 0 8px;">
+<span style="font-size: 14px; line-height: 20px; font-weight: 600; color: var(--text-primary);">Hako</span>
+<button class="hk-iconbtn" aria-label="Add item (N)" title="Add item · N"><svg width="16" height="16" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.plus}}"></path></svg></button>
+</div>
+<button class="hk-btn" style="width: 100%; justify-content: flex-start; padding: 0 8px; font-weight: 400; color: var(--text-tertiary); border-color: var(--border);">
+<svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.search}}"></path></svg>
+<span style="flex: 1 1 auto; text-align: left;">Search or jump to…</span>
+<span class="hk-kbd">⌘K</span>
+</button>
+<div style="display: flex; flex-direction: column; gap: 2px;">
+<sc-for list="{{nav}}" as="item" hint-placeholder-count="3">
+<a href="#" class="hk-nav"><svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{item.icon}}"></path></svg><span class="hk-nav-label">{{item.label}}</span><span class="hk-count">{{item.count}}</span></a>
+</sc-for>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px;">
+<div style="display: flex; align-items: center; justify-content: space-between; height: 24px; padding: 0 4px 0 8px;"><span class="hk-label">Projects</span><button class="hk-iconbtn" aria-label="New project"><svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.plus}}"></path></svg></button></div>
+<sc-for list="{{projects}}" as="item" hint-placeholder-count="4">
+<a href="#" class="hk-nav"><span style="width: 14px; height: 14px; display: inline-flex; align-items: center; justify-content: center;"><span class="hk-dot" style="background: {{item.color}};"></span></span><span class="hk-nav-label">{{item.label}}</span><span class="hk-count">{{item.count}}</span></a>
+</sc-for>
+</div>
+<sc-for list="{{collapsed}}" as="s" hint-placeholder-count="3">
+<div style="display: flex; align-items: center; justify-content: space-between; height: 24px; padding: 0 4px 0 8px;"><span class="hk-label">{{s}}</span><button class="hk-iconbtn" aria-label="Expand {{s}}" aria-expanded="false"><svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.chevronRight}}"></path></svg></button></div>
+</sc-for>
+<div style="flex: 1 1 auto;"></div>
+<div style="display: flex; flex-direction: column; gap: 2px; padding-top: 8px; border-top: 1px solid var(--border);">
+<button class="hk-nav"><svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.check}}"></path></svg><span class="hk-nav-label" style="color: var(--text-tertiary);">All fetched</span></button>
+<a href="#" class="hk-nav is-active" aria-current="page"><svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.settings}}"></path></svg><span class="hk-nav-label">Settings</span></a>
+</div>
+</nav>
+
+<nav aria-label="Settings" style="flex: 1 1 208px; max-width: 208px; min-width: 0; display: flex; flex-direction: column; gap: 16px; padding: 48px 12px 16px; background: var(--bg-surface); border-left: 1px solid var(--border);">
+<sc-for list="{{subnav}}" as="g" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 2px;">
+<span class="hk-label" style="padding: 0 8px 4px;">{{g.label}}</span>
+<sc-for list="{{g.items}}" as="i" hint-placeholder-count="2">
+<a href="#" class="{{i.cls}}">{{i.label}}<sc-if value="{{i.badge}}" hint-placeholder-val="{{false}}"><span style="margin-left: auto; font-size: 12px; line-height: 16px; font-weight: 400; color: var(--text-tertiary);">{{i.badge}}</span></sc-if></a>
+</sc-for>
+</div>
+</sc-for>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; background: var(--bg-surface); border-left: 1px solid var(--border);">
+<div style="max-width: 880px; padding: 48px 32px; display: flex; flex-direction: column; gap: 24px;">
+<div style="display: flex; flex-direction: column; gap: 4px; max-width: 600px;">
+<h1 style="margin: 0; font-size: 24px; line-height: 32px; font-weight: 600; letter-spacing: -0.15px;">Import</h1>
+<p style="margin: 0; font-size: 14px; line-height: 20px; color: var(--text-secondary);">Bring in bookmarks from your browser or another service. Nothing is saved until you start the import, and a finished import can be undone.</p>
+</div>
+
+<div class="hk-tabs" role="tablist">
+<a href="#" class="hk-tab is-on" role="tab" aria-selected="true">New import</a>
+<a href="#" class="hk-tab" role="tab" aria-selected="false">History<span style="font-weight: 400; color: var(--text-tertiary);">2</span></a>
+</div>
+
+<section style="display: flex; flex-direction: column; gap: 12px;">
+<h2 style="margin: 0; display: flex; align-items: center; gap: 8px; font-size: 14px; line-height: 20px; font-weight: 500;"><span class="hk-step">1</span>Where are they coming from?</h2>
+<fieldset style="margin: 0; padding: 0; border: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;">
+<legend class="sr-only">Source</legend>
+<sc-for list="{{sources}}" as="s" hint-placeholder-count="6">
+<label class="{{s.cls}}"><input class="hk-radio" type="radio" name="source" checked="{{s.on}}">
+<span style="display: flex; flex-direction: column; gap: 2px; min-width: 0;">
+<span style="font-size: 13px; line-height: 20px; font-weight: 500; color: var(--text-primary);">{{s.name}}</span>
+<span style="font-size: 12px; line-height: 16px; color: var(--text-tertiary);">{{s.desc}}</span>
+</span></label>
+</sc-for>
+</fieldset>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 12px;">
+<h2 style="margin: 0; display: flex; align-items: center; gap: 8px; font-size: 14px; line-height: 20px; font-weight: 500;"><span class="hk-step">2</span>Choose the file</h2>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 12px 12px 16px; border: 1px solid var(--border-strong); border-radius: 12px;">
+<span style="display: inline-flex; color: var(--text-tertiary);"><svg width="20" height="20" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.file}}"></path></svg></span>
+<div style="flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 2px;">
+<span class="hk-mono" style="color: var(--text-primary);">bookmarks_2026-11-18.html</span>
+<span style="font-size: 12px; line-height: 16px; color: var(--text-tertiary);">412 KB · Firefox format · <span style="color: var(--text-primary); font-weight: 500;">1,241 links</span> in 38 folders · 37 already in Hako</span>
+</div>
+<button class="hk-btn">Choose another file</button>
+</div>
+<p style="margin: 0; font-size: 12px; line-height: 16px; color: var(--text-tertiary);">You can also drop a file anywhere on this page.</p>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 4px;">
+<h2 style="margin: 0 0 8px; display: flex; align-items: center; gap: 8px; font-size: 14px; line-height: 20px; font-weight: 500;"><span class="hk-step">3</span>How should they land?</h2>
+
+<div class="hk-srow" style="border-top: 1px solid var(--border);">
+<div style="display: flex; flex-direction: column; gap: 2px;">
+<span style="font-size: 14px; line-height: 20px; font-weight: 500;">Folders become</span>
+<span style="font-size: 13px; line-height: 20px; color: var(--text-secondary);">Folders are usually topics, so tags fit best. Projects stay yours to create.</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding-top: 8px;">
+<sc-for list="{{folders}}" as="f" hint-placeholder-count="4"><span style="display: inline-flex; align-items: center; gap: 4px; font-size: 12px; line-height: 16px; color: var(--text-tertiary);">{{f.from}}<svg width="12" height="12" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.arrow}}"></path></svg><span class="hk-chip">{{f.to}}</span></span></sc-for>
+<a href="#" style="font-size: 12px; line-height: 16px; text-decoration: none;">Review all 38</a>
+</div>
+</div>
+<button class="hk-select" aria-label="Folders become: Tags">Tags<svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="var(--text-tertiary)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.chevronDown}}"></path></svg></button>
+</div>
+
+<div class="hk-srow">
+<div style="display: flex; flex-direction: column; gap: 2px;">
+<span style="font-size: 14px; line-height: 20px; font-weight: 500;">Status of imported items</span>
+<span style="font-size: 13px; line-height: 20px; color: var(--text-secondary);">Archive keeps 1,204 old bookmarks out of your Inbox. They are still in All and in search.</span>
+</div>
+<button class="hk-select" aria-label="Status: Archived">Archived<svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="var(--text-tertiary)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.chevronDown}}"></path></svg></button>
+</div>
+
+<div class="hk-srow">
+<div style="display: flex; flex-direction: column; gap: 2px;">
+<span style="font-size: 14px; line-height: 20px; font-weight: 500;">Duplicates</span>
+<span style="font-size: 13px; line-height: 20px; color: var(--text-secondary);">37 links are already saved. Skipping keeps your notes and tags on them as they are.</span>
+</div>
+<button class="hk-select" aria-label="Duplicates: Skip">Skip<svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="var(--text-tertiary)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.chevronDown}}"></path></svg></button>
+</div>
+
+<div class="hk-srow">
+<div style="display: flex; flex-direction: column; gap: 2px;">
+<span style="font-size: 14px; line-height: 20px; font-weight: 500;">Fetch the content</span>
+<span style="font-size: 13px; line-height: 20px; color: var(--text-secondary);">In the background, a few at a time, so your new saves go first. About 2 hours for 1,204 pages.</span>
+</div>
+<button class="hk-select" aria-label="Fetch: In the background">In the background<svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="var(--text-tertiary)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.chevronDown}}"></path></svg></button>
+</div>
+</section>
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;">
+<span style="font-size: 12px; line-height: 16px; color: var(--text-tertiary);">1,204 new items · 37 skipped · tagged <span class="hk-mono">import:2026-11-18</span> so you can find or undo them</span>
+<div style="display: flex; gap: 8px;">
+<button class="hk-btn">Cancel</button>
+<button class="hk-primary"><svg width="16" height="16" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.download}}"></path></svg>Import 1,204 bookmarks</button>
+</div>
+</div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;light&quot;,&quot;dark&quot;],&quot;default&quot;:&quot;light&quot;},&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:1240}}">
+class Component extends DCLogic {
+  renderVals() {
+    var theme = this.props.theme ?? 'light';
+    var I = {
+      inbox: 'M3 13h5l1.5 3h5l1.5-3h5 M3 13l2.5-8h13L21 13v6H3z',
+      all: 'M12 3l9 5-9 5-9-5z M3 12.5l9 5 9-5 M3 16.5l9 5 9-5',
+      archive: 'M3 4h18v4H3z M5 8v12h14V8 M10 12h4',
+      search: 'M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14z M20 20l-4-4',
+      settings: 'M4 7h10 M18 7h2 M16 5v4 M4 17h4 M12 17h8 M10 15v4',
+      check: 'M5 12.5l4.5 4.5L19 7',
+      plus: 'M12 5v14 M5 12h14',
+      chevronRight: 'M9 6l6 6-6 6',
+      chevronDown: 'M6 9l6 6 6-6',
+      arrow: 'M5 12h14 M13 6l6 6-6 6',
+      file: 'M6 3h9l4 4v14H6z M14 3v5h5 M9 13h6 M9 17h4',
+      download: 'M12 4v11 M7 10l5 5 5-5 M5 20h14'
+    };
+    var P = { hako: 'var(--project-teal)', infra: 'var(--project-slate)', 'reading-group': 'var(--project-rose)', 'home-lab': 'var(--project-moss)' };
+    var src = function (name, desc, on) { return { name: name, desc: desc, on: !!on, cls: on ? 'hk-source is-on' : 'hk-source' }; };
+    return {
+      themeClass: theme === 'dark' ? 'hk-dark' : 'hk-light',
+      icons: I,
+      nav: [
+        { label: 'Inbox', count: '10', icon: I.inbox },
+        { label: 'All', count: '1,284', icon: I.all },
+        { label: 'Archive', count: '1,017', icon: I.archive }
+      ],
+      projects: [
+        { label: 'hako', count: '23', color: P.hako },
+        { label: 'infra', count: '41', color: P.infra },
+        { label: 'reading-group', count: '9', color: P['reading-group'] },
+        { label: 'home-lab', count: '12', color: P['home-lab'] }
+      ],
+      collapsed: ['Smart views', 'Tags', 'Feeds'],
+      subnav: [
+        { label: 'Account', items: [ { label: 'Profile', cls: 'hk-sub', badge: '' }, { label: 'Appearance', cls: 'hk-sub', badge: '' } ] },
+        { label: 'Agents', items: [ { label: 'API keys', cls: 'hk-sub', badge: '4' }, { label: 'Agent activity', cls: 'hk-sub', badge: '' }, { label: 'Pending changes', cls: 'hk-sub', badge: 'Soon' } ] },
+        { label: 'Library', items: [ { label: 'Import', cls: 'hk-sub is-active', badge: '' }, { label: 'Export', cls: 'hk-sub', badge: '' } ] }
+      ],
+      sources: [
+        src('Browser bookmarks', 'HTML export from Chrome, Firefox, Safari or Edge', true),
+        src('Pocket', 'The CSV from Pocket’s export page'),
+        src('Raindrop.io', 'CSV or HTML export, with collections'),
+        src('Pinboard', 'JSON export, with tags and notes'),
+        src('Another Hako', 'An export file from Settings › Export'),
+        src('A list of URLs', 'Plain text, one link per line')
+      ],
+      folders: [
+        { from: 'Rust', to: 'rust' },
+        { from: 'Homelab / Storage', to: 'storage' },
+        { from: 'Read later', to: 'read-later' },
+        { from: 'Bookmarks bar', to: 'no tag' }
+      ]
+    };
+  }
+}
+</script>
+
+
+</body></html>

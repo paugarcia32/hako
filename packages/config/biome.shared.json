@@ -9,7 +9,8 @@
       "!**/__fixtures__",
       "!**/*.md",
       "!packages/ui/src/styles/tokens.css",
-      "!.design-sync"
+      "!.design-sync",
+      "!docs/design"
     ]
   },
   "formatter": {

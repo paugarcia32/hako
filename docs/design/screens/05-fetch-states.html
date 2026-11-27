@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en"><head><style data-dc-design-system-vars="">@layer{:root{--bg-app:#fafafa;--bg-surface:#ffffff;--bg-hover:#f2f2f2;--bg-raised:#ffffff;--accent-soft:#edf2f7;--border:#ebebeb;--border-strong:#d9d9d9;--border-control:#8f8f8f;--text-primary:#292929;--text-secondary:#4f4f4f;--text-tertiary:#6e6e6e;--text-faint:#a8a8a8;--bg-inverse:#292929;--text-inverse:#ffffff;--accent-ink:#2f5d8a;--accent-blue:#2563eb;--accent-indigo:#4f46e5;--accent-orange:#c2410c;--accent:#2f5d8a;--accent-hover:#244a6f;--on-accent:#ffffff;--focus-ring:#2f5d8a;--success:#15803d;--warning:#b45309;--danger:#b91c1c;--agent:#6e56cf;--overlay:#0000003d;--knob:#ffffff;--project-slate:#64748b;--project-teal:#0e9384;--project-sky:#0284c7;--project-rose:#e11d48;--project-sand:#a16207;--project-moss:#4d7c0f;--shadow-float:0 4px 16px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);--shadow-dialog:0 16px 48px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.04);--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-6:24px;--space-8:32px;--space-12:48px;--radius-sm:6px;--radius-md:8px;--radius-lg:12px;--radius-full:9999px;--row-height:36px;--control-md:32px;--control-sm:26px;--sidebar-width:240px;--panel-width:480px;--reader-measure:68ch;--icon-nav:14px;--icon-button:16px;--icon-card:20px;--duration-fast:120ms;--duration-base:180ms;--ease-out:cubic-bezier(0.16, 1, 0.3, 1);--font-sans:"Inter", system-ui, -apple-system, "Segoe UI", sans-serif;--font-mono:"JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;--text-text-xl:600 24px/32px var(--font-sans);--text-text-base-medium:500 14px/20px var(--font-sans);--text-text-base:400 14px/20px var(--font-sans);--text-text-sm-medium:500 13px/20px var(--font-sans);--text-text-sm:400 13px/20px var(--font-sans);--text-text-xs-medium:500 12px/16px var(--font-sans);--text-text-xs:400 12px/16px var(--font-sans);--text-reader-h1:600 20px/28px var(--font-sans);--text-reader-h2:600 18px/26px var(--font-sans);--text-reader-body:400 16px/1.65 var(--font-sans);--text-mono-xs:400 12px/18px var(--font-mono);}}</style>
+
+
+<meta charset="utf-8">
+<title>Hako · Fetch state sheet</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style></style>
+<style>
+body{margin:0}
+.hk{font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:-0.15px;-webkit-font-smoothing:antialiased}
+.hk *{box-sizing:border-box}
+.hk-light{--bg-app:#FAFAFA;--bg-surface:#FFFFFF;--bg-hover:#F2F2F2;--bg-raised:#FFFFFF;--border:#EBEBEB;--border-strong:#D9D9D9;--text-primary:#292929;--text-secondary:#4F4F4F;--text-tertiary:#6E6E6E;--text-faint:#A8A8A8;--accent:#2F5D8A;--success:#15803D;--warning:#B45309;--danger:#B91C1C;--project-slate:#64748B;--project-teal:#0E9384}
+.hk-dark{--bg-app:#1C1C1C;--bg-surface:#232323;--bg-hover:#2A2A2A;--bg-raised:#363636;--border:#2E2E2E;--border-strong:#3D3D3D;--text-primary:#E8E8E8;--text-secondary:#B4B4B4;--text-tertiary:#919191;--text-faint:#5C5C5C;--accent:#8DB4DB;--success:#4ADE80;--warning:#FBBF24;--danger:#F87171;--project-slate:#94A3B8;--project-teal:#2DD4BF}
+.hk-mono{font-family:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;letter-spacing:0;font-size:12px;line-height:18px}
+.hk-label{font-size:12px;line-height:16px;font-weight:500;color:var(--text-tertiary)}
+.hk-state{font-size:12px;line-height:16px;font-weight:500;color:var(--text-secondary)}
+.hk-row{display:flex;align-items:center;gap:12px;height:36px;padding:0 12px;border-radius:8px;background:var(--bg-surface)}
+.hk-title{flex:1 1 auto;min-width:0;font-size:13px;line-height:20px;font-weight:500;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hk-url{flex:1 1 auto;min-width:0;color:var(--text-tertiary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hk-meta{font-size:12px;line-height:16px;color:var(--text-tertiary);white-space:nowrap}
+.hk-dot{width:8px;height:8px;border-radius:9999px;flex:0 0 auto}
+.hk-card{border:1px solid var(--border);border-radius:12px;background:var(--bg-surface);overflow:hidden;display:flex;flex-direction:column}
+.hk-type{font-size:12px;line-height:16px;font-weight:500;letter-spacing:0.04em;text-transform:uppercase;color:var(--text-tertiary)}
+.hk-skel{height:12px;border-radius:6px;background:var(--bg-hover)}
+.hk-btn-sm{height:26px;padding:0 8px;display:inline-flex;align-items:center;gap:4px;border:1px solid var(--border-strong);background:var(--bg-surface);color:var(--text-secondary);border-radius:6px;font:inherit;font-size:12px;font-weight:500;cursor:pointer}
+.hk-ind{display:flex;align-items:center;gap:8px;height:32px;padding:0 8px;border-radius:8px;font-size:13px;line-height:20px;color:var(--text-secondary);background:var(--bg-app)}
+.hk-spin{animation:hk-spin 1s linear infinite;transform-origin:50% 50%}
+@keyframes hk-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.hk-spin{animation-duration:3s}}
+</style>
+</helmet>
+<div class="hk {{themeClass}}" style="width: 960px; height: 760px; box-sizing: border-box; padding: 32px; display: flex; flex-direction: column; gap: 24px; background: var(--bg-app); color: var(--text-primary); overflow: hidden;">
+<h1 style="margin: 0; font-size: 24px; line-height: 32px; font-weight: 600; letter-spacing: -0.15px;">Fetch states</h1>
+
+<section style="display: flex; flex-direction: column; gap: 8px;">
+<h2 class="hk-label" style="margin: 0;">List row</h2>
+<div style="display: grid; grid-template-columns: 112px minmax(0, 1fr); row-gap: 4px; column-gap: 16px; align-items: center;">
+<span class="hk-state">Queued</span>
+<div class="hk-row"><svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="var(--text-tertiary)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.link}}"></path></svg><span class="hk-url hk-mono">https://arxiv.org/pdf/2405.11963</span><span class="hk-meta">Queued</span><span class="hk-meta" style="width: 64px; text-align: right;">Just now</span><svg role="img" aria-label="Queued" width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="var(--text-faint)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="{{icons.clock}}"></path></svg></div>
+
+<span class="hk-state">Fetching</span>
+<div class="hk-row"><svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="var(--text-tertiary)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.link}}"></path></svg><span class="hk-url hk-mono">https://brandur.org/postgres-queues</span><span class="hk-meta">Fetching…</span><span class="hk-meta" style="width: 64px; text-align: right;">1m ago</span><svg class="hk-spin" role="img" aria-label="Fetching" width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="var(--warning)" stroke-width="1.8" stroke-linecap="round"><path d="{{icons.spinner}}"></path></svg></div>
+
+<span class="hk-state">Retrying</span>
+<div class="hk-row"><svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="var(--text-tertiary)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.link}}"></path></svg><span class="hk-url hk-mono">https://jvns.ca/blog/2026/11/dns-debugging</span><span class="hk-meta" style="color: var(--warning);">Retrying (2 of 3)</span><span class="hk-meta" style="width: 64px; text-align: right;">3m ago</span><svg class="hk-spin" role="img" aria-label="Retrying" width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="var(--warning)" stroke-width="1.8" stroke-linecap="round"><path d="{{icons.spinner}}"></path></svg></div>
+
+<span class="hk-state">Failed</span>
+<div class="hk-row"><svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="var(--text-tertiary)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.link}}"></path></svg><span class="hk-url hk-mono">https://medium.com/@platform-notes/zero-downtime-postgres-upgrades</span><span class="hk-meta" style="color: var(--danger);">403 Forbidden</span><span style="display: inline-flex; align-items: center; gap: 8px;"><span class="hk-dot" style="background: var(--project-slate);"></span><span class="hk-meta" style="color: var(--text-secondary);">infra</span></span><span class="hk-meta" style="width: 64px; text-align: right;">Yesterday</span><svg role="img" aria-label="Fetch failed" width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="var(--danger)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="{{icons.alert}}"></path></svg></div>
+
+<span class="hk-state">Fetched</span>
+<div class="hk-row"><svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="var(--text-tertiary)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.article}}"></path></svg><span class="hk-title">How Postgres can be your job queue</span><span class="hk-meta">brandur.org</span><span class="hk-meta" style="width: 64px; text-align: right;">1m ago</span><span style="width: 14px;"></span></div>
+</div>
+<p style="margin: 0 0 0 128px; font-size: 12px; line-height: 16px; color: var(--text-tertiary);">Fetched rows update in place: title and favicon fade in over 180ms, nothing reorders. The marker disappears.</p>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 8px;">
+<h2 class="hk-label" style="margin: 0;">Card</h2>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start;">
+
+<div class="hk-card"><div style="padding: 16px; display: flex; flex-direction: column; gap: 8px;">
+<div style="display: flex; justify-content: space-between; align-items: center;"><span class="hk-type">Link</span><span style="display: inline-flex; align-items: center; gap: 4px; font-size: 12px; line-height: 16px; color: var(--text-tertiary);"><svg class="hk-spin" width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="var(--warning)" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="{{icons.spinner}}"></path></svg>Fetching…</span></div>
+<span class="hk-mono" style="color: var(--text-tertiary); word-break: break-all;">https://brandur.org/postgres-queues</span>
+<div aria-hidden="true" style="display: flex; flex-direction: column; gap: 8px; padding-top: 4px;"><div class="hk-skel" style="width: 92%;"></div><div class="hk-skel" style="width: 70%;"></div></div>
+<span class="hk-meta" style="padding-top: 4px;">brandur.org · Just now</span>
+</div></div>
+
+<div class="hk-card"><div style="padding: 16px; display: flex; flex-direction: column; gap: 8px;">
+<div style="display: flex; justify-content: space-between; align-items: center;"><span class="hk-type">Link</span><svg role="img" aria-label="Fetch failed" width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="var(--danger)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="{{icons.alert}}"></path></svg></div>
+<span class="hk-mono" style="color: var(--text-tertiary); word-break: break-all;">https://medium.com/@platform-notes/zero-downtime-postgres-upgrades</span>
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-top: 4px;"><span style="font-size: 12px; line-height: 16px; color: var(--danger);">403 Forbidden</span><button class="hk-btn-sm"><svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.retry}}"></path></svg>Retry</button></div>
+<span class="hk-meta" style="padding-top: 4px;">medium.com · Yesterday</span>
+</div></div>
+
+<div class="hk-card">
+<div role="img" aria-label="Preview image" style="height: 96px; background: var(--bg-hover); display: flex; align-items: center; justify-content: center; color: var(--text-faint);"><svg width="20" height="20" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.image}}"></path></svg></div>
+<div style="padding: 16px; display: flex; flex-direction: column; gap: 8px;">
+<span class="hk-type">Article</span>
+<span style="font-size: 14px; line-height: 20px; font-weight: 500; color: var(--text-primary);">How Postgres can be your job queue</span>
+<span class="hk-meta">brandur.org · 1m ago</span>
+</div></div>
+</div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 8px;">
+<h2 class="hk-label" style="margin: 0;">Sidebar indicator</h2>
+<div style="display: grid; grid-template-columns: repeat(3, 240px); gap: 16px;">
+<div class="hk-ind"><svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.check}}"></path></svg><span style="flex: 1 1 auto; color: var(--text-tertiary);">All fetched</span></div>
+<div class="hk-ind"><svg class="hk-spin" width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="var(--warning)" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="{{icons.spinner}}"></path></svg><span style="flex: 1 1 auto;">Fetching 3 items…</span></div>
+<div class="hk-ind"><svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="var(--danger)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.alert}}"></path></svg><span style="flex: 1 1 auto;">2 failed</span><span style="font-size: 12px; line-height: 16px; color: var(--text-tertiary);">Review</span></div>
+</div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;light&quot;,&quot;dark&quot;],&quot;default&quot;:&quot;light&quot;},&quot;$preview&quot;:{&quot;width&quot;:960,&quot;height&quot;:760}}">
+class Component extends DCLogic {
+  renderVals() {
+    var theme = this.props.theme ?? 'light';
+    return {
+      themeClass: theme === 'dark' ? 'hk-dark' : 'hk-light',
+      icons: {
+        link: 'M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1 M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1',
+        article: 'M6 3h9l4 4v14H6z M14 3v5h5 M9 12h7 M9 16h7',
+        alert: 'M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z M12 8v5 M12 16h.01',
+        spinner: 'M12 3a9 9 0 1 0 9 9',
+        clock: 'M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z M12 7v5l3 2',
+        check: 'M5 12.5l4.5 4.5L19 7',
+        retry: 'M20 12a8 8 0 1 1-2.34-5.66 M20 4v4h-4',
+        image: 'M4 5h16v14H4z M4 16l5-5 4 4 2-2 5 5 M15 9a1 1 0 1 0 0 .01'
+      }
+    };
+  }
+}
+</script>
+
+
+</body></html>

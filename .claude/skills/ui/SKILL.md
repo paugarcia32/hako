@@ -9,7 +9,7 @@ description: How to build Hako's web and extension UI with @hako/ui and the desi
 
 1. `packages/ui/design/README.md`: the design system's usage guide (which token for what, states, content rules). The component guidelines are in `packages/ui/design/components/<Name>.md`.
 2. `packages/ui/README.md`: the Tailwind class names the tokens become, and the component list.
-3. The matching screen in `docs/design/screens/` when one exists. Match its layout, spacing and type.
+3. The matching screen in `docs/design/screens/` when one exists (index in its `README.md`): look at the `-light`/`-dark` `.webp`, then read the `.html` mockup for exact spacing, copy, states and example data. Match its layout, spacing and type, but build it with `@hako/ui` and token classes; never copy the mockup's inline styles or `hk-*` classes.
 
 ## Rules
 
