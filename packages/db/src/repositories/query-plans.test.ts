@@ -45,4 +45,80 @@ describe("query plans", () => {
       /SEARCH operations USING (COVERING )?INDEX operations_actor_idx \(actor>\? AND actor<\?\)/,
     );
   });
+
+  it("lists a project's items in order from its index, without sorting them", () => {
+    const { db, store } = setUp();
+    const filters = [{ kind: "project" as const, negated: false, projectIds: ["p"] }];
+
+    const plan = mainPlan(
+      queryPlans(db, () =>
+        store.items.list({ filters, sort: "newest", groupBy: "none", limit: 50 }),
+      ),
+    );
+
+    expect(plan).toContain("items_project_created_idx");
+    expect(plan).not.toContain("TEMP B-TREE");
+  });
+
+  it("sorts by title from an index on lower(title)", () => {
+    const { db, store } = setUp();
+
+    const plan = mainPlan(
+      queryPlans(db, () =>
+        store.items.list({ filters: [], sort: "title", groupBy: "none", limit: 50 }),
+      ),
+    );
+
+    expect(plan).toContain("items_title_idx");
+    expect(plan).not.toContain("TEMP B-TREE");
+  });
+
+  it("finds a file item by its hash through the assets index", () => {
+    const { db, store } = setUp();
+
+    const plan = mainPlan(queryPlans(db, () => store.items.findFileBySha256("abc")));
+
+    expect(plan).toContain("assets_sha256_idx");
+    expect(plan).not.toMatch(/SCAN assets\b/);
+  });
+
+  it("lists finished jobs newest first from an index, without sorting them", () => {
+    const { db, store } = setUp();
+
+    const plan = mainPlan(
+      queryPlans(db, () =>
+        store.jobs.list({ types: ["fetch_item"], group: "done", limit: 50, now: new Date(0) }),
+      ),
+    );
+
+    expect(plan).toContain("jobs_finished_order_idx");
+    expect(plan).not.toContain("TEMP B-TREE FOR ORDER BY");
+  });
+
+  it("lists one feed's entries in order from its index, without sorting them", () => {
+    const { db, store } = setUp();
+
+    const plan = mainPlan(
+      queryPlans(db, () => store.feedEntries.list({ feedId: "f", view: "all", limit: 50 })),
+    );
+
+    expect(plan).toContain("feed_entries_feed_published_idx");
+    expect(plan).not.toContain("TEMP B-TREE");
+  });
+
+  it("reads a tag's links from one covering index", () => {
+    const { db, store } = setUp();
+
+    const plan = mainPlan(queryPlans(db, () => store.tags.listLinks("t")));
+
+    expect(plan).toContain("COVERING INDEX item_tags_tag_item_idx");
+  });
+
+  it("still counts one batch through the partial batch index", () => {
+    const { db, store } = setUp();
+
+    const plan = mainPlan(queryPlans(db, () => store.jobs.countBatch("b")));
+
+    expect(plan).toContain("jobs_batch_idx");
+  });
 });

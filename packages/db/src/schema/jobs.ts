@@ -43,8 +43,16 @@ export const jobs = sqliteTable(
   (t) => [
     // Same order as the runner's claim, so the next job is the first index entry that is due.
     index("jobs_claim_idx").on(t.status, sql`${t.priority} desc`, t.runAt, t.createdAt, t.id),
-    index("jobs_batch_idx").on(t.batchId, t.status),
+    // Batched jobs only: a plain list asks for "batch_id IS NULL", which must not pick this index
+    // over the one that gives its order. Any "batch_id = ?" still uses it.
+    index("jobs_batch_idx").on(t.batchId, t.status).where(sql`${t.batchId} IS NOT NULL`),
     index("jobs_target_idx").on(t.targetKind, t.targetId, t.createdAt),
+    // The order of the finished lists (`finishedOrder` in the jobs repository), newest first.
+    index("jobs_finished_order_idx").on(
+      sql`coalesce(${t.finishedAt}, ${t.updatedAt})`,
+      t.createdAt,
+      t.id,
+    ),
     uniqueIndex("jobs_active_dedupe_key_unique")
       .on(t.dedupeKey)
       .where(sql`${t.status} in ('queued', 'running')`),

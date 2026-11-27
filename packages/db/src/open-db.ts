@@ -33,6 +33,16 @@ export function runMigrations(db: Db, folder: string = migrationsFolder): void {
     db.$client.pragma("foreign_keys = ON");
   }
   assertForeignKeys(db);
+  // SQLite keeps no statistics by itself, and without them the planner guesses: it took
+  // "deleted_at IS NULL" (almost every row) for a selective filter. 0x10002 analyzes every table
+  // that needs it, so a new index gets its numbers before the first query.
+  db.$client.pragma("optimize = 0x10002");
+}
+
+// Refreshes the planner's statistics where they are stale; cheap when nothing changed. Run
+// periodically by a long-lived process and before closing.
+export function optimizeDb(db: Db): void {
+  db.$client.pragma("optimize");
 }
 
 // With foreign keys off, rows copied by a rebuild are not checked, so a dangling reference would
@@ -45,5 +55,6 @@ function assertForeignKeys(db: Db): void {
 }
 
 export function closeDb(db: Db): void {
+  optimizeDb(db);
   db.$client.close();
 }

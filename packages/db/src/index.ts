@@ -162,7 +162,7 @@ export type { TrashedItemPage } from "./models/trashed-item-page.js";
 export type { TrashedItemRecord } from "./models/trashed-item-record.js";
 export type { TrashedProjectRecord } from "./models/trashed-project-record.js";
 export type { UsersRepository } from "./models/users-repository.js";
-export { closeDb, migrationsFolder, openDb, runMigrations } from "./open-db.js";
+export { closeDb, migrationsFolder, openDb, optimizeDb, runMigrations } from "./open-db.js";
 export { createStore } from "./repositories/create-store.js";
 export { itemCursorLength } from "./repositories/item-order.js";
 export { createUsersRepository } from "./repositories/users-repository.js";

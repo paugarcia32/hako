@@ -44,6 +44,7 @@ JSON columns that break 1NF on purpose are listed under [JSON](#json).
   - Polymorphic targets that outlive what they point at: `jobs.target_kind`/`target_id` and `activity_log.target_kind`/`target_id`.
   - Actor refs: `"user"`, `"system"`, `"apiKey:<id>"` (pointing into Better Auth's `apikey` table) or `"feed:<id>"`. Their shape is checked with `isActorRef` (`db/src/schema/actor-ref-check.ts`).
   - `import_entries.item_id`, which stays as a record of what was imported after the item is purged.
+  - `items_fts_rows.item_id`: the FTS triggers keep it, and a cascade could run before them.
 
 ## Constraints
 
@@ -109,8 +110,8 @@ Trashing sets `deleted_at` and `deletion_id` together. A `deletions` row groups 
 
 ## Search
 
-`items_fts` and `chunks_fts` are FTS5 tables, kept in sync by triggers written by hand in `0004_search`:
-- `items_fts` is a regular table keyed by `item_id`.
+`items_fts` and `chunks_fts` are FTS5 tables, kept in sync by triggers written by hand (`0027` for `items_fts`, `0004_search` for `chunks_fts`):
+- `items_fts` is a regular table. Readers use its `item_id`, but its triggers reach a row by `rowid`, taken from `items_fts_rows`, because `item_id` has no index. The update trigger only runs when one of the four fields changes.
 - `chunks_fts` is an external-content table over `chunks.id`.
 
 Rebuilding `items` drops its triggers, so a migration that rebuilds `items` must create them again.
@@ -122,6 +123,8 @@ Target: list and poll queries stay under ~10 ms with 100k items. Background jobs
 - **Check the plan.** A new query on a table that grows must not show `SCAN <table>`, or a `USE TEMP B-TREE` for its own order. `queryPlans(db, work)` from `@hako/db/testing` returns the `EXPLAIN QUERY PLAN` of every statement `work` runs. `repositories/query-plans.test.ts` uses it to pin the plans that matter.
 - **Partial and expression indexes need literals.** With a bound parameter SQLite can't prove that a partial index applies, and it scans instead.
   - Repeat the index's condition as written: `oneOf(jobs.status, […])` rather than `inArray`, and `hasNormalizedUrl` for `items_url_normalized_unique`.
+- **Statistics.** `runMigrations` runs `PRAGMA optimize = 0x10002`, the server repeats `optimizeDb` every 6 hours, and `closeDb` runs it too. Without statistics the planner guesses badly.
+- **Low-selectivity conditions must not win an index.** Make the index partial on the rare side (`items_trashed_idx`, `jobs_batch_idx`). Or put a unary `+` before the column (`+status`), so the planner walks the index that gives the order.
 - **Prefixes use `GLOB`.** `LIKE` ignores case, so it can't use an index (`isApiKeyRef`).
 - **Free text uses FTS5**, never `LIKE '%…%'`.
 - **Only the columns the caller needs.** Lists and polls leave out JSON and long text they don't show. `db.select().from(t)` is `SELECT *`.
@@ -171,7 +174,7 @@ WAL with `synchronous = NORMAL`. A commit survives the process crashing, but the
 1. Change the schema in `packages/db/src/schema/`, then run `pnpm --filter @hako/db db:generate`.
 2. Read the generated SQL. drizzle-kit gets several things wrong:
    - On a table rebuild it wraps expression index columns in backticks (`` `lower("name")` ``, `` `"priority" desc` ``). Remove the backticks.
-   - A rebuild of `items` drops its FTS triggers. Copy them back from `0004_search`, as `0015`, `0024` and `0026` do.
+   - A rebuild of `items` drops its FTS triggers. Copy them back from `0027`, the latest version.
    - It asks interactively whether a column was renamed, which fails without a TTY. Use `drizzle-kit generate --custom --name <name>`, write the SQL with `ALTER TABLE … RENAME COLUMN`, and update the new snapshot in `migrations/meta/` to match. Afterwards `drizzle-kit generate` must report no schema changes.
    - Rebuilds copy rows as they are. If a new CHECK would reject existing rows, put `UPDATE` statements before the rebuild that fix them.
 3. `runMigrations` turns foreign keys off around the migrator, because rebuilds need them off and SQLite ignores the pragma inside a transaction. drizzle-kit writes `PRAGMA foreign_keys` lines into rebuilds: delete them. Afterwards `runMigrations` runs `PRAGMA foreign_key_check` and fails on any dangling reference, so fix those rows with `UPDATE`s in the migration.

@@ -158,9 +158,12 @@ export const items = sqliteTable(
     index("items_image_asset_idx").on(t.imageAssetId),
     index("items_file_asset_idx").on(t.fileAssetId),
     index("items_status_created_idx").on(t.status, t.createdAt, t.id),
-    index("items_project_idx").on(t.projectId),
+    index("items_project_created_idx").on(t.projectId, t.createdAt, t.id),
+    index("items_title_idx").on(sql`lower(${t.title})`, t.id),
     index("items_fetch_status_idx").on(t.fetchStatus),
-    index("items_deleted_at_idx").on(t.deletedAt),
+    // Trashed rows only: the trash queries use it, and live queries ("deleted_at IS NULL", almost
+    // every row) can never pick it over an index that also gives their order.
+    index("items_trashed_idx").on(t.deletedAt).where(sql`${t.deletedAt} IS NOT NULL`),
     index("items_deletion_idx").on(t.deletionId),
     index("items_source_feed_idx").on(t.sourceFeedId),
     // Links are unique by URL; files are unique by their content (see `assets.sha256`).
@@ -210,6 +213,7 @@ export const assets = sqliteTable(
   (t) => [
     index("assets_item_idx").on(t.itemId),
     index("assets_released_idx").on(t.releasedAt),
+    index("assets_sha256_idx").on(t.sha256),
     check("assets_kind_check", oneOf(t.kind, assetKinds)),
     check("assets_source_check", oneOf(t.source, assetSources)),
     check("assets_file_kind_check", oneOf(t.fileKind, fileKinds)),
@@ -308,6 +312,18 @@ export const chunks = sqliteTable(
   (t) => [index("chunks_item_idx").on(t.itemId, t.position), index("chunks_note_idx").on(t.noteId)],
 );
 
+// The FTS5 rowid of each item in `items_fts`, which has no index on `item_id`: its triggers find
+// the row through here instead of scanning the whole index. Kept by those triggers, not by
+// foreign keys, so no cascade runs before them (see the search migration).
+export const itemsFtsRows = sqliteTable(
+  "items_fts_rows",
+  {
+    id: integer("id").primaryKey(),
+    itemId: text("item_id").notNull(),
+  },
+  (t) => [uniqueIndex("items_fts_rows_item_unique").on(t.itemId)],
+);
+
 export const tags = sqliteTable(
   "tags",
   {
@@ -357,7 +373,11 @@ export const itemTags = sqliteTable(
       .references(() => tags.id, { onDelete: "cascade" }),
     createdAt: timestamp("created_at").notNull(),
   },
-  (t) => [primaryKey({ columns: [t.itemId, t.tagId] }), index("item_tags_tag_idx").on(t.tagId)],
+  (t) => [
+    primaryKey({ columns: [t.itemId, t.tagId] }),
+    // Covers a tag's links, so listing them never reads the table.
+    index("item_tags_tag_item_idx").on(t.tagId, t.itemId, t.createdAt),
+  ],
 );
 
 export const activityLog = sqliteTable(

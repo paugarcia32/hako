@@ -75,6 +75,7 @@ export const feedEntries = sqliteTable(
     uniqueIndex("feed_entries_feed_guid_unique").on(t.feedId, t.guid),
     index("feed_entries_feed_outcome_read_idx").on(t.feedId, t.outcome, t.readAt),
     index("feed_entries_published_idx").on(t.publishedAt, t.id),
+    index("feed_entries_feed_published_idx").on(t.feedId, t.publishedAt, t.id),
     index("feed_entries_item_idx").on(t.itemId),
     check("feed_entries_outcome_check", oneOf(t.outcome, feedEntryOutcomes)),
     check("feed_entries_outcome_at_check", sql`(${t.outcome} = 'none') = (${t.outcomeAt} IS NULL)`),

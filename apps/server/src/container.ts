@@ -71,7 +71,14 @@ import {
   purgeTrashJobType,
 } from "@hako/core/trash";
 import { createUndoService } from "@hako/core/undo";
-import { closeDb, createStore, createUsersRepository, openDb, runMigrations } from "@hako/db";
+import {
+  closeDb,
+  createStore,
+  createUsersRepository,
+  openDb,
+  optimizeDb,
+  runMigrations,
+} from "@hako/db";
 import {
   createFeedFetcher,
   createGuardedFetch,
@@ -89,6 +96,9 @@ import { createAuth } from "./auth/create-auth.js";
 import { createSessionManager } from "./auth/session-manager.js";
 import type { Container, ContainerDeps } from "./models/container.js";
 import { PackageJson } from "./models/package-json.js";
+
+// The server never closes its connection, so the planner's statistics are refreshed on a timer.
+const optimizeIntervalMs = 6 * 60 * 60 * 1000;
 
 const { version } = PackageJson.parse(
   JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")),
@@ -115,6 +125,7 @@ export function createContainer(deps: ContainerDeps): Container {
     smartViews,
   });
 
+  let optimizeTimer: NodeJS.Timeout | undefined;
   const jobs = createJobRunner({
     store,
     log: log.child({ component: "jobs" }),
@@ -233,8 +244,11 @@ export function createContainer(deps: ContainerDeps): Container {
       const images = enqueueImageBackfill(runtime);
       if (images > 0) log.info({ enqueued: images }, "images of older items enqueued");
       jobs.start();
+      optimizeTimer = setInterval(() => optimizeDb(db), optimizeIntervalMs);
+      optimizeTimer.unref();
     },
     async close() {
+      clearInterval(optimizeTimer);
       await jobs.stop();
       await ocr.close();
       if (db.$client.open) closeDb(db);

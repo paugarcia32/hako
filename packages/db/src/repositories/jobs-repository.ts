@@ -97,7 +97,9 @@ function groupCondition(query: JobListQuery): SQL | undefined {
     case "failed":
       return and(eq(jobs.status, "failed"), isNull(jobs.dismissedAt));
     case "done":
-      return inArray(jobs.status, ["done", "cancelled"]);
+      // Nearly every job is done, so the status narrows nothing; the unary `+` keeps SQLite from
+      // picking a status index and sorting all of them, and it walks `jobs_finished_order_idx`.
+      return inArray(sql`+${jobs.status}`, ["done", "cancelled"]);
   }
 }
 
