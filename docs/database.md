@@ -115,6 +115,25 @@ Trashing sets `deleted_at` and `deletion_id` together. A `deletions` row groups 
 
 Rebuilding `items` drops its triggers, so a migration that rebuilds `items` must create them again.
 
+## Queries
+
+Target: list and poll queries stay under ~10 ms with 100k items. Background jobs may take longer.
+
+- **Check the plan.** A new query on a table that grows must not show `SCAN <table>`, or a `USE TEMP B-TREE` for its own order. `queryPlans(db, work)` from `@hako/db/testing` returns the `EXPLAIN QUERY PLAN` of every statement `work` runs. `repositories/query-plans.test.ts` uses it to pin the plans that matter.
+- **Partial and expression indexes need literals.** With a bound parameter SQLite can't prove that a partial index applies, and it scans instead.
+  - Repeat the index's condition as written: `oneOf(jobs.status, […])` rather than `inArray`, and `hasNormalizedUrl` for `items_url_normalized_unique`.
+- **Prefixes use `GLOB`.** `LIKE` ignores case, so it can't use an index (`isApiKeyRef`).
+- **Free text uses FTS5**, never `LIKE '%…%'`.
+- **Only the columns the caller needs.** Lists and polls leave out JSON and long text they don't show. `db.select().from(t)` is `SELECT *`.
+- **No query per row.**
+  - A page loads its related rows with one `IN` per relation, as `item-reader` does.
+  - A service never calls `findById` in a loop. When it needs to, the repository offers a light lookup for many ids at once.
+- **Lists of ids with no upper bound** go through `inIds(column, ids)`, which passes them as one JSON parameter. A whole tag, an import or the trash can exceed SQLite's 32,766 bound variables.
+  - Multi-row inserts go in `inBatches` of at most 500 rows.
+- **Keyset pagination**, never `OFFSET`.
+- **Indexes go filter → order → read columns.** An index that widens an existing one replaces it, so no index is a prefix of another. Every index costs on each write.
+- **Counts on a poll only touch the rows that can count.** Don't count done jobs on every tick. Use `count()`, not `countDistinct`, when there is no join.
+
 ## Transactions
 
 The server has one connection, and better-sqlite3 transactions are synchronous, so a transaction never shares the connection with other work. The admin CLI opens a second connection while the server runs.

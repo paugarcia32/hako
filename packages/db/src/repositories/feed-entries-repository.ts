@@ -20,6 +20,7 @@ import type { FeedEntryRecord } from "../models/feed-entry-record.js";
 import type { FeedEntryState } from "../models/feed-entry-state.js";
 import { feedEntries, feeds } from "../schema/feeds.js";
 import { items, projects } from "../schema/items.js";
+import { inIds } from "./in-ids.js";
 import { olderThan } from "./older-than.js";
 
 const entryColumns = {
@@ -247,12 +248,9 @@ export function createFeedEntriesRepository(db: DbExecutor): FeedEntriesReposito
       if (itemIds.length === 0) return;
       db.update(feedEntries)
         .set({ outcome: "none", outcomeAt: null })
-        .where(and(inArray(feedEntries.itemId, itemIds), eq(feedEntries.outcome, "saved")))
+        .where(and(inIds(feedEntries.itemId, itemIds), eq(feedEntries.outcome, "saved")))
         .run();
-      db.update(feedEntries)
-        .set({ itemId: null })
-        .where(inArray(feedEntries.itemId, itemIds))
-        .run();
+      db.update(feedEntries).set({ itemId: null }).where(inIds(feedEntries.itemId, itemIds)).run();
     },
 
     purgeOld(cutoff) {

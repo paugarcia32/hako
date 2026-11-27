@@ -20,10 +20,12 @@ import type { TrashRepository } from "../models/trash-repository.js";
 import type { TrashedItemRecord } from "../models/trashed-item-record.js";
 import type { TrashedProjectRecord } from "../models/trashed-project-record.js";
 import { assets, deletions, items, operations, projects } from "../schema/items.js";
+import { inIds } from "./in-ids.js";
 import { createItemReader } from "./item-reader.js";
 import { trashedItems } from "./live-items.js";
 import { olderThan } from "./older-than.js";
 import { toProjectRecord } from "./projects-repository.js";
+import { hasNormalizedUrl } from "./url-match.js";
 
 const trashedProjects = isNotNull(projects.deletedAt);
 
@@ -122,11 +124,11 @@ export function createTrashRepository(db: DbExecutor): TrashRepository {
 
     findItems(ids) {
       if (ids.length === 0) return [];
-      return toTrashed(selectTrashed(inArray(items.id, ids)).all());
+      return toTrashed(selectTrashed(inIds(items.id, ids)).all());
     },
 
     findItemByNormalizedUrl(urlNormalized) {
-      return toTrashed(selectTrashed(eq(items.urlNormalized, urlNormalized)).all())[0];
+      return toTrashed(selectTrashed(hasNormalizedUrl(urlNormalized)).all())[0];
     },
 
     findFileBySha256(sha256) {
@@ -188,7 +190,7 @@ export function createTrashRepository(db: DbExecutor): TrashRepository {
       return db
         .update(items)
         .set({ deletedAt: at, deletionId })
-        .where(and(inArray(items.id, ids), isNull(items.deletedAt)))
+        .where(and(inIds(items.id, ids), isNull(items.deletedAt)))
         .returning({ id: items.id })
         .all()
         .map((r) => r.id);
@@ -198,14 +200,14 @@ export function createTrashRepository(db: DbExecutor): TrashRepository {
       if (ids.length === 0) return;
       db.update(items)
         .set({ deletedAt: null, deletionId: null })
-        .where(and(inArray(items.id, ids), trashedItems))
+        .where(and(inIds(items.id, ids), trashedItems))
         .run();
     },
 
     purge(ids) {
       if (ids.length === 0) return;
       db.delete(items)
-        .where(and(inArray(items.id, ids), trashedItems))
+        .where(and(inIds(items.id, ids), trashedItems))
         .run();
     },
 
@@ -254,7 +256,7 @@ export function createTrashRepository(db: DbExecutor): TrashRepository {
     purgeProjects(ids) {
       if (ids.length === 0) return;
       db.delete(projects)
-        .where(and(inArray(projects.id, ids), trashedProjects))
+        .where(and(inIds(projects.id, ids), trashedProjects))
         .run();
     },
 

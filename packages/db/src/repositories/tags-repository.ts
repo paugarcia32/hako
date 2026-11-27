@@ -6,6 +6,7 @@ import type { TagWithStats } from "../models/tag-with-stats.js";
 import type { TagsRepository } from "../models/tags-repository.js";
 import { items, itemTags, tagDuplicateDismissals, tags } from "../schema/items.js";
 import { tagNameKey } from "../tag-name-key.js";
+import { inBatches, inIds } from "./in-ids.js";
 import { liveItems } from "./live-items.js";
 
 function toRecord(row: typeof tags.$inferSelect): TagRecord {
@@ -61,12 +62,12 @@ export function createTagsRepository(db: DbExecutor): TagsRepository {
 
   function insertLinks(id: string, links: TagLink[]) {
     if (links.length === 0) return;
-    const live = new Set(
+    const existing = new Set(
       db
         .select({ id: items.id })
         .from(items)
         .where(
-          inArray(
+          inIds(
             items.id,
             links.map((l) => l.itemId),
           ),
@@ -75,10 +76,11 @@ export function createTagsRepository(db: DbExecutor): TagsRepository {
         .map((r) => r.id),
     );
     const rows = links
-      .filter((l) => live.has(l.itemId))
+      .filter((l) => existing.has(l.itemId))
       .map((l) => ({ itemId: l.itemId, tagId: id, createdAt: l.createdAt }));
-    if (rows.length === 0) return;
-    db.insert(itemTags).values(rows).onConflictDoNothing().run();
+    for (const batch of inBatches(rows)) {
+      db.insert(itemTags).values(batch).onConflictDoNothing().run();
+    }
   }
 
   return {
@@ -157,7 +159,7 @@ export function createTagsRepository(db: DbExecutor): TagsRepository {
     removeLinks(id, itemIds) {
       if (itemIds.length === 0) return;
       db.delete(itemTags)
-        .where(and(eq(itemTags.tagId, id), inArray(itemTags.itemId, itemIds)))
+        .where(and(eq(itemTags.tagId, id), inIds(itemTags.itemId, itemIds)))
         .run();
     },
 

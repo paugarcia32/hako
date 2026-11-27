@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gt, like, max, or, type SQL, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, max, or, type SQL, sql } from "drizzle-orm";
 import { apiKeyRefPrefix } from "../models/actor-ref-prefix.js";
 import type { AgentFeedQuery } from "../models/agent-feed-query.js";
 import type { AgentOperationPage } from "../models/agent-operation-page.js";
@@ -7,6 +7,7 @@ import type { AgentOperationRow } from "../models/agent-operation-row.js";
 import type { DbExecutor } from "../models/db-executor.js";
 import type { OperationRecord } from "../models/operation-record.js";
 import type { OperationsRepository } from "../models/operations-repository.js";
+import { isApiKeyRef } from "../schema/actor-ref-check.js";
 import { operations } from "../schema/items.js";
 import { olderThan } from "./older-than.js";
 
@@ -96,7 +97,7 @@ export function createOperationsRepository(db: DbExecutor): OperationsRepository
         : sql`1`,
       since ? sql`createdAt >= ${since.getTime()}` : sql`1`,
     ];
-    const actors = actor ? sql`actor = ${actor}` : sql`actor LIKE ${`${apiKeyRefPrefix}%`}`;
+    const actors = actor ? sql`actor = ${actor}` : isApiKeyRef(sql`actor`);
     const rows = agentRows(actors, gapMs, sql.join(conditions, sql` AND `), limit + 1);
     const page = rows.slice(0, limit);
     const last = page.at(-1);
@@ -140,7 +141,7 @@ export function createOperationsRepository(db: DbExecutor): OperationsRepository
           )`,
         })
         .from(operations)
-        .where(like(operations.actor, `${apiKeyRefPrefix}%`))
+        .where(isApiKeyRef(operations.actor))
         .groupBy(operations.actor)
         .all();
       return rows.flatMap(({ actor, lastActivityAt, recentCount, actorName }) => {

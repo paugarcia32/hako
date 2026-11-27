@@ -27,6 +27,7 @@ import { exports } from "../schema/exports.js";
 import { imports } from "../schema/imports.js";
 import { items } from "../schema/items.js";
 import { jobs } from "../schema/jobs.js";
+import { oneOf } from "../schema/one-of.js";
 import { liveItems } from "./live-items.js";
 
 type JobRow = typeof jobs.$inferSelect;
@@ -206,7 +207,8 @@ export function createJobsRepository(db: DbExecutor): JobsRepository {
       const row = db
         .select()
         .from(jobs)
-        .where(and(eq(jobs.dedupeKey, dedupeKey), inArray(jobs.status, ["queued", "running"])))
+        // Literal statuses, as in `jobs_active_dedupe_key_unique`: bound ones hide the index.
+        .where(and(eq(jobs.dedupeKey, dedupeKey), oneOf(jobs.status, ["queued", "running"])))
         .get();
       return row && toRecord(row);
     },

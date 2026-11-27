@@ -26,11 +26,12 @@ export function createJobService(deps: JobServiceDeps): JobService {
     return job.targetTitle ?? job.targetUrl ?? job.type;
   }
 
-  // Returns the job that now does the work: this one, or another active one with its dedupe key.
-  function requeue(op: OperationScope, job: JobView): JobView {
+  // Returns the id of the job that now does the work: this one, or another active one with its
+  // dedupe key. Not its view: that counts the queue, and a bulk retry would count it once per job.
+  function requeue(op: OperationScope, job: JobView): string {
     const { repos } = op;
     const other = job.dedupeKey && repos.jobs.findActiveByDedupeKey(job.dedupeKey);
-    if (other) return requireView(repos, other.id);
+    if (other) return other.id;
     repos.jobs.requeue(job.id, deps.now());
     catalog.runHook("onRetry", job, repos);
     if (job.target.kind === "item" && job.target.id) {
@@ -48,7 +49,7 @@ export function createJobService(deps: JobServiceDeps): JobService {
         data: { type: job.type },
       });
     }
-    return requireView(repos, job.id);
+    return job.id;
   }
 
   function recordJobAction(
@@ -113,7 +114,7 @@ export function createJobService(deps: JobServiceDeps): JobService {
           );
         }
         op.setLabel(`Retried ${quote(targetLabel(job))}`);
-        return requeue(op, job);
+        return requireView(op.repos, requeue(op, job));
       });
     },
 
@@ -125,7 +126,7 @@ export function createJobService(deps: JobServiceDeps): JobService {
         let retried = 0;
         for (const id of op.repos.jobs.listFailedIds(types, filter.batchId)) {
           const job = requireView(op.repos, id);
-          if (requeue(op, job).id === job.id) retried++;
+          if (requeue(op, job) === job.id) retried++;
         }
         op.setLabel(`Retried ${countLabel(retried, "job")}`);
         return { retried };

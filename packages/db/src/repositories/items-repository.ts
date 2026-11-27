@@ -1,15 +1,4 @@
-import {
-  and,
-  count,
-  countDistinct,
-  eq,
-  inArray,
-  isNotNull,
-  isNull,
-  notInArray,
-  type SQL,
-  sql,
-} from "drizzle-orm";
+import { and, count, eq, isNotNull, isNull, notInArray, type SQL, sql } from "drizzle-orm";
 import type { DbExecutor } from "../models/db-executor.js";
 import type { ItemCountQuery } from "../models/item-count-query.js";
 import { type ItemGroupCount, noProjectGroupKey } from "../models/item-group-count.js";
@@ -17,6 +6,7 @@ import type { ItemsRepository } from "../models/items-repository.js";
 import { feeds } from "../schema/feeds.js";
 import { assets, items, itemTags, projects } from "../schema/items.js";
 import { storedEditedFields } from "./edited-fields.js";
+import { inIds } from "./in-ids.js";
 import { itemFilterConditions } from "./item-filter-condition.js";
 import {
   afterCursor,
@@ -29,6 +19,7 @@ import {
 import { createItemReader, itemWithProject } from "./item-reader.js";
 import { liveItems } from "./live-items.js";
 import { textMatchConditions } from "./text-match.js";
+import { hasNormalizedUrl } from "./url-match.js";
 
 export function createItemsRepository(db: DbExecutor): ItemsRepository {
   const reader = createItemReader(db);
@@ -56,11 +47,11 @@ export function createItemsRepository(db: DbExecutor): ItemsRepository {
 
     findByIds(ids) {
       if (ids.length === 0) return [];
-      return toRecords(selectItems(inArray(items.id, ids)).all());
+      return toRecords(selectItems(inIds(items.id, ids)).all());
     },
 
     findByNormalizedUrl(urlNormalized) {
-      return toRecords(selectItems(eq(items.urlNormalized, urlNormalized)).all())[0];
+      return toRecords(selectItems(hasNormalizedUrl(urlNormalized)).all())[0];
     },
 
     findFileBySha256(sha256) {
@@ -101,7 +92,7 @@ export function createItemsRepository(db: DbExecutor): ItemsRepository {
       if (!conditions) return 0;
       return (
         db
-          .select({ n: countDistinct(items.id) })
+          .select({ n: count() })
           .from(items)
           .where(and(...conditions))
           .get()?.n ?? 0
@@ -285,7 +276,7 @@ export function createItemsRepository(db: DbExecutor): ItemsRepository {
       if (ids.length === 0) return;
       db.update(items)
         .set({ projectId })
-        .where(and(inArray(items.id, ids), isNull(items.projectId)))
+        .where(and(inIds(items.id, ids), isNull(items.projectId)))
         .run();
     },
 
@@ -301,7 +292,7 @@ export function createItemsRepository(db: DbExecutor): ItemsRepository {
 
     clearProject(ids) {
       if (ids.length === 0) return;
-      db.update(items).set({ projectId: null }).where(inArray(items.id, ids)).run();
+      db.update(items).set({ projectId: null }).where(inIds(items.id, ids)).run();
     },
 
     listIdsInProject(projectId) {

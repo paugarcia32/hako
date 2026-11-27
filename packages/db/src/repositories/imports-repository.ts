@@ -6,6 +6,7 @@ import type { ImportRecord } from "../models/import-record.js";
 import type { ImportsRepository } from "../models/imports-repository.js";
 import { importEntries, imports } from "../schema/imports.js";
 import { items } from "../schema/items.js";
+import { inBatches } from "./in-ids.js";
 import { liveItems } from "./live-items.js";
 
 type ImportRow = typeof imports.$inferSelect;
@@ -117,8 +118,8 @@ export function createImportsRepository(db: DbExecutor): ImportsRepository {
     },
 
     insertEntries(entries) {
-      for (let i = 0; i < entries.length; i += entriesPerInsert) {
-        const rows = entries.slice(i, i + entriesPerInsert).map((entry) => ({
+      for (const batch of inBatches(entries, entriesPerInsert)) {
+        const rows = batch.map((entry) => ({
           ...entry,
           urlNormalized: entry.urlNormalized ?? null,
           title: entry.title ?? null,
