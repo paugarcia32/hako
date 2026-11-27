@@ -1,4 +1,5 @@
 import {
+  apiKeyRefPrefix,
   type ItemFilter,
   type ItemType,
   itemTypes,
@@ -6,7 +7,7 @@ import {
   type SourceMatch,
 } from "@hako/db";
 import { agentSource, type QueryFilter, userSource } from "@hako/query";
-import { apiKeyRef, apiKeyRefPrefix } from "../activity/actor-ref.js";
+import { apiKeyRef } from "../activity/actor-ref.js";
 import { normalizeTagName } from "../tags/normalize-tag-names.js";
 
 function isItemType(value: string): value is ItemType {

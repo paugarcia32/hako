@@ -42,14 +42,15 @@ JSON columns that break 1NF on purpose are listed under [JSON](#json).
   - `no action`: history that must not lose its parent (`operation_id`, `deletion_id`).
 - **No foreign key, on purpose**:
   - Polymorphic targets that outlive what they point at: `jobs.target_kind`/`target_id` and `activity_log.target_kind`/`target_id`.
-  - Actor refs: `"user"` or `"apiKey:<id>"`, pointing into Better Auth's `apikey` table.
+  - Actor refs: `"user"`, `"system"`, `"apiKey:<id>"` (pointing into Better Auth's `apikey` table) or `"feed:<id>"`. Their shape is checked with `isActorRef` (`db/src/schema/actor-ref-check.ts`).
   - `import_entries.item_id`, which stays as a record of what was imported after the item is purged.
 
 ## Constraints
 
 - Decide nullability for every column. `NOT NULL` with a default is the norm. `NULL` means "not set", for example "not trashed" or "never fetched".
 - **Enums**: Drizzle's `text({ enum })` only narrows the TypeScript type. Every enum column also gets `check("<table>_<column>_check", oneOf(column, values))`.
-- **Invariants between columns**: write them as CHECKs, for example "archived ⇔ `archived_at`", "trashed ⇔ `deletion_id`", "an image asset has a size", "`tag_a_id < tag_b_id`". A CHECK must stay true through every `ON DELETE SET NULL` on its columns. Write it one way only when a set-null can break the other direction (`deletions_project_kind_check`).
+  - The exception is `activity_log.action`: new actions come often, and each one would rebuild the largest table.
+- **Invariants between columns**: write them as CHECKs, for example "archived ⇔ `archived_at`", "trashed ⇔ `deletion_id`", "an image asset has a size", "`tag_a_id < tag_b_id`". A CHECK must stay true through every `ON DELETE SET NULL` on its columns. Write it one way only when a set-null can break the other direction (`deletions_project_kind_check`, `feeds_destination_project_check`).
 - SQLite can't add a CHECK to an existing table. Adding one means a table rebuild (see [Migrations](#migrations)).
 
 ## Types
@@ -119,10 +120,10 @@ Rebuilding `items` drops its triggers, so a migration that rebuilds `items` must
 1. Change the schema in `packages/db/src/schema/`, then run `pnpm --filter @hako/db db:generate`.
 2. Read the generated SQL. drizzle-kit gets several things wrong:
    - On a table rebuild it wraps expression index columns in backticks (`` `lower("name")` ``, `` `"priority" desc` ``). Remove the backticks.
-   - A rebuild of `items` drops its FTS triggers. Copy them back from `0004_search`, as `0015` and `0024` do.
+   - A rebuild of `items` drops its FTS triggers. Copy them back from `0004_search`, as `0015`, `0024` and `0026` do.
    - It asks interactively whether a column was renamed, which fails without a TTY. Use `drizzle-kit generate --custom --name <name>`, write the SQL with `ALTER TABLE … RENAME COLUMN`, and update the new snapshot in `migrations/meta/` to match. Afterwards `drizzle-kit generate` must report no schema changes.
    - Rebuilds copy rows as they are. If a new CHECK would reject existing rows, put `UPDATE` statements before the rebuild that fix them.
-3. `runMigrations` turns foreign keys off around the migrator, because rebuilds need them off and SQLite ignores the pragma inside a transaction. Don't add `PRAGMA foreign_keys` lines to a migration.
+3. `runMigrations` turns foreign keys off around the migrator, because rebuilds need them off and SQLite ignores the pragma inside a transaction. drizzle-kit writes `PRAGMA foreign_keys` lines into rebuilds: delete them. Afterwards `runMigrations` runs `PRAGMA foreign_key_check` and fails on any dangling reference, so fix those rows with `UPDATE`s in the migration.
 4. Every migration that moves or rewrites data gets a test (`packages/db/src/*-migration.test.ts`):
    - Migrate up to the previous migration with `migrationsUpTo`, insert rows with the old column names, run the rest, and check the result.
    - Tests that insert rows after migrating should stop at their own migration (`migrationsUpTo(tag)`), so later renames don't break them.

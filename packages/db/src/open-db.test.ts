@@ -35,6 +35,16 @@ describe("runMigrations", () => {
 
     expect(after).toEqual(before);
   });
+
+  it("fails when a row points at a parent that does not exist", () => {
+    const { db } = createTestDb();
+    db.$client.pragma("foreign_keys = OFF");
+    db.$client
+      .prepare("INSERT INTO item_tags (item_id, tag_id, created_at) VALUES ('missing', 'gone', 0)")
+      .run();
+
+    expect(() => runMigrations(db)).toThrow(/item_tags → (items|tags)/);
+  });
 });
 
 describe("auth tables", () => {

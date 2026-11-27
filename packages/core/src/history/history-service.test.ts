@@ -89,7 +89,7 @@ describe("historyService.listOperations", () => {
       ["b.com", 2],
       ["a.com", 2],
     ]);
-    expect(page.operations[0]?.targets[0]).toMatchObject({ type: "item", state: "live" });
+    expect(page.operations[0]?.targets[0]).toMatchObject({ kind: "item", state: "live" });
   });
 
   it("regroups the history when the session gap changes", () => {

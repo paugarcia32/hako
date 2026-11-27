@@ -1,5 +1,5 @@
 import { and, desc, eq, inArray, type SQL, sql } from "drizzle-orm";
-import { agentSourcePrefix } from "../models/agent-source.js";
+import { apiKeyRefPrefix } from "../models/actor-ref-prefix.js";
 import { fetchItemJobType, processFileJobType } from "../models/content-job-types.js";
 import type { DbExecutor } from "../models/db-executor.js";
 import type { ItemContentJob } from "../models/item-content-job.js";
@@ -159,7 +159,7 @@ export function createItemReader(db: DbExecutor) {
     const keyIds = [
       ...new Set(
         creators.flatMap((s) =>
-          s.startsWith(agentSourcePrefix) ? s.slice(agentSourcePrefix.length) : [],
+          s.startsWith(apiKeyRefPrefix) ? s.slice(apiKeyRefPrefix.length) : [],
         ),
       ),
     ];
@@ -170,7 +170,7 @@ export function createItemReader(db: DbExecutor) {
       .where(inArray(apikey.id, keyIds))
       .all();
     for (const { id, name } of rows) {
-      if (name) byRef.set(`${agentSourcePrefix}${id}`, name);
+      if (name) byRef.set(`${apiKeyRefPrefix}${id}`, name);
     }
     return byRef;
   }

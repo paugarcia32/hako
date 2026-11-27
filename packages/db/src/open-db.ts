@@ -5,6 +5,7 @@ import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import type { Db } from "./models/db.js";
+import type { ForeignKeyViolation } from "./models/foreign-key-violation.js";
 import * as schema from "./schema/index.js";
 
 // Relative to this module so it resolves from both src/ and dist/.
@@ -31,6 +32,16 @@ export function runMigrations(db: Db, folder: string = migrationsFolder): void {
   } finally {
     db.$client.pragma("foreign_keys = ON");
   }
+  assertForeignKeys(db);
+}
+
+// With foreign keys off, rows copied by a rebuild are not checked, so a dangling reference would
+// otherwise go unnoticed until a later write trips over it.
+function assertForeignKeys(db: Db): void {
+  const violations = db.$client.pragma("foreign_key_check") as ForeignKeyViolation[];
+  if (violations.length === 0) return;
+  const tables = [...new Set(violations.map((v) => `${v.table} → ${v.parent}`))].join(", ");
+  throw new Error(`Foreign key violations after migrating: ${tables}`);
 }
 
 export function closeDb(db: Db): void {

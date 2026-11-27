@@ -2,7 +2,12 @@ export { authSchema } from "./auth-schema.js";
 export type { ActivityData } from "./models/activity-data.js";
 export type { ActivityLogRepository } from "./models/activity-log-repository.js";
 export type { ActivityRecord } from "./models/activity-record.js";
+export {
+  type ActivityTargetKind,
+  activityTargetKinds,
+} from "./models/activity-target-kind.js";
 export type { ActivityTargetRef } from "./models/activity-target-ref.js";
+export { apiKeyRefPrefix, feedRefPrefix, systemRef, userRef } from "./models/actor-ref-prefix.js";
 export type { AgentActorRecord } from "./models/agent-actor-record.js";
 export type { AgentFeedQuery } from "./models/agent-feed-query.js";
 export type { AgentOperationPage } from "./models/agent-operation-page.js";

@@ -1,5 +1,5 @@
-import type { ActivityRecord, OperationRecord, Repositories } from "@hako/db";
-import { apiKeyIdOf, userRef } from "../activity/actor-ref.js";
+import { type ActivityRecord, type OperationRecord, type Repositories, userRef } from "@hako/db";
+import { apiKeyIdOf } from "../activity/actor-ref.js";
 import { activityActions } from "../activity/models/activity-action.js";
 import { assertUser } from "../auth/assert-user.js";
 import { ConflictError, ForbiddenError, notFound } from "../errors.js";

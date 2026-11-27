@@ -3,6 +3,7 @@ import { check, index, integer, sqliteTable, text, uniqueIndex } from "drizzle-o
 import { feedDestinations } from "../models/feed-destination.js";
 import { feedEntryOutcomes } from "../models/feed-entry-outcome.js";
 import { feedKinds } from "../models/feed-kind.js";
+import { isActorRef } from "./actor-ref-check.js";
 import { items, projects } from "./items.js";
 import { oneOf } from "./one-of.js";
 
@@ -39,6 +40,12 @@ export const feeds = sqliteTable(
     index("feeds_destination_project_idx").on(t.destinationProjectId),
     check("feeds_kind_check", oneOf(t.kind, feedKinds)),
     check("feeds_destination_check", oneOf(t.destination, feedDestinations)),
+    // One way only: purging the project sets `destination_project_id` to null (see feed-rules).
+    check(
+      "feeds_destination_project_check",
+      sql`${t.destinationProjectId} IS NULL OR ${t.destination} = 'project'`,
+    ),
+    check("feeds_created_by_check", isActorRef(t.createdBy)),
   ],
 );
 

@@ -71,7 +71,7 @@ describe("agent labels", () => {
   });
 
   it("names the first target and counts the rest", () => {
-    const target = { type: "item", id: "i1", name: "A read", state: "live" } as const;
+    const target = { kind: "item", id: "i1", name: "A read", state: "live" } as const;
     expect(targetsSummary([target], 3)).toEqual({ target: "A read", extra: 2 });
     expect(targetsSummary([], 0)).toEqual({ target: undefined, extra: 0 });
   });

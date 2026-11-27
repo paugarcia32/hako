@@ -17,7 +17,7 @@ const missingNames = {
   export: "Export",
   trash: "Trash",
   settings: "Settings",
-} satisfies Record<TargetRef["type"], string>;
+} satisfies Record<TargetRef["kind"], string>;
 
 const lookups = {
   item: (repos, id) => {
@@ -62,17 +62,17 @@ const lookups = {
   },
   trash: () => ({ name: "Trash", state: "live" }),
   settings: (_repos, id) => ({ name: id, state: "live" }),
-} satisfies Record<TargetRef["type"], (repos: Repositories, id: string) => Found | undefined>;
+} satisfies Record<TargetRef["kind"], (repos: Repositories, id: string) => Found | undefined>;
 
 // One lookup per target for a whole response: a page of operations names the same items often.
 export function createTargetResolver(repos: Repositories): TargetResolver {
   const cache = new Map<string, Found | undefined>();
-  return (type, id, fallbackName) => {
-    const key = `${type}:${id}`;
-    if (!cache.has(key)) cache.set(key, lookups[type](repos, id));
+  return (kind, id, fallbackName) => {
+    const key = `${kind}:${id}`;
+    if (!cache.has(key)) cache.set(key, lookups[kind](repos, id));
     const found = cache.get(key);
     return found
-      ? { type, id, ...found }
-      : { type, id, name: fallbackName ?? missingNames[type], state: "missing" };
+      ? { kind, id, ...found }
+      : { kind, id, name: fallbackName ?? missingNames[kind], state: "missing" };
   };
 }

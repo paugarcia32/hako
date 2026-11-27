@@ -1,8 +1,5 @@
+import { apiKeyRefPrefix, feedRefPrefix, systemRef, userRef } from "@hako/db";
 import type { Actor } from "../auth/models/actor.js";
-
-export const apiKeyRefPrefix = "apiKey:";
-export const userRef = "user";
-export const feedRefPrefix = "feed:";
 
 export const deletedKeyName = "deleted key";
 
@@ -21,7 +18,7 @@ export function actorRef(actor: Actor): string {
     case "apiKey":
       return apiKeyRef(actor.id);
     case "system":
-      return "system";
+      return systemRef;
     case "feed":
       return `${feedRefPrefix}${actor.id}`;
   }

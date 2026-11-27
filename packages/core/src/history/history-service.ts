@@ -23,8 +23,8 @@ const periodDays = { "1d": 1, "7d": 7, "30d": 30 } as const;
 // Rows that name no single thing: the trash, a setting, the order of a list.
 const unlistedTargets = new Set(["trash", "settings"]);
 
-function targetKindOf(row: ActivityRecord): TargetRef["type"] | undefined {
-  return targetKinds.find((type) => type === row.targetKind);
+function targetKindOf(row: ActivityRecord): TargetRef["kind"] | undefined {
+  return targetKinds.find((kind) => kind === row.targetKind);
 }
 
 // The name kept in the row for when its target is gone (deleted tags, views, feeds…).
@@ -37,10 +37,10 @@ function fallbackName(row: ActivityRecord): string | undefined {
 function targetsOf(rows: ActivityRecord[], ref: TargetResolver): TargetRef[] {
   const seen = new Map<string, TargetRef>();
   for (const row of rows) {
-    const type = targetKindOf(row);
-    if (!type || unlistedTargets.has(type) || row.targetId === "order") continue;
-    const key = `${type}:${row.targetId}`;
-    if (!seen.has(key)) seen.set(key, ref(type, row.targetId, fallbackName(row)));
+    const kind = targetKindOf(row);
+    if (!kind || unlistedTargets.has(kind) || row.targetId === "order") continue;
+    const key = `${kind}:${row.targetId}`;
+    if (!seen.has(key)) seen.set(key, ref(kind, row.targetId, fallbackName(row)));
   }
   return [...seen.values()];
 }
@@ -51,9 +51,9 @@ function describe(
   ref: TargetResolver,
 ): OperationChange[] {
   const action = activityActions.find((a) => a === row.action);
-  const type = targetKindOf(row);
-  if (!action || !type) return [];
-  const target = ref(type, row.targetId, fallbackName(row));
+  const kind = targetKindOf(row);
+  if (!action || !kind) return [];
+  const target = ref(kind, row.targetId, fallbackName(row));
   return describers[action]({ row, repos, ref, target });
 }
 

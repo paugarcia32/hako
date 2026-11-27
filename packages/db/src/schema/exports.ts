@@ -2,6 +2,7 @@ import { check, index, integer, sqliteTable, text } from "drizzle-orm/sqlite-cor
 import { exportFormats } from "../models/export-format.js";
 import type { ExportScopeRecord } from "../models/export-scope-record.js";
 import { exportStatuses } from "../models/export-status.js";
+import { isActorRef } from "./actor-ref-check.js";
 import { oneOf } from "./one-of.js";
 
 const timestamp = (name: string) => integer(name, { mode: "timestamp_ms" });
@@ -30,5 +31,6 @@ export const exports = sqliteTable(
     index("exports_status_expires_idx").on(t.status, t.expiresAt),
     check("exports_status_check", oneOf(t.status, exportStatuses)),
     check("exports_format_check", oneOf(t.format, exportFormats)),
+    check("exports_created_by_check", isActorRef(t.createdBy)),
   ],
 );

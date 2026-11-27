@@ -8,7 +8,7 @@ export function storedEditedFields(fields: EditableField[]): EditableField[] {
 }
 
 export function editedFieldsOf(stored: EditableField[], titleSource: TitleSource): EditableField[] {
-  const edited = new Set(stored);
+  const edited = new Set(storedEditedFields(stored));
   if (titleSource === "user") edited.add("title");
   return editableFields.filter((field) => edited.has(field));
 }

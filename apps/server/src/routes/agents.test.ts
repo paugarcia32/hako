@@ -71,7 +71,7 @@ describe("agent history routes", () => {
     expect(page.operations).toMatchObject([
       {
         id: operationId,
-        targets: [{ type: "item", id: item.id, state: "live" }],
+        targets: [{ kind: "item", id: item.id, state: "live" }],
         targetCount: 1,
         session: { id: operationId, size: 1, position: 1 },
       },

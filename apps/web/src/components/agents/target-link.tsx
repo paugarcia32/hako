@@ -12,7 +12,7 @@ export function TargetLink({ target }: Props) {
     );
   }
   const className = "text-primary underline-offset-2 hover:underline";
-  if (target.type === "item") {
+  if (target.kind === "item") {
     return target.state === "trashed" ? (
       <Link to="/trash/items/$itemId" params={{ itemId: target.id }} className={className}>
         {target.name} <span className="text-tertiary text-xs">· in trash</span>
@@ -23,14 +23,14 @@ export function TargetLink({ target }: Props) {
       </Link>
     );
   }
-  if (target.type === "project" && target.state === "live") {
+  if (target.kind === "project" && target.state === "live") {
     return (
       <Link to="/projects/$projectId" params={{ projectId: target.id }} className={className}>
         {target.name}
       </Link>
     );
   }
-  if (target.type === "tag" && target.state === "live") {
+  if (target.kind === "tag" && target.state === "live") {
     return (
       <Link to="/tags/$tagName" params={{ tagName: target.name }} className={className}>
         {target.name}

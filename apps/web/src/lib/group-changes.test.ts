@@ -2,7 +2,7 @@ import type { OperationChange, TargetRef } from "@hako/schemas";
 import { describe, expect, it } from "vitest";
 import { groupChangesByTarget } from "./group-changes.js";
 
-const item = (id: string): TargetRef => ({ type: "item", id, name: id, state: "live" });
+const item = (id: string): TargetRef => ({ kind: "item", id, name: id, state: "live" });
 
 describe("groupChangesByTarget", () => {
   it("puts every change to one target under it, in the order they came", () => {

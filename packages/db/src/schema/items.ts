@@ -11,6 +11,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
 import type { ActivityData } from "../models/activity-data.js";
+import { activityTargetKinds } from "../models/activity-target-kind.js";
 import { assetKinds } from "../models/asset-kind.js";
 import { assetSources } from "../models/asset-source.js";
 import { deletionKinds } from "../models/deletion-kind.js";
@@ -24,6 +25,7 @@ import { tagStatuses } from "../models/tag-status.js";
 import { titleSources } from "../models/title-source.js";
 import type { TranscriptChapter } from "../models/transcript-chapter.js";
 import type { TranscriptSegment } from "../models/transcript-segment.js";
+import { isActorRef } from "./actor-ref-check.js";
 import { feeds } from "./feeds.js";
 import { oneOf } from "./one-of.js";
 
@@ -74,6 +76,7 @@ export const operations = sqliteTable(
     index("operations_created_idx").on(t.createdAt),
     index("operations_actor_idx").on(t.actor, t.createdAt, t.id),
     index("operations_undoes_operation_idx").on(t.undoesOperationId),
+    check("operations_actor_check", isActorRef(t.actor)),
   ],
 );
 
@@ -175,6 +178,7 @@ export const items = sqliteTable(
     // `read_at` stays when an item goes back to the inbox, so only `archived_at` follows `status`.
     check("items_archived_check", sql`(${t.status} = 'archived') = (${t.archivedAt} IS NOT NULL)`),
     check("items_trashed_check", sql`(${t.deletedAt} IS NULL) = (${t.deletionId} IS NULL)`),
+    check("items_created_by_check", isActorRef(t.createdBy)),
   ],
 );
 
@@ -279,6 +283,7 @@ export const notes = sqliteTable(
   (t) => [
     index("notes_item_idx").on(t.itemId, t.createdAt),
     uniqueIndex("notes_user_note_unique").on(t.itemId).where(sql`${t.author} = 'user'`),
+    check("notes_author_check", isActorRef(t.author)),
   ],
 );
 
@@ -316,7 +321,10 @@ export const tags = sqliteTable(
     createdAt: timestamp("created_at").notNull(),
     updatedAt: timestamp("updated_at").notNull(),
   },
-  (t) => [check("tags_status_check", oneOf(t.status, tagStatuses))],
+  (t) => [
+    check("tags_status_check", oneOf(t.status, tagStatuses)),
+    check("tags_created_by_check", isActorRef(t.createdBy)),
+  ],
 );
 
 // One row per pair the user marked "Not a duplicate", stored with tag_a_id < tag_b_id.
@@ -358,7 +366,7 @@ export const activityLog = sqliteTable(
     id: text("id").primaryKey(),
     // The actor is the operation's.
     action: text("action").notNull(),
-    targetKind: text("target_kind").notNull(),
+    targetKind: text("target_kind", { enum: activityTargetKinds }).notNull(),
     targetId: text("target_id").notNull(),
     data: text("data", { mode: "json" }).$type<ActivityData>().notNull(),
     operationId: text("operation_id")
@@ -370,5 +378,6 @@ export const activityLog = sqliteTable(
     index("activity_log_operation_idx").on(t.operationId),
     index("activity_log_target_idx").on(t.targetKind, t.targetId),
     index("activity_log_created_idx").on(t.createdAt),
+    check("activity_log_target_kind_check", oneOf(t.targetKind, activityTargetKinds)),
   ],
 );

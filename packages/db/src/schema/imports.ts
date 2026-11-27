@@ -6,6 +6,7 @@ import type { ImportOptionsRecord } from "../models/import-options-record.js";
 import type { ImportPreview } from "../models/import-preview.js";
 import { importStatuses } from "../models/import-status.js";
 import { itemStatuses } from "../models/item-status.js";
+import { isActorRef } from "./actor-ref-check.js";
 import { operations } from "./items.js";
 import { oneOf } from "./one-of.js";
 
@@ -36,6 +37,7 @@ export const imports = sqliteTable(
     index("imports_operation_idx").on(t.operationId),
     check("imports_status_check", oneOf(t.status, importStatuses)),
     check("imports_format_check", oneOf(t.format, importFormats)),
+    check("imports_created_by_check", isActorRef(t.createdBy)),
   ],
 );
 

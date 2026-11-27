@@ -18,7 +18,7 @@ export const targetStates = ["live", "trashed", "missing"] as const;
 
 // What an operation changed, as it is now: `missing` once it was deleted for good.
 export const TargetRef = z.object({
-  type: z.enum(targetKinds),
+  kind: z.enum(targetKinds),
   id: z.string(),
   name: z.string(),
   state: z.enum(targetStates),
