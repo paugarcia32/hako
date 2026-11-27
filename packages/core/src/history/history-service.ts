@@ -12,7 +12,8 @@ import type { AgentOperationView } from "./models/agent-operation-view.js";
 import type { AgentRecord } from "./models/agent-record.js";
 import type { HistoryService } from "./models/history-service.js";
 import type { HistoryServiceDeps } from "./models/history-service-deps.js";
-import type { TargetResolver } from "./models/target-resolver.js";
+import type { TargetKey } from "./models/target-key.js";
+import type { PrefetchingTargetResolver, TargetResolver } from "./models/target-resolver.js";
 import { operationKindOf } from "./operation-kind.js";
 import { createTargetResolver } from "./resolve-targets.js";
 
@@ -34,13 +35,15 @@ function fallbackName(row: ActivityRecord): string | undefined {
   return typeof title === "string" ? title : undefined;
 }
 
-function targetsOf(rows: ActivityRecord[], ref: TargetResolver): TargetRef[] {
-  const seen = new Map<string, TargetRef>();
+// Every distinct target an operation touched, in order, without looking any of them up: only
+// the listed few are resolved, the rest are only counted.
+function targetKeysOf(rows: ActivityRecord[]): TargetKey[] {
+  const seen = new Map<string, TargetKey>();
   for (const row of rows) {
     const kind = targetKindOf(row);
     if (!kind || unlistedTargets.has(kind) || row.targetId === "order") continue;
     const key = `${kind}:${row.targetId}`;
-    if (!seen.has(key)) seen.set(key, ref(kind, row.targetId, fallbackName(row)));
+    if (!seen.has(key)) seen.set(key, { kind, id: row.targetId, fallbackName: fallbackName(row) });
   }
   return [...seen.values()];
 }
@@ -91,19 +94,28 @@ export function createHistoryService(deps: HistoryServiceDeps): HistoryService {
   function withTargets(
     repos: Repositories,
     operations: AgentOperationRecord[],
-    ref: TargetResolver,
+    ref: PrefetchingTargetResolver,
   ): AgentOperationView[] {
-    const rows = repos.activity.listForOperations(operations.map((op) => op.id));
-    return operations.map((operation) => {
-      const operationRows = rows.filter((row) => row.operationId === operation.id);
-      const targets = targetsOf(operationRows, ref);
-      return {
-        ...operation,
-        kind: operationKindOf(operationRows),
-        targets: targets.slice(0, listedTargets),
-        targetCount: targets.length,
-      };
+    const rowsByOperation = new Map<string, ActivityRecord[]>();
+    for (const row of repos.activity.listForOperations(operations.map((op) => op.id))) {
+      const list = rowsByOperation.get(row.operationId);
+      if (list) list.push(row);
+      else rowsByOperation.set(row.operationId, [row]);
+    }
+    const pages = operations.map((operation) => {
+      const rows = rowsByOperation.get(operation.id) ?? [];
+      const keys = targetKeysOf(rows);
+      return { operation, rows, keys, listed: keys.slice(0, listedTargets) };
     });
+    ref.prefetchItems(
+      pages.flatMap((page) => page.listed.filter((k) => k.kind === "item").map((k) => k.id)),
+    );
+    return pages.map(({ operation, rows, keys, listed }) => ({
+      ...operation,
+      kind: operationKindOf(rows),
+      targets: listed.map((k) => ref(k.kind, k.id, k.fallbackName)),
+      targetCount: keys.length,
+    }));
   }
 
   return {

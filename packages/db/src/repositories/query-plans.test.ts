@@ -121,4 +121,21 @@ describe("query plans", () => {
 
     expect(plan).toContain("jobs_batch_idx");
   });
+
+  it("counts active and failed jobs with a seek on their statuses, not a scan of every job", () => {
+    const { db, store } = setUp();
+
+    const plan = mainPlan(queryPlans(db, () => store.jobs.counts(["fetch_item"])));
+
+    expect(plan).toContain("SEARCH jobs USING INDEX jobs_claim_idx (status=?)");
+  });
+
+  it("pages the trash along the deletions index instead of grouping every deletion", () => {
+    const { db, store } = setUp();
+
+    const plan = mainPlan(queryPlans(db, () => store.trash.listDeletions({ limit: 30 })));
+
+    expect(plan).toContain("deletions_created_idx");
+    expect(plan).not.toContain("TEMP B-TREE");
+  });
 });

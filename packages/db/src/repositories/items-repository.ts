@@ -45,6 +45,15 @@ export function createItemsRepository(db: DbExecutor): ItemsRepository {
       return toRecords(selectItems(eq(items.id, id)).all())[0];
     },
 
+    findTitles(ids) {
+      if (ids.length === 0) return [];
+      return db
+        .select({ id: items.id, title: items.title })
+        .from(items)
+        .where(and(liveItems, inIds(items.id, ids)))
+        .all();
+    },
+
     findByIds(ids) {
       if (ids.length === 0) return [];
       return toRecords(selectItems(inIds(items.id, ids)).all());

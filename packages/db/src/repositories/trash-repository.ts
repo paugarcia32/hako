@@ -72,17 +72,22 @@ export function createTrashRepository(db: DbExecutor): TrashRepository {
       return row && toDeletion(row.deletion, row.actor);
     },
 
+    // Counted per row instead of grouped: the page walks `deletions_created_idx` and stops at the
+    // limit, where a GROUP BY aggregated every deletion first.
     listDeletions({ after, limit }) {
-      const itemCount = count(items.id);
+      const stillTrashed = and(eq(items.deletionId, deletions.id), trashedItems);
+      const itemCount = sql<number>`(SELECT count(*) FROM ${items} WHERE ${stillTrashed})`;
       const rows = db
         .select({ deletion: deletions, actor: operations.actor, itemCount, project: projects })
         .from(deletions)
         .innerJoin(operations, eq(operations.id, deletions.operationId))
-        .leftJoin(items, and(eq(items.deletionId, deletions.id), trashedItems))
         .leftJoin(projects, and(eq(projects.deletionId, deletions.id), trashedProjects))
-        .where(olderThan(deletions.createdAt, deletions.id, after))
-        .groupBy(deletions.id)
-        .having(or(sql`${itemCount} > 0`, isNotNull(projects.id)))
+        .where(
+          and(
+            olderThan(deletions.createdAt, deletions.id, after),
+            or(sql`EXISTS (SELECT 1 FROM ${items} WHERE ${stillTrashed})`, isNotNull(projects.id)),
+          ),
+        )
         .orderBy(desc(deletions.createdAt), desc(deletions.id))
         .limit(limit + 1)
         .all();
@@ -118,8 +123,40 @@ export function createTrashRepository(db: DbExecutor): TrashRepository {
         : { items: page };
     },
 
+    listPreviews(deletionIds, perDeletion) {
+      if (deletionIds.length === 0) return [];
+      const ranked = db.all<{ id: string }>(sql`
+        SELECT id FROM (
+          SELECT ${items.id} AS id, row_number() OVER (
+            PARTITION BY ${items.deletionId} ORDER BY ${items.createdAt} DESC, ${items.id} DESC
+          ) AS n
+          FROM ${items}
+          WHERE ${trashedItems} AND ${inIds(items.deletionId, deletionIds)}
+        ) WHERE n <= ${perDeletion}`);
+      if (ranked.length === 0) return [];
+      return toTrashed(
+        selectTrashed(
+          inIds(
+            items.id,
+            ranked.map((r) => r.id),
+          ),
+        )
+          .orderBy(desc(items.createdAt), desc(items.id))
+          .all(),
+      );
+    },
+
     findItem(id) {
       return toTrashed(selectTrashed(eq(items.id, id)).all())[0];
+    },
+
+    findItemTitles(ids) {
+      if (ids.length === 0) return [];
+      return db
+        .select({ id: items.id, title: items.title })
+        .from(items)
+        .where(and(trashedItems, inIds(items.id, ids)))
+        .all();
     },
 
     findItems(ids) {

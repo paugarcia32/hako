@@ -92,6 +92,7 @@ export type { ItemSearchQuery } from "./models/item-search-query.js";
 export { type ItemSort, itemSorts } from "./models/item-sort.js";
 export { type ItemStatus, itemStatuses } from "./models/item-status.js";
 export type { ItemStatusCounts } from "./models/item-status-counts.js";
+export type { ItemTitle } from "./models/item-title.js";
 export type { ItemTranscriptRecord } from "./models/item-transcript-record.js";
 export type { ItemTranscriptRepository } from "./models/item-transcript-repository.js";
 export { type ItemType, itemTypes } from "./models/item-type.js";

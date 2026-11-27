@@ -1,5 +1,6 @@
 import type { DeletionPage } from "./deletion-page.js";
 import type { DeletionRecord } from "./deletion-record.js";
+import type { ItemTitle } from "./item-title.js";
 import type { NewDeletion } from "./new-deletion.js";
 import type { TrashPageQuery } from "./trash-page-query.js";
 import type { TrashedItemPage } from "./trashed-item-page.js";
@@ -12,7 +13,10 @@ export type TrashRepository = {
   // Deletions that still hold items or a project, newest first.
   listDeletions(query: TrashPageQuery): DeletionPage;
   listItems(deletionId: string, query: TrashPageQuery): TrashedItemPage;
+  // The newest `perDeletion` items of each deletion, all in one query, newest first.
+  listPreviews(deletionIds: string[], perDeletion: number): TrashedItemRecord[];
   findItem(id: string): TrashedItemRecord | undefined;
+  findItemTitles(ids: string[]): ItemTitle[];
   findItems(ids: string[]): TrashedItemRecord[];
   findItemByNormalizedUrl(urlNormalized: string): TrashedItemRecord | undefined;
   findFileBySha256(sha256: string): TrashedItemRecord | undefined;

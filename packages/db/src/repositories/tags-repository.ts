@@ -1,4 +1,4 @@
-import { and, count, eq, inArray, sql } from "drizzle-orm";
+import { and, count, eq, inArray, max, sql } from "drizzle-orm";
 import type { DbExecutor } from "../models/db-executor.js";
 import type { TagLink } from "../models/tag-link.js";
 import type { TagRecord } from "../models/tag-record.js";
@@ -7,7 +7,7 @@ import type { TagsRepository } from "../models/tags-repository.js";
 import { items, itemTags, tagDuplicateDismissals, tags } from "../schema/items.js";
 import { tagNameKey } from "../tag-name-key.js";
 import { inBatches, inIds } from "./in-ids.js";
-import { liveItems } from "./live-items.js";
+import { liveItems, trashedItems } from "./live-items.js";
 
 function toRecord(row: typeof tags.$inferSelect): TagRecord {
   const record: TagRecord = {
@@ -36,18 +36,47 @@ function toRow(tag: TagRecord): typeof tags.$inferInsert {
 }
 
 export function createTagsRepository(db: DbExecutor): TagsRepository {
+  // Every link, read from the covering `item_tags_tag_item_idx`, minus the links of trashed items,
+  // which are few. Joining every link to its item instead took 2 s with 100k items.
+  const allLinks = db
+    .select({
+      tagId: itemTags.tagId,
+      total: count().as("total"),
+      lastAt: max(itemTags.createdAt).as("last_at"),
+    })
+    .from(itemTags)
+    .groupBy(itemTags.tagId)
+    .as("all_links");
+  const trashedLinks = db
+    .select({
+      tagId: sql<string>`${itemTags.tagId}`.as("trashed_tag_id"),
+      total: count().as("trashed_total"),
+      lastAt: max(itemTags.createdAt).as("trashed_last_at"),
+    })
+    .from(items)
+    .innerJoin(itemTags, eq(itemTags.itemId, items.id))
+    .where(trashedItems)
+    .groupBy(itemTags.tagId)
+    .as("trashed_links");
+  // Only when the newest link is a trashed item's does the live one need a look at the items.
+  const liveLastAt = sql`(
+    SELECT max(${itemTags.createdAt}) FROM ${itemTags}
+    INNER JOIN ${items} ON ${items.id} = ${itemTags.itemId} AND ${liveItems}
+    WHERE ${itemTags.tagId} = ${tags.id}
+  )`;
+
   function selectWithStats() {
     return db
       .select({
         tag: tags,
-        itemCount: count(items.id),
-        lastUsedAt: sql<
-          number | null
-        >`max(case when ${items.id} is not null then ${itemTags.createdAt} end)`,
+        itemCount: sql<number>`coalesce(${allLinks.total}, 0) - coalesce(${trashedLinks.total}, 0)`,
+        lastUsedAt: sql<number | null>`case
+          when ${trashedLinks.lastAt} is null or ${trashedLinks.lastAt} < ${allLinks.lastAt}
+          then ${allLinks.lastAt} else ${liveLastAt} end`,
       })
       .from(tags)
-      .leftJoin(itemTags, eq(itemTags.tagId, tags.id))
-      .leftJoin(items, and(eq(items.id, itemTags.itemId), liveItems));
+      .leftJoin(allLinks, eq(allLinks.tagId, tags.id))
+      .leftJoin(trashedLinks, eq(trashedLinks.tagId, tags.id));
   }
 
   function withStats(row: {
@@ -106,14 +135,13 @@ export function createTagsRepository(db: DbExecutor): TagsRepository {
 
     listWithStats() {
       return selectWithStats()
-        .groupBy(tags.id)
         .orderBy(tags.nameKey)
         .all()
         .map((row) => withStats(row));
     },
 
     findWithStats(id) {
-      const row = selectWithStats().where(eq(tags.id, id)).groupBy(tags.id).get();
+      const row = selectWithStats().where(eq(tags.id, id)).get();
       return row && withStats(row);
     },
 

@@ -9,10 +9,12 @@ import type { ItemListPage } from "./item-list-page.js";
 import type { ItemListQuery } from "./item-list-query.js";
 import type { ItemRecord } from "./item-record.js";
 import type { ItemRow } from "./item-row.js";
+import type { ItemTitle } from "./item-title.js";
 import type { TitleSource } from "./title-source.js";
 
 export type ItemsRepository = {
   findById(id: string): ItemRecord | undefined;
+  findTitles(ids: string[]): ItemTitle[];
   findByIds(ids: string[]): ItemRecord[];
   findByNormalizedUrl(urlNormalized: string): ItemRecord | undefined;
   // A live file item whose original has this content hash.

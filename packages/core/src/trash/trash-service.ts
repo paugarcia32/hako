@@ -99,8 +99,15 @@ export function createTrashService(deps: TrashServiceDeps): TrashService {
           limit: deletionPageSize,
           ...(cursor && { after: decodeTimeIdCursor(cursor) }),
         });
+        const previews = Map.groupBy(
+          repos.trash.listPreviews(
+            page.deletions.map((d) => d.id),
+            previewSize,
+          ),
+          (item) => item.deletionId,
+        );
         const entries = page.deletions.map((deletion) => {
-          const preview = repos.trash.listItems(deletion.id, { limit: previewSize }).items;
+          const preview = previews.get(deletion.id) ?? [];
           const purgeAt = purgeDate(retention, deletion.createdAt);
           return purgeAt ? { ...deletion, preview, purgeAt } : { ...deletion, preview };
         });

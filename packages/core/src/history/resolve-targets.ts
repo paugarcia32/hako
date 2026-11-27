@@ -1,7 +1,7 @@
 import type { Repositories } from "@hako/db";
 import type { TargetRef } from "@hako/schemas";
 import { feedDisplayTitle } from "../feeds/feed-rules.js";
-import type { TargetResolver } from "./models/target-resolver.js";
+import type { PrefetchingTargetResolver } from "./models/target-resolver.js";
 
 type Found = Pick<TargetRef, "name" | "state">;
 
@@ -65,9 +65,9 @@ const lookups = {
 } satisfies Record<TargetRef["kind"], (repos: Repositories, id: string) => Found | undefined>;
 
 // One lookup per target for a whole response: a page of operations names the same items often.
-export function createTargetResolver(repos: Repositories): TargetResolver {
+export function createTargetResolver(repos: Repositories): PrefetchingTargetResolver {
   const cache = new Map<string, Found | undefined>();
-  return (kind, id, fallbackName) => {
+  const resolve = (kind: TargetRef["kind"], id: string, fallbackName?: string): TargetRef => {
     const key = `${kind}:${id}`;
     if (!cache.has(key)) cache.set(key, lookups[kind](repos, id));
     const found = cache.get(key);
@@ -75,4 +75,16 @@ export function createTargetResolver(repos: Repositories): TargetResolver {
       ? { kind, id, ...found }
       : { kind, id, name: fallbackName ?? missingNames[kind], state: "missing" };
   };
+  return Object.assign(resolve, {
+    prefetchItems(ids: string[]) {
+      const pending = [...new Set(ids)].filter((id) => !cache.has(`item:${id}`));
+      for (const id of pending) cache.set(`item:${id}`, undefined);
+      for (const { id, title } of repos.items.findTitles(pending)) {
+        cache.set(`item:${id}`, { name: title, state: "live" });
+      }
+      for (const { id, title } of repos.trash.findItemTitles(pending)) {
+        cache.set(`item:${id}`, { name: title, state: "trashed" });
+      }
+    },
+  });
 }

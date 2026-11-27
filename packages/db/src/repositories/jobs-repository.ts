@@ -35,6 +35,7 @@ type JobRow = typeof jobs.$inferSelect;
 const clearedProgress = { progressStep: null, progressDone: null, progressTotal: null };
 
 const isRetrying = sql`(${jobs.status} = 'queued' and ${jobs.attempts} > 0 and ${jobs.errorCode} is not null)`;
+const maxQueuePosition = 1000;
 const finishedOrder = sql`coalesce(${jobs.finishedAt}, ${jobs.updatedAt})`;
 // The order the runner claims due jobs in, whatever their type.
 const claimOrder = [desc(jobs.priority), asc(jobs.runAt), asc(jobs.createdAt), asc(jobs.id)];
@@ -141,12 +142,15 @@ export function createJobsRepository(db: DbExecutor): JobsRepository {
       .leftJoin(exports, targetExport);
   }
 
+  // Only the first `maxQueuePosition`: a job further back shows as plain "Queued", and an import
+  // with thousands of fetches no longer reads every queued id on each poll.
   function queuePositions(now: Date): Map<string, number> {
     const rows = db
       .select({ id: jobs.id })
       .from(jobs)
       .where(and(eq(jobs.status, "queued"), lte(jobs.runAt, now)))
       .orderBy(...claimOrder)
+      .limit(maxQueuePosition)
       .all();
     return new Map(rows.map((row, i) => [row.id, i + 1]));
   }
@@ -267,7 +271,15 @@ export function createJobsRepository(db: DbExecutor): JobsRepository {
         })
         .from(jobs)
         .leftJoin(items, targetItem)
-        .where(and(inArray(jobs.type, types), visibleTarget))
+        // Done and cancelled jobs never count; leaving them out turns a scan of every job into a
+        // seek on `jobs_claim_idx`. Literal statuses, so the planner can use it.
+        .where(
+          and(
+            inArray(jobs.type, types),
+            oneOf(jobs.status, ["queued", "running", "failed"]),
+            visibleTarget,
+          ),
+        )
         .groupBy(jobs.type)
         .all();
       for (const row of rows) {
