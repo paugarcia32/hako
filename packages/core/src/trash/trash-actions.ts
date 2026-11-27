@@ -30,7 +30,7 @@ export function trashItems(
   for (const id of trashed) {
     const data: ActivityData = { deletionId };
     if (reason) data.reason = reason;
-    recordActivity(op, { action: "item.deleted", targetType: "item", targetId: id, data });
+    recordActivity(op, { action: "item.deleted", targetKind: "item", targetId: id, data });
   }
   return trashed;
 }
@@ -53,7 +53,7 @@ export function restoreItems(
       repos.items.clearProject([item.id]);
       data.projectCleared = item.project.id;
     }
-    recordActivity(op, { action: "item.restored", targetType: "item", targetId: item.id, data });
+    recordActivity(op, { action: "item.restored", targetKind: "item", targetId: item.id, data });
   }
 }
 
@@ -70,7 +70,7 @@ export function purgeItems(
     repos.trash.purgeProjects(projectIds);
     const data: ActivityData = { itemIds, reason };
     if (projectIds.length > 0) data.projectIds = projectIds;
-    recordActivity(op, { action: "trash.purged", targetType: "trash", targetId: "trash", data });
+    recordActivity(op, { action: "trash.purged", targetKind: "trash", targetId: "trash", data });
   }
   repos.trash.deleteEmptyDeletions();
   return itemIds.length;

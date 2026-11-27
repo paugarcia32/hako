@@ -61,7 +61,7 @@ function saveItem(op: OperationScope, enqueue: EnqueueJob, input: SaveUrlInput):
   if (row.projectId) data.projectId = row.projectId;
   if (tagNames.length > 0) data.tags = tagNames;
   if (createdTags.length > 0) data.createdTags = createdTags;
-  recordActivity(op, { action: "item.created", targetType: "item", targetId: row.id, data });
+  recordActivity(op, { action: "item.created", targetKind: "item", targetId: row.id, data });
 
   return { item: requireLiveItem(repos, row.id), created: true };
 }

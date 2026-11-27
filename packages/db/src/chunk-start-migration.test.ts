@@ -74,7 +74,7 @@ describe("migration 0023 (chunk start times)", () => {
     runMigrations(db);
     db.$client
       .prepare(
-        "INSERT INTO chunks (item_id, ord, text, start_seconds) VALUES ('item', 0, 'zeppelin', 12.5)",
+        "INSERT INTO chunks (item_id, position, text, start_seconds) VALUES ('item', 0, 'zeppelin', 12.5)",
       )
       .run();
     const found = () =>

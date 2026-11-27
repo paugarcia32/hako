@@ -46,7 +46,7 @@ export function addProject(op: OperationScope, input: CreateProjectInput): Proje
   if (description) data.description = description;
   recordActivity(op, {
     action: "project.created",
-    targetType: "project",
+    targetKind: "project",
     targetId: project.id,
     data,
   });

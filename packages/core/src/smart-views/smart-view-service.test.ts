@@ -23,7 +23,7 @@ function setUp() {
 function viewActivity(store: ReturnType<typeof createTestRuntime>["store"]) {
   return store.activity
     .list()
-    .filter((r) => r.targetType === "smart_view")
+    .filter((r) => r.targetKind === "smart_view")
     .map(({ action, data }) => ({ action, data }));
 }
 

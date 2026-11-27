@@ -17,7 +17,7 @@ describe("items migration", () => {
   it("rejects two items with the same normalized URL", () => {
     const { db } = createTestDb();
     const insert = db.$client.prepare(
-      `INSERT INTO items (id, url, url_normalized, title, type, status, source, created_at, updated_at)
+      `INSERT INTO items (id, url, url_normalized, title, type, status, created_by, created_at, updated_at)
        VALUES (?, ?, 'https://a.com/', 't', 'link', 'inbox', 'user', ?, ?)`,
     );
     insert.run("i1", "https://a.com", at, at);
@@ -40,7 +40,7 @@ describe("items migration", () => {
       .run(at, at);
     sql
       .prepare(
-        `INSERT INTO items (id, url, url_normalized, title, type, status, project_id, source, created_at, updated_at)
+        `INSERT INTO items (id, url, url_normalized, title, type, status, project_id, created_by, created_at, updated_at)
          VALUES ('i1', 'https://a.com', 'https://a.com/', 't', 'link', 'inbox', 'p1', 'user', ?, ?)`,
       )
       .run(at, at);

@@ -7,7 +7,7 @@ function row(action: string, data: ActivityRecord["data"] = {}): ActivityRecord 
     id: "a",
     actor: "apiKey:k1",
     action,
-    targetType: "item",
+    targetKind: "item",
     targetId: "i1",
     data,
     operationId: "o1",

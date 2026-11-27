@@ -49,7 +49,7 @@ export function moveProjectToTrash(
   compactPositions(repos, now);
   recordActivity(op, {
     action: "project.deleted",
-    targetType: "project",
+    targetKind: "project",
     targetId: project.id,
     data: { items: mode, count: itemIds.length, deletionId, itemIds, name: project.name },
   });
@@ -96,7 +96,7 @@ export function restoreProjectDeletion(
   if (name !== project.name) data.name = fieldChange(project.name, name);
   recordActivity(op, {
     action: "project.restored",
-    targetType: "project",
+    targetKind: "project",
     targetId: project.id,
     data,
   });

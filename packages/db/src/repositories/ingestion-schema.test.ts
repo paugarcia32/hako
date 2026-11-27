@@ -37,7 +37,7 @@ describe("ingestion migration", () => {
     const sql = db.$client;
     sql
       .prepare(
-        `INSERT INTO items (id, url, url_normalized, title, type, status, source, created_at, updated_at)
+        `INSERT INTO items (id, url, url_normalized, title, type, status, created_by, created_at, updated_at)
          VALUES ('i1', 'https://a.com', 'https://a.com/', 't', 'article', 'inbox', 'user', ?, ?)`,
       )
       .run(at, at);

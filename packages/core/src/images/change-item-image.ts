@@ -19,7 +19,7 @@ export function changeItemImage(
   if (assetId) data.to = assetId;
   recordActivity(op, {
     action: assetId ? "item.image_set" : "item.image_removed",
-    targetType: "item",
+    targetKind: "item",
     targetId: item.id,
     data,
   });

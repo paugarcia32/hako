@@ -23,7 +23,7 @@ export function insertLink(op: OperationScope, enqueue: EnqueueJob, link: NewLin
     titleSource: "default",
     type: "link",
     status,
-    source: actorRef(op.actor),
+    createdBy: actorRef(op.actor),
     fetchStatus: link.fetch === false ? "skipped" : "pending",
     createdAt,
     updatedAt: now,

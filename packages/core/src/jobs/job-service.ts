@@ -36,14 +36,14 @@ export function createJobService(deps: JobServiceDeps): JobService {
     if (job.target.kind === "item" && job.target.id) {
       recordActivity(op, {
         action: "item.refetch_requested",
-        targetType: "item",
+        targetKind: "item",
         targetId: job.target.id,
         data: { jobId: job.id, ...(job.targetUrl && { url: job.targetUrl }) },
       });
     } else {
       recordActivity(op, {
         action: "job.retried",
-        targetType: "job",
+        targetKind: "job",
         targetId: job.id,
         data: { type: job.type },
       });
@@ -58,7 +58,7 @@ export function createJobService(deps: JobServiceDeps): JobService {
   ) {
     recordActivity(op, {
       action,
-      targetType: "job",
+      targetKind: "job",
       targetId: job.id,
       data: {
         type: job.type,

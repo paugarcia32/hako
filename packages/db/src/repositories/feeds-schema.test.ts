@@ -50,7 +50,7 @@ function insertItem(store: Store, id: string, sourceFeedId?: string) {
     titleSource: "default",
     type: "link",
     status: "inbox",
-    source: "user",
+    createdBy: "user",
     fetchStatus: "ok",
     createdAt: at,
     updatedAt: at,

@@ -56,12 +56,12 @@ export function createExportService(deps: ExportRuntime): ExportService {
           format,
           scope,
           filename,
-          actor: actorRef(actor),
+          createdBy: actorRef(actor),
           createdAt: now,
         });
         recordActivity(op, {
           action: "export.created",
-          targetType: "export",
+          targetKind: "export",
           targetId: id,
           data: { format, scope, filename },
         });

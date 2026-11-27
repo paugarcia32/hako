@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { closeDb, migrationsFolder, openDb, runMigrations } from "./open-db.js";
+import { migrationsUpTo } from "./testing/migrations-up-to.js";
 
 // The 0015 migration rebuilds `items`: rows, children, FTS triggers and constraints must survive.
 const fileUpload = "0015_file_upload";
@@ -76,7 +77,7 @@ describe("migration 0015 (file upload)", () => {
 
   it("keeps the FTS triggers working on the rebuilt table", () => {
     const db = setup();
-    runMigrations(db);
+    runMigrations(db, migrationsUpTo(fileUpload));
 
     insertLink(db, "item-2", "https://example.com/b", "Pricing notes");
     const found = db.$client
@@ -87,7 +88,7 @@ describe("migration 0015 (file upload)", () => {
 
   it("refuses a link without URL and a file with a URL", () => {
     const db = setup();
-    runMigrations(db);
+    runMigrations(db, migrationsUpTo(fileUpload));
     const now = Date.now();
     const insert = (type: string, url: string | null) =>
       db.$client
@@ -103,7 +104,7 @@ describe("migration 0015 (file upload)", () => {
 
   it("keeps URLs unique among links, but allows many files", () => {
     const db = setup();
-    runMigrations(db);
+    runMigrations(db, migrationsUpTo(fileUpload));
     insertLink(db, "link-a", "https://example.com/same", "A");
     expect(() => insertLink(db, "link-b", "https://example.com/same", "B")).toThrow(
       /UNIQUE constraint/,

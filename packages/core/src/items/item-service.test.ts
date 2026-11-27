@@ -27,7 +27,7 @@ describe("itemService.create", () => {
       type: "link",
       status: "inbox",
       tags: [],
-      source: "user",
+      createdBy: "user",
       fetchStatus: "pending",
       titleSource: "default",
     });
@@ -99,7 +99,7 @@ describe("itemService.create", () => {
 
     const { item } = items.create(keyActor("add"), { url: "https://a.com", tags: ["new"] });
 
-    expect(item).toMatchObject({ tags: ["new"], source: "apiKey:key-add" });
+    expect(item).toMatchObject({ tags: ["new"], createdBy: "apiKey:key-add" });
     expect(() => items.create(keyActor("read"), { url: "https://b.com" })).toThrow(ForbiddenError);
   });
 

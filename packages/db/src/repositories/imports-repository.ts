@@ -21,7 +21,7 @@ function toImport(row: ImportRow): ImportRecord {
     format: row.format,
     filename: row.filename,
     bytes: row.bytes,
-    actor: row.actor,
+    createdBy: row.createdBy,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };

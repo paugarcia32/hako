@@ -88,7 +88,7 @@ export function createFileService(deps: FileDeps): FileService {
             titleSource: "default",
             type: "file",
             status: "inbox",
-            source: actorRef(op.actor),
+            createdBy: actorRef(op.actor),
             fetchStatus: "pending",
             createdAt: now,
             updatedAt: now,
@@ -122,7 +122,7 @@ export function createFileService(deps: FileDeps): FileService {
           if (createdTags.length > 0) data.createdTags = createdTags;
           recordActivity(op, {
             action: "item.created",
-            targetType: "item",
+            targetKind: "item",
             targetId: itemId,
             data,
           });
@@ -142,7 +142,7 @@ export function createFileService(deps: FileDeps): FileService {
       const text = item.file.kind === "md" || item.file.kind === "txt";
       return {
         bytes,
-        contentType: text ? "text/plain; charset=utf-8" : item.file.mime,
+        contentType: text ? "text/plain; charset=utf-8" : item.file.mimeType,
         filename: downloadName(item.title, item.file.kind),
       };
     },

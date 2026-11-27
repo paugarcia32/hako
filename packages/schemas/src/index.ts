@@ -28,7 +28,7 @@ export { OperationDetail, undoBlockedReasons } from "./agents/operation-detail.j
 export { OperationKind, operationKinds } from "./agents/operation-kind.js";
 export { SessionUndoResponse } from "./agents/session-undo-response.js";
 export { SkippedUndo } from "./agents/skipped-undo.js";
-export { TargetRef, targetStates, targetTypes } from "./agents/target-ref.js";
+export { TargetRef, targetKinds, targetStates } from "./agents/target-ref.js";
 export { ApiKeyListResponse } from "./api-keys/api-key-list-response.js";
 export { ApiKeySummary } from "./api-keys/api-key-summary.js";
 export { browserExtensionKey } from "./api-keys/browser-extension-key.js";

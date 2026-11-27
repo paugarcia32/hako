@@ -113,18 +113,18 @@ export function createItemReader(db: DbExecutor) {
       .select({
         id: assets.id,
         fileKind: assets.fileKind,
-        mime: assets.mime,
+        mimeType: assets.mimeType,
         bytes: assets.bytes,
-        pages: assets.pages,
+        pageCount: assets.pageCount,
         originUrl: assets.originUrl,
       })
       .from(assets)
       .where(inArray(assets.id, assetIds))
       .all();
-    for (const { fileKind, pages, originUrl, ...file } of rows) {
+    for (const { fileKind, pageCount, originUrl, ...file } of rows) {
       if (fileKind === null) continue;
       const record: ItemFile = { ...file, kind: fileKind };
-      if (pages !== null) record.pages = pages;
+      if (pageCount !== null) record.pageCount = pageCount;
       if (originUrl !== null) record.originUrl = originUrl;
       byId.set(record.id, record);
     }
@@ -154,11 +154,11 @@ export function createItemReader(db: DbExecutor) {
     return byId;
   }
 
-  function agentNamesBySource(sources: string[]): Map<string, string> {
+  function agentNamesByCreator(creators: string[]): Map<string, string> {
     const byRef = new Map<string, string>();
     const keyIds = [
       ...new Set(
-        sources.flatMap((s) =>
+        creators.flatMap((s) =>
           s.startsWith(agentSourcePrefix) ? s.slice(agentSourcePrefix.length) : [],
         ),
       ),
@@ -186,7 +186,7 @@ export function createItemReader(db: DbExecutor) {
         r.item.fetchStatus === "pending" || r.item.fetchStatus === "failed" ? r.item.id : [],
       ),
     );
-    const agentNames = agentNamesBySource(rows.map((r) => r.item.source));
+    const agentNames = agentNamesByCreator(rows.map((r) => r.item.createdBy));
     return rows.map(
       ({ item, projectName, projectColor, projectIcon, sourceFeedTitle }): ItemRecord => {
         const record: ItemRecord = {
@@ -198,12 +198,12 @@ export function createItemReader(db: DbExecutor) {
           status: item.status,
           tags: tagMap.get(item.id)?.tags ?? [],
           suggestedTags: tagMap.get(item.id)?.suggestedTags ?? [],
-          source: item.source,
+          createdBy: item.createdBy,
           fetchStatus: item.fetchStatus,
           createdAt: item.createdAt,
           updatedAt: item.updatedAt,
         };
-        const agentName = agentNames.get(item.source);
+        const agentName = agentNames.get(item.createdBy);
         if (agentName) record.agentName = agentName;
         if (item.url !== null) record.url = item.url;
         if (item.urlNormalized !== null) record.urlNormalized = item.urlNormalized;
@@ -213,7 +213,7 @@ export function createItemReader(db: DbExecutor) {
         if (item.publishedAt) record.publishedAt = item.publishedAt;
         if (item.faviconUrl) record.faviconUrl = item.faviconUrl;
         if (item.imageUrl) record.imageUrl = item.imageUrl;
-        if (item.lang) record.lang = item.lang;
+        if (item.language) record.language = item.language;
         if (item.durationSeconds !== null) record.durationSeconds = item.durationSeconds;
         if (item.fetchError) record.fetchError = item.fetchError;
         if (item.fetchedVia) record.fetchedVia = item.fetchedVia;

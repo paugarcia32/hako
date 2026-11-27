@@ -9,7 +9,7 @@ function toRecord({
   originUrl,
   releasedAt,
   fileKind,
-  pages,
+  pageCount,
   indexVersion,
   width,
   height,
@@ -20,7 +20,7 @@ function toRecord({
   if (originUrl !== null) record.originUrl = originUrl;
   if (releasedAt !== null) record.releasedAt = releasedAt;
   if (fileKind !== null) record.fileKind = fileKind;
-  if (pages !== null) record.pages = pages;
+  if (pageCount !== null) record.pageCount = pageCount;
   if (indexVersion !== null) record.indexVersion = indexVersion;
   if (width !== null) record.width = width;
   if (height !== null) record.height = height;
@@ -44,7 +44,7 @@ export function createAssetsRepository(db: DbExecutor): AssetsRepository {
           originUrl: asset.originUrl ?? null,
           releasedAt: asset.releasedAt ?? null,
           fileKind: asset.fileKind ?? null,
-          pages: asset.pages ?? null,
+          pageCount: asset.pageCount ?? null,
           indexVersion: asset.indexVersion ?? null,
           width: asset.width ?? null,
           height: asset.height ?? null,
@@ -77,8 +77,8 @@ export function createAssetsRepository(db: DbExecutor): AssetsRepository {
         .map((row) => row.id);
     },
 
-    setPages(id, pages) {
-      db.update(assets).set({ pages }).where(eq(assets.id, id)).run();
+    setPageCount(id, pageCount) {
+      db.update(assets).set({ pageCount }).where(eq(assets.id, id)).run();
     },
 
     setIndexVersion(id, version) {

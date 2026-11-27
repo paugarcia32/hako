@@ -31,7 +31,7 @@ function assertUndoable(repos: Repositories, operation: OperationRecord, now: Da
       { id: operation.id },
     );
   }
-  if (operation.undoOf) {
+  if (operation.undoesOperationId) {
     throw new ConflictError("undo_not_supported", "An undo can't be undone", { id: operation.id });
   }
   if (operation.undoneAt) {
@@ -81,7 +81,7 @@ export function createUndoService(deps: UndoServiceDeps): UndoService {
           repos.operations.markUndone(operationId, deps.now());
           return op.id;
         },
-        { undoOf: operationId },
+        { undoesOperationId: operationId },
       );
     },
   };

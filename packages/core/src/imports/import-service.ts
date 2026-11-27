@@ -72,7 +72,7 @@ export function createImportService(deps: ImportServiceDeps): ImportService {
           ...(sniffed.format === "csv" && { csvProfile: sniffed.profile }),
           filename: filename.trim() || "bookmarks",
           bytes: bytes.byteLength,
-          actor: actorRef(actor),
+          createdBy: actorRef(actor),
           createdAt: deps.now(),
         });
         deps.enqueue(readImportJob(id), repos.jobs);
@@ -136,7 +136,7 @@ export function createImportService(deps: ImportServiceDeps): ImportService {
         op.setLabel(`Importing ${quote(record.filename)}`);
         recordActivity(op, {
           action: "import.started",
-          targetType: "import",
+          targetKind: "import",
           targetId: id,
           data: { filename: record.filename, ...options },
         });

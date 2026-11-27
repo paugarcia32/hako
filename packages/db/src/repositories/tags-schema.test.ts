@@ -23,7 +23,7 @@ function insertItem(store: ReturnType<typeof createStore>, id: string) {
     titleSource: "default",
     type: "link",
     status: "inbox",
-    source: "user",
+    createdBy: "user",
     fetchStatus: "pending",
     createdAt: at,
     updatedAt: at,

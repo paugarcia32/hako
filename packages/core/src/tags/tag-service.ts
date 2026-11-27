@@ -75,7 +75,7 @@ function removeTags(
   for (const tag of tags) {
     const data: ActivityData = tagSnapshot(op.repos, tag);
     op.repos.tags.delete(tag.id);
-    recordActivity(op, { action, targetType: "tag", targetId: tag.id, data });
+    recordActivity(op, { action, targetKind: "tag", targetId: tag.id, data });
   }
 }
 
@@ -122,7 +122,7 @@ export function createTagService(deps: TagServiceDeps): TagService {
         repos.tags.insert(tag);
         recordActivity(op, {
           action: "tag.created",
-          targetType: "tag",
+          targetKind: "tag",
           targetId: tag.id,
           data: { name, status: tag.status },
         });
@@ -174,7 +174,7 @@ export function createTagService(deps: TagServiceDeps): TagService {
         );
         recordActivity(op, {
           action: data.name ? "tag.renamed" : "tag.updated",
-          targetType: "tag",
+          targetKind: "tag",
           targetId: id,
           data,
         });
@@ -236,7 +236,7 @@ export function createTagService(deps: TagServiceDeps): TagService {
           data.description = fieldChange(undefined, description);
         }
         acceptTags(op, [target], "merge_target");
-        recordActivity(op, { action: "tag.merged", targetType: "tag", targetId: target.id, data });
+        recordActivity(op, { action: "tag.merged", targetKind: "tag", targetId: target.id, data });
         return details(repos, target.id);
       });
     },
@@ -295,7 +295,7 @@ export function createTagService(deps: TagServiceDeps): TagService {
         op.repos.tags.insertDismissal({ tagAId, tagBId }, deps.now());
         recordActivity(op, {
           action: "tag.duplicate_dismissed",
-          targetType: "tag",
+          targetKind: "tag",
           targetId: tagAId,
           data: { tagIds: [tagAId, tagBId] },
         });

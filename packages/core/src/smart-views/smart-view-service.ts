@@ -74,7 +74,7 @@ export function createSmartViewService(deps: SmartViewServiceDeps): SmartViewSer
     op.repos.smartViews.insert(view);
     recordActivity(op, {
       action: "smart_view.created",
-      targetType: "smart_view",
+      targetKind: "smart_view",
       targetId: view.id,
       data: { name: view.name, query: view.query },
     });
@@ -151,7 +151,7 @@ export function createSmartViewService(deps: SmartViewServiceDeps): SmartViewSer
         repos.smartViews.save(next);
         recordActivity(op, {
           action: "smart_view.updated",
-          targetType: "smart_view",
+          targetKind: "smart_view",
           targetId: id,
           data,
         });
@@ -168,7 +168,7 @@ export function createSmartViewService(deps: SmartViewServiceDeps): SmartViewSer
         repos.smartViews.delete(id);
         recordActivity(op, {
           action: "smart_view.deleted",
-          targetType: "smart_view",
+          targetKind: "smart_view",
           targetId: id,
           data: {
             name: view.name,
@@ -205,7 +205,7 @@ export function createSmartViewService(deps: SmartViewServiceDeps): SmartViewSer
           repos.smartViews.setPositions(ids, deps.now());
           recordActivity(op, {
             action: "smart_view.reordered",
-            targetType: "smart_view",
+            targetKind: "smart_view",
             targetId: "order",
             data: { ids: fieldChange(current, ids) },
           });

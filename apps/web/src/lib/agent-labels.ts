@@ -92,7 +92,7 @@ const entryActions: Record<Extract<OperationChange, { kind: "entries" }>["action
   saved: "Saved",
 };
 
-const listNames: Record<Extract<OperationChange, { kind: "reordered" }>["targetType"], string> = {
+const listNames: Record<Extract<OperationChange, { kind: "reordered" }>["targetKind"], string> = {
   project: "projects",
   smart_view: "smart views",
 };
@@ -110,7 +110,7 @@ export function simpleChangeText(change: SimpleChange): string {
     case "merged":
       return `Merged ${change.sources.join(", ")} into this tag (${change.itemCount} items gained it)`;
     case "reordered":
-      return `Reordered ${change.count} ${listNames[change.targetType]}`;
+      return `Reordered ${change.count} ${listNames[change.targetKind]}`;
     case "entries":
       return `${entryActions[change.action]} ${change.count} feed entr${change.count === 1 ? "y" : "ies"}`;
   }

@@ -10,7 +10,7 @@ describe("groupChangesByTarget", () => {
       { kind: "fields", target: item("a"), fields: [{ field: "title", to: "A" }] },
       { kind: "created", target: item("b") },
       { kind: "tags", target: item("a"), added: ["x"], removed: [], created: [] },
-      { kind: "reordered", targetType: "project", count: 3 },
+      { kind: "reordered", targetKind: "project", count: 3 },
     ];
 
     const groups = groupChangesByTarget(changes);

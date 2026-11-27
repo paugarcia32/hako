@@ -13,8 +13,8 @@ export function toExportSummary(view: ExportView): ExportSummary {
   };
   if (view.projectName) summary.projectName = view.projectName;
   if (record.bytes !== undefined) summary.bytes = record.bytes;
-  if (record.items !== undefined) summary.items = record.items;
-  if (record.files !== undefined) summary.files = record.files;
+  if (record.itemCount !== undefined) summary.itemCount = record.itemCount;
+  if (record.fileCount !== undefined) summary.fileCount = record.fileCount;
   if (view.progress) summary.progress = view.progress;
   if (record.errorCode) summary.errorCode = record.errorCode;
   if (record.finishedAt) summary.finishedAt = record.finishedAt.toISOString();

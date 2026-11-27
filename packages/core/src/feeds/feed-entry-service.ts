@@ -45,7 +45,7 @@ export function createFeedEntryService(deps: FeedEntryServiceDeps): FeedEntrySer
         const from = changed.flatMap((id) => before.get(id) ?? []);
         recordActivity(op, {
           action: "feed_entry.read",
-          targetType: "feed_entry",
+          targetKind: "feed_entry",
           targetId: changed[0] ?? "",
           data: toStatesData(from),
         });
@@ -62,7 +62,7 @@ export function createFeedEntryService(deps: FeedEntryServiceDeps): FeedEntrySer
         const from = changed.map((id): FeedEntryState => ({ id, outcome: "none" }));
         recordActivity(op, {
           action: "feed_entry.read",
-          targetType: "feed_entry",
+          targetKind: "feed_entry",
           targetId: feedId ?? "all",
           data: toStatesData(from),
         });
@@ -84,7 +84,7 @@ export function createFeedEntryService(deps: FeedEntryServiceDeps): FeedEntrySer
         );
         recordActivity(op, {
           action: "feed_entry.dismissed",
-          targetType: "feed_entry",
+          targetKind: "feed_entry",
           targetId: from[0]?.id ?? "",
           data: toStatesData(from),
         });
@@ -110,7 +110,7 @@ export function createFeedEntryService(deps: FeedEntryServiceDeps): FeedEntrySer
         );
         recordActivity(op, {
           action: "feed_entry.undismissed",
-          targetType: "feed_entry",
+          targetKind: "feed_entry",
           targetId: from[0]?.id ?? "",
           data: toStatesData(from),
         });

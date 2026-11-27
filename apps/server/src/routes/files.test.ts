@@ -38,7 +38,7 @@ describe("POST /api/files", () => {
     expect(res.status).toBe(201);
     expect(detail).toMatchObject({ type: "file", title: "Report", tags: ["work"] });
     expect(detail.url).toBeUndefined();
-    expect(detail.file).toMatchObject({ kind: "pdf", mime: "application/pdf" });
+    expect(detail.file).toMatchObject({ kind: "pdf", mimeType: "application/pdf" });
     expect((await owner.get(`/api/items/${detail.id}`)).status).toBe(200);
   });
 

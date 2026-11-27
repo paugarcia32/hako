@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const targetTypes = [
+export const targetKinds = [
   "item",
   "project",
   "tag",
@@ -18,7 +18,7 @@ export const targetStates = ["live", "trashed", "missing"] as const;
 
 // What an operation changed, as it is now: `missing` once it was deleted for good.
 export const TargetRef = z.object({
-  type: z.enum(targetTypes),
+  type: z.enum(targetKinds),
   id: z.string(),
   name: z.string(),
   state: z.enum(targetStates),

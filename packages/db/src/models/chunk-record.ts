@@ -2,7 +2,7 @@ export type ChunkRecord = {
   id: number;
   itemId: string;
   noteId?: string;
-  ord: number;
+  position: number;
   text: string;
   headingPath?: string;
   page?: number;

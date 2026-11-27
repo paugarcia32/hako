@@ -13,13 +13,13 @@ function toExport(row: ExportRow): ExportRecord {
     format: row.format,
     scope: row.scope,
     filename: row.filename,
-    actor: row.actor,
+    createdBy: row.createdBy,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
   if (row.bytes !== null) record.bytes = row.bytes;
-  if (row.items !== null) record.items = row.items;
-  if (row.files !== null) record.files = row.files;
+  if (row.itemCount !== null) record.itemCount = row.itemCount;
+  if (row.fileCount !== null) record.fileCount = row.fileCount;
   if (row.errorCode !== null) record.errorCode = row.errorCode;
   if (row.startedAt !== null) record.startedAt = row.startedAt;
   if (row.finishedAt !== null) record.finishedAt = row.finishedAt;

@@ -5,6 +5,6 @@ export type ItemMetadata = {
   publishedAt?: Date;
   faviconUrl?: string;
   imageUrl?: string;
-  lang?: string;
+  language?: string;
   durationSeconds?: number;
 };

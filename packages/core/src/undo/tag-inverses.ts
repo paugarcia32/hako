@@ -26,7 +26,7 @@ function recreate(op: OperationScope, id: string, data: DeletedTagData): void {
   restoreTag(op.repos, id, data, op.runtime.now());
   recordActivity(op, {
     action: "tag.created",
-    targetType: "tag",
+    targetKind: "tag",
     targetId: id,
     data: { name: data.name, status: data.status },
   });
@@ -41,7 +41,7 @@ export const undoTagChanged: Inverse = (ctx) => {
   repos.tags.save({ ...next, updatedAt: op.runtime.now() });
   recordActivity(op, {
     action: data.name ? "tag.renamed" : "tag.updated",
-    targetType: "tag",
+    targetKind: "tag",
     targetId: row.targetId,
     data,
   });
@@ -59,7 +59,7 @@ export const undoTagCreated: Inverse = ({ op, row }) => {
   if (!tag) throw undoConflict(row, "the tag was deleted since");
   const data: ActivityData = tagSnapshot(repos, tag);
   repos.tags.delete(tag.id);
-  recordActivity(op, { action: "tag.deleted", targetType: "tag", targetId: tag.id, data });
+  recordActivity(op, { action: "tag.deleted", targetKind: "tag", targetId: tag.id, data });
 };
 
 export const undoTagMerged: Inverse = (ctx) => {
@@ -93,7 +93,7 @@ export const undoTagAccepted: Inverse = ({ op, row }) => {
   op.repos.tags.setStatus([tag.id], from, op.runtime.now());
   recordActivity(op, {
     action: "tag.updated",
-    targetType: "tag",
+    targetKind: "tag",
     targetId: tag.id,
     data: { status: fieldChange(tag.status, from) },
   });

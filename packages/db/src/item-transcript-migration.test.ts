@@ -66,7 +66,7 @@ describe("migration 0022 (author, publication date and transcripts)", () => {
     runMigrations(db);
     db.$client
       .prepare(
-        `INSERT INTO item_transcripts (item_id, language, auto, segments, chapters, created_at, updated_at)
+        `INSERT INTO item_transcripts (item_id, language, is_auto_generated, segments, chapters, created_at, updated_at)
          VALUES ('item', 'en', 1, '[]', '[]', 1, 1)`,
       )
       .run();

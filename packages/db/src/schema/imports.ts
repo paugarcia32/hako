@@ -20,7 +20,7 @@ export const imports = sqliteTable(
     csvProfile: text("csv_profile"),
     filename: text("filename").notNull(),
     bytes: integer("bytes").notNull(),
-    actor: text("actor").notNull(),
+    createdBy: text("created_by").notNull(),
     options: text("options", { mode: "json" }).$type<ImportOptionsRecord>(),
     preview: text("preview", { mode: "json" }).$type<ImportPreview>(),
     // The one operation the import's changes are recorded in.

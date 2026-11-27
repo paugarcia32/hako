@@ -69,7 +69,7 @@ describe("saving a file", () => {
     expect(created).toBe(true);
     expect(item).toMatchObject({ type: "file", title: "Quarterly report", fetchStatus: "pending" });
     expect(item.url).toBeUndefined();
-    expect(item.file).toMatchObject({ kind: "pdf", mime: "application/pdf" });
+    expect(item.file).toMatchObject({ kind: "pdf", mimeType: "application/pdf" });
     expect(store.items.findById(item.id)?.url).toBeUndefined();
     expect(enqueued.map((job) => job.type)).toContain(processFileJobType);
   });
@@ -157,7 +157,7 @@ describe("processing a file", () => {
       title: "Annual report",
       fetchStatus: "ok",
     });
-    expect(store.assets.find(item.file?.id ?? "")?.pages).toBe(2);
+    expect(store.assets.find(item.file?.id ?? "")?.pageCount).toBe(2);
   });
 
   it("queues OCR when a PDF page has no text layer", async () => {

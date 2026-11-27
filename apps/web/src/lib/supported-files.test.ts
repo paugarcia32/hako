@@ -28,7 +28,7 @@ describe("fileDetails", () => {
     status: "inbox" as const,
     tags: [],
     suggestedTags: [],
-    source: "user",
+    createdBy: "user",
     fetchStatus: "ok" as const,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
@@ -36,11 +36,14 @@ describe("fileDetails", () => {
 
   it("names the kind, and the pages of a PDF", () => {
     expect(
-      fileDetails({ ...base, file: { kind: "pdf", mime: "application/pdf", bytes: 1, pages: 12 } }),
+      fileDetails({
+        ...base,
+        file: { kind: "pdf", mimeType: "application/pdf", bytes: 1, pageCount: 12 },
+      }),
     ).toBe("PDF · 12 pages");
-    expect(fileDetails({ ...base, file: { kind: "md", mime: "text/markdown", bytes: 1 } })).toBe(
-      "Markdown",
-    );
+    expect(
+      fileDetails({ ...base, file: { kind: "md", mimeType: "text/markdown", bytes: 1 } }),
+    ).toBe("Markdown");
   });
 
   it("is nothing for a link", () => {

@@ -5,7 +5,7 @@ export function recordActivity(op: OperationScope, entry: ActivityEntry): void {
   op.repos.activity.insert({
     id: op.runtime.newId(),
     action: entry.action,
-    targetType: entry.targetType,
+    targetKind: entry.targetKind,
     targetId: entry.targetId,
     data: entry.data,
     operationId: op.id,

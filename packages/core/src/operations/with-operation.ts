@@ -23,7 +23,9 @@ export function withOperation<T>(
       ...(actor.kind === "apiKey" && { actorName: actor.name }),
       label,
       createdAt: deps.now(),
-      ...(options.undoOf !== undefined && { undoOf: options.undoOf }),
+      ...(options.undoesOperationId !== undefined && {
+        undoesOperationId: options.undoesOperationId,
+      }),
     });
     const op: OperationScope = {
       id,

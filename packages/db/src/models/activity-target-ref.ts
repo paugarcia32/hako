@@ -1,1 +1,1 @@
-export type ActivityTargetRef = { targetType: string; targetId: string };
+export type ActivityTargetRef = { targetKind: string; targetId: string };

@@ -3,7 +3,7 @@ export type OperationRecord = {
   actor: string;
   actorName?: string;
   label: string;
-  undoOf?: string;
+  undoesOperationId?: string;
   undoneAt?: Date;
   createdAt: Date;
 };

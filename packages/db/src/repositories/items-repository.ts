@@ -180,7 +180,7 @@ export function createItemsRepository(db: DbExecutor): ItemsRepository {
           publishedAt: result.publishedAt ?? null,
           faviconUrl: result.faviconUrl ?? null,
           imageUrl: result.imageUrl ?? null,
-          lang: result.lang ?? null,
+          language: result.language ?? null,
           durationSeconds: result.durationSeconds ?? null,
           fetchStatus: result.fetchStatus,
           fetchError: result.fetchError ?? null,

@@ -31,7 +31,7 @@ export function attachFile(
     kind: "file",
     source: file.source,
     ...(file.originUrl && { originUrl: file.originUrl }),
-    mime: mimeOfKind[file.kind],
+    mimeType: mimeOfKind[file.kind],
     bytes: file.bytes,
     sha256: file.sha256,
     createdAt: now,

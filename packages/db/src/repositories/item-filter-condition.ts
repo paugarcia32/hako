@@ -18,8 +18,8 @@ import { items, itemTags } from "../schema/items.js";
 
 function sourceCondition(match: SourceMatch): SQL {
   return match.kind === "exact"
-    ? eq(items.source, match.value)
-    : sql`substr(${items.source}, 1, ${match.value.length}) = ${match.value}`;
+    ? eq(items.createdBy, match.value)
+    : sql`substr(${items.createdBy}, 1, ${match.value.length}) = ${match.value}`;
 }
 
 function positive(db: DbExecutor, filter: ItemFilter): SQL | undefined {

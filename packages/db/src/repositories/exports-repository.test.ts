@@ -13,7 +13,7 @@ function setUp() {
       format: "html",
       scope: { kind: "project", projectId: "p1" },
       filename: `${id}.html`,
-      actor: "user",
+      createdBy: "user",
       createdAt: id === "exp-1" ? at : later(1),
     });
   }

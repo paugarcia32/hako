@@ -19,7 +19,7 @@ export type ItemRow = {
   type: ItemType;
   status: ItemStatus;
   projectId?: string;
-  source: string;
+  createdBy: string;
   sourceFeedId?: string;
   fetchStatus: FetchStatus;
   createdAt: Date;

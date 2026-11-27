@@ -44,7 +44,7 @@ export function rewriteSmartViews(op: OperationScope, change: QueryRewrite): voi
     repos.smartViews.save({ ...view, query, updatedAt: runtime.now() });
     recordActivity(op, {
       action: "smart_view.updated",
-      targetType: "smart_view",
+      targetKind: "smart_view",
       targetId: view.id,
       data: { query: { from: view.query, to: query }, reason: change.reason },
     });

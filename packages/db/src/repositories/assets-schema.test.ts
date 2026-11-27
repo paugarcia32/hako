@@ -12,7 +12,7 @@ function setUp() {
   const insertItem = (id: string, extra = "") =>
     db.$client
       .prepare(
-        `INSERT INTO items (id, url, url_normalized, title, type, status, source, created_at, updated_at${extra ? ", image_url, edited_fields" : ""})
+        `INSERT INTO items (id, url, url_normalized, title, type, status, created_by, created_at, updated_at${extra ? ", image_url, edited_fields" : ""})
          VALUES (?, ?, ?, 'Item', 'link', 'inbox', 'user', 0, 0${extra ? ", ?, ?" : ""})`,
       )
       .run(id, `https://a.com/${id}`, `https://a.com/${id}`, ...(extra ? extra.split("|") : []));
@@ -23,7 +23,7 @@ function setUp() {
     kind: "image",
     source: "fetched",
     originUrl: `https://cdn.example/${id}.jpg`,
-    mime: "image/webp",
+    mimeType: "image/webp",
     width: 1600,
     height: 900,
     bytes: 1234,

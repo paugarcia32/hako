@@ -71,7 +71,7 @@ export function exportExpiryText(expiresAt: string, now: Date = new Date()): str
 }
 
 export function exportDetails(summary: ExportSummary): string[] {
-  const items = summary.items;
+  const items = summary.itemCount;
   return [
     exportFormatLabel(summary.format),
     exportScopeLabel(summary.scope, summary.projectName),

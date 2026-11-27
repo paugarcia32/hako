@@ -121,9 +121,9 @@ const tagMerged: Describer = ({ row, target }) => {
   ];
 };
 
-function reordered(targetType: "project" | "smart_view"): Describer {
+function reordered(targetKind: "project" | "smart_view"): Describer {
   return ({ row }) => [
-    { kind: "reordered", targetType, count: parsed(row, ReorderData)?.ids.to.length ?? 0 },
+    { kind: "reordered", targetKind, count: parsed(row, ReorderData)?.ids.to.length ?? 0 },
   ];
 }
 

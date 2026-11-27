@@ -14,5 +14,5 @@ const kindLabels: Record<FileKind, string> = {
 export function fileDetails(item: ItemSummary): string | undefined {
   if (!item.file) return undefined;
   const label = kindLabels[item.file.kind];
-  return item.file.pages ? `${label} · ${item.file.pages} pages` : label;
+  return item.file.pageCount ? `${label} · ${item.file.pageCount} pages` : label;
 }

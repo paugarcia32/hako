@@ -12,13 +12,13 @@ import { olderThan } from "./older-than.js";
 
 function toRecord({
   actorName,
-  undoOf,
+  undoesOperationId,
   undoneAt,
   ...row
 }: typeof operations.$inferSelect): OperationRecord {
   const record: OperationRecord = row;
   if (actorName !== null) record.actorName = actorName;
-  if (undoOf !== null) record.undoOf = undoOf;
+  if (undoesOperationId !== null) record.undoesOperationId = undoesOperationId;
   if (undoneAt !== null) record.undoneAt = undoneAt;
   return record;
 }
@@ -38,7 +38,7 @@ function toAgentRecord(row: AgentOperationRow): AgentOperationRecord {
     },
   };
   if (row.actorName !== null) record.actorName = row.actorName;
-  if (row.undoOf !== null) record.undoOf = row.undoOf;
+  if (row.undoesOperationId !== null) record.undoesOperationId = row.undoesOperationId;
   if (row.undoneAt !== null) record.undoneAt = new Date(row.undoneAt);
   return record;
 }
@@ -59,7 +59,7 @@ function sessionsOf(actors: SQL, gapMs: number): SQL {
       FROM marked
     ),
     sessions AS (
-      SELECT id, actor, actor_name AS actorName, label, undo_of AS undoOf, undone_at AS undoneAt,
+      SELECT id, actor, actor_name AS actorName, label, undoes_operation_id AS undoesOperationId, undone_at AS undoneAt,
         created_at AS createdAt,
         first_value(id) OVER ordered_session AS sessionId,
         min(created_at) OVER whole_session AS sessionStartedAt,

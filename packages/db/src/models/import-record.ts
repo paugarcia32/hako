@@ -10,7 +10,7 @@ export type ImportRecord = {
   csvProfile?: string;
   filename: string;
   bytes: number;
-  actor: string;
+  createdBy: string;
   options?: ImportOptionsRecord;
   preview?: ImportPreview;
   operationId?: string;

@@ -17,7 +17,7 @@ export function acceptTags(op: OperationScope, tags: TagRecord[], reason: TagAcc
   for (const tag of suggested) {
     recordActivity(op, {
       action: "tag.accepted",
-      targetType: "tag",
+      targetKind: "tag",
       targetId: tag.id,
       data: { name: tag.name, reason, status: fieldChange("suggested", "confirmed") },
     });

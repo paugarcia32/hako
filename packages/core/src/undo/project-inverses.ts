@@ -42,7 +42,7 @@ export const undoProjectChanged: Inverse = ({ op, row }) => {
   repos.projects.save(next);
   recordActivity(op, {
     action: data.name ? "project.renamed" : "project.updated",
-    targetType: "project",
+    targetKind: "project",
     targetId: current.id,
     data,
   });
@@ -77,7 +77,7 @@ export const undoProjectReordered: Inverse = ({ op, row }) => {
   repos.projects.setPositions(ids.from, op.runtime.now());
   recordActivity(op, {
     action: "project.reordered",
-    targetType: "project",
+    targetKind: "project",
     targetId: "order",
     data: { ids: fieldChange(current, ids.from) },
   });

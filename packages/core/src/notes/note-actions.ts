@@ -27,7 +27,7 @@ export function setUserNote(
   const data: NoteSetData = { noteId };
   if (current) data.from = current.bodyMd;
   if (text) data.to = text;
-  recordActivity(op, { action: "item.note_set", targetType: "item", targetId: item.id, data });
+  recordActivity(op, { action: "item.note_set", targetKind: "item", targetId: item.id, data });
   return text ? "edited" : "deleted";
 }
 
@@ -53,7 +53,7 @@ export function addAgentNote(op: OperationScope, item: ItemRecord, bodyMd: strin
   indexNote(repos, note);
   recordActivity(op, {
     action: "item.note_added",
-    targetType: "item",
+    targetKind: "item",
     targetId: item.id,
     data: { noteId: id },
   });
@@ -70,7 +70,7 @@ export function deleteNote(op: OperationScope, item: ItemRecord, note: NoteRecor
     updatedAt: note.updatedAt.getTime(),
   };
   if (note.authorName) data.authorName = note.authorName;
-  recordActivity(op, { action: "item.note_deleted", targetType: "item", targetId: item.id, data });
+  recordActivity(op, { action: "item.note_deleted", targetKind: "item", targetId: item.id, data });
 }
 
 // A note given when saving: the user's goes to their note (after what is there), an agent's

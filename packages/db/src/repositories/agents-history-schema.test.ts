@@ -163,7 +163,7 @@ describe("activityLog.hasLaterActivity", () => {
     addOperation("create", 0);
     addOperation("tag", 5, "user");
     addOperation("undone", 6, "user");
-    const target = { targetType: "item", targetId: "i1" };
+    const target = { targetKind: "item", targetId: "i1" };
     const row = (id: string, operationId: string, minutes: number) =>
       store.activity.insert({
         id,

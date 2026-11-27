@@ -4,7 +4,7 @@ import { ConflictError } from "../errors.js";
 
 export function undoConflict(row: ActivityRecord, message: string, name?: string): ConflictError {
   return new ConflictError("undo_conflict", `Can't undo: ${message}`, {
-    targetType: row.targetType,
+    targetKind: row.targetKind,
     targetId: row.targetId,
     ...(name !== undefined && { name }),
   });

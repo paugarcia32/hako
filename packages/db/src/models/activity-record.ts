@@ -4,7 +4,7 @@ export type ActivityRecord = {
   id: string;
   actor: string;
   action: string;
-  targetType: string;
+  targetKind: string;
   targetId: string;
   data: ActivityData;
   operationId: string;

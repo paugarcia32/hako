@@ -24,7 +24,7 @@ export type ItemRecord = ItemMetadata & {
   project?: ProjectRef;
   tags: string[];
   suggestedTags: string[];
-  source: string;
+  createdBy: string;
   // Name of the API key that saved the item; absent for items you saved or when the key is gone.
   agentName?: string;
   sourceFeed?: SourceFeedRef;

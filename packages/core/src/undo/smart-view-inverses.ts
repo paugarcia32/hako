@@ -27,7 +27,7 @@ export const undoSmartViewCreated: Inverse = ({ op, row }) => {
   op.repos.smartViews.delete(view.id);
   recordActivity(op, {
     action: "smart_view.deleted",
-    targetType: "smart_view",
+    targetKind: "smart_view",
     targetId: view.id,
     data: snapshot(view),
   });
@@ -48,7 +48,7 @@ export const undoSmartViewDeleted: Inverse = ({ op, row }) => {
   repos.smartViews.insert(view);
   recordActivity(op, {
     action: "smart_view.created",
-    targetType: "smart_view",
+    targetKind: "smart_view",
     targetId: view.id,
     data: { name: view.name, query: view.query },
   });
@@ -84,7 +84,7 @@ export const undoSmartViewUpdated: Inverse = ({ op, row }) => {
   repos.smartViews.save(next);
   recordActivity(op, {
     action: "smart_view.updated",
-    targetType: "smart_view",
+    targetKind: "smart_view",
     targetId: current.id,
     data,
   });
@@ -100,7 +100,7 @@ export const undoSmartViewReordered: Inverse = ({ op, row }) => {
   repos.smartViews.setPositions(ids.from, op.runtime.now());
   recordActivity(op, {
     action: "smart_view.reordered",
-    targetType: "smart_view",
+    targetKind: "smart_view",
     targetId: "order",
     data: { ids: fieldChange(current, ids.from) },
   });

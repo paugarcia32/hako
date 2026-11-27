@@ -406,7 +406,7 @@ describe("tag activity", () => {
     tags.update(user, id, { name: "z" });
     tags.delete(user, [id]);
 
-    const rows = store.activity.list().filter((r) => r.targetType === "tag");
+    const rows = store.activity.list().filter((r) => r.targetKind === "tag");
     expect(rows.map(({ action, data }) => ({ action, data }))).toEqual([
       { action: "tag.renamed", data: { name: { from: "a", to: "z" } } },
       {

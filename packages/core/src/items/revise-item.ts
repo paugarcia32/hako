@@ -159,7 +159,7 @@ export function reviseItem(
   }
   recordActivity(op, {
     action: "item.updated",
-    targetType: "item",
+    targetKind: "item",
     targetId: current.id,
     data,
   });

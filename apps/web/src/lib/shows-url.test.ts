@@ -11,7 +11,7 @@ const item = (patch: Partial<ItemSummary>): ItemSummary => ({
   status: "inbox",
   tags: [],
   suggestedTags: [],
-  source: "user",
+  createdBy: "user",
   fetchStatus: "ok",
   untitled: false,
   createdAt: "2026-11-21T10:00:00.000Z",

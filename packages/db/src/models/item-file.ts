@@ -4,9 +4,9 @@ import type { FileKind } from "./file-kind.js";
 export type ItemFile = {
   id: string;
   kind: FileKind;
-  mime: string;
+  mimeType: string;
   bytes: number;
-  pages?: number;
+  pageCount?: number;
   // The URL the file was saved from, when it came from one.
   originUrl?: string;
 };

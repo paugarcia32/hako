@@ -71,7 +71,7 @@ export function createSearchRepository(db: DbExecutor): SearchRepository {
         itemId: string;
         headingPath: string | null;
         page: number | null;
-        ord: number;
+        position: number;
         startSeconds: number | null;
         snippet: string;
         noteAuthor: string | null;
@@ -83,11 +83,11 @@ export function createSearchRepository(db: DbExecutor): SearchRepository {
                 snippet(chunks_fts, 0, ${matchStart}, ${matchEnd}, '…', ${snippetTokens}) AS snippet
               FROM chunks_fts WHERE chunks_fts MATCH ${match.any}
             )
-          SELECT item_id AS itemId, heading_path AS headingPath, page, ord, start_seconds AS startSeconds, snippet,
+          SELECT item_id AS itemId, heading_path AS headingPath, page, position, start_seconds AS startSeconds, snippet,
             note_author AS noteAuthor, note_author_name AS noteAuthorName FROM (
-            SELECT c.item_id, c.heading_path, c.page, c.ord, c.start_seconds, s.snippet,
+            SELECT c.item_id, c.heading_path, c.page, c.position, c.start_seconds, s.snippet,
               n.author AS note_author, n.author_name AS note_author_name,
-              row_number() OVER (PARTITION BY c.item_id ORDER BY s.score, c.ord) AS rank
+              row_number() OVER (PARTITION BY c.item_id ORDER BY s.score, c.position) AS rank
             FROM scored s
             JOIN chunks c ON c.id = s.chunk_id
             LEFT JOIN notes n ON n.id = c.note_id
@@ -101,8 +101,8 @@ export function createSearchRepository(db: DbExecutor): SearchRepository {
         if (row.headingPath !== null) snippet.headingPath = row.headingPath;
         if (row.page !== null) snippet.page = row.page;
         if (row.startSeconds !== null) snippet.time = row.startSeconds;
-        // Content chunks come first and are numbered from 0, so their position is `ord + 1`.
-        else if (row.noteAuthor === null && row.page === null) snippet.paragraph = row.ord + 1;
+        // Content chunks come first and are numbered from 0, so their paragraph is `position + 1`.
+        else if (row.noteAuthor === null && row.page === null) snippet.paragraph = row.position + 1;
         if (row.noteAuthor !== null) {
           snippet.note = { author: row.noteAuthor === userNoteAuthor ? "user" : "agent" };
           if (row.noteAuthorName !== null) snippet.note.authorName = row.noteAuthorName;

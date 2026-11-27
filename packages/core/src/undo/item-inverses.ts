@@ -50,7 +50,7 @@ export const undoItemCreated: Inverse = ({ op, row, fallbackDeletion }) => {
   op.repos.items.delete(item.id);
   recordActivity(op, {
     action: "trash.purged",
-    targetType: "trash",
+    targetKind: "trash",
     targetId: "trash",
     data: { itemIds: [item.id], reason: "undo" },
   });

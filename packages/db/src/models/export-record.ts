@@ -8,10 +8,10 @@ export type ExportRecord = {
   format: ExportFormat;
   scope: ExportScopeRecord;
   filename: string;
-  actor: string;
+  createdBy: string;
   bytes?: number;
-  items?: number;
-  files?: number;
+  itemCount?: number;
+  fileCount?: number;
   errorCode?: string;
   createdAt: Date;
   updatedAt: Date;

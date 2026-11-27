@@ -45,7 +45,7 @@ export const OperationChange = z.discriminatedUnion("kind", [
   }),
   z.object({
     kind: z.literal("reordered"),
-    targetType: z.enum(["project", "smart_view"]),
+    targetKind: z.enum(["project", "smart_view"]),
     count: z.number().int().nonnegative(),
   }),
   z.object({

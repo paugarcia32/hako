@@ -38,7 +38,7 @@ export function createSettingsService(deps: SettingsServiceDeps): SettingsServic
           repos.settings.set(key, to, now);
           recordActivity(op, {
             action: "settings.updated",
-            targetType: "settings",
+            targetKind: "settings",
             targetId: key,
             data: { [key]: { from, to } },
           });

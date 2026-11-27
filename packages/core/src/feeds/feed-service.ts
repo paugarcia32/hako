@@ -149,7 +149,7 @@ export function createFeedService(deps: FeedServiceDeps): FeedService {
           storeEntries(repos, deps, row.id, candidate.feed.entries, true);
           recordActivity(op, {
             action: "feed.subscribed",
-            targetType: "feed",
+            targetKind: "feed",
             targetId: row.id,
             data: { url: row.url, title: feedDisplayTitle(row) },
           });
@@ -219,7 +219,7 @@ export function createFeedService(deps: FeedServiceDeps): FeedService {
 
         if (Object.keys(data).length === 0) return;
         repos.feeds.update(id, { ...patch, updatedAt: now });
-        recordActivity(op, { action: "feed.updated", targetType: "feed", targetId: id, data });
+        recordActivity(op, { action: "feed.updated", targetKind: "feed", targetId: id, data });
         const next = { ...feed, ...patch };
         if (data.destination || data.projectId) {
           op.setLabel(`Changed where ${quote(feedDisplayTitle(next))} saves new posts`);
@@ -238,7 +238,7 @@ export function createFeedService(deps: FeedServiceDeps): FeedService {
         op.setLabel(`Unsubscribed from ${quote(feedDisplayTitle(feed))}`);
         recordActivity(op, {
           action: "feed.unsubscribed",
-          targetType: "feed",
+          targetKind: "feed",
           targetId: id,
           data: { url: feed.url, title: feedDisplayTitle(feed) },
         });
@@ -317,7 +317,7 @@ export function createFeedService(deps: FeedServiceDeps): FeedService {
           deps.enqueue(refreshFeedJob(row.id), repos.jobs);
           recordActivity(op, {
             action: "feed.subscribed",
-            targetType: "feed",
+            targetKind: "feed",
             targetId: row.id,
             data: { url, title: row.title },
           });

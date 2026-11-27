@@ -82,7 +82,7 @@ export function createProjectService(deps: ProjectServiceDeps): ProjectService {
         );
         recordActivity(op, {
           action: data.name ? "project.renamed" : "project.updated",
-          targetType: "project",
+          targetKind: "project",
           targetId: id,
           data,
         });
@@ -110,7 +110,7 @@ export function createProjectService(deps: ProjectServiceDeps): ProjectService {
           repos.projects.setPositions(ids, deps.now());
           recordActivity(op, {
             action: "project.reordered",
-            targetType: "project",
+            targetKind: "project",
             targetId: "order",
             data: { ids: fieldChange(current, ids) },
           });

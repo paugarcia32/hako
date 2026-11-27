@@ -14,7 +14,7 @@ export const undoFeedSubscribed: Inverse = ({ op, row }) => {
   if (!feed) throw undoConflict(row, "the feed was removed since");
   recordActivity(op, {
     action: "feed.unsubscribed",
-    targetType: "feed",
+    targetKind: "feed",
     targetId: feed.id,
     data: { url: feed.url, title: feedDisplayTitle(feed), reason: "undo" },
   });

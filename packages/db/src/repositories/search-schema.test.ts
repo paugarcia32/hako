@@ -12,10 +12,11 @@ function insertItem(
   sql: ReturnType<typeof createTestDb>["db"]["$client"],
   id: string,
   title: string,
+  creatorColumn = "created_by",
 ) {
   sql
     .prepare(
-      `INSERT INTO items (id, url, url_normalized, title, type, status, source, created_at, updated_at)
+      `INSERT INTO items (id, url, url_normalized, title, type, status, ${creatorColumn}, created_at, updated_at)
        VALUES (?, ?, ?, ?, 'article', 'inbox', 'user', ?, ?)`,
     )
     .run(id, `https://a.com/${id}`, `https://a.com/${id}`, title, at, at);
@@ -34,7 +35,7 @@ describe("search migration", () => {
       rmSync(dir, { recursive: true, force: true });
     });
     runMigrations(db, migrationsUpTo("0003_ingestion"));
-    insertItem(db.$client, "i1", "Older item");
+    insertItem(db.$client, "i1", "Older item", "source");
 
     runMigrations(db);
 
@@ -63,7 +64,7 @@ describe("search migration", () => {
     const sql = db.$client;
     insertItem(sql, "i1", "Item");
     sql
-      .prepare("INSERT INTO chunks (item_id, ord, text) VALUES ('i1', 0, 'write ahead log')")
+      .prepare("INSERT INTO chunks (item_id, position, text) VALUES ('i1', 0, 'write ahead log')")
       .run();
 
     sql.exec("DELETE FROM items");

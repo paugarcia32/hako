@@ -34,7 +34,7 @@ describe("exportScopeLabel", () => {
 
 describe("exportDetails", () => {
   it("lists format, scope, size and items", () => {
-    const entry = summary({ format: "hako", bytes: 1536, items: 1 });
+    const entry = summary({ format: "hako", bytes: 1536, itemCount: 1 });
     expect(exportDetails(entry)).toEqual(["Hako archive", "Whole library", "1.5 KB", "1 item"]);
   });
 

@@ -31,10 +31,10 @@ export function createChunksRepository(db: DbExecutor): ChunksRepository {
     if (next.length === 0) return;
     db.insert(chunks)
       .values(
-        next.map((chunk, ord) => ({
+        next.map((chunk, position) => ({
           itemId,
           noteId,
-          ord,
+          position,
           text: chunk.text,
           headingPath: chunk.headingPath ?? null,
           page: chunk.page ?? null,
@@ -50,7 +50,7 @@ export function createChunksRepository(db: DbExecutor): ChunksRepository {
         .select()
         .from(chunks)
         .where(contentOf(itemId))
-        .orderBy(asc(chunks.ord))
+        .orderBy(asc(chunks.position))
         .all()
         .map(toRecord);
     },
@@ -67,7 +67,7 @@ export function createChunksRepository(db: DbExecutor): ChunksRepository {
         .select()
         .from(chunks)
         .where(eq(chunks.noteId, noteId))
-        .orderBy(asc(chunks.ord))
+        .orderBy(asc(chunks.position))
         .all()
         .map(toRecord);
     },

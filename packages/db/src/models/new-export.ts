@@ -6,6 +6,6 @@ export type NewExport = {
   format: ExportFormat;
   scope: ExportScopeRecord;
   filename: string;
-  actor: string;
+  createdBy: string;
   createdAt: Date;
 };

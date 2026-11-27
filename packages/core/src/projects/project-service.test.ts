@@ -86,7 +86,7 @@ describe("projectService", () => {
     projects.update(user, work.id, { description: "paid" });
     projects.delete(user, work.id, "keep");
 
-    const rows = store.activity.list().filter((r) => r.targetType === "project");
+    const rows = store.activity.list().filter((r) => r.targetKind === "project");
     expect(rows.map(({ action, data }) => ({ action, data }))).toEqual([
       { action: "project.created", data: { name: "Work", color: "slate", icon: "dot" } },
       { action: "project.renamed", data: { name: { from: "Work", to: "Job" } } },

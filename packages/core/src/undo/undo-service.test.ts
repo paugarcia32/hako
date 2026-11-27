@@ -269,7 +269,7 @@ describe("undoService.undo", () => {
     const undoId = ctx.undo.undo(user, original);
 
     expect(ctx.store.operations.findById(undoId)).toMatchObject({
-      undoOf: original,
+      undoesOperationId: original,
       label: "Undid: Deleted 2 items",
     });
     expect(ctx.store.operations.findById(original)?.undoneAt).toBeInstanceOf(Date);
@@ -315,7 +315,7 @@ describe("undoService.undo", () => {
     expect(() => ctx.undo.undo(user, rename)).toThrow(
       expect.objectContaining({
         code: "undo_conflict",
-        details: expect.objectContaining({ targetType: "tag" }),
+        details: expect.objectContaining({ targetKind: "tag" }),
       }),
     );
     expect(snapshot(ctx)).toEqual(before);

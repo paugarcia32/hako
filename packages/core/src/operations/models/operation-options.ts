@@ -1,1 +1,1 @@
-export type OperationOptions = { undoOf?: string };
+export type OperationOptions = { undoesOperationId?: string };

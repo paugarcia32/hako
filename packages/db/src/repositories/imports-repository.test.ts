@@ -13,7 +13,7 @@ function setUp() {
     format: "netscape",
     filename: "bookmarks.html",
     bytes: 100,
-    actor: "user",
+    createdBy: "user",
     createdAt: at,
   });
   return store;
@@ -41,7 +41,7 @@ function insertItem(store: ReturnType<typeof setUp>, id: string) {
     titleSource: "default",
     type: "link",
     status: "inbox",
-    source: "user",
+    createdBy: "user",
     fetchStatus: "pending",
     createdAt: at,
     updatedAt: at,

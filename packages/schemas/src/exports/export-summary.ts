@@ -16,8 +16,8 @@ export const ExportSummary = z.object({
   filename: z.string(),
   // Set once done.
   bytes: count.optional(),
-  items: count.optional(),
-  files: count.optional(),
+  itemCount: count.optional(),
+  fileCount: count.optional(),
   progress: JobProgress.optional(),
   errorCode: z.string().optional(),
   createdAt: z.iso.datetime(),

@@ -24,7 +24,7 @@ describe("exports", () => {
     const file = await owner.get(`/api/exports/${created.id}/file`);
     const html = await file.text();
 
-    expect(done).toMatchObject({ status: "done", items: 1 });
+    expect(done).toMatchObject({ status: "done", itemCount: 1 });
     expect(done.expiresAt).toBeDefined();
     expect(file.headers.get("content-type")).toBe("text/html; charset=utf-8");
     expect(file.headers.get("content-disposition")).toBe(`attachment; filename="${done.filename}"`);

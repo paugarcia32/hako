@@ -23,7 +23,7 @@ export function createRunImportHandler(deps: ImportRuntime): JobHandler<ImportJo
       const found = store.imports.findById(importId);
       if (found?.status !== "running" || !found.options || !found.operationId) return;
       const { options, operationId } = found;
-      const actor = actorOfRef(store, found.actor);
+      const actor = actorOfRef(store, found.createdBy);
       const total = found.preview?.counts.total ?? 0;
       const projects: ProjectIds = new Map();
 
@@ -65,7 +65,7 @@ export function createRunImportHandler(deps: ImportRuntime): JobHandler<ImportJo
         op.setLabel(`Imported ${countLabel(added, "item")} from ${quote(found.filename)}`);
         recordActivity(op, {
           action: "import.completed",
-          targetType: "import",
+          targetKind: "import",
           targetId: importId,
           data: { filename: found.filename, ...results },
         });

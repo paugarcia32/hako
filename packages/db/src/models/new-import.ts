@@ -6,6 +6,6 @@ export type NewImport = {
   csvProfile?: string;
   filename: string;
   bytes: number;
-  actor: string;
+  createdBy: string;
   createdAt: Date;
 };

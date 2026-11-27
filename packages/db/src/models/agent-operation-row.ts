@@ -3,7 +3,7 @@ export type AgentOperationRow = {
   actor: string;
   actorName: string | null;
   label: string;
-  undoOf: string | null;
+  undoesOperationId: string | null;
   undoneAt: number | null;
   createdAt: number;
   sessionId: string;

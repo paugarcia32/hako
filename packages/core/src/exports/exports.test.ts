@@ -100,7 +100,11 @@ describe("exporting", () => {
       ["https://example.com/a", ["Work"], ["css"], "inbox", "-"],
       ["https://example.com/b", [], [], "-", "Read it twice"],
     ]);
-    expect(exports.get(id).record).toMatchObject({ status: "done", items: 2, bytes: bytes.length });
+    expect(exports.get(id).record).toMatchObject({
+      status: "done",
+      itemCount: 2,
+      bytes: bytes.length,
+    });
   });
 
   it("writes one project as CSV", async () => {

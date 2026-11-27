@@ -176,6 +176,13 @@
       "when": 1795775356553,
       "tag": "0024_bcnf_and_checks",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "6",
+      "when": 1795776087033,
+      "tag": "0025_naming_conventions",
+      "breakpoints": true
     }
   ]
 }

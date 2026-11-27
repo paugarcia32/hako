@@ -9,7 +9,7 @@ function setUp() {
   const store = createStore(db);
   db.$client
     .prepare(
-      `INSERT INTO items (id, url, url_normalized, title, type, status, source, created_at, updated_at)
+      `INSERT INTO items (id, url, url_normalized, title, type, status, created_by, created_at, updated_at)
        VALUES ('i1', 'https://a.com/1', 'https://a.com/1', 'Item', 'article', 'inbox', 'user', 0, 0)`,
     )
     .run();

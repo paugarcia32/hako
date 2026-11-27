@@ -3,7 +3,7 @@ import type { ActivityAction } from "./activity-action.js";
 
 export type ActivityEntry = {
   action: ActivityAction;
-  targetType:
+  targetKind:
     | "item"
     | "project"
     | "tag"

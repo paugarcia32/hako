@@ -204,7 +204,7 @@ describe("jobsRepository views", () => {
       titleSource: "default",
       type: "link",
       status: "inbox",
-      source: "user",
+      createdBy: "user",
       fetchStatus: "pending",
       createdAt: t0,
       updatedAt: t0,

@@ -6,6 +6,7 @@ import { closeDb, openDb, runMigrations } from "./open-db.js";
 import { createStore } from "./repositories/create-store.js";
 import { migrationsUpTo } from "./testing/migrations-up-to.js";
 
+const bcnf = "0024_bcnf_and_checks";
 const at = Date.parse("2026-01-01T10:00:00.000Z");
 
 function setUp() {
@@ -139,7 +140,7 @@ describe("migration 0024 (BCNF and checks)", () => {
   it("keeps the items_fts triggers on the rebuilt table", () => {
     const db = setUp();
     insertItem(db, "old");
-    runMigrations(db);
+    runMigrations(db, migrationsUpTo(bcnf));
     insertItem(db, "new");
     db.$client.prepare("UPDATE items SET title = 'zeppelin' WHERE id = 'old'").run();
 
@@ -151,7 +152,7 @@ describe("migration 0024 (BCNF and checks)", () => {
 
   it("rejects values and combinations the checks forbid", () => {
     const db = setUp();
-    runMigrations(db);
+    runMigrations(db, migrationsUpTo(bcnf));
     const sql = db.$client;
 
     expect(() => insertItem(db, "bad-status", { status: "starred" })).toThrow(/items_status_check/);

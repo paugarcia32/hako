@@ -52,19 +52,19 @@ export function createActivityLogRepository(db: DbExecutor): ActivityLogReposito
         .all();
     },
 
-    hasLaterActivity({ targetType, targetId }, operation) {
+    hasLaterActivity({ targetKind, targetId }, operation) {
       const row = db
         .select({ id: activityLog.id })
         .from(activityLog)
         .innerJoin(operations, eq(operations.id, activityLog.operationId))
         .where(
           and(
-            eq(activityLog.targetType, targetType),
+            eq(activityLog.targetKind, targetKind),
             eq(activityLog.targetId, targetId),
             ne(activityLog.operationId, operation.id),
             gte(activityLog.createdAt, operation.createdAt),
             isNull(operations.undoneAt),
-            isNull(operations.undoOf),
+            isNull(operations.undoesOperationId),
           ),
         )
         .limit(1)

@@ -185,7 +185,7 @@ export function createItemService(deps: ItemServiceDeps): ItemService {
         deps.enqueue(contentJobFor(item), repos.jobs);
         recordActivity(op, {
           action: "item.refetch_requested",
-          targetType: "item",
+          targetKind: "item",
           targetId: id,
           data: { ...(item.url && { url: item.url }) },
         });
@@ -237,7 +237,7 @@ export function createItemService(deps: ItemServiceDeps): ItemService {
         }
         if (current.fetchError) data.fetchError = current.fetchError;
         if (current.fetchedVia) data.fetchedVia = current.fetchedVia;
-        recordActivity(op, { action: "item.content_set", targetType: "item", targetId: id, data });
+        recordActivity(op, { action: "item.content_set", targetKind: "item", targetId: id, data });
         op.setLabel(`Pasted the text of ${quote(current.title)}`);
         return requireLiveItem(repos, id);
       });
@@ -271,7 +271,7 @@ export function createItemService(deps: ItemServiceDeps): ItemService {
         deps.enqueue(contentJobFor(current), repos.jobs);
         recordActivity(op, {
           action: "item.fields_reset",
-          targetType: "item",
+          targetKind: "item",
           targetId: id,
           data: { fields: resetting },
         });
@@ -296,7 +296,7 @@ export function createItemService(deps: ItemServiceDeps): ItemService {
           deps.enqueue(contentJobFor(item), repos.jobs);
           recordActivity(op, {
             action: "item.refetch_requested",
-            targetType: "item",
+            targetKind: "item",
             targetId: id,
             data: { ...(item.url && { url: item.url }) },
           });

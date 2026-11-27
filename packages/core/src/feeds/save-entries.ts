@@ -32,7 +32,7 @@ export function saveEntries(
     repos.feedEntries.setOutcome([entry.id], "saved", runtime.now(), saved.item.id);
     recordActivity(op, {
       action: "feed_entry.saved",
-      targetType: "feed_entry",
+      targetKind: "feed_entry",
       targetId: entry.id,
       data: { ...toStatesData(before), itemId: saved.item.id },
     });

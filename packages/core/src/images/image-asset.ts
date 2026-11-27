@@ -19,7 +19,7 @@ export async function writeImageAsset(
     itemId: origin.itemId,
     kind: "image",
     source: origin.source,
-    mime: "image/webp",
+    mimeType: "image/webp",
     width: processed.width,
     height: processed.height,
     bytes: Object.values(processed.files).reduce((sum, file) => sum + file.byteLength, 0),

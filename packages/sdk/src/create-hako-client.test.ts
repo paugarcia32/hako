@@ -17,7 +17,7 @@ const item: ItemSummary = {
   status: "inbox",
   tags: [],
   suggestedTags: [],
-  source: "extension",
+  createdBy: "extension",
   fetchStatus: "pending",
   createdAt: "2026-11-18T10:00:00.000Z",
   updatedAt: "2026-11-18T10:00:00.000Z",

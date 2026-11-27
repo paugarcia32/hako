@@ -48,7 +48,8 @@ export function createProcessFileHandler(deps: FileDeps): JobHandler<ProcessFile
       const chunks = store.transaction((repos) => {
         const current = repos.items.findById(itemId);
         if (!current) return 0;
-        if (extracted.pageCount !== undefined) repos.assets.setPages(file.id, extracted.pageCount);
+        if (extracted.pageCount !== undefined)
+          repos.assets.setPageCount(file.id, extracted.pageCount);
         if (extracted.title && current.titleSource === "default") {
           repos.items.setTitle(itemId, extracted.title, "extracted", now);
         }

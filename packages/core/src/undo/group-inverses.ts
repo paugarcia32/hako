@@ -14,7 +14,7 @@ export function revertNamed<T extends Named>(
 ): { next: T; data: ActivityData } {
   const { row } = ctx;
   const changes = parseData(row, NamedChangesData);
-  if (!current) throw undoConflict(row, `the ${row.targetType} was deleted since`);
+  if (!current) throw undoConflict(row, `the ${row.targetKind} was deleted since`);
   const changed = undoConflict(row, `${current.name} changed since`, current.name);
   const next: T = { ...current };
   const data: ActivityData = {};
@@ -22,7 +22,7 @@ export function revertNamed<T extends Named>(
     if (current.name !== changes.name.to) throw changed;
     const from = changes.name.from ?? current.name;
     if (nameTaken(from))
-      throw undoConflict(row, `the name ${from} is used by another ${row.targetType}`);
+      throw undoConflict(row, `the name ${from} is used by another ${row.targetKind}`);
     next.name = from;
     data.name = fieldChange(current.name, from);
   }

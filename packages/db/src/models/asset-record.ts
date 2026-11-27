@@ -8,7 +8,7 @@ export type AssetRecord = {
   kind: AssetKind;
   source: AssetSource;
   originUrl?: string;
-  mime: string;
+  mimeType: string;
   // `image` assets only.
   width?: number;
   height?: number;
@@ -18,6 +18,6 @@ export type AssetRecord = {
   releasedAt?: Date;
   // `file` assets only.
   fileKind?: FileKind;
-  pages?: number;
+  pageCount?: number;
   indexVersion?: number;
 };

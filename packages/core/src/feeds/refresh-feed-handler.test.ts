@@ -147,7 +147,7 @@ describe("refresh_feed", () => {
     expect(item).toMatchObject({
       status: "inbox",
       title: "New post",
-      source: `feed:${feed.id}`,
+      createdBy: `feed:${feed.id}`,
       sourceFeed: { id: feed.id, title: "Blog" },
     });
     expect(item?.project).toBeUndefined();
