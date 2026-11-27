@@ -221,3 +221,10 @@ One line per decision not covered by a plan: what + why. Newest last.
   - The trash page counts per deletion instead of grouping every one, and loads the previews with one `row_number()` query (123 statements and 24 ms became 8 and 6 ms).
   - `jobs.counts` leaves out done and cancelled jobs (15 → 1.7 ms). Queue positions stop at 1000; jobs further back show as plain "Queued".
 - **2026-11-27** — Smart view counts stay one `count()` per view: one pass with `count(*) FILTER (WHERE …)` for all views measured the same (75 vs 74 ms for 8 views on 100k items), so it wasn't worth the extra code.
+- **2026-11-27** — Search (migration `0028_search_prefix_indexes`):
+  - Both FTS tables keep 2- and 3-character prefix indexes.
+  - A one-letter last word is searched as a whole word, not as a prefix.
+  - Only the 1,000 best-scored matches of each FTS table feed the ranking. Every match still passes the filter, and the rest rank by date.
+  - Measured with 20k items, 40k chunks: a one-letter search took 199 ms and now takes 0.4 ms. A two-letter prefix went from 199 to 125 ms, a three-letter one from 83 to 55 ms, and two words from 254 to 184 ms.
+  - Restricting `snippets` to the page's chunks with `rowid IN (…)` made a common word twice as slow (FTS5 walks the doclist once per rowid), so it stays as it was.
+  - Not done: the search query runs FTS seven times for one word (scores, the WHERE twice, title hits) and sorts every match. One materialized set of matches per term would be the next step.

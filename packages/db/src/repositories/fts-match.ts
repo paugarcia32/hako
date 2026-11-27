@@ -3,6 +3,9 @@ import type { SearchText } from "../models/search-text.js";
 
 const searchable = /[\p{L}\p{N}]/u;
 
+// A one-letter prefix matches most of the library, so it is only searched as a whole word.
+const minPrefixLength = 2;
+
 function quote(text: string): string {
   return `"${text.replaceAll('"', '""')}"`;
 }
@@ -12,7 +15,11 @@ function quote(text: string): string {
 export function ftsMatch({ terms, phrases }: SearchText): FtsMatch | undefined {
   const words = terms.filter((t) => searchable.test(t));
   const each = [
-    ...words.map((term, i) => (i === words.length - 1 ? `${quote(term)}*` : quote(term))),
+    ...words.map((term, i) =>
+      i === words.length - 1 && [...term].length >= minPrefixLength
+        ? `${quote(term)}*`
+        : quote(term),
+    ),
     ...phrases.filter((p) => searchable.test(p)).map(quote),
   ];
   if (each.length === 0) return undefined;

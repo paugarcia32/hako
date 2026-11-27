@@ -1,10 +1,11 @@
-import { and, desc, inArray, type SQL, sql } from "drizzle-orm";
+import { and, desc, type SQL, sql } from "drizzle-orm";
 import type { DbExecutor } from "../models/db-executor.js";
 import { userNoteAuthor } from "../models/note-author.js";
 import type { SearchRepository } from "../models/search-repository.js";
 import type { SearchSnippet } from "../models/search-snippet.js";
 import { items, projects } from "../schema/items.js";
 import { ftsMatch } from "./fts-match.js";
+import { inIds } from "./in-ids.js";
 import { itemFilterConditions } from "./item-filter-condition.js";
 import { groupColumns, orderBy } from "./item-order.js";
 import { liveItems } from "./live-items.js";
@@ -14,6 +15,9 @@ import { textMatchConditions } from "./text-match.js";
 const snippetsPerItem = 2;
 const snippetTokens = 32;
 const itemFieldsBoost = 2;
+// Only the best-scored matches feed the ranking. Every match still passes the WHERE (through
+// `textMatchConditions`), but past these an item is ranked by date alone.
+const scoredMatches = 1000;
 
 // bm25's IDF is near zero for words in half the titles (and in tiny libraries), so title
 // matches are ranked first explicitly: more query words in the title, higher the item.
@@ -40,10 +44,12 @@ export function createSearchRepository(db: DbExecutor): SearchRepository {
             item_hits AS MATERIALIZED (
               SELECT item_id, bm25(items_fts, 0.0, 10.0, 3.0, 2.0, 1.0) AS score
               FROM items_fts WHERE items_fts MATCH ${match.any}
+              ORDER BY score LIMIT ${scoredMatches}
             ),
             chunk_scores AS MATERIALIZED (
               SELECT rowid AS chunk_id, bm25(chunks_fts, 1.0, 2.0) AS score
               FROM chunks_fts WHERE chunks_fts MATCH ${match.any}
+              ORDER BY score LIMIT ${scoredMatches}
             ),
             chunk_hits AS (
               SELECT c.item_id, min(s.score) AS score
@@ -91,7 +97,7 @@ export function createSearchRepository(db: DbExecutor): SearchRepository {
             FROM scored s
             JOIN chunks c ON c.id = s.chunk_id
             LEFT JOIN notes n ON n.id = c.note_id
-            WHERE ${inArray(sql`c.item_id`, itemIds)}
+            WHERE ${inIds(sql`c.item_id`, itemIds)}
           )
           WHERE rank <= ${snippetsPerItem}
           ORDER BY item_id, rank`,

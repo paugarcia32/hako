@@ -126,7 +126,7 @@ Target: list and poll queries stay under ~10 ms with 100k items. Background jobs
 - **Statistics.** `runMigrations` runs `PRAGMA optimize = 0x10002`, the server repeats `optimizeDb` every 6 hours, and `closeDb` runs it too. Without statistics the planner guesses badly.
 - **Low-selectivity conditions must not win an index.** Make the index partial on the rare side (`items_trashed_idx`, `jobs_batch_idx`). Or put a unary `+` before the column (`+status`), so the planner walks the index that gives the order.
 - **Prefixes use `GLOB`.** `LIKE` ignores case, so it can't use an index (`isApiKeyRef`).
-- **Free text uses FTS5**, never `LIKE '%…%'`.
+- **Free text uses FTS5**, never `LIKE '%…%'`. Both FTS tables keep prefix indexes (`prefix='2 3'`, migration `0028`) for search-as-you-type, and a one-letter last word is searched whole (`ftsMatch`).
 - **Only the columns the caller needs.** Lists and polls leave out JSON and long text they don't show. `db.select().from(t)` is `SELECT *`.
 - **No query per row.**
   - A page loads its related rows with one `IN` per relation, as `item-reader` does.
