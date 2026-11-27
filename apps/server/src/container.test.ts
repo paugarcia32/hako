@@ -132,3 +132,20 @@ describe("container restart", () => {
     ]);
   });
 });
+
+describe("container ids", () => {
+  it("gives new rows time-ordered UUID v7 ids", () => {
+    const dataDir = mkdtempSync(join(tmpdir(), "hako-ids-"));
+    onTestFinished(() => rmSync(dataDir, { recursive: true, force: true }));
+    const { container } = bootFrom(dataDir);
+    onTestFinished(() => container.close());
+
+    const first = container.services.items.create(owner, { url: "https://a.example/" }).item;
+    const second = container.services.items.create(owner, { url: "https://b.example/" }).item;
+
+    const uuidV7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+    expect(first.id).toMatch(uuidV7);
+    expect(second.id).toMatch(uuidV7);
+    expect(first.id.slice(0, 8) <= second.id.slice(0, 8)).toBe(true);
+  });
+});

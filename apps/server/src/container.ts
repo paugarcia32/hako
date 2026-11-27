@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { randomUUIDv7 } from "node:crypto";
 import { readFileSync } from "node:fs";
 import {
   cleanupExportsJob,
@@ -103,7 +103,8 @@ export function createContainer(deps: ContainerDeps): Container {
   const setup = createSetupService({ users: createUsersRepository(db) });
   const store = createStore(db);
   const now = () => new Date();
-  const newId = () => randomUUID();
+  // Time-ordered, so new rows go to the end of each id index instead of anywhere in it.
+  const newId = () => randomUUIDv7();
   const smartViews = createSmartViewService({ store, now, newId });
   const auth = createAuth({
     config,

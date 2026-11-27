@@ -1,0 +1,129 @@
+# Database conventions
+
+Hako stores everything in one SQLite file. The schema is defined with Drizzle in `packages/db/src/schema/`, and the SQL migrations live in `packages/db/migrations/`. Follow these rules for every new table or column, and for every change to an existing one. Decisions that only explain one case go in `docs/decisions.md`.
+
+## Normal form
+
+The schema is in **BCNF**: every column depends on the key, the whole key and nothing but the key. Most tables have a surrogate `id` plus a `UNIQUE` on the natural key, so the overlapping candidate keys that separate BCNF from 3NF do not come up.
+
+- Don't copy a value that another table already holds. Read it with a join instead. For example, the actor of an activity row or a deletion is `operations.actor`, reached through `operation_id`.
+- Don't store the same fact twice in different shapes. A hand-written title is `title_source = 'user'`, and nothing else records it.
+- Before adding a column, ask what it depends on. If the answer is another non-key column, the column belongs in another table, or it should be computed when read.
+
+### Deliberate exceptions
+
+A derived value may be stored when an index or a frequent query needs it. Each exception is listed here, and every pair of columns that could disagree has a CHECK.
+
+| Column | Derived from | Why it is stored | Guard |
+|---|---|---|---|
+| `items/feed_entries/import_entries.url_normalized` | `url` | Unique index and deduplication | Written only through `normalizeUrl` |
+| `tags.name_key` | `name` | Case-insensitive uniqueness (SQLite `lower()` only folds ASCII) | Written only through `tagNameKey` |
+| `item_content.word_count` | `content_md` | Lists don't recount the words | Written together with `content_md` |
+| `items/projects.deleted_at` | `deletion_id → deletions.created_at` | Partial indexes `WHERE deleted_at IS NULL` | `*_trashed_check` |
+| `items.archived_at` | `status` | When an item was archived | `items_archived_check` |
+| `operations.actor_name`, `notes.author_name` | The API key's name | Kept after the key is deleted (history) | None needed |
+
+JSON columns that break 1NF on purpose are listed under [JSON](#json).
+
+## Keys
+
+- **Primary key**: `id text`, a UUID v7 from `runtime.newId()`. It is time-ordered, so inserts land at the end of the index, and it says nothing about the row. Never build ids by hand outside tests.
+- **Exceptions**:
+  - `chunks.id` is an integer, because the `chunks_fts` external-content index needs a stable integer rowid.
+  - Join and child tables that are only a pair use a composite primary key (`item_tags`, `file_text`, `tag_duplicate_dismissals`).
+- **Natural keys** (a URL, a name, a guid) get a `UNIQUE` index, never the primary key. Soft-deletable tables make that index partial (`WHERE deleted_at IS NULL`) so a trashed name can be reused.
+
+## Foreign keys
+
+- Every reference to another row is a foreign key, and every foreign key has an index. When a parent row is deleted, SQLite scans any child table that has no index on the foreign key column.
+- Choose `ON DELETE` deliberately, and write it in the schema even when it is the default:
+  - `cascade`: the child belongs to the parent (an item's content, chunks, notes, tags, assets).
+  - `set null`: an optional pointer that survives without its target (`items.project_id`, `feeds.destination_project_id`, `feed_entries.item_id`).
+  - `no action`: history that must not lose its parent (`operation_id`, `deletion_id`).
+- **No foreign key, on purpose**:
+  - Polymorphic targets that outlive what they point at: `jobs.target_kind`/`target_id` and `activity_log.target_kind`/`target_id`.
+  - Actor refs: `"user"` or `"apiKey:<id>"`, pointing into Better Auth's `apikey` table.
+  - `import_entries.item_id`, which stays as a record of what was imported after the item is purged.
+
+## Constraints
+
+- Decide nullability for every column. `NOT NULL` with a default is the norm. `NULL` means "not set", for example "not trashed" or "never fetched".
+- **Enums**: Drizzle's `text({ enum })` only narrows the TypeScript type. Every enum column also gets `check("<table>_<column>_check", oneOf(column, values))`.
+- **Invariants between columns**: write them as CHECKs, for example "archived ⇔ `archived_at`", "trashed ⇔ `deletion_id`", "an image asset has a size", "`tag_a_id < tag_b_id`". A CHECK must stay true through every `ON DELETE SET NULL` on its columns. Write it one way only when a set-null can break the other direction (`deletions_project_kind_check`).
+- SQLite can't add a CHECK to an existing table. Adding one means a table rebuild (see [Migrations](#migrations)).
+
+## Types
+
+| Data | Column | Drizzle |
+|---|---|---|
+| Instants | `integer`, ms since epoch (always UTC) | `integer(name, { mode: "timestamp_ms" })` |
+| Booleans | `integer` 0/1 | `integer(name, { mode: "boolean" })` |
+| Enums | `text` + CHECK | `text(name, { enum })` + `oneOf` |
+| Counts, sizes, positions | `integer` | `integer(name)` |
+| Structured data | `text` with JSON | `text(name, { mode: "json" }).$type<T>()` |
+
+Every table that is edited gets `created_at` and `updated_at`. Append-only tables (`operations`, `activity_log`, `deletions`) only have `created_at`.
+
+### JSON
+
+Use a JSON column only when Hako never filters or sorts by its contents, or when the value is a document written and read whole. Anything that is queried or validated on its own gets its own column.
+
+Current JSON columns and why:
+- `items.edited_fields`: a small closed set, guarded by `items_edited_fields_check`.
+- `items.fetch_tried`: diagnostics.
+- `item_transcripts.segments` and `chapters`: read whole.
+- `jobs.payload` and `error_details`: validated with zod at the job edge.
+- `activity_log.data`: the undo/history payload.
+- `import_entries.tags` and `folders`: raw import data.
+- `imports.options`, `imports.preview`, `exports.scope`: request snapshots.
+- `app_settings.value`.
+
+The TypeScript type of each JSON column lives in `packages/db/src/models/`.
+
+## Naming
+
+- Tables are plural `snake_case` (`items`, `feed_entries`). Columns are singular `snake_case`, and the Drizzle property is the same name in camelCase. The same names carry through records, DTOs and the API (`created_by` → `createdBy`).
+- **References**: `<thing>_id` (`project_id`, `undoes_operation_id`). If one table points at another twice, the name says the role (`image_asset_id`, `file_asset_id`).
+- **Timestamps**: `<event>_at` (`created_at`, `read_at`, `next_fetch_at`).
+- **Booleans**: `is_` or `has_` (`is_auto_generated`).
+- **Counts**: `<thing>_count` (`page_count`, `item_count`). Sizes say their unit when it isn't obvious (`bytes`, `duration_seconds`).
+- **Ordering**: `position`.
+- **Who did it**:
+  - `created_by`: who created the row (`items`, `tags`, `feeds`, `imports`, `exports`).
+  - `actor`: who performed an operation (`operations`).
+  - `author`: who wrote a note.
+  - All of them hold an actor ref.
+- **`type` vs `kind`**:
+  - `type` is an entity's main classification (`items.type`, `jobs.type`).
+  - `kind` is a technical variant (`feeds.kind`, `assets.kind`, `deletions.kind`) or the kind of a referenced target (`target_kind`).
+- **Indexes and constraints**:
+  - Indexes: `<table>_<columns>_idx`, or `_unique` for a unique index.
+  - Checks: `<table>_<rule>_check`.
+  - `items_file_has_no_url` predates this rule.
+- **Exceptions**: Better Auth generates its own tables (`user`, `session`, `account`, `verification`, `apikey`, `rate_limit`), so they follow its names. Don't rename them.
+
+## Soft delete
+
+Trashing sets `deleted_at` and `deletion_id` together. A `deletions` row groups everything trashed at once, which is what restore and the trash list work from. Queries for live rows go through the `liveItems` and `trashedItems` conditions in `packages/db/src/repositories/live-items.ts`.
+
+## Search
+
+`items_fts` and `chunks_fts` are FTS5 tables, kept in sync by triggers written by hand in `0004_search`:
+- `items_fts` is a regular table keyed by `item_id`.
+- `chunks_fts` is an external-content table over `chunks.id`.
+
+Rebuilding `items` drops its triggers, so a migration that rebuilds `items` must create them again.
+
+## Migrations
+
+1. Change the schema in `packages/db/src/schema/`, then run `pnpm --filter @hako/db db:generate`.
+2. Read the generated SQL. drizzle-kit gets several things wrong:
+   - On a table rebuild it wraps expression index columns in backticks (`` `lower("name")` ``, `` `"priority" desc` ``). Remove the backticks.
+   - A rebuild of `items` drops its FTS triggers. Copy them back from `0004_search`, as `0015` and `0024` do.
+   - It asks interactively whether a column was renamed, which fails without a TTY. Use `drizzle-kit generate --custom --name <name>`, write the SQL with `ALTER TABLE … RENAME COLUMN`, and update the new snapshot in `migrations/meta/` to match. Afterwards `drizzle-kit generate` must report no schema changes.
+   - Rebuilds copy rows as they are. If a new CHECK would reject existing rows, put `UPDATE` statements before the rebuild that fix them.
+3. `runMigrations` turns foreign keys off around the migrator, because rebuilds need them off and SQLite ignores the pragma inside a transaction. Don't add `PRAGMA foreign_keys` lines to a migration.
+4. Every migration that moves or rewrites data gets a test (`packages/db/src/*-migration.test.ts`):
+   - Migrate up to the previous migration with `migrationsUpTo`, insert rows with the old column names, run the rest, and check the result.
+   - Tests that insert rows after migrating should stop at their own migration (`migrationsUpTo(tag)`), so later renames don't break them.
+5. Hako has no real users yet, so renames and rebuilds happen in one migration. Once it has them, a rename that breaks running code goes expand → migrate → contract.
