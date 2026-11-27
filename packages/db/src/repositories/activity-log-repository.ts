@@ -1,29 +1,44 @@
-import { and, asc, count, desc, eq, gte, inArray, isNull, ne, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  getTableColumns,
+  gte,
+  inArray,
+  isNull,
+  ne,
+  sql,
+} from "drizzle-orm";
 import type { ActivityLogRepository } from "../models/activity-log-repository.js";
 import type { DbExecutor } from "../models/db-executor.js";
 import { activityLog, operations } from "../schema/items.js";
 
 // Rows written in the same millisecond keep their insertion order through the rowid.
-const writeOrder = [asc(activityLog.createdAt), asc(sql`rowid`)];
+const writeOrder = [asc(activityLog.createdAt), asc(sql`"activity_log".rowid`)];
+const activityColumns = { ...getTableColumns(activityLog), actor: operations.actor };
 
 export function createActivityLogRepository(db: DbExecutor): ActivityLogRepository {
+  const selectActivity = () =>
+    db
+      .select(activityColumns)
+      .from(activityLog)
+      .innerJoin(operations, eq(operations.id, activityLog.operationId));
+
   return {
     insert(entry) {
       db.insert(activityLog).values(entry).run();
     },
 
     list() {
-      return db
-        .select()
-        .from(activityLog)
+      return selectActivity()
         .orderBy(...writeOrder)
         .all();
     },
 
     listForOperation(operationId) {
-      return db
-        .select()
-        .from(activityLog)
+      return selectActivity()
         .where(eq(activityLog.operationId, operationId))
         .orderBy(...writeOrder)
         .all();
@@ -31,9 +46,7 @@ export function createActivityLogRepository(db: DbExecutor): ActivityLogReposito
 
     listForOperations(operationIds) {
       if (operationIds.length === 0) return [];
-      return db
-        .select()
-        .from(activityLog)
+      return selectActivity()
         .where(inArray(activityLog.operationId, operationIds))
         .orderBy(...writeOrder)
         .all();
@@ -60,11 +73,9 @@ export function createActivityLogRepository(db: DbExecutor): ActivityLogReposito
     },
 
     findLatest(action, targetId) {
-      return db
-        .select()
-        .from(activityLog)
+      return selectActivity()
         .where(and(eq(activityLog.action, action), eq(activityLog.targetId, targetId)))
-        .orderBy(desc(activityLog.createdAt), desc(sql`rowid`))
+        .orderBy(desc(activityLog.createdAt), desc(sql`"activity_log".rowid`))
         .limit(1)
         .get();
     },

@@ -69,7 +69,7 @@ describe("feeds schema", () => {
   it("deletes entries with their feed and keeps saved items without their source", () => {
     const store = setup();
     insertItem(store, "i1", "f1");
-    store.feedEntries.insert([entry("a", { itemId: "i1", outcome: "saved" })]);
+    store.feedEntries.insert([entry("a", { itemId: "i1", outcome: "saved", outcomeAt: at })]);
     expect(store.items.findById("i1")?.sourceFeed).toEqual({ id: "f1", title: "Blog" });
 
     store.feeds.delete("f1");

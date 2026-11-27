@@ -30,7 +30,6 @@ function insertDeletion(store: ReturnType<typeof createStore>, id: string, creat
   store.trash.insertDeletion({
     id,
     kind: "items",
-    actor: "user",
     operationId: `op-${id}`,
     createdAt,
   });

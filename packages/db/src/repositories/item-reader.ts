@@ -14,6 +14,7 @@ import { apikey } from "../schema/auth.js";
 import { feeds } from "../schema/feeds.js";
 import { assets, items, itemTags, notes, projects, tags } from "../schema/items.js";
 import { jobs } from "../schema/jobs.js";
+import { editedFieldsOf } from "./edited-fields.js";
 
 export const itemWithProject = {
   item: items,
@@ -143,8 +144,12 @@ export function createItemReader(db: DbExecutor) {
       .from(assets)
       .where(inArray(assets.id, assetIds))
       .all();
-    for (const { originUrl, ...image } of rows) {
-      byId.set(image.id, originUrl === null ? image : { ...image, originUrl });
+    for (const { id, width, height, originUrl } of rows) {
+      // Never null for an image asset (see `assets_image_size_check`).
+      if (width === null || height === null) continue;
+      const image: ItemImage = { id, width, height };
+      if (originUrl !== null) image.originUrl = originUrl;
+      byId.set(id, image);
     }
     return byId;
   }
@@ -188,7 +193,7 @@ export function createItemReader(db: DbExecutor) {
           id: item.id,
           title: item.title,
           titleSource: item.titleSource,
-          editedFields: item.editedFields,
+          editedFields: editedFieldsOf(item.editedFields, item.titleSource),
           type: item.type,
           status: item.status,
           tags: tagMap.get(item.id)?.tags ?? [],

@@ -25,6 +25,7 @@ import { titleSources } from "../models/title-source.js";
 import type { TranscriptChapter } from "../models/transcript-chapter.js";
 import type { TranscriptSegment } from "../models/transcript-segment.js";
 import { feeds } from "./feeds.js";
+import { oneOf } from "./one-of.js";
 
 const timestamp = (name: string) => integer(name, { mode: "timestamp_ms" });
 
@@ -48,6 +49,8 @@ export const projects = sqliteTable(
       .on(sql`lower(${t.name})`)
       .where(sql`${t.deletedAt} IS NULL`),
     index("projects_position_idx").on(t.position),
+    index("projects_deletion_idx").on(t.deletionId),
+    check("projects_trashed_check", sql`(${t.deletedAt} IS NULL) = (${t.deletionId} IS NULL)`),
   ],
 );
 
@@ -67,6 +70,7 @@ export const operations = sqliteTable(
   (t) => [
     index("operations_created_idx").on(t.createdAt),
     index("operations_actor_idx").on(t.actor, t.createdAt, t.id),
+    index("operations_undo_of_idx").on(t.undoOf),
   ],
 );
 
@@ -75,16 +79,23 @@ export const deletions = sqliteTable(
   {
     id: text("id").primaryKey(),
     kind: text("kind", { enum: deletionKinds }).notNull(),
-    actor: text("actor").notNull(),
+    // The actor is the operation's.
     operationId: text("operation_id")
       .notNull()
-      .references(() => operations.id),
+      .references(() => operations.id, { onDelete: "no action" }),
     projectId: text("project_id").references((): AnySQLiteColumn => projects.id, {
       onDelete: "set null",
     }),
     createdAt: timestamp("created_at").notNull(),
   },
-  (t) => [index("deletions_created_idx").on(t.createdAt, t.id)],
+  (t) => [
+    index("deletions_created_idx").on(t.createdAt, t.id),
+    index("deletions_operation_idx").on(t.operationId),
+    index("deletions_project_idx").on(t.projectId),
+    check("deletions_kind_check", oneOf(t.kind, deletionKinds)),
+    // One way only: purging a trashed project sets `project_id` to null on its deletion.
+    check("deletions_project_kind_check", sql`${t.projectId} IS NULL OR ${t.kind} = 'project'`),
+  ],
 );
 
 export const items = sqliteTable(
@@ -134,10 +145,12 @@ export const items = sqliteTable(
     readAt: timestamp("read_at"),
     archivedAt: timestamp("archived_at"),
     deletedAt: timestamp("deleted_at"),
-    deletionId: text("deletion_id").references(() => deletions.id),
+    deletionId: text("deletion_id").references(() => deletions.id, { onDelete: "no action" }),
   },
   (t) => [
     index("items_created_idx").on(t.createdAt, t.id),
+    index("items_image_asset_idx").on(t.imageAssetId),
+    index("items_file_asset_idx").on(t.fileAssetId),
     index("items_status_created_idx").on(t.status, t.createdAt, t.id),
     index("items_project_idx").on(t.projectId),
     index("items_fetch_status_idx").on(t.fetchStatus),
@@ -147,6 +160,18 @@ export const items = sqliteTable(
     // Links are unique by URL; files are unique by their content (see `assets.sha256`).
     uniqueIndex("items_url_normalized_unique").on(t.urlNormalized).where(sql`${t.type} <> 'file'`),
     check("items_file_has_no_url", sql`(${t.type} = 'file') = (${t.url} IS NULL)`),
+    check("items_title_source_check", oneOf(t.titleSource, titleSources)),
+    check("items_type_check", oneOf(t.type, itemTypes)),
+    check("items_status_check", oneOf(t.status, itemStatuses)),
+    check("items_fetch_status_check", oneOf(t.fetchStatus, fetchStatuses)),
+    // A hand-written title is `title_source = 'user'`, never also an entry here.
+    check(
+      "items_edited_fields_check",
+      sql`json_type(${t.editedFields}) = 'array' AND instr(${t.editedFields}, '"title"') = 0`,
+    ),
+    // `read_at` stays when an item goes back to the inbox, so only `archived_at` follows `status`.
+    check("items_archived_check", sql`(${t.status} = 'archived') = (${t.archivedAt} IS NOT NULL)`),
+    check("items_trashed_check", sql`(${t.deletedAt} IS NULL) = (${t.deletionId} IS NULL)`),
   ],
 );
 
@@ -161,8 +186,9 @@ export const assets = sqliteTable(
     source: text("source", { enum: assetSources }).notNull(),
     originUrl: text("origin_url"),
     mime: text("mime").notNull(),
-    width: integer("width").notNull(),
-    height: integer("height").notNull(),
+    // Images only.
+    width: integer("width"),
+    height: integer("height"),
     bytes: integer("bytes").notNull(),
     sha256: text("sha256").notNull(),
     createdAt: timestamp("created_at").notNull(),
@@ -174,7 +200,18 @@ export const assets = sqliteTable(
     // The `chunkerVersion` its text was chunked with (see `file_text`).
     indexVersion: integer("index_version"),
   },
-  (t) => [index("assets_item_idx").on(t.itemId), index("assets_released_idx").on(t.releasedAt)],
+  (t) => [
+    index("assets_item_idx").on(t.itemId),
+    index("assets_released_idx").on(t.releasedAt),
+    check("assets_kind_check", oneOf(t.kind, assetKinds)),
+    check("assets_source_check", oneOf(t.source, assetSources)),
+    check("assets_file_kind_check", oneOf(t.fileKind, fileKinds)),
+    check("assets_file_check", sql`(${t.kind} = 'file') = (${t.fileKind} IS NOT NULL)`),
+    check(
+      "assets_image_size_check",
+      sql`(${t.kind} = 'image') = (${t.width} IS NOT NULL AND ${t.height} IS NOT NULL)`,
+    ),
+  ],
 );
 
 // The text read from a `file` asset, per page: the source its chunks are made from, so they can
@@ -189,7 +226,10 @@ export const fileText = sqliteTable(
     source: text("source", { enum: fileTextSources }).notNull(),
     text: text("text").notNull(),
   },
-  (t) => [primaryKey({ columns: [t.assetId, t.page] })],
+  (t) => [
+    primaryKey({ columns: [t.assetId, t.page] }),
+    check("file_text_source_check", oneOf(t.source, fileTextSources)),
+  ],
 );
 
 export const itemContent = sqliteTable("item_content", {
@@ -260,17 +300,21 @@ export const chunks = sqliteTable(
   (t) => [index("chunks_item_idx").on(t.itemId, t.ord), index("chunks_note_idx").on(t.noteId)],
 );
 
-export const tags = sqliteTable("tags", {
-  id: text("id").primaryKey(),
-  name: text("name").notNull(),
-  // The lowercased name: tags are unique and looked up case-insensitively through it.
-  nameKey: text("name_key").notNull().unique(),
-  description: text("description"),
-  createdBy: text("created_by").notNull(),
-  status: text("status", { enum: tagStatuses }).notNull(),
-  createdAt: timestamp("created_at").notNull(),
-  updatedAt: timestamp("updated_at").notNull(),
-});
+export const tags = sqliteTable(
+  "tags",
+  {
+    id: text("id").primaryKey(),
+    name: text("name").notNull(),
+    // The lowercased name: tags are unique and looked up case-insensitively through it.
+    nameKey: text("name_key").notNull().unique(),
+    description: text("description"),
+    createdBy: text("created_by").notNull(),
+    status: text("status", { enum: tagStatuses }).notNull(),
+    createdAt: timestamp("created_at").notNull(),
+    updatedAt: timestamp("updated_at").notNull(),
+  },
+  (t) => [check("tags_status_check", oneOf(t.status, tagStatuses))],
+);
 
 // One row per pair the user marked "Not a duplicate", stored with tag_a_id < tag_b_id.
 export const tagDuplicateDismissals = sqliteTable(
@@ -284,7 +328,11 @@ export const tagDuplicateDismissals = sqliteTable(
       .references(() => tags.id, { onDelete: "cascade" }),
     createdAt: timestamp("created_at").notNull(),
   },
-  (t) => [primaryKey({ columns: [t.tagAId, t.tagBId] })],
+  (t) => [
+    primaryKey({ columns: [t.tagAId, t.tagBId] }),
+    index("tag_duplicate_dismissals_tag_b_idx").on(t.tagBId),
+    check("tag_duplicate_dismissals_order_check", sql`${t.tagAId} < ${t.tagBId}`),
+  ],
 );
 
 export const itemTags = sqliteTable(
@@ -305,14 +353,14 @@ export const activityLog = sqliteTable(
   "activity_log",
   {
     id: text("id").primaryKey(),
-    actor: text("actor").notNull(),
+    // The actor is the operation's.
     action: text("action").notNull(),
     targetType: text("target_type").notNull(),
     targetId: text("target_id").notNull(),
     data: text("data", { mode: "json" }).$type<ActivityData>().notNull(),
     operationId: text("operation_id")
       .notNull()
-      .references(() => operations.id),
+      .references(() => operations.id, { onDelete: "no action" }),
     createdAt: timestamp("created_at").notNull(),
   },
   (t) => [

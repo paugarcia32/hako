@@ -16,6 +16,7 @@ import { type ItemGroupCount, noProjectGroupKey } from "../models/item-group-cou
 import type { ItemsRepository } from "../models/items-repository.js";
 import { feeds } from "../schema/feeds.js";
 import { assets, items, itemTags, projects } from "../schema/items.js";
+import { storedEditedFields } from "./edited-fields.js";
 import { itemFilterConditions } from "./item-filter-condition.js";
 import {
   afterCursor,
@@ -142,7 +143,10 @@ export function createItemsRepository(db: DbExecutor): ItemsRepository {
     },
 
     insert(row) {
-      db.insert(items).values(row).run();
+      const { editedFields, ...rest } = row;
+      db.insert(items)
+        .values(editedFields ? { ...rest, editedFields: storedEditedFields(editedFields) } : rest)
+        .run();
     },
 
     save(row) {
@@ -152,7 +156,7 @@ export function createItemsRepository(db: DbExecutor): ItemsRepository {
           urlNormalized: row.urlNormalized,
           title: row.title,
           titleSource: row.titleSource,
-          ...(row.editedFields && { editedFields: row.editedFields }),
+          ...(row.editedFields && { editedFields: storedEditedFields(row.editedFields) }),
           description: row.description ?? null,
           status: row.status,
           projectId: row.projectId ?? null,
@@ -204,7 +208,7 @@ export function createItemsRepository(db: DbExecutor): ItemsRepository {
 
     setEditedFields(id, fields, titleSource) {
       db.update(items)
-        .set({ editedFields: fields, ...(titleSource && { titleSource }) })
+        .set({ editedFields: storedEditedFields(fields), ...(titleSource && { titleSource }) })
         .where(eq(items.id, id))
         .run();
     },

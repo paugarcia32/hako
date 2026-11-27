@@ -169,6 +169,13 @@
       "when": 1795273900000,
       "tag": "0023_chunk_start_seconds",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "6",
+      "when": 1795775356553,
+      "tag": "0024_bcnf_and_checks",
+      "breakpoints": true
     }
   ]
 }

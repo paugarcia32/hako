@@ -1,4 +1,4 @@
-import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { check, index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { importEntryMatches } from "../models/import-entry-match.js";
 import { importEntryOutcomes } from "../models/import-entry-outcome.js";
 import { importFormats } from "../models/import-format.js";
@@ -6,6 +6,8 @@ import type { ImportOptionsRecord } from "../models/import-options-record.js";
 import type { ImportPreview } from "../models/import-preview.js";
 import { importStatuses } from "../models/import-status.js";
 import { itemStatuses } from "../models/item-status.js";
+import { operations } from "./items.js";
+import { oneOf } from "./one-of.js";
 
 const timestamp = (name: string) => integer(name, { mode: "timestamp_ms" });
 
@@ -22,14 +24,19 @@ export const imports = sqliteTable(
     options: text("options", { mode: "json" }).$type<ImportOptionsRecord>(),
     preview: text("preview", { mode: "json" }).$type<ImportPreview>(),
     // The one operation the import's changes are recorded in.
-    operationId: text("operation_id"),
+    operationId: text("operation_id").references(() => operations.id, { onDelete: "set null" }),
     errorCode: text("error_code"),
     createdAt: timestamp("created_at").notNull(),
     updatedAt: timestamp("updated_at").notNull(),
     startedAt: timestamp("started_at"),
     finishedAt: timestamp("finished_at"),
   },
-  (t) => [index("imports_created_idx").on(t.createdAt, t.id)],
+  (t) => [
+    index("imports_created_idx").on(t.createdAt, t.id),
+    index("imports_operation_idx").on(t.operationId),
+    check("imports_status_check", oneOf(t.status, importStatuses)),
+    check("imports_format_check", oneOf(t.format, importFormats)),
+  ],
 );
 
 export const importEntries = sqliteTable(
@@ -59,5 +66,8 @@ export const importEntries = sqliteTable(
   (t) => [
     uniqueIndex("import_entries_position_unique").on(t.importId, t.position),
     index("import_entries_outcome_idx").on(t.importId, t.outcome, t.position),
+    check("import_entries_status_check", oneOf(t.status, itemStatuses)),
+    check("import_entries_match_check", oneOf(t.match, importEntryMatches)),
+    check("import_entries_outcome_check", oneOf(t.outcome, importEntryOutcomes)),
   ],
 );

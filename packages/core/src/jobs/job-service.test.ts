@@ -247,7 +247,8 @@ describe("jobService batches", () => {
     expect(failed.map((j) => j.batchId)).toEqual(["imp-1"]);
     expect(jobs.retryFailed(user, { batchId: "imp-1" })).toEqual({ retried: 1 });
     expect(jobs.list({ status: "failed", batchId: "imp-2" }).jobs).toHaveLength(1);
-    expect(jobs.list({ status: "failed" }).jobs).toEqual([]);
+    // Failed jobs are listed with their batch's or without one (see `GET /api/jobs?status=failed`).
+    expect(jobs.list({ status: "failed" }).jobs.map((j) => j.batchId)).toEqual(["imp-2"]);
   });
 });
 

@@ -1,8 +1,10 @@
-import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { sql } from "drizzle-orm";
+import { check, index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { feedDestinations } from "../models/feed-destination.js";
 import { feedEntryOutcomes } from "../models/feed-entry-outcome.js";
 import { feedKinds } from "../models/feed-kind.js";
 import { items, projects } from "./items.js";
+import { oneOf } from "./one-of.js";
 
 const timestamp = (name: string) => integer(name, { mode: "timestamp_ms" });
 
@@ -32,7 +34,12 @@ export const feeds = sqliteTable(
     createdAt: timestamp("created_at").notNull(),
     updatedAt: timestamp("updated_at").notNull(),
   },
-  (t) => [index("feeds_next_fetch_idx").on(t.nextFetchAt)],
+  (t) => [
+    index("feeds_next_fetch_idx").on(t.nextFetchAt),
+    index("feeds_destination_project_idx").on(t.destinationProjectId),
+    check("feeds_kind_check", oneOf(t.kind, feedKinds)),
+    check("feeds_destination_check", oneOf(t.destination, feedDestinations)),
+  ],
 );
 
 export const feedEntries = sqliteTable(
@@ -62,5 +69,7 @@ export const feedEntries = sqliteTable(
     index("feed_entries_feed_outcome_read_idx").on(t.feedId, t.outcome, t.readAt),
     index("feed_entries_published_idx").on(t.publishedAt, t.id),
     index("feed_entries_item_idx").on(t.itemId),
+    check("feed_entries_outcome_check", oneOf(t.outcome, feedEntryOutcomes)),
+    check("feed_entries_outcome_at_check", sql`(${t.outcome} = 'none') = (${t.outcomeAt} IS NULL)`),
   ],
 );

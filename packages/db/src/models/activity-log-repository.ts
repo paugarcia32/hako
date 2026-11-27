@@ -1,9 +1,10 @@
 import type { ActivityRecord } from "./activity-record.js";
 import type { ActivityTargetRef } from "./activity-target-ref.js";
+import type { NewActivity } from "./new-activity.js";
 import type { OperationRecord } from "./operation-record.js";
 
 export type ActivityLogRepository = {
-  insert(entry: ActivityRecord): void;
+  insert(entry: NewActivity): void;
   list(): ActivityRecord[];
   // In the order they were written.
   listForOperation(operationId: string): ActivityRecord[];

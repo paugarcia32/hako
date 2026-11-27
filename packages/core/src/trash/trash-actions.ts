@@ -1,6 +1,5 @@
 import type { ActivityData, TrashedItemRecord } from "@hako/db";
 import type { EnqueueJob } from "@hako/jobs";
-import { actorRef } from "../activity/actor-ref.js";
 import { recordActivity } from "../activity/record-activity.js";
 import { contentJobFor } from "../ingestion/content-job.js";
 import type { OperationScope } from "../operations/models/operation-scope.js";
@@ -14,7 +13,6 @@ export function createDeletion(op: OperationScope, projectId?: string): string {
   op.repos.trash.insertDeletion({
     id,
     kind: projectId ? "project" : "items",
-    actor: actorRef(op.actor),
     operationId: op.id,
     ...(projectId && { projectId }),
     createdAt: op.runtime.now(),

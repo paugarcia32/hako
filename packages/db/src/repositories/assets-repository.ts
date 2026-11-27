@@ -11,6 +11,8 @@ function toRecord({
   fileKind,
   pages,
   indexVersion,
+  width,
+  height,
   ...row
 }: typeof assets.$inferSelect) {
   const record: AssetRecord = row;
@@ -20,6 +22,8 @@ function toRecord({
   if (fileKind !== null) record.fileKind = fileKind;
   if (pages !== null) record.pages = pages;
   if (indexVersion !== null) record.indexVersion = indexVersion;
+  if (width !== null) record.width = width;
+  if (height !== null) record.height = height;
   return record;
 }
 
@@ -42,6 +46,8 @@ export function createAssetsRepository(db: DbExecutor): AssetsRepository {
           fileKind: asset.fileKind ?? null,
           pages: asset.pages ?? null,
           indexVersion: asset.indexVersion ?? null,
+          width: asset.width ?? null,
+          height: asset.height ?? null,
         })
         .run();
     },

@@ -83,7 +83,6 @@ describe("tags table", () => {
     store.trash.insertDeletion({
       id: "d1",
       kind: "items",
-      actor: "user",
       operationId: "op",
       createdAt: at,
     });

@@ -19,7 +19,7 @@ import type { ItemSelectRow } from "../models/item-select-row.js";
 import type { TrashRepository } from "../models/trash-repository.js";
 import type { TrashedItemRecord } from "../models/trashed-item-record.js";
 import type { TrashedProjectRecord } from "../models/trashed-project-record.js";
-import { assets, deletions, items, projects } from "../schema/items.js";
+import { assets, deletions, items, operations, projects } from "../schema/items.js";
 import { createItemReader } from "./item-reader.js";
 import { trashedItems } from "./live-items.js";
 import { olderThan } from "./older-than.js";
@@ -27,8 +27,11 @@ import { toProjectRecord } from "./projects-repository.js";
 
 const trashedProjects = isNotNull(projects.deletedAt);
 
-function toDeletion({ projectId, ...row }: typeof deletions.$inferSelect): DeletionRecord {
-  return projectId === null ? row : { ...row, projectId };
+function toDeletion(
+  { projectId, ...row }: typeof deletions.$inferSelect,
+  actor: string,
+): DeletionRecord {
+  return projectId === null ? { ...row, actor } : { ...row, actor, projectId };
 }
 
 function toTrashedProject(row: typeof projects.$inferSelect): TrashedProjectRecord | undefined {
@@ -58,15 +61,21 @@ export function createTrashRepository(db: DbExecutor): TrashRepository {
     },
 
     findDeletion(id) {
-      const row = db.select().from(deletions).where(eq(deletions.id, id)).get();
-      return row && toDeletion(row);
+      const row = db
+        .select({ deletion: deletions, actor: operations.actor })
+        .from(deletions)
+        .innerJoin(operations, eq(operations.id, deletions.operationId))
+        .where(eq(deletions.id, id))
+        .get();
+      return row && toDeletion(row.deletion, row.actor);
     },
 
     listDeletions({ after, limit }) {
       const itemCount = count(items.id);
       const rows = db
-        .select({ deletion: deletions, itemCount, project: projects })
+        .select({ deletion: deletions, actor: operations.actor, itemCount, project: projects })
         .from(deletions)
+        .innerJoin(operations, eq(operations.id, deletions.operationId))
         .leftJoin(items, and(eq(items.deletionId, deletions.id), trashedItems))
         .leftJoin(projects, and(eq(projects.deletionId, deletions.id), trashedProjects))
         .where(olderThan(deletions.createdAt, deletions.id, after))
@@ -75,8 +84,8 @@ export function createTrashRepository(db: DbExecutor): TrashRepository {
         .orderBy(desc(deletions.createdAt), desc(deletions.id))
         .limit(limit + 1)
         .all();
-      const page = rows.slice(0, limit).map(({ deletion, itemCount, project }) => {
-        const summary: DeletionSummary = { ...toDeletion(deletion), itemCount };
+      const page = rows.slice(0, limit).map(({ deletion, actor, itemCount, project }) => {
+        const summary: DeletionSummary = { ...toDeletion(deletion, actor), itemCount };
         if (project) {
           summary.project = {
             id: project.id,

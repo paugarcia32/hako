@@ -53,7 +53,6 @@ describe("projects table", () => {
     store.trash.insertDeletion({
       id: "d1",
       kind: "project",
-      actor: "user",
       operationId: "op",
       projectId: "p1",
       createdAt: at,

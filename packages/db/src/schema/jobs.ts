@@ -1,9 +1,10 @@
 import { sql } from "drizzle-orm";
-import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { check, index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import type { JobErrorDetails } from "../models/job-error-details.js";
 import { jobStatuses } from "../models/job-status.js";
 import { jobTargetKinds } from "../models/job-target-kind.js";
 import type { JsonValue } from "../models/json-value.js";
+import { oneOf } from "./one-of.js";
 
 const timestamp = (name: string) => integer(name, { mode: "timestamp_ms" });
 
@@ -47,5 +48,7 @@ export const jobs = sqliteTable(
     uniqueIndex("jobs_active_dedupe_key_unique")
       .on(t.dedupeKey)
       .where(sql`${t.status} in ('queued', 'running')`),
+    check("jobs_status_check", oneOf(t.status, jobStatuses)),
+    check("jobs_target_kind_check", oneOf(t.targetKind, jobTargetKinds)),
   ],
 );

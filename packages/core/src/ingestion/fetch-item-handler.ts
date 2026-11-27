@@ -76,7 +76,7 @@ export function createFetchItemHandler(deps: FetchItemHandlerDeps): JobHandler<F
         // What the user wrote by hand wins over anything fetched.
         const edited = new Set(current.editedFields);
         const keepsText = edited.has("content");
-        const titleIsUser = current.titleSource === "user" || edited.has("title");
+        const titleIsUser = edited.has("title");
         const title = titleIsUser ? undefined : extracted;
         const result: ItemFetchResult = {
           ...metadata,

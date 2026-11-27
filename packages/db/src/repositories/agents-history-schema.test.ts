@@ -167,7 +167,6 @@ describe("activityLog.hasLaterActivity", () => {
     const row = (id: string, operationId: string, minutes: number) =>
       store.activity.insert({
         id,
-        actor: "user",
         action: "item.updated",
         ...target,
         data: {},

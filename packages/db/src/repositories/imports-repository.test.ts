@@ -91,7 +91,6 @@ describe("importsRepository", () => {
     store.trash.insertDeletion({
       id: "d-1",
       kind: "items",
-      actor: "user",
       operationId: "op-1",
       createdAt: at,
     });

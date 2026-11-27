@@ -1,12 +1,13 @@
 import type { DeletionPage } from "./deletion-page.js";
 import type { DeletionRecord } from "./deletion-record.js";
+import type { NewDeletion } from "./new-deletion.js";
 import type { TrashPageQuery } from "./trash-page-query.js";
 import type { TrashedItemPage } from "./trashed-item-page.js";
 import type { TrashedItemRecord } from "./trashed-item-record.js";
 import type { TrashedProjectRecord } from "./trashed-project-record.js";
 
 export type TrashRepository = {
-  insertDeletion(deletion: DeletionRecord): void;
+  insertDeletion(deletion: NewDeletion): void;
   findDeletion(id: string): DeletionRecord | undefined;
   // Deletions that still hold items or a project, newest first.
   listDeletions(query: TrashPageQuery): DeletionPage;
