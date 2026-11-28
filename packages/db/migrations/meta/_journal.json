@@ -232,6 +232,13 @@
       "when": 1795899832695,
       "tag": "0032_operation_sessions",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "6",
+      "when": 1795908484001,
+      "tag": "0033_chunks_note_index_partial",
+      "breakpoints": true
     }
   ]
 }

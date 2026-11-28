@@ -175,6 +175,29 @@ describe("query plans", () => {
     expect(lookup?.plan.join("\n")).not.toContain("SCAN");
   });
 
+  it("replaces an item's content chunks through the item index, not the note index", () => {
+    const { db, store } = setUp();
+    // The statistics of the 100k-item bench library, where NULL note ids look selective.
+    db.$client.exec(`ANALYZE;
+      DELETE FROM sqlite_stat1 WHERE tbl = 'chunks';
+      INSERT INTO sqlite_stat1 VALUES ('chunks', 'chunks_note_idx', '498543 3'), ('chunks', 'chunks_item_idx', '498543 12 1');
+      ANALYZE sqlite_schema;`);
+
+    const plan = mainPlan(queryPlans(db, () => store.chunks.replaceForItem("i1", [])));
+
+    expect(plan).toContain("chunks_item_idx");
+  });
+
+  it("replaces a note's chunks through the note index", () => {
+    const { db, store } = setUp();
+
+    const plan = mainPlan(
+      queryPlans(db, () => store.chunks.replaceForNote({ id: "n1", itemId: "i1" }, [])),
+    );
+
+    expect(plan).toContain("chunks_note_idx");
+  });
+
   it("groups by status from its rank index, without sorting every item", () => {
     const { db, store } = setUp();
 

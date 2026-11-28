@@ -295,7 +295,11 @@ export const chunks = sqliteTable(
     page: integer("page"),
     startSeconds: real("start_seconds"),
   },
-  (t) => [index("chunks_item_idx").on(t.itemId, t.position), index("chunks_note_idx").on(t.noteId)],
+  (t) => [
+    index("chunks_item_idx").on(t.itemId, t.position),
+    // Partial, so content chunks ("note_id IS NULL", nearly every row) can't pick it.
+    index("chunks_note_idx").on(t.noteId).where(sql`${t.noteId} IS NOT NULL`),
+  ],
 );
 
 // Kept by the items_fts triggers, without a foreign key: a cascade could run before them.
