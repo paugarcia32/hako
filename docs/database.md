@@ -115,7 +115,7 @@ Trashing sets `deleted_at` and `deletion_id` together. A `deletions` row groups 
 - `items_fts` is a regular table. Readers use its `item_id`, but its triggers reach a row by `rowid`, taken from `items_fts_rows`, because `item_id` has no index. The update trigger only runs when one of the four fields changes.
 - `chunks_fts` is an external-content table over `chunks.id`.
 
-Rebuilding `items` drops its triggers, so a migration that rebuilds `items` must create them again.
+Rebuilding `items` drops its triggers, so a migration that rebuilds `items` must create them again. Recreating an FTS table is the other way round: the triggers live on `items` and `chunks`, so they stay, and the migration only fills the table again (`0028`, `0029`).
 
 ## Queries
 
@@ -124,6 +124,7 @@ Target: list and poll queries stay under ~10 ms with 100k items. Background jobs
 - **Check the plan.** A new query on a table that grows must not show `SCAN <table>`, or a `USE TEMP B-TREE` for its own order. `queryPlans(db, work)` from `@hako/db/testing` returns the `EXPLAIN QUERY PLAN` of every statement `work` runs. `repositories/query-plans.test.ts` uses it to pin the plans that matter.
 - **Partial and expression indexes need literals.** With a bound parameter SQLite can't prove that a partial index applies, and it scans instead.
   - Repeat the index's condition as written: `oneOf(jobs.status, […])` rather than `inArray`, and `hasNormalizedUrl` for `items_url_normalized_unique`.
+  - An expression index matches only the same expression with the same literals: `rankOf` builds the status rank for both the query and `items_status_rank_created_idx`.
 - **Page cache.** `openDb` sets `cache_size` to 64 MB. With SQLite's ~2 MB, inserts into indexes with scattered keys read from disk once the file outgrows the cache.
 - **Statistics.** `runMigrations` runs `PRAGMA optimize = 0x10002`, the server repeats `optimizeDb` every 6 hours, and `closeDb` runs it too. Without statistics the planner guesses badly.
 - **Low-selectivity conditions must not win an index.** Make the index partial on the rare side (`items_trashed_idx`, `jobs_batch_idx`). Or put a unary `+` before the column (`+status`), so the planner walks the index that gives the order.
@@ -139,6 +140,8 @@ Target: list and poll queries stay under ~10 ms with 100k items. Background jobs
 - **Lists of ids with no upper bound** go through `inIds(column, ids)`, which passes them as one JSON parameter. A whole tag, an import or the trash can exceed SQLite's 32,766 bound variables.
   - Multi-row inserts go in `inBatches` of at most 500 rows.
 - **Keyset pagination**, never `OFFSET`.
+  - When every sort column goes the same way, compare a row value, `(created_at, id) < (?, ?)`: SQLite seeks the index range. `afterCursor` and `olderThan` do it, and keep `a < ? OR (a = ? AND …)` only for leading columns that sort the other way.
+  - The exception is the ranked search, which pages with `OFFSET`: its order is computed per query, and every page costs the whole match set anyway.
 - **Indexes go filter → order → read columns.** An index that widens an existing one replaces it, so no index is a prefix of another. Every index costs on each write.
 - **Counts on a poll only touch the rows that can count.** Don't count done jobs on every tick. Use `count()`, not `countDistinct`, when there is no join.
 
