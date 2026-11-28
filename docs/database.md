@@ -127,7 +127,7 @@ Target: list and poll queries stay under ~10 ms with 100k items. Background jobs
   - An expression index matches only the same expression with the same literals: `rankOf` builds the status rank for both the query and `items_status_rank_created_idx`.
 - **Page cache.** `openDb` sets `cache_size` to 64 MB. With SQLite's ~2 MB, inserts into indexes with scattered keys read from disk once the file outgrows the cache.
 - **Statistics.** `runMigrations` runs `PRAGMA optimize = 0x10002`, the server repeats `optimizeDb` every 6 hours, and `closeDb` runs it too. Without statistics the planner guesses badly.
-- **Low-selectivity conditions must not win an index.** Make the index partial on the rare side (`items_trashed_idx`, `jobs_batch_idx`). Or put a unary `+` before the column (`+status`), so the planner walks the index that gives the order.
+- **Low-selectivity conditions must not win an index.** Make the index partial on the rare side (`items_trashed_idx`, `jobs_batch_idx`, `chunks_note_idx`). Or put a unary `+` before the column (`+status`), so the planner walks the index that gives the order.
 - **Prefixes use `GLOB`.** `LIKE` ignores case, so it can't use an index (`isApiKeyRef`).
 - **Free text uses FTS5**, never `LIKE '%…%'`.
   - No FTS prefix indexes. `0028` added them and `0029` removed them: a 2-letter prefix index points at nearly every row, and rewriting it on each merge made inserts slower as the library grew, for a few milliseconds per search. A one-letter last word is searched whole (`ftsMatch`).
@@ -150,10 +150,12 @@ Target: list and poll queries stay under ~10 ms with 100k items. Background jobs
 `packages/bench` measures queries on a realistic library, so every number in `decisions.md` can be measured again.
 
 - `pnpm bench` runs every suite on the `default` library (100k items with text, chunks, tags, notes, agent operations, trash, feeds and 50k jobs). `pnpm bench search` runs one suite, `--plans` prints each case's query plans, and `HAKO_BENCH_PROFILE=small` uses 10k items.
-- The library is built the first time from the real migrations and repositories with a fixed seed, and kept in `.bench/` (gitignored). It is built again when a migration is added or `seedVersion` changes. Building `default` takes a few minutes.
+- The library is built the first time from the real migrations and repositories with a fixed seed, and kept in `.bench/` (gitignored). It is built again when a migration is added or `seedVersion` changes. Building `default` takes about 4 minutes, so run the first build in the background.
 - Each case reports its first run, median and p95 in ms. `HAKO_BENCH_CACHE_KB=2000` shrinks SQLite's page cache so reads go to the file. The OS cache can't be emptied from here, so this is not a cold disk.
 - A new measurement is a case in `packages/bench/src/suites/` (a new suite is listed in `suites/index.ts`), and it stays. A case that writes opens `copyLibrary()`.
 - `decisions.md` gives the profile with the numbers.
+- A new table or column that grows with the library is seeded in `seed-library.ts`, with `seedVersion` bumped, so benches keep seeing realistic data.
+- Plans depend on statistics. An empty test DB has none, so a plan test can pass while the real library picks another index. Compare with `--plans`, and pin the real behaviour by writing the library's `sqlite_stat1` rows in the test.
 
 ## Transactions
 

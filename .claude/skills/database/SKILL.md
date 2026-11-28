@@ -15,6 +15,7 @@ description: How Hako uses SQLite — schema (BCNF, keys, CHECKs, naming), migra
 4. Every enum column gets a `oneOf` CHECK; every invariant between columns gets a CHECK that survives each `SET NULL` (**Constraints**).
 5. Names follow **Naming**: `<thing>_id`, `<event>_at`, `is_`, `_count`, `created_by`, `<table>_<columns>_idx`.
 6. A new index goes filter → order → read columns. It replaces an index it widens; no index is a prefix of another. An index over a condition nearly every row meets is partial on the rare side (**Queries**).
+7. A new table or column that grows with the library is filled in `packages/bench/src/seed-library.ts` with realistic amounts; bump `seedVersion` there so the cached library is built again (**Measuring**).
 
 ## A migration
 
@@ -26,7 +27,7 @@ description: How Hako uses SQLite — schema (BCNF, keys, CHECKs, naming), migra
 
 ## A repository query
 
-1. Check its plan with `queryPlans(db, work)` from `@hako/db/testing`. A list or poll query on a growing table shows no `SCAN <table>` and no `USE TEMP B-TREE` for its own order. Pin it in `repositories/query-plans.test.ts`.
+1. Check its plan with `queryPlans(db, work)` from `@hako/db/testing`. A list or poll query on a growing table shows no `SCAN <table>` and no `USE TEMP B-TREE` for its own order. Pin it in `repositories/query-plans.test.ts`. An empty test DB has no statistics, so a plan can look right there and be wrong on a real library: check it with `pnpm bench <suite> --plans`, and when they differ, write that library's `sqlite_stat1` rows in the test (see the `chunks_item_idx` test).
 2. A partial or expression index is used only when the query repeats its condition as a literal: `oneOf`, `hasNormalizedUrl`, `rankOf`, a raw GLOB. Never `inArray` or a bound parameter for those.
 3. Prefixes use `GLOB`, never `LIKE`; free text uses FTS5.
 4. Id lists with no upper bound go through `inIds`; multi-row inserts through `inBatches`.
