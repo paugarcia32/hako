@@ -45,7 +45,6 @@ function memoryFiles(): ImportFileStore & { files: Map<string, Uint8Array> } {
     async remove(id) {
       files.delete(id);
     },
-    // Every file counts as old enough to be swept.
     async list() {
       return [...files.keys()].map((name) => ({ name, modifiedAt: new Date(0) }));
     },

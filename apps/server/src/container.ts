@@ -97,7 +97,6 @@ import { createSessionManager } from "./auth/session-manager.js";
 import type { Container, ContainerDeps } from "./models/container.js";
 import { PackageJson } from "./models/package-json.js";
 
-// The server never closes its connection, so the planner's statistics are refreshed on a timer.
 const optimizeIntervalMs = 6 * 60 * 60 * 1000;
 
 const { version } = PackageJson.parse(

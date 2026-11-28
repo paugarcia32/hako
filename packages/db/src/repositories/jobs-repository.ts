@@ -98,8 +98,7 @@ function groupCondition(query: JobListQuery): SQL | undefined {
     case "failed":
       return and(eq(jobs.status, "failed"), isNull(jobs.dismissedAt));
     case "done":
-      // Nearly every job is done, so the status narrows nothing; the unary `+` keeps SQLite from
-      // picking a status index and sorting all of them, and it walks `jobs_finished_order_idx`.
+      // The unary `+` keeps the planner off the status index, which matches nearly every job.
       return inArray(sql`+${jobs.status}`, ["done", "cancelled"]);
   }
 }
@@ -142,8 +141,6 @@ export function createJobsRepository(db: DbExecutor): JobsRepository {
       .leftJoin(exports, targetExport);
   }
 
-  // Only the first `maxQueuePosition`: a job further back shows as plain "Queued", and an import
-  // with thousands of fetches no longer reads every queued id on each poll.
   function queuePositions(now: Date): Map<string, number> {
     const rows = db
       .select({ id: jobs.id })
@@ -213,7 +210,7 @@ export function createJobsRepository(db: DbExecutor): JobsRepository {
       const row = db
         .select()
         .from(jobs)
-        // Literal statuses, as in `jobs_active_dedupe_key_unique`: bound ones hide the index.
+        // Literal statuses, or the planner can't use `jobs_active_dedupe_key_unique`.
         .where(and(eq(jobs.dedupeKey, dedupeKey), oneOf(jobs.status, ["queued", "running"])))
         .get();
       return row && toRecord(row);
@@ -271,8 +268,6 @@ export function createJobsRepository(db: DbExecutor): JobsRepository {
         })
         .from(jobs)
         .leftJoin(items, targetItem)
-        // Done and cancelled jobs never count; leaving them out turns a scan of every job into a
-        // seek on `jobs_claim_idx`. Literal statuses, so the planner can use it.
         .where(
           and(
             inArray(jobs.type, types),

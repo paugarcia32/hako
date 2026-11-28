@@ -3,7 +3,6 @@ import type { Db } from "../models/db.js";
 import type { UsersRepository } from "../models/users-repository.js";
 import { account, session, user } from "../schema/auth.js";
 
-// Better Auth's provider id for email and password accounts.
 const credentialProvider = "credential";
 
 export function createUsersRepository(db: Db): UsersRepository {

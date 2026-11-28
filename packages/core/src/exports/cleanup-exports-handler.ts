@@ -5,8 +5,6 @@ import { cleanupExportsJob } from "./export-jobs.js";
 import { cleanupExportsIntervalMs } from "./export-limits.js";
 import type { ExportRuntime } from "./models/export-runtime.js";
 
-// Self-rescheduling: deletes the files of exports older than their retention, and files no
-// queued, running or downloadable export owns (a cancelled or failed write, a crash).
 export function createCleanupExportsHandler(
   deps: Pick<ExportRuntime, "store" | "files" | "now">,
 ): JobHandler<CleanupExportsPayload> {

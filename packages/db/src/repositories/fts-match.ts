@@ -3,7 +3,6 @@ import type { SearchText } from "../models/search-text.js";
 
 const searchable = /[\p{L}\p{N}]/u;
 
-// A one-letter prefix matches most of the library, so it is only searched as a whole word.
 const minPrefixLength = 2;
 
 function quote(text: string): string {

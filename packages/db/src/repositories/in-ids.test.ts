@@ -4,8 +4,7 @@ import { createStore } from "./create-store.js";
 import { inBatches } from "./in-ids.js";
 
 const at = new Date("2026-01-01T00:00:00.000Z");
-// Above SQLite's limit of 32,766 bound variables in one statement.
-const many = 40_000;
+const overVariableLimit = 40_000;
 
 function setUp() {
   const { db } = createTestDb();
@@ -17,8 +16,8 @@ function setUp() {
        SELECT 'item-' || i, 'https://e.com/' || i, 'https://e.com/' || i, 'x', 'link', 'inbox', 'user', 0, 0
        FROM n`,
     )
-    .run(many);
-  const ids = Array.from({ length: many }, (_, i) => `item-${i}`);
+    .run(overVariableLimit);
+  const ids = Array.from({ length: overVariableLimit }, (_, i) => `item-${i}`);
   return { store, ids };
 }
 
@@ -35,7 +34,7 @@ describe("unbounded id lists", () => {
     });
 
     store.tags.addLinks("t", ids, at);
-    expect(store.tags.listItemIds("t")).toHaveLength(many);
+    expect(store.tags.listItemIds("t")).toHaveLength(overVariableLimit);
 
     store.tags.removeLinks("t", ids);
     expect(store.tags.listItemIds("t")).toHaveLength(0);
@@ -46,7 +45,7 @@ describe("unbounded id lists", () => {
     store.operations.insert({ id: "op", actor: "user", label: "Deleted", createdAt: at });
     store.trash.insertDeletion({ id: "d", kind: "items", operationId: "op", createdAt: at });
 
-    expect(store.trash.trash(ids, "d", at)).toHaveLength(many);
+    expect(store.trash.trash(ids, "d", at)).toHaveLength(overVariableLimit);
     store.trash.restore(ids);
 
     expect(store.trash.findItems(ids)).toHaveLength(0);

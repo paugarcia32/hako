@@ -4,13 +4,14 @@ import { closeDb, openDb, runMigrations } from "./open-db.js";
 import { createTestDb } from "./testing/index.js";
 
 describe("openDb", () => {
-  it("creates the database file with WAL, foreign keys and a busy timeout", () => {
+  it("creates the database file with WAL, foreign keys, a busy timeout and a 64 MB cache", () => {
     const { db, path } = createTestDb();
 
     expect(existsSync(path)).toBe(true);
     expect(db.$client.pragma("journal_mode", { simple: true })).toBe("wal");
     expect(db.$client.pragma("foreign_keys", { simple: true })).toBe(1);
     expect(db.$client.pragma("busy_timeout", { simple: true })).toBe(5000);
+    expect(db.$client.pragma("cache_size", { simple: true })).toBe(-65536);
   });
 });
 

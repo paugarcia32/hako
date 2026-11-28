@@ -13,8 +13,7 @@ export type JobHandler<T> = {
   cancellable?: boolean;
   hooks?: JobHooks<T>;
   run(payload: T, ctx: JobContext): Promise<void>;
-  // Called once, when the job will not be retried any more, in the transaction that marks the
-  // job failed: it writes through `repos`, synchronously.
+  // Called once, when the job will not be retried any more, in the transaction that fails it.
   onFailed?(payload: T, failure: JobFailure, repos: Repositories, ctx: JobContext): void;
   // Scheduled jobs: the job to enqueue once this one is done or failed for good (e.g. runAt = tomorrow).
   // It runs after the job's row is finished, so it can reuse the same dedupe key.

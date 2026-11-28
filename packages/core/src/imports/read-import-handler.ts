@@ -95,7 +95,6 @@ export function createReadImportHandler(deps: ImportRuntime): JobHandler<ImportJ
       if (ready) log.info({ importId, entries: parsed.length }, "import file read");
     },
 
-    // The file stays for the imports cleanup: a sync hook cannot remove it.
     onFailed({ importId }, _failure, repos) {
       markFailed(repos, importId, "import_read_failed");
     },

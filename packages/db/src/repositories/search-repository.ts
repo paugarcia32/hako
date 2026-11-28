@@ -10,59 +10,83 @@ import { itemFilterConditions } from "./item-filter-condition.js";
 import { groupColumns, orderBy } from "./item-order.js";
 import { liveItems } from "./live-items.js";
 import { matchEnd, matchStart, parseSnippet } from "./parse-snippet.js";
-import { textMatchConditions } from "./text-match.js";
 
 const snippetsPerItem = 2;
 const snippetTokens = 32;
 const itemFieldsBoost = 2;
-// Only the best-scored matches feed the ranking. Every match still passes the WHERE (through
-// `textMatchConditions`), but past these an item is ranked by date alone.
-const scoredMatches = 1000;
-
-// bm25's IDF is near zero for words in half the titles (and in tiny libraries), so title
-// matches are ranked first explicitly: more query words in the title, higher the item.
-function titleMatchCount(each: string[]): SQL {
-  const hits = each.map(
-    (term) =>
-      sql`(${items.id} IN (SELECT item_id FROM items_fts WHERE items_fts MATCH ${`title : ${term}`}))`,
+// bm25 of terms joined by OR is the sum of each term's bm25, so scores are added up per term.
+function searchSql(each: string[]): SQL {
+  const name = (prefix: string, i: number) => sql.raw(`term_${i}_${prefix}`);
+  const unionAll = (part: (i: number) => SQL) =>
+    sql.join(
+      each.map((_, i) => part(i)),
+      sql` UNION ALL `,
+    );
+  const terms = each.map(
+    (term, i) => sql`${name("items", i)} AS MATERIALIZED (
+        SELECT item_id, bm25(items_fts, 0.0, 10.0, 3.0, 2.0, 1.0) AS score
+        FROM items_fts WHERE items_fts MATCH ${term}
+      ),
+      ${name("chunks", i)} AS MATERIALIZED (
+        SELECT c.item_id, c.id AS chunk_id, bm25(chunks_fts, 1.0, 2.0) AS score
+        FROM chunks_fts JOIN chunks c ON c.id = chunks_fts.rowid
+        WHERE chunks_fts MATCH ${term}
+      )`,
   );
-  return sql.join(hits, sql` + `);
+  const matched = sql.join(
+    each.map(
+      (_, i) =>
+        // In its own subquery: UNION and INTERSECT share one precedence, left to right.
+        sql`SELECT item_id FROM (SELECT item_id FROM ${name("items", i)} UNION SELECT item_id FROM ${name("chunks", i)})`,
+    ),
+    sql` INTERSECT `,
+  );
+  const titles = unionAll(
+    (i) => sql`SELECT item_id FROM items_fts WHERE items_fts MATCH ${`title : ${each[i]}`}`,
+  );
+  return sql`WITH
+    ${sql.join(terms, sql`, `)},
+    matched AS MATERIALIZED (${matched}),
+    item_scores AS MATERIALIZED (
+      SELECT item_id, sum(score) AS score
+      FROM (${unionAll((i) => sql`SELECT item_id, score FROM ${name("items", i)}`)})
+      GROUP BY item_id
+    ),
+    chunk_scores AS MATERIALIZED (
+      ${
+        each.length === 1
+          ? sql`SELECT item_id, min(score) AS score FROM term_0_chunks GROUP BY item_id`
+          : sql`SELECT item_id, min(score) AS score FROM (
+              SELECT item_id, sum(score) AS score
+              FROM (${unionAll((i) => sql`SELECT item_id, chunk_id, score FROM ${name("chunks", i)}`)})
+              GROUP BY chunk_id
+            ) GROUP BY item_id`
+      }
+    ),
+    title_hits AS MATERIALIZED (
+      SELECT item_id, count(*) AS n FROM (${titles}) GROUP BY item_id
+    )`;
 }
 
 export function createSearchRepository(db: DbExecutor): SearchRepository {
   return {
     searchItemIds(query) {
       const match = ftsMatch(query.text);
-      const textConditions = textMatchConditions(query.text);
-      if (!match || !textConditions) return [];
-      const where = and(liveItems, ...textConditions, itemFilterConditions(db, query.filters));
+      if (!match) return [];
       const groups = groupColumns(query.groupBy);
       const groupOrder = groups.length > 0 ? sql`${orderBy(groups)}, ` : sql``;
       return db
         .all<{ id: string }>(
-          sql`WITH
-            item_hits AS MATERIALIZED (
-              SELECT item_id, bm25(items_fts, 0.0, 10.0, 3.0, 2.0, 1.0) AS score
-              FROM items_fts WHERE items_fts MATCH ${match.any}
-              ORDER BY score LIMIT ${scoredMatches}
-            ),
-            chunk_scores AS MATERIALIZED (
-              SELECT rowid AS chunk_id, bm25(chunks_fts, 1.0, 2.0) AS score
-              FROM chunks_fts WHERE chunks_fts MATCH ${match.any}
-              ORDER BY score LIMIT ${scoredMatches}
-            ),
-            chunk_hits AS (
-              SELECT c.item_id, min(s.score) AS score
-              FROM chunk_scores s JOIN chunks c ON c.id = s.chunk_id
-              GROUP BY c.item_id
-            )
-          SELECT ${items.id} AS id FROM ${items}
-          LEFT JOIN item_hits ON item_hits.item_id = ${items.id}
-          LEFT JOIN chunk_hits ON chunk_hits.item_id = ${items.id}
+          sql`${searchSql(match.each)}
+          SELECT ${items.id} AS id FROM matched
+          JOIN ${items} ON ${items.id} = matched.item_id
+          LEFT JOIN title_hits ON title_hits.item_id = ${items.id}
+          LEFT JOIN item_scores ON item_scores.item_id = ${items.id}
+          LEFT JOIN chunk_scores ON chunk_scores.item_id = ${items.id}
           LEFT JOIN ${projects} ON ${projects.id} = ${items.projectId}
-          WHERE ${where}
-          ORDER BY ${groupOrder}${titleMatchCount(match.each)} DESC,
-            coalesce(item_hits.score, 0) * ${itemFieldsBoost} + coalesce(chunk_hits.score, 0),
+          WHERE ${and(liveItems, itemFilterConditions(db, query.filters))}
+          ORDER BY ${groupOrder}coalesce(title_hits.n, 0) DESC,
+            coalesce(item_scores.score, 0) * ${itemFieldsBoost} + coalesce(chunk_scores.score, 0),
             ${desc(items.createdAt)}, ${desc(items.id)}
           LIMIT ${query.limit} OFFSET ${query.offset}`,
         )

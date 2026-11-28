@@ -161,8 +161,7 @@ export const items = sqliteTable(
     index("items_project_created_idx").on(t.projectId, t.createdAt, t.id),
     index("items_title_idx").on(sql`lower(${t.title})`, t.id),
     index("items_fetch_status_idx").on(t.fetchStatus),
-    // Trashed rows only: the trash queries use it, and live queries ("deleted_at IS NULL", almost
-    // every row) can never pick it over an index that also gives their order.
+    // Partial, so live queries ("deleted_at IS NULL", nearly every row) can't pick it.
     index("items_trashed_idx").on(t.deletedAt).where(sql`${t.deletedAt} IS NOT NULL`),
     index("items_deletion_idx").on(t.deletionId),
     index("items_source_feed_idx").on(t.sourceFeedId),
@@ -312,9 +311,7 @@ export const chunks = sqliteTable(
   (t) => [index("chunks_item_idx").on(t.itemId, t.position), index("chunks_note_idx").on(t.noteId)],
 );
 
-// The FTS5 rowid of each item in `items_fts`, which has no index on `item_id`: its triggers find
-// the row through here instead of scanning the whole index. Kept by those triggers, not by
-// foreign keys, so no cascade runs before them (see the search migration).
+// Kept by the items_fts triggers, without a foreign key: a cascade could run before them.
 export const itemsFtsRows = sqliteTable(
   "items_fts_rows",
   {
@@ -375,7 +372,6 @@ export const itemTags = sqliteTable(
   },
   (t) => [
     primaryKey({ columns: [t.itemId, t.tagId] }),
-    // Covers a tag's links, so listing them never reads the table.
     index("item_tags_tag_item_idx").on(t.tagId, t.itemId, t.createdAt),
   ],
 );

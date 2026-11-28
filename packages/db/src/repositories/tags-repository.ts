@@ -36,8 +36,6 @@ function toRow(tag: TagRecord): typeof tags.$inferInsert {
 }
 
 export function createTagsRepository(db: DbExecutor): TagsRepository {
-  // Every link, read from the covering `item_tags_tag_item_idx`, minus the links of trashed items,
-  // which are few. Joining every link to its item instead took 2 s with 100k items.
   const allLinks = db
     .select({
       tagId: itemTags.tagId,
@@ -58,7 +56,6 @@ export function createTagsRepository(db: DbExecutor): TagsRepository {
     .where(trashedItems)
     .groupBy(itemTags.tagId)
     .as("trashed_links");
-  // Only when the newest link is a trashed item's does the live one need a look at the items.
   const liveLastAt = sql`(
     SELECT max(${itemTags.createdAt}) FROM ${itemTags}
     INNER JOIN ${items} ON ${items.id} = ${itemTags.itemId} AND ${liveItems}

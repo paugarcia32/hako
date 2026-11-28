@@ -26,8 +26,7 @@ export function createJobService(deps: JobServiceDeps): JobService {
     return job.targetTitle ?? job.targetUrl ?? job.type;
   }
 
-  // Returns the id of the job that now does the work: this one, or another active one with its
-  // dedupe key. Not its view: that counts the queue, and a bulk retry would count it once per job.
+  // Returns the job that now does the work: this one, or another active one with its dedupe key.
   function requeue(op: OperationScope, job: JobView): string {
     const { repos } = op;
     const other = job.dedupeKey && repos.jobs.findActiveByDedupeKey(job.dedupeKey);

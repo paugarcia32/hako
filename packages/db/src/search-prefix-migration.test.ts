@@ -40,7 +40,7 @@ function found(db: ReturnType<typeof openDb>, match: string) {
   };
 }
 
-describe("migration 0028 (search prefix indexes)", () => {
+describe("migrations 0028 and 0029 (search prefix indexes, then without them)", () => {
   it("keeps what was indexed and finds it by a short prefix", () => {
     const db = setUp();
     insertItem(db, "a", "Zeppelin notes", "airships over the sea");

@@ -26,7 +26,6 @@ export type JobsRepository = {
   // Jobs below `minPriority` are left in the queue.
   claimNext(types: string[], now: Date, minPriority?: number): JobRecord | undefined;
   setProgress(id: string, progress: JobProgress): void;
-  // complete, retry, fail and markCancelled end a running job; false when it is not running.
   complete(id: string, now: Date): boolean;
   retry(id: string, runAt: Date, failure: JobFailureRecord, now: Date): boolean;
   fail(id: string, failure: JobFailureRecord, now: Date): boolean;
@@ -43,8 +42,7 @@ export type JobsRepository = {
   // Failed, not yet dismissed jobs only; false otherwise.
   dismiss(id: string, now: Date): boolean;
   dismissFailedWithDedupeKey(dedupeKey: string, now: Date): number;
-  // Jobs whose cancellation was requested end as cancelled instead, and jobs on their last
-  // attempt stay running: `listRunning` returns them so the runner can fail them.
+  // Jobs whose cancellation was requested end as cancelled instead.
   requeueRunning(now: Date): number;
   listRunning(): JobRecord[];
   deleteDoneBefore(cutoff: Date): number;

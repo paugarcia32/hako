@@ -2,8 +2,6 @@ import { readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
 import type { StoredEntry } from "./models/stored-entry.js";
 
-// A file left without its row is only removed after this long, so a write that has not
-// committed its row yet is never taken for an orphan.
 export const orphanGraceMs = 60 * 60 * 1000;
 
 export function isMissing(err: unknown): boolean {

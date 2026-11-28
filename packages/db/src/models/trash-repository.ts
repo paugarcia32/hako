@@ -13,7 +13,6 @@ export type TrashRepository = {
   // Deletions that still hold items or a project, newest first.
   listDeletions(query: TrashPageQuery): DeletionPage;
   listItems(deletionId: string, query: TrashPageQuery): TrashedItemPage;
-  // The newest `perDeletion` items of each deletion, all in one query, newest first.
   listPreviews(deletionIds: string[], perDeletion: number): TrashedItemRecord[];
   findItem(id: string): TrashedItemRecord | undefined;
   findItemTitles(ids: string[]): ItemTitle[];

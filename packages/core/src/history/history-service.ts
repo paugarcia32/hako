@@ -35,8 +35,6 @@ function fallbackName(row: ActivityRecord): string | undefined {
   return typeof title === "string" ? title : undefined;
 }
 
-// Every distinct target an operation touched, in order, without looking any of them up: only
-// the listed few are resolved, the rest are only counted.
 function targetKeysOf(rows: ActivityRecord[]): TargetKey[] {
   const seen = new Map<string, TargetKey>();
   for (const row of rows) {

@@ -72,8 +72,6 @@ export function createTrashRepository(db: DbExecutor): TrashRepository {
       return row && toDeletion(row.deletion, row.actor);
     },
 
-    // Counted per row instead of grouped: the page walks `deletions_created_idx` and stops at the
-    // limit, where a GROUP BY aggregated every deletion first.
     listDeletions({ after, limit }) {
       const stillTrashed = and(eq(items.deletionId, deletions.id), trashedItems);
       const itemCount = sql<number>`(SELECT count(*) FROM ${items} WHERE ${stillTrashed})`;

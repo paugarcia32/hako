@@ -129,8 +129,6 @@ export function createJobRunner(deps: JobRunnerDeps): JobRunner {
     };
   }
 
-  // Inside the transaction that ends the job, as a savepoint: if it throws, only its own writes
-  // are undone and the job still ends.
   function enqueueNext(job: JobRecord, handler: RegisteredHandler, ctx: JobContext) {
     try {
       store.transaction((repos) => {
@@ -142,8 +140,6 @@ export function createJobRunner(deps: JobRunnerDeps): JobRunner {
     }
   }
 
-  // The job's row, what `onFailed` writes and the next job commit together, so a crash never
-  // leaves a failed job whose target still looks like it is running.
   function failFinally(
     job: JobRecord,
     handler: RegisteredHandler | undefined,
@@ -292,8 +288,6 @@ export function createJobRunner(deps: JobRunnerDeps): JobRunner {
       return inserted;
     },
 
-    // Handlers must be registered first: a job interrupted on its last attempt fails through
-    // its handler's `onFailed`.
     recover() {
       const requeued = jobs.requeueRunning(now());
       if (requeued > 0) log.info({ requeued }, "interrupted jobs requeued");

@@ -7,5 +7,4 @@ export type TargetResolver = (
   fallbackName?: string,
 ) => TargetRef;
 
-// Names the items among `ids` with two queries, so resolving them later costs nothing.
 export type PrefetchingTargetResolver = TargetResolver & { prefetchItems(ids: string[]): void };

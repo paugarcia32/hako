@@ -123,10 +123,14 @@ Target: list and poll queries stay under ~10 ms with 100k items. Background jobs
 - **Check the plan.** A new query on a table that grows must not show `SCAN <table>`, or a `USE TEMP B-TREE` for its own order. `queryPlans(db, work)` from `@hako/db/testing` returns the `EXPLAIN QUERY PLAN` of every statement `work` runs. `repositories/query-plans.test.ts` uses it to pin the plans that matter.
 - **Partial and expression indexes need literals.** With a bound parameter SQLite can't prove that a partial index applies, and it scans instead.
   - Repeat the index's condition as written: `oneOf(jobs.status, […])` rather than `inArray`, and `hasNormalizedUrl` for `items_url_normalized_unique`.
+- **Page cache.** `openDb` sets `cache_size` to 64 MB. With SQLite's ~2 MB, inserts into indexes with scattered keys read from disk once the file outgrows the cache.
 - **Statistics.** `runMigrations` runs `PRAGMA optimize = 0x10002`, the server repeats `optimizeDb` every 6 hours, and `closeDb` runs it too. Without statistics the planner guesses badly.
 - **Low-selectivity conditions must not win an index.** Make the index partial on the rare side (`items_trashed_idx`, `jobs_batch_idx`). Or put a unary `+` before the column (`+status`), so the planner walks the index that gives the order.
 - **Prefixes use `GLOB`.** `LIKE` ignores case, so it can't use an index (`isApiKeyRef`).
-- **Free text uses FTS5**, never `LIKE '%…%'`. Both FTS tables keep prefix indexes (`prefix='2 3'`, migration `0028`) for search-as-you-type, and a one-letter last word is searched whole (`ftsMatch`).
+- **Free text uses FTS5**, never `LIKE '%…%'`.
+  - No FTS prefix indexes. `0028` added them and `0029` removed them: a 2-letter prefix index points at nearly every row, and rewriting it on each merge made inserts slower as the library grew, for a few milliseconds per search. A one-letter last word is searched whole (`ftsMatch`).
+  - A query reads each FTS table once per term: `termMatches` for filters and counts, and the term CTEs of `searchSql` for the ranked search, which take their bm25 scores in the same read.
+  - In a compound SELECT, `UNION` and `INTERSECT` share one precedence and run left to right. Put each union in its own subquery before intersecting.
 - **Only the columns the caller needs.** Lists and polls leave out JSON and long text they don't show. `db.select().from(t)` is `SELECT *`.
 - **No query per row.**
   - A page loads its related rows with one `IN` per relation, as `item-reader` does.
