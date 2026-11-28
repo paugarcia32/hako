@@ -42,6 +42,7 @@ export const ItemSummary = z.object({
   // The remote image the fetch found; `image` is Hako's stored copy.
   imageUrl: z.string().optional(),
   durationSeconds: z.number().int().nonnegative().optional(),
+  wordCount: z.number().int().nonnegative().optional(),
   image: ItemImage.optional(),
   file: ItemFile.optional(),
   createdAt: z.iso.datetime(),

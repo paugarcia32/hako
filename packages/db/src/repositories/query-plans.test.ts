@@ -158,6 +158,23 @@ describe("query plans", () => {
     expect(plan).not.toContain("TEMP B-TREE");
   });
 
+  it("reads a page's word counts by primary key, not by scanning the content", () => {
+    const { db, store } = setUp();
+    db.$client
+      .prepare(
+        `INSERT INTO items (id, url, url_normalized, title, type, status, created_by, created_at, updated_at)
+         VALUES ('i1', 'https://a.com/1', 'https://a.com/1', 'Item', 'article', 'inbox', 'user', 0, 0)`,
+      )
+      .run();
+
+    const lookup = queryPlans(db, () =>
+      store.items.list({ filters: [], sort: "newest", groupBy: "none", limit: 50 }),
+    ).find((statement) => statement.sql.includes('from "item_content"'));
+
+    expect(lookup?.plan.join("\n")).toContain("SEARCH item_content USING INDEX");
+    expect(lookup?.plan.join("\n")).not.toContain("SCAN");
+  });
+
   it("groups by status from its rank index, without sorting every item", () => {
     const { db, store } = setUp();
 

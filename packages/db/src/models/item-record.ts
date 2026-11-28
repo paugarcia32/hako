@@ -37,6 +37,7 @@ export type ItemRecord = ItemMetadata & {
   file?: ItemFile;
   // The latest content job of an item that is still pending or failed.
   contentJob?: ItemContentJob;
+  wordCount?: number;
   // Only set when the item has notes.
   noteCounts?: NoteCounts;
   createdAt: Date;

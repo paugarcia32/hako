@@ -39,6 +39,7 @@ export function toItemSummary(item: ItemRecord): ItemSummary {
   if (item.faviconUrl) summary.faviconUrl = item.faviconUrl;
   if (item.imageUrl) summary.imageUrl = item.imageUrl;
   if (item.durationSeconds !== undefined) summary.durationSeconds = item.durationSeconds;
+  if (item.wordCount !== undefined) summary.wordCount = item.wordCount;
   if (item.image) {
     const { id, width, height } = item.image;
     summary.image = { id, width, height };
@@ -51,10 +52,7 @@ export function toItemSummary(item: ItemRecord): ItemSummary {
 
 export function toItemDetail({ item, content, transcript, fetchJob }: ItemWithContent): ItemDetail {
   const detail: ItemDetail = { ...toItemSummary(item), editedFields: item.editedFields };
-  if (content) {
-    detail.contentMd = content.contentMd;
-    detail.wordCount = content.wordCount;
-  }
+  if (content) detail.contentMd = content.contentMd;
   if (item.author) detail.author = item.author;
   if (item.publishedAt) detail.publishedAt = item.publishedAt.toISOString();
   if (transcript) detail.transcript = ItemTranscript.parse(transcript);

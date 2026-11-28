@@ -5,7 +5,7 @@ import { Fragment, type ReactNode } from "react";
 import { fileDetails } from "../../lib/file-details.js";
 import { domainOf, formatDuration, formatMonthYear, formatSavedAt } from "../../lib/format.js";
 import { strategyLabel } from "../../lib/job-messages.js";
-import { formatReadingTime } from "../../lib/reading-time.js";
+import { itemReadingTime } from "../../lib/reading-time.js";
 
 type Props = { item: ItemDetail };
 
@@ -35,7 +35,7 @@ function metaParts(item: ItemDetail): ReactNode[] {
     parts.push(`Published ${formatMonthYear(item.publishedAt)}`);
   }
   parts.push(`Saved ${formatSavedAt(item.createdAt)}`);
-  if (!isVideo) parts.push(formatReadingTime(item.wordCount));
+  parts.push(itemReadingTime(item));
   if (item.sourceFeed) {
     parts.push(
       <>

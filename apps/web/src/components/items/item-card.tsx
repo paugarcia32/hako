@@ -20,6 +20,7 @@ import { fileDetails } from "../../lib/file-details.js";
 import { domainOf, formatDuration, formatRowDate } from "../../lib/format.js";
 import { hako } from "../../lib/hako-client.js";
 import { onPlainClick } from "../../lib/on-plain-click.js";
+import { itemReadingTime } from "../../lib/reading-time.js";
 import { showsUrl } from "../../lib/shows-url.js";
 import { colorToken } from "../../lib/smart-view-color.js";
 import { useLibraryMutation } from "../../queries/use-library-mutation.js";
@@ -39,6 +40,7 @@ export function ItemCard({ item, open = false, onOpen }: Props) {
   const isVideo = item.type === "video";
   const showUrl = showsUrl(item);
   const source = item.siteName ?? (item.url ? domainOf(item.url) : fileDetails(item));
+  const readingTime = itemReadingTime(item);
 
   return (
     <li
@@ -153,6 +155,7 @@ export function ItemCard({ item, open = false, onOpen }: Props) {
         <div className="flex min-w-0 items-center justify-between gap-2 pt-1 text-tertiary text-xs">
           <span className="truncate">
             {source ? `${source} · ` : ""}
+            {readingTime ? `${readingTime} · ` : ""}
             {formatRowDate(item.createdAt)}
           </span>
           <span className="flex shrink-0 items-center gap-2">

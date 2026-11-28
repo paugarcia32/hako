@@ -9,7 +9,6 @@ export const ItemDetail = ItemSummary.extend({
   author: z.string().optional(),
   publishedAt: z.iso.datetime().optional(),
   transcript: ItemTranscript.optional(),
-  wordCount: z.number().int().nonnegative().optional(),
   fetch: ItemFetch.optional(),
   // Ways Hako tried in the last fetch, in order (`page`, `oembed`, `metadata`…). Kept on the item.
   fetchTried: z.array(z.string()).optional(),

@@ -118,6 +118,18 @@ describe("GET /api/items", () => {
     expect(next.nextCursor).toBeUndefined();
   });
 
+  it("returns the word count of items with text and none for items without", async () => {
+    const { api, container } = await setUp(fakeFetch);
+    const { item: read } = await saveItem(api, { url: "https://example.com/read" });
+    await container.jobs.runDue();
+    const { item: unfetched } = await saveItem(api, { url: "https://example.com/later" });
+
+    const { items } = ItemListResponse.parse(await (await api.get("/api/items")).json());
+
+    expect(items.find((i) => i.id === read.id)?.wordCount).toBeGreaterThan(0);
+    expect(items.find((i) => i.id === unfetched.id)).not.toHaveProperty("wordCount");
+  });
+
   it("rejects an invalid limit", async () => {
     const { api } = await setUp();
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatReadingTime, readingMinutes } from "./reading-time.js";
+import { formatReadingTime, itemReadingTime, readingMinutes } from "./reading-time.js";
 
 describe("readingMinutes", () => {
   it.each([
@@ -24,5 +24,17 @@ describe("formatReadingTime", () => {
 
   it("is undefined without words", () => {
     expect(formatReadingTime(undefined)).toBeUndefined();
+  });
+});
+
+describe("itemReadingTime", () => {
+  it("labels articles and other items with text", () => {
+    expect(itemReadingTime({ type: "article", wordCount: 6440 })).toBe("28 min read");
+    expect(itemReadingTime({ type: "post", wordCount: 40 })).toBe("1 min read");
+  });
+
+  it("is undefined for videos and for items without text", () => {
+    expect(itemReadingTime({ type: "video", wordCount: 6440 })).toBeUndefined();
+    expect(itemReadingTime({ type: "file" })).toBeUndefined();
   });
 });

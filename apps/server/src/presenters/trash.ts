@@ -15,10 +15,7 @@ export function toTrashedItem(item: TrashedItemRecord): TrashedItem {
 
 export function toTrashedItemDetail({ item, content }: TrashedItemWithContent): TrashedItemDetail {
   const detail: TrashedItemDetail = toTrashedItem(item);
-  if (content) {
-    detail.contentMd = content.contentMd;
-    detail.wordCount = content.wordCount;
-  }
+  if (content) detail.contentMd = content.contentMd;
   return detail;
 }
 

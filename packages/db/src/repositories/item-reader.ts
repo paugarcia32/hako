@@ -12,7 +12,7 @@ import { userNoteAuthor } from "../models/note-author.js";
 import type { NoteCounts } from "../models/note-counts.js";
 import { apikey } from "../schema/auth.js";
 import { feeds } from "../schema/feeds.js";
-import { assets, items, itemTags, notes, projects, tags } from "../schema/items.js";
+import { assets, itemContent, items, itemTags, notes, projects, tags } from "../schema/items.js";
 import { jobs } from "../schema/jobs.js";
 import { editedFieldsOf } from "./edited-fields.js";
 
@@ -70,6 +70,16 @@ export function createItemReader(db: DbExecutor) {
       byItem.set(itemId, { mine: mine > 0, agents });
     }
     return byItem;
+  }
+
+  function wordCountsByItem(itemIds: string[]): Map<string, number> {
+    if (itemIds.length === 0) return new Map();
+    const rows = db
+      .select({ itemId: itemContent.itemId, wordCount: itemContent.wordCount })
+      .from(itemContent)
+      .where(inArray(itemContent.itemId, itemIds))
+      .all();
+    return new Map(rows.map((row) => [row.itemId, row.wordCount]));
   }
 
   function contentJobsByItem(itemIds: string[]): Map<string, ItemContentJob> {
@@ -181,6 +191,7 @@ export function createItemReader(db: DbExecutor) {
     const files = filesById(rows.flatMap((r) => r.item.fileAssetId ?? []));
     const tagMap = tagsByItem(ids);
     const noteCounts = noteCountsByItem(ids);
+    const wordCounts = wordCountsByItem(ids);
     const contentJobs = contentJobsByItem(
       rows.flatMap((r) =>
         r.item.fetchStatus === "pending" || r.item.fetchStatus === "failed" ? r.item.id : [],
@@ -236,6 +247,8 @@ export function createItemReader(db: DbExecutor) {
         if (image) record.image = image;
         const contentJob = contentJobs.get(item.id);
         if (contentJob) record.contentJob = contentJob;
+        const wordCount = wordCounts.get(item.id);
+        if (wordCount !== undefined) record.wordCount = wordCount;
         const counts = noteCounts.get(item.id);
         if (counts) record.noteCounts = counts;
         if (item.readAt) record.readAt = item.readAt;

@@ -17,6 +17,7 @@ import { fetchIndicatorState, fetchProgressText } from "../../lib/fetch-progress
 import { fileDetails } from "../../lib/file-details.js";
 import { domainOf, formatDuration, formatRowDate } from "../../lib/format.js";
 import { onPlainClick } from "../../lib/on-plain-click.js";
+import { itemReadingTime } from "../../lib/reading-time.js";
 import { showsUrl } from "../../lib/shows-url.js";
 import { colorToken } from "../../lib/smart-view-color.js";
 import { Favicon } from "./favicon.js";
@@ -52,6 +53,7 @@ export function ItemRow({
   const [active, setActive] = useState(false);
   const pending = item.fetchStatus === "pending";
   const showUrl = showsUrl(item);
+  const readingTime = itemReadingTime(item);
   const failed = item.fetchStatus === "failed";
   const stateText = pending
     ? fetchProgressText(item.fetchProgress)
@@ -116,6 +118,7 @@ export function ItemRow({
             <span className="hidden shrink-0 whitespace-nowrap text-tertiary text-xs @xl/row:inline">
               {item.siteName ?? (item.url ? domainOf(item.url) : fileDetails(item))}
               {item.durationSeconds !== undefined && ` · ${formatDuration(item.durationSeconds)}`}
+              {readingTime && ` · ${readingTime}`}
             </span>
           )}
           {item.agentName && (
