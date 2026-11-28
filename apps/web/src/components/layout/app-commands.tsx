@@ -6,6 +6,7 @@ import { useCommand, useOverlays, useShortcut, useTheme } from "../../lib/app-co
 import { errorMessage } from "../../lib/error-message.js";
 import { exportViewQuery } from "../../lib/export-view-query.js";
 import { hako } from "../../lib/hako-client.js";
+import type { AppCommand } from "../../models/app-command.js";
 import type { ThemeChoice } from "../../models/theme-choice.js";
 import { projectsQuery, smartViewsQuery } from "../../queries/library-queries.js";
 import { useLibraryMutation } from "../../queries/use-library-mutation.js";
@@ -16,6 +17,13 @@ type ThemeProps = { choice: ThemeChoice; label: string; icon: "sun" | "moon" | "
 type ProjectProps = { project: ProjectSummary };
 type ExportViewProps = { query: string };
 type SmartViewProps = { view: SmartView };
+type GoToProps = Omit<AppCommand, "group" | "hint"> & { keys: string; shortcutLabel: string };
+
+function GoToCommand({ shortcutLabel, ...command }: GoToProps) {
+  useShortcut(command.keys, shortcutLabel, command.run);
+  useCommand({ ...command, group: "Go to" });
+  return null;
+}
 
 function ThemeCommand({ choice, label, icon }: ThemeProps) {
   const theme = useTheme();
@@ -203,72 +211,81 @@ export function AppCommands({ onNewProject }: Props) {
     keys: "?",
     run: overlays.openShortcuts,
   });
-  useCommand({
-    id: "go-inbox",
-    group: "Go to",
-    label: "Inbox",
-    icon: "inbox",
-    run: () => void navigate({ to: "/" }),
-  });
-  useCommand({
-    id: "go-all",
-    group: "Go to",
-    label: "All",
-    icon: "layers",
-    run: () => void navigate({ to: "/all" }),
-  });
-  useCommand({
-    id: "go-archive",
-    group: "Go to",
-    label: "Archive",
-    icon: "archive",
-    run: () => void navigate({ to: "/archived" }),
-  });
-  useCommand({
-    id: "go-projects",
-    group: "Go to",
-    label: "Projects",
-    icon: "folder",
-    run: () => void navigate({ to: "/projects" }),
-  });
-  useCommand({
-    id: "go-feeds",
-    group: "Go to",
-    label: "Feeds",
-    icon: "rss",
-    run: () => void navigate({ to: "/feeds", search: {} }),
-  });
-  useCommand({
-    id: "go-agent-activity",
-    group: "Go to",
-    label: "Agent activity",
-    icon: "activity",
-    run: () => void navigate({ to: "/settings/agent-activity" }),
-  });
-  useCommand({
-    id: "go-trash",
-    group: "Go to",
-    label: "Trash",
-    icon: "trash",
-    run: () => void navigate({ to: "/trash", search: {} }),
-  });
-  useCommand({
-    id: "manage-tags",
-    group: "Go to",
-    label: "Manage tags",
-    icon: "tag",
-    run: () => void navigate({ to: "/tags", search: {} }),
-  });
-  useCommand({
-    id: "go-settings",
-    group: "Go to",
-    label: "Settings",
-    icon: "settings",
-    run: () => void navigate({ to: "/settings/profile" }),
-  });
 
   return (
     <>
+      <GoToCommand
+        id="go-inbox"
+        label="Inbox"
+        shortcutLabel="Go to Inbox"
+        icon="inbox"
+        keys="g i"
+        run={() => void navigate({ to: "/" })}
+      />
+      <GoToCommand
+        id="go-all"
+        label="All"
+        shortcutLabel="Go to All"
+        icon="layers"
+        keys="g a"
+        run={() => void navigate({ to: "/all" })}
+      />
+      <GoToCommand
+        id="go-archive"
+        label="Archive"
+        shortcutLabel="Go to Archive"
+        icon="archive"
+        keys="g e"
+        run={() => void navigate({ to: "/archived" })}
+      />
+      <GoToCommand
+        id="go-projects"
+        label="Projects"
+        shortcutLabel="Go to Projects"
+        icon="folder"
+        keys="g p"
+        run={() => void navigate({ to: "/projects" })}
+      />
+      <GoToCommand
+        id="manage-tags"
+        label="Manage tags"
+        shortcutLabel="Go to Tags"
+        icon="tag"
+        keys="g t"
+        run={() => void navigate({ to: "/tags", search: {} })}
+      />
+      <GoToCommand
+        id="go-feeds"
+        label="Feeds"
+        shortcutLabel="Go to Feeds"
+        icon="rss"
+        keys="g f"
+        run={() => void navigate({ to: "/feeds", search: {} })}
+      />
+      <GoToCommand
+        id="go-trash"
+        label="Trash"
+        shortcutLabel="Go to Trash"
+        icon="trash"
+        keys="g d"
+        run={() => void navigate({ to: "/trash", search: {} })}
+      />
+      <GoToCommand
+        id="go-agent-activity"
+        label="Agent activity"
+        shortcutLabel="Go to Agent activity"
+        icon="activity"
+        keys="g h"
+        run={() => void navigate({ to: "/settings/agent-activity" })}
+      />
+      <GoToCommand
+        id="go-settings"
+        label="Settings"
+        shortcutLabel="Open settings"
+        icon="settings"
+        keys="mod+,"
+        run={() => void navigate({ to: "/settings/profile" })}
+      />
       <ThemeCommand choice="light" label="Light theme" icon="sun" />
       <ThemeCommand choice="dark" label="Dark theme" icon="moon" />
       <ThemeCommand choice="system" label="System theme" icon="monitor" />

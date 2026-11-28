@@ -27,11 +27,12 @@ function keyEvent(key: string, options: Partial<KeyEventLike> = {}): KeyEventLik
 }
 
 function setup() {
-  const registry = createShortcutRegistry(isTyping);
+  const clock = { now: 0 };
+  const registry = createShortcutRegistry(isTyping, () => clock.now);
   const calls: string[] = [];
   const add = (keys: string, label: string, allowInInputs = false) =>
     registry.register({ keys, label, allowInInputs, run: () => calls.push(label) });
-  return { registry, calls, add };
+  return { registry, calls, add, clock };
 }
 
 describe("shortcut registry", () => {
@@ -102,6 +103,33 @@ describe("shortcut registry", () => {
 
     expect(first.defaultPrevented).toBe(true);
     expect(calls).toEqual(["Background activity", "Next item"]);
+  });
+
+  it("finishes a sequence before a plain key registered earlier", () => {
+    const { registry, calls, add } = setup();
+    add("a", "Add item");
+    add("g a", "Go to all");
+
+    registry.handle(keyEvent("g"));
+    registry.handle(keyEvent("a"));
+
+    expect(calls).toEqual(["Go to all"]);
+  });
+
+  it("drops a sequence when the second key comes too late", () => {
+    const { registry, calls, add, clock } = setup();
+    add("g p", "Go to projects");
+
+    registry.handle(keyEvent("g"));
+    clock.now += 1600;
+    const late = keyEvent("p");
+    registry.handle(late);
+    registry.handle(keyEvent("g"));
+    clock.now += 1400;
+    registry.handle(keyEvent("p"));
+
+    expect(late.defaultPrevented).toBe(false);
+    expect(calls).toEqual(["Go to projects"]);
   });
 
   it("does not start a sequence while typing", () => {

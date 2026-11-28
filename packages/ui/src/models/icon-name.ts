@@ -84,4 +84,5 @@ export type IconName =
   | "shield"
   | "chat"
   | "drag"
-  | "edit";
+  | "edit"
+  | "sidebar";

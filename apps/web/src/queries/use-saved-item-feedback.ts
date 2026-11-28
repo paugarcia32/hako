@@ -1,0 +1,46 @@
+import type { Operation } from "@hako/schemas";
+import { useToast } from "@hako/ui";
+import { useNavigate } from "@tanstack/react-router";
+import { useCallback, useRef } from "react";
+import { useOperationStack } from "../lib/app-context.js";
+import { useOperationToast } from "./use-operation-toast.js";
+
+export function useSavedItemFeedback() {
+  const navigate = useNavigate();
+  const toast = useToast();
+  const stack = useOperationStack();
+  const operations = useOperationToast();
+  const lastOperation = useRef<Operation>(undefined);
+
+  const onOperation = useCallback((operation: Operation) => {
+    lastOperation.current = operation;
+  }, []);
+
+  // A new item (or one restored from trash) gets a toast with Undo; an existing one is opened.
+  const afterSave = useCallback(
+    (itemId: string, created: boolean, restoredFromTrash: boolean) => {
+      if (!created && !restoredFromTrash) {
+        void navigate({ to: "/items/$itemId", params: { itemId }, search: { existing: true } });
+        return;
+      }
+      const operation = lastOperation.current;
+      lastOperation.current = undefined;
+      if (operation) stack.push(operation);
+      toast.show({
+        message: restoredFromTrash ? "Restored from trash" : "Saved to Inbox",
+        tone: "success",
+        duration: 8000,
+        ...(operation && {
+          action: { label: "Undo", onClick: () => void operations.undo(operation) },
+        }),
+        secondaryAction: {
+          label: "Open",
+          onClick: () => void navigate({ to: "/items/$itemId", params: { itemId } }),
+        },
+      });
+    },
+    [navigate, stack, toast, operations],
+  );
+
+  return { onOperation, afterSave };
+}

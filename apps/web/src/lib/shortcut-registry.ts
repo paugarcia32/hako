@@ -44,16 +44,22 @@ function matches(parsed: ParsedKeys, event: KeyEventLike): boolean {
   return event.key === parsed.key;
 }
 
+const sequenceTimeoutMs = 1500;
+
 export function createShortcutRegistry(
   isTyping: (target: EventTarget | null) => boolean = isTypingTarget,
+  now: () => number = Date.now,
 ) {
   const shortcuts = new Map<string, Shortcut>();
   const listeners = new Set<() => void>();
   let snapshot: Shortcut[] = [];
+  let sequencesFirst: Shortcut[] = [];
   let pendingPrefix: string | undefined;
+  let prefixAt = 0;
 
   function changed() {
     snapshot = [...shortcuts.values()];
+    sequencesFirst = snapshot.toSorted((a, b) => steps(b.keys).length - steps(a.keys).length);
     for (const listener of listeners) listener();
   }
 
@@ -74,9 +80,9 @@ export function createShortcutRegistry(
     handle(event: KeyEventLike): boolean {
       if (event.defaultPrevented || modifierKeys.has(event.key)) return false;
       const typing = isTyping(event.target);
-      const prefix = pendingPrefix;
+      const prefix = now() - prefixAt <= sequenceTimeoutMs ? pendingPrefix : undefined;
       pendingPrefix = undefined;
-      for (const shortcut of shortcuts.values()) {
+      for (const shortcut of sequencesFirst) {
         if (typing && !shortcut.allowInInputs) continue;
         const [first, second, ...rest] = steps(shortcut.keys);
         if (!first || rest.length > 0) continue;
@@ -94,6 +100,7 @@ export function createShortcutRegistry(
         if (!first || !second || !matches(parseKeys(first), event)) continue;
         event.preventDefault();
         pendingPrefix = first;
+        prefixAt = now();
         return true;
       }
       return false;

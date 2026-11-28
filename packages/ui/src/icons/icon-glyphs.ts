@@ -71,6 +71,7 @@ import {
   Settings01Icon,
   Shield01Icon,
   ShoppingBag01Icon,
+  SidebarLeftIcon,
   Sorting05Icon,
   SourceCodeIcon,
   SparklesIcon,
@@ -177,4 +178,5 @@ export const iconGlyphs: Record<IconName, IconSvgElement> = {
   chat: BubbleChatIcon,
   drag: DragDropVerticalIcon,
   edit: Edit02Icon,
+  sidebar: SidebarLeftIcon,
 };

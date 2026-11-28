@@ -84,6 +84,7 @@ const designSystemNames = [
   "chat",
   "drag",
   "edit",
+  "sidebar",
   "file",
   "image",
   "text",

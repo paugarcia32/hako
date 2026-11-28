@@ -1,9 +1,7 @@
-import { type CreateItemInput, maxNoteLength, type Operation } from "@hako/schemas";
-import { Button, Dialog, Input, Select, Textarea, useToast } from "@hako/ui";
+import { type CreateItemInput, maxNoteLength } from "@hako/schemas";
+import { Button, Dialog, Input, Select, Textarea } from "@hako/ui";
 import { useQuery } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
-import { type FormEvent, useEffect, useRef, useState } from "react";
-import { useOperationStack } from "../../lib/app-context.js";
+import { type FormEvent, useEffect, useState } from "react";
 import { errorMessage } from "../../lib/error-message.js";
 import { hako } from "../../lib/hako-client.js";
 import { parseTags } from "../../lib/parse-tags.js";
@@ -11,7 +9,7 @@ import { isSupportedFile, supportedFilesAccept } from "../../lib/supported-files
 import type { FileUploadOptions } from "../../models/file-upload-options.js";
 import { projectsQuery } from "../../queries/library-queries.js";
 import { useLibraryMutation } from "../../queries/use-library-mutation.js";
-import { useOperationToast } from "../../queries/use-operation-toast.js";
+import { useSavedItemFeedback } from "../../queries/use-saved-item-feedback.js";
 import { FileDropZone } from "../files/file-drop-zone.js";
 
 type Props = {
@@ -24,21 +22,14 @@ type Props = {
 const noProject = "none";
 
 export function AddItemDialog({ open, onClose, file: initialFile }: Props) {
-  const navigate = useNavigate();
-  const toast = useToast();
   const projects = useQuery(projectsQuery);
-  const lastOperation = useRef<Operation>(undefined);
-  const onOperation = (operation: Operation) => {
-    lastOperation.current = operation;
-  };
+  const { onOperation, afterSave } = useSavedItemFeedback();
   const saveLink = useLibraryMutation((input: CreateItemInput) =>
     hako.items.save(input, { onOperation }),
   );
   const saveFile = useLibraryMutation((input: { file: File; options: FileUploadOptions }) =>
     hako.files.upload(input.file, input.options, { onOperation }),
   );
-  const operations = useOperationToast();
-  const stack = useOperationStack();
   const [url, setUrl] = useState("");
   const [file, setFile] = useState<File | undefined>(initialFile);
   const [projectId, setProjectId] = useState(noProject);
@@ -92,29 +83,6 @@ export function AddItemDialog({ open, onClose, file: initialFile }: Props) {
     });
     close();
     afterSave(item.id, created, restoredFromTrash === true);
-  }
-
-  // A new item (or one restored from trash) gets a toast with Undo; an existing one is opened.
-  function afterSave(itemId: string, created: boolean, restoredFromTrash: boolean) {
-    if (!created && !restoredFromTrash) {
-      void navigate({ to: "/items/$itemId", params: { itemId }, search: { existing: true } });
-      return;
-    }
-    const operation = lastOperation.current;
-    lastOperation.current = undefined;
-    if (operation) stack.push(operation);
-    toast.show({
-      message: restoredFromTrash ? "Restored from trash" : "Saved to Inbox",
-      tone: "success",
-      duration: 8000,
-      ...(operation && {
-        action: { label: "Undo", onClick: () => void operations.undo(operation) },
-      }),
-      secondaryAction: {
-        label: "Open",
-        onClick: () => void navigate({ to: "/items/$itemId", params: { itemId } }),
-      },
-    });
   }
 
   const projectOptions = [
