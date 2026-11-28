@@ -1,0 +1,23 @@
+{
+  "name": "@hako/bench",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "bench": "node --import tsx --conditions=@hako/source src/run-bench.ts"
+  },
+  "dependencies": {
+    "@hako/core": "workspace:*",
+    "@hako/db": "workspace:*",
+    "@hako/extractors": "workspace:*"
+  },
+  "devDependencies": {
+    "@hako/config": "workspace:*",
+    "@types/node": "catalog:",
+    "tsx": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

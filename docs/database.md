@@ -145,6 +145,16 @@ Target: list and poll queries stay under ~10 ms with 100k items. Background jobs
 - **Indexes go filter → order → read columns.** An index that widens an existing one replaces it, so no index is a prefix of another. Every index costs on each write.
 - **Counts on a poll only touch the rows that can count.** Don't count done jobs on every tick. Use `count()`, not `countDistinct`, when there is no join.
 
+### Measuring
+
+`packages/bench` measures queries on a realistic library, so every number in `decisions.md` can be measured again.
+
+- `pnpm bench` runs every suite on the `default` library (100k items with text, chunks, tags, notes, agent operations, trash, feeds and 50k jobs). `pnpm bench search` runs one suite, `--plans` prints each case's query plans, and `HAKO_BENCH_PROFILE=small` uses 10k items.
+- The library is built the first time from the real migrations and repositories with a fixed seed, and kept in `.bench/` (gitignored). It is built again when a migration is added or `seedVersion` changes. Building `default` takes a few minutes.
+- Each case reports its first run, median and p95 in ms. `HAKO_BENCH_CACHE_KB=2000` shrinks SQLite's page cache so reads go to the file. The OS cache can't be emptied from here, so this is not a cold disk.
+- A new measurement is a case in `packages/bench/src/suites/` (a new suite is listed in `suites/index.ts`), and it stays. A case that writes opens `copyLibrary()`.
+- `decisions.md` gives the profile with the numbers.
+
 ## Transactions
 
 The server has one connection, and better-sqlite3 transactions are synchronous, so a transaction never shares the connection with other work. The admin CLI opens a second connection while the server runs.

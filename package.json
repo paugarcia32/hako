@@ -11,7 +11,8 @@
     "build": "turbo run build",
     "test": "turbo run test",
     "typecheck": "turbo run typecheck",
-    "lint": "node scripts/check-design-tokens.ts && biome check ."
+    "lint": "node scripts/check-design-tokens.ts && biome check .",
+    "bench": "pnpm --filter @hako/bench bench"
   },
   "devDependencies": {
     "@biomejs/biome": "catalog:",

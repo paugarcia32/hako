@@ -21,3 +21,6 @@ ds-bundle/
 .design-sync/node_modules
 packages/ui/.ds-css/
 packages/ui/build/
+
+# benchmark libraries (pnpm bench)
+.bench/

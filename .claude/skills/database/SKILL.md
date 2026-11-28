@@ -34,7 +34,7 @@ description: How Hako uses SQLite — schema (BCNF, keys, CHECKs, naming), migra
 6. Lists and polls select only what they show; `db.select().from(t)` is `SELECT *`.
 7. Keyset pagination with a row-value cursor (`afterCursor`, `olderThan`); `OFFSET` only in the ranked search.
 8. Counts on a poll only touch rows that can count; `count()`, not `countDistinct`, without a join.
-9. Measure with realistic data (100k items) before calling something slow or fast, and before adding an index for it. Kill any benchmark process you start when you're done.
+9. Measure with `pnpm bench` (100k items, see **Measuring**) before calling something slow or fast, and before adding an index for it. Add the case to `packages/bench/src/suites/` instead of a throwaway script, and keep it.
 
 ## A write
 

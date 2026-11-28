@@ -7,6 +7,7 @@ Self-hosted, single-user app to save, organize and search links, articles, video
 - `pnpm dev` — server + web in watch mode
 - `pnpm test` — all tests (Vitest)
 - `pnpm typecheck` / `pnpm lint` (Biome; `pnpm lint --write` to fix)
+- `pnpm bench [suite] [--plans]` — query benchmarks on a 100k-item library (`packages/bench`, see `docs/database.md` → Measuring)
 - Run `pnpm lint && pnpm typecheck && pnpm test` before every commit. Never commit with failures.
 
 ## Rules that always apply

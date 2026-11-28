@@ -17,7 +17,7 @@ packages/core                               business rules: services, permission
 packages/db                                 persistence: Drizzle schema, migrations, repositories
 ```
 
-Support packages that any server-side layer may use: `schemas` (zod contract), `query` (filter parser), `extractors`, `search`, `jobs`. Clients share `ui`: design tokens and presentational components (plain props, no data fetching).
+Support packages that any server-side layer may use: `schemas` (zod contract), `query` (filter parser), `extractors`, `search`, `jobs`. Clients share `ui`: design tokens and presentational components (plain props, no data fetching). `bench` is a dev-only tool (benchmark library and suites) that may import any server-side package; nothing imports it.
 
 ## Import rules
 
