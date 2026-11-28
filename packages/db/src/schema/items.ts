@@ -28,6 +28,7 @@ import type { TranscriptSegment } from "../models/transcript-segment.js";
 import { isActorRef } from "./actor-ref-check.js";
 import { feeds } from "./feeds.js";
 import { oneOf } from "./one-of.js";
+import { rankOf } from "./rank-of.js";
 
 const timestamp = (name: string) => integer(name, { mode: "timestamp_ms" });
 
@@ -71,9 +72,11 @@ export const operations = sqliteTable(
     ),
     undoneAt: timestamp("undone_at"),
     createdAt: timestamp("created_at").notNull(),
+    sessionId: text("session_id").notNull(),
   },
   (t) => [
     index("operations_created_idx").on(t.createdAt),
+    index("operations_session_idx").on(t.sessionId, t.createdAt, t.id),
     index("operations_actor_idx").on(t.actor, t.createdAt, t.id),
     index("operations_undoes_operation_idx").on(t.undoesOperationId),
     check("operations_actor_check", isActorRef(t.actor)),
@@ -158,6 +161,11 @@ export const items = sqliteTable(
     index("items_image_asset_idx").on(t.imageAssetId),
     index("items_file_asset_idx").on(t.fileAssetId),
     index("items_status_created_idx").on(t.status, t.createdAt, t.id),
+    index("items_status_rank_created_idx").on(
+      rankOf(t.status, itemStatuses),
+      sql`${t.createdAt} desc`,
+      sql`${t.id} desc`,
+    ),
     index("items_project_created_idx").on(t.projectId, t.createdAt, t.id),
     index("items_title_idx").on(sql`lower(${t.title})`, t.id),
     index("items_fetch_status_idx").on(t.fetchStatus),

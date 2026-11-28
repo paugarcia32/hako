@@ -26,7 +26,7 @@ function insertItem(store: ReturnType<typeof createStore>, id: string) {
 }
 
 function insertDeletion(store: ReturnType<typeof createStore>, id: string, createdAt = at) {
-  store.operations.insert({ id: `op-${id}`, actor: "user", label: "Deleted", createdAt });
+  store.operations.insert({ id: `op-${id}`, actor: "user", label: "Deleted", createdAt }, 0);
   store.trash.insertDeletion({
     id,
     kind: "items",
@@ -124,6 +124,7 @@ describe("trash repository", () => {
       id: "j1",
       type: "fetch_item",
       payload: { itemId: "i1" },
+      target: { kind: "item", id: "i1" },
       maxAttempts: 3,
       runAt: at,
       createdAt: at,

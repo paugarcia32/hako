@@ -63,6 +63,7 @@ export function createSettingsService(deps: SettingsServiceDeps): SettingsServic
         const gap = update.agentSessionGapMinutes;
         if (gap !== undefined && gap !== current.agentSessionGapMinutes) {
           record(agentSessionGapKey, current.agentSessionGapMinutes, gap);
+          repos.operations.recomputeSessions(gap * 60 * 1000);
           changed.push("agent session gap");
         }
         if (changed.length > 0) op.setLabel(`Changed ${changed.join(" and ")}`);

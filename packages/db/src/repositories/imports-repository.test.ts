@@ -87,7 +87,7 @@ describe("importsRepository", () => {
       entry(2, { outcome: "merged", itemId: "c" }),
       entry(3, { outcome: "created", itemId: "purged" }),
     ]);
-    store.operations.insert({ id: "op-1", actor: "user", label: "Deleted", createdAt: at });
+    store.operations.insert({ id: "op-1", actor: "user", label: "Deleted", createdAt: at }, 0);
     store.trash.insertDeletion({
       id: "d-1",
       kind: "items",

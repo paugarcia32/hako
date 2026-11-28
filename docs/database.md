@@ -21,6 +21,7 @@ A derived value may be stored when an index or a frequent query needs it. Each e
 | `item_content.word_count` | `content_md` | Lists don't recount the words | Written together with `content_md` |
 | `items/projects.deleted_at` | `deletion_id → deletions.created_at` | Partial indexes `WHERE deleted_at IS NULL` | `*_trashed_check` |
 | `items.archived_at` | `status` | When an item was archived | `items_archived_check` |
+| `operations.session_id` | The actor's previous operation and the session gap setting | The history pages sessions without windowing every operation | Set by `operations.insert`; `recomputeSessions` when the gap changes |
 | `operations.actor_name`, `notes.author_name` | The API key's name | Kept after the key is deleted (history) | None needed |
 
 JSON columns that break 1NF on purpose are listed under [JSON](#json).

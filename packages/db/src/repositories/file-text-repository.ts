@@ -1,18 +1,18 @@
-import { and, asc, eq, lt } from "drizzle-orm";
+import { and, asc, eq, lt, sql } from "drizzle-orm";
 import type { DbExecutor } from "../models/db-executor.js";
 import type { FileTextRepository } from "../models/file-text-repository.js";
 import { assets, fileText, items } from "../schema/items.js";
+import { inBatches } from "./in-ids.js";
 import { liveItems } from "./live-items.js";
 
 export function createFileTextRepository(db: DbExecutor): FileTextRepository {
   function upsertPages(assetId: string, pages: ReturnType<FileTextRepository["listForAsset"]>) {
-    if (pages.length === 0) return;
-    for (const page of pages) {
+    for (const batch of inBatches(pages)) {
       db.insert(fileText)
-        .values({ assetId, ...page })
+        .values(batch.map((page) => ({ assetId, ...page })))
         .onConflictDoUpdate({
           target: [fileText.assetId, fileText.page],
-          set: { source: page.source, text: page.text },
+          set: { source: sql`excluded.source`, text: sql`excluded.text` },
         })
         .run();
     }

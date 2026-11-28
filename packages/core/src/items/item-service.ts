@@ -286,8 +286,10 @@ export function createItemService(deps: ItemServiceDeps): ItemService {
         const { repos } = op;
         const refetched: string[] = [];
         const ignored: string[] = [];
-        for (const id of new Set(ids)) {
-          const item = repos.items.findById(id);
+        const unique = [...new Set(ids)];
+        const found = new Map(repos.items.findByIds(unique).map((item) => [item.id, item]));
+        for (const id of unique) {
+          const item = found.get(id);
           if (!item) {
             ignored.push(id);
             continue;

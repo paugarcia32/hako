@@ -1,0 +1,1 @@
+UPDATE `jobs` SET `target_kind` = 'item', `target_id` = json_extract(`payload`, '$.itemId') WHERE `type` = 'store_item_image' AND `target_kind` = 'none' AND json_extract(`payload`, '$.itemId') IS NOT NULL;

@@ -211,6 +211,27 @@
       "when": 1795897398523,
       "tag": "0029_drop_search_prefix_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "6",
+      "when": 1795899565092,
+      "tag": "0030_status_group_index",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "6",
+      "when": 1795899714772,
+      "tag": "0031_item_image_job_targets",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "6",
+      "when": 1795899832695,
+      "tag": "0032_operation_sessions",
+      "breakpoints": true
     }
   ]
 }

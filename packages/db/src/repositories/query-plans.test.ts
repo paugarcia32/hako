@@ -138,4 +138,36 @@ describe("query plans", () => {
     expect(plan).toContain("deletions_created_idx");
     expect(plan).not.toContain("TEMP B-TREE");
   });
+
+  it("continues a page with a range seek on the created index", () => {
+    const { db, store } = setUp();
+
+    const plan = mainPlan(
+      queryPlans(db, () =>
+        store.items.list({
+          filters: [],
+          sort: "newest",
+          groupBy: "none",
+          limit: 50,
+          after: [5, "i5"],
+        }),
+      ),
+    );
+
+    expect(plan).toContain("items_created_idx ((created_at,id)<(?,?))");
+    expect(plan).not.toContain("TEMP B-TREE");
+  });
+
+  it("groups by status from its rank index, without sorting every item", () => {
+    const { db, store } = setUp();
+
+    const plan = mainPlan(
+      queryPlans(db, () =>
+        store.items.list({ filters: [], sort: "newest", groupBy: "status", limit: 50 }),
+      ),
+    );
+
+    expect(plan).toContain("items_status_rank_created_idx");
+    expect(plan).not.toContain("TEMP B-TREE");
+  });
 });

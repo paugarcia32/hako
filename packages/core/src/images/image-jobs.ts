@@ -9,6 +9,7 @@ export function storeItemImageJob(itemId: string, candidates: string[]): JobRequ
     type: storeItemImageJobType,
     payload: { itemId, candidates: candidates.slice(0, 10) },
     dedupeKey: `${storeItemImageJobType}:${itemId}`,
+    target: { kind: "item", id: itemId },
   };
 }
 

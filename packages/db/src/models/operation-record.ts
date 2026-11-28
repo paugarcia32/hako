@@ -6,4 +6,5 @@ export type OperationRecord = {
   undoesOperationId?: string;
   undoneAt?: Date;
   createdAt: Date;
+  sessionId: string;
 };

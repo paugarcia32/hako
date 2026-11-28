@@ -16,13 +16,16 @@ function setUp() {
   const { db } = createTestDb();
   const store = createStore(db);
   const addOperation = (id: string, minutes: number, actor = agent) =>
-    store.operations.insert({
-      id,
-      actor,
-      actorName: "Claude",
-      label: `Did ${id}`,
-      createdAt: new Date(start + minutes * minute),
-    });
+    store.operations.insert(
+      {
+        id,
+        actor,
+        actorName: "Claude",
+        label: `Did ${id}`,
+        createdAt: new Date(start + minutes * minute),
+      },
+      gap,
+    );
   return { store, addOperation };
 }
 
@@ -34,7 +37,7 @@ describe("agent sessions", () => {
     addOperation("c", 60);
     addOperation("d", 91);
 
-    const page = store.operations.listAgentPage({ actor: agent, gapMs: gap, limit: 50 });
+    const page = store.operations.listAgentPage({ actor: agent, limit: 50 });
 
     expect(page.operations.map((op) => [op.id, op.session.id])).toEqual([
       ["d", "d"],
@@ -45,13 +48,14 @@ describe("agent sessions", () => {
     expect(page.operations[2]?.session).toMatchObject({ size: 2, position: 2 });
   });
 
-  it("regroups with another gap", () => {
+  it("regroups every operation when the gap changes", () => {
     const { store, addOperation } = setUp();
     addOperation("a", 0);
     addOperation("b", 29);
     addOperation("c", 60);
 
-    const page = store.operations.listAgentPage({ actor: agent, gapMs: 60 * minute, limit: 50 });
+    store.operations.recomputeSessions(60 * minute);
+    const page = store.operations.listAgentPage({ actor: agent, limit: 50 });
 
     expect(new Set(page.operations.map((op) => op.session.id))).toEqual(new Set(["a"]));
   });
@@ -62,7 +66,7 @@ describe("agent sessions", () => {
     addOperation("x", 5, "apiKey:k2");
     addOperation("b", 10);
 
-    const page = store.operations.listAgentPage({ actor: agent, gapMs: gap, limit: 50 });
+    const page = store.operations.listAgentPage({ actor: agent, limit: 50 });
 
     expect(page.operations.map((op) => op.id)).toEqual(["b", "a"]);
     expect(page.operations[0]?.session).toMatchObject({ id: "a", size: 2 });
@@ -72,10 +76,9 @@ describe("agent sessions", () => {
     const { store, addOperation } = setUp();
     for (const [i, id] of ["a", "b", "c"].entries()) addOperation(id, i);
 
-    const first = store.operations.listAgentPage({ actor: agent, gapMs: gap, limit: 2 });
+    const first = store.operations.listAgentPage({ actor: agent, limit: 2 });
     const second = store.operations.listAgentPage({
       actor: agent,
-      gapMs: gap,
       limit: 2,
       ...(first.next && { after: first.next }),
     });
@@ -103,7 +106,6 @@ describe("agent sessions", () => {
     do {
       const page = store.operations.listAgentPage({
         actor: agent,
-        gapMs: gap,
         limit: 2,
         ...(after && { after }),
       });
@@ -120,12 +122,12 @@ describe("agent sessions", () => {
     addOperation("b", 5);
     addOperation("c", 60);
 
-    expect(store.operations.findAgentOperation("b", gap)?.session).toMatchObject({
+    expect(store.operations.findAgentOperation("b")?.session).toMatchObject({
       id: "a",
       position: 2,
       size: 2,
     });
-    expect(store.operations.listSession(agent, "a", gap).map((op) => op.id)).toEqual(["b", "a"]);
+    expect(store.operations.listSession(agent, "a").map((op) => op.id)).toEqual(["b", "a"]);
     const b = store.operations.findById("b");
     expect(b && store.operations.findNeighbours(b)).toEqual({ olderId: "a", newerId: "c" });
   });
@@ -134,7 +136,7 @@ describe("agent sessions", () => {
     const { store, addOperation } = setUp();
     addOperation("u", 0, "user");
 
-    expect(store.operations.findAgentOperation("u", gap)).toBeUndefined();
+    expect(store.operations.findAgentOperation("u")).toBeUndefined();
   });
 
   it("lists agent actors with their latest name and recent count", () => {

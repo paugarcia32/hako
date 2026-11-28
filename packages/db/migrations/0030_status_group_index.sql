@@ -1,0 +1,1 @@
+CREATE INDEX `items_status_rank_created_idx` ON `items` ((CASE "status" WHEN 'inbox' THEN 0 WHEN 'read' THEN 1 WHEN 'archived' THEN 2 ELSE 3 END),"created_at" desc,"id" desc);

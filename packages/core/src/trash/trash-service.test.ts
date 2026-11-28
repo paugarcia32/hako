@@ -180,6 +180,7 @@ describe("trashService.purge", () => {
       id: "job-a",
       type: "index_item",
       payload: { itemId: a.id },
+      target: { kind: "item", id: a.id },
       maxAttempts: 3,
       runAt: new Date(),
       createdAt: new Date(),

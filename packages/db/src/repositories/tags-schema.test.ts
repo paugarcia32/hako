@@ -79,7 +79,7 @@ describe("tags table", () => {
       { itemId: "i1", createdAt: new Date(10) },
       { itemId: "i2", createdAt: new Date(20) },
     ]);
-    store.operations.insert({ id: "op", actor: "user", label: "x", createdAt: at });
+    store.operations.insert({ id: "op", actor: "user", label: "x", createdAt: at }, 0);
     store.trash.insertDeletion({
       id: "d1",
       kind: "items",

@@ -44,32 +44,20 @@ function toAgentRecord(row: AgentOperationRow): AgentOperationRecord {
   return record;
 }
 
-// An operation starts a session when the actor's previous one is more than the gap older. A session
-// is named after its first operation, so its id stays the same while newer operations come in.
-function sessionsOf(actors: SQL, gapMs: number): SQL {
-  return sql`WITH
-    marked AS (
-      SELECT *, CASE
-          WHEN created_at - lag(created_at) OVER (PARTITION BY actor ORDER BY created_at, id) <= ${gapMs} THEN 0
-          ELSE 1
-        END AS starts
-      FROM operations WHERE ${actors}
-    ),
-    numbered AS (
-      SELECT *, sum(starts) OVER (PARTITION BY actor ORDER BY created_at, id ROWS UNBOUNDED PRECEDING) AS session_no
-      FROM marked
-    ),
-    sessions AS (
-      SELECT id, actor, actor_name AS actorName, label, undoes_operation_id AS undoesOperationId, undone_at AS undoneAt,
-        created_at AS createdAt,
-        first_value(id) OVER ordered_session AS sessionId,
-        min(created_at) OVER whole_session AS sessionStartedAt,
-        max(created_at) OVER whole_session AS sessionEndedAt,
-        count(*) OVER whole_session AS sessionSize,
-        row_number() OVER ordered_session AS sessionPosition
-      FROM numbered
-      WINDOW ordered_session AS (PARTITION BY actor, session_no ORDER BY created_at, id),
-        whole_session AS (PARTITION BY actor, session_no)
+// An operation starts a session when the actor's previous one is more than the gap older; the
+// session is named after its first operation.
+function sessionIdsOf(gapMs: number): SQL {
+  return sql`SELECT id, first_value(id) OVER (PARTITION BY actor, session_no ORDER BY created_at, id) AS session_id
+    FROM (
+      SELECT id, actor, created_at,
+        sum(starts) OVER (PARTITION BY actor ORDER BY created_at, id ROWS UNBOUNDED PRECEDING) AS session_no
+      FROM (
+        SELECT id, actor, created_at, CASE
+            WHEN created_at - lag(created_at) OVER (PARTITION BY actor ORDER BY created_at, id) <= ${gapMs} THEN 0
+            ELSE 1
+          END AS starts
+        FROM operations
+      )
     )`;
 }
 
@@ -79,26 +67,39 @@ export function createOperationsRepository(db: DbExecutor): OperationsRepository
     return row && toRecord(row);
   }
 
-  function agentRows(actors: SQL, gapMs: number, where: SQL, limit?: number) {
+  function agentRows(where: SQL, limit?: number) {
     const limitClause = limit === undefined ? sql`` : sql` LIMIT ${limit}`;
     return db
       .all<AgentOperationRow>(
-        sql`${sessionsOf(actors, gapMs)}
-          SELECT * FROM sessions WHERE ${where}
-          ORDER BY createdAt DESC, id DESC${limitClause}`,
+        sql`WITH page AS MATERIALIZED (
+            SELECT * FROM operations WHERE ${where}
+            ORDER BY created_at DESC, id DESC${limitClause}
+          ),
+          sessions AS MATERIALIZED (
+            SELECT session_id, min(created_at) AS started_at, max(created_at) AS ended_at, count(*) AS size
+            FROM operations WHERE session_id IN (SELECT session_id FROM page)
+            GROUP BY session_id
+          )
+          SELECT page.id, page.actor, page.actor_name AS actorName, page.label,
+            page.undoes_operation_id AS undoesOperationId, page.undone_at AS undoneAt,
+            page.created_at AS createdAt, page.session_id AS sessionId,
+            sessions.started_at AS sessionStartedAt, sessions.ended_at AS sessionEndedAt,
+            sessions.size AS sessionSize,
+            (SELECT count(*) FROM operations AS o WHERE o.session_id = page.session_id
+              AND (o.created_at, o.id) <= (page.created_at, page.id)) AS sessionPosition
+          FROM page JOIN sessions ON sessions.session_id = page.session_id
+          ORDER BY page.created_at DESC, page.id DESC`,
       )
       .map(toAgentRecord);
   }
 
-  function feed({ actor, since, gapMs, after, limit }: AgentFeedQuery): AgentOperationPage {
-    const conditions = [
-      after
-        ? sql`(createdAt < ${after.at.getTime()} OR (createdAt = ${after.at.getTime()} AND id < ${after.id}))`
-        : sql`1`,
-      since ? sql`createdAt >= ${since.getTime()}` : sql`1`,
-    ];
-    const actors = actor ? sql`actor = ${actor}` : isApiKeyRef(sql`actor`);
-    const rows = agentRows(actors, gapMs, sql.join(conditions, sql` AND `), limit + 1);
+  function feed({ actor, since, after, limit }: AgentFeedQuery): AgentOperationPage {
+    const where = and(
+      actor ? eq(operations.actor, actor) : isApiKeyRef(operations.actor),
+      olderThan(operations.createdAt, operations.id, after),
+      since ? sql`${operations.createdAt} >= ${since.getTime()}` : undefined,
+    );
+    const rows = agentRows(where ?? sql`1`, limit + 1);
     const page = rows.slice(0, limit);
     const last = page.at(-1);
     return rows.length > limit && last
@@ -107,8 +108,25 @@ export function createOperationsRepository(db: DbExecutor): OperationsRepository
   }
 
   return {
-    insert(operation) {
-      db.insert(operations).values(operation).run();
+    insert(operation, sessionGapMs) {
+      const latest = db
+        .select({ sessionId: operations.sessionId, createdAt: operations.createdAt })
+        .from(operations)
+        .where(eq(operations.actor, operation.actor))
+        .orderBy(desc(operations.createdAt), desc(operations.id))
+        .limit(1)
+        .get();
+      const joins =
+        latest && operation.createdAt.getTime() - latest.createdAt.getTime() <= sessionGapMs;
+      db.insert(operations)
+        .values({ ...operation, sessionId: joins ? latest.sessionId : operation.id })
+        .run();
+    },
+
+    recomputeSessions(sessionGapMs) {
+      db.run(sql`UPDATE operations SET session_id = s.session_id
+        FROM (${sessionIdsOf(sessionGapMs)}) AS s
+        WHERE operations.id = s.id AND operations.session_id <> s.session_id`);
     },
 
     findById,
@@ -155,14 +173,16 @@ export function createOperationsRepository(db: DbExecutor): OperationsRepository
 
     listAgentFeed: feed,
 
-    findAgentOperation(id, gapMs) {
+    findAgentOperation(id) {
       const operation = findById(id);
       if (!operation?.actor.startsWith(apiKeyRefPrefix)) return undefined;
-      return agentRows(sql`actor = ${operation.actor}`, gapMs, sql`id = ${id}`)[0];
+      return agentRows(eq(operations.id, id))[0];
     },
 
-    listSession(actor, sessionId, gapMs) {
-      return agentRows(sql`actor = ${actor}`, gapMs, sql`sessionId = ${sessionId}`);
+    listSession(actor, sessionId) {
+      return agentRows(
+        sql`${and(eq(operations.actor, actor), eq(operations.sessionId, sessionId))}`,
+      );
     },
 
     findNeighbours({ actor, createdAt, id }) {

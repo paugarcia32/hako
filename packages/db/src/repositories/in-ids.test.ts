@@ -42,7 +42,7 @@ describe("unbounded id lists", () => {
 
   it("trashes and restores more items than SQLite takes variables in one statement", () => {
     const { store, ids } = setUp();
-    store.operations.insert({ id: "op", actor: "user", label: "Deleted", createdAt: at });
+    store.operations.insert({ id: "op", actor: "user", label: "Deleted", createdAt: at }, 0);
     store.trash.insertDeletion({ id: "d", kind: "items", operationId: "op", createdAt: at });
 
     expect(store.trash.trash(ids, "d", at)).toHaveLength(overVariableLimit);

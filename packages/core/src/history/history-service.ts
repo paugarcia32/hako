@@ -5,7 +5,6 @@ import { activityActions } from "../activity/models/activity-action.js";
 import { assertUser } from "../auth/assert-user.js";
 import { decodeTimeIdCursor, encodeTimeIdCursor } from "../common/time-id-cursor.js";
 import { AppError, notFound } from "../errors.js";
-import { agentSessionGapMs } from "../settings/agent-session-gap.js";
 import { createUndoService, rowsAreUndoable } from "../undo/undo-service.js";
 import { describers } from "./describers.js";
 import type { AgentOperationView } from "./models/agent-operation-view.js";
@@ -130,7 +129,6 @@ export function createHistoryService(deps: HistoryServiceDeps): HistoryService {
         const agent = findAgent(repos, keyId);
         const page = repos.operations.listAgentPage({
           actor: apiKeyRef(keyId),
-          gapMs: agentSessionGapMs(repos),
           limit: pageSize,
           ...(cursor && { after: decodeTimeIdCursor(cursor) }),
         });
@@ -151,7 +149,6 @@ export function createHistoryService(deps: HistoryServiceDeps): HistoryService {
           ...(period !== "all" && {
             since: new Date(deps.now().getTime() - periodDays[period] * dayMs),
           }),
-          gapMs: agentSessionGapMs(repos),
           limit: pageSize,
           ...(cursor && { after: decodeTimeIdCursor(cursor) }),
         });
@@ -171,10 +168,7 @@ export function createHistoryService(deps: HistoryServiceDeps): HistoryService {
     getOperation(actor, operationId) {
       assertUser(actor);
       return store.transaction((repos) => {
-        const operation = repos.operations.findAgentOperation(
-          operationId,
-          agentSessionGapMs(repos),
-        );
+        const operation = repos.operations.findAgentOperation(operationId);
         const keyId = operation && apiKeyIdOf(operation.actor);
         if (!operation || keyId === undefined) throw notFound("operation", operationId);
         const ref = createTargetResolver(repos);
@@ -200,11 +194,7 @@ export function createHistoryService(deps: HistoryServiceDeps): HistoryService {
 
     undoSession(actor, keyId, sessionId) {
       assertUser(actor);
-      const session = store.operations.listSession(
-        apiKeyRef(keyId),
-        sessionId,
-        agentSessionGapMs(store),
-      );
+      const session = store.operations.listSession(apiKeyRef(keyId), sessionId);
       if (session.length === 0) throw notFound("operation", sessionId);
       const undone: string[] = [];
       const skipped: SkippedUndo[] = [];

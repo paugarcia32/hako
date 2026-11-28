@@ -49,7 +49,7 @@ describe("projects table", () => {
     store.projects.insert(project("p1", "Infra"));
     expect(() => store.projects.insert(project("p2", "INFRA"))).toThrow(/UNIQUE/);
 
-    store.operations.insert({ id: "op", actor: "user", label: "Deleted", createdAt: at });
+    store.operations.insert({ id: "op", actor: "user", label: "Deleted", createdAt: at }, 0);
     store.trash.insertDeletion({
       id: "d1",
       kind: "project",

@@ -1,5 +1,6 @@
 import { actorRef } from "../activity/actor-ref.js";
 import type { Actor } from "../auth/models/actor.js";
+import { agentSessionGapMs } from "../settings/agent-session-gap.js";
 import type { OperationDeps } from "./models/operation-deps.js";
 import type { OperationOptions } from "./models/operation-options.js";
 import type { OperationScope } from "./models/operation-scope.js";
@@ -17,16 +18,19 @@ export function withOperation<T>(
   let finalLabel = label;
   const { result, id, kept } = deps.store.transaction((repos) => {
     const id = deps.newId();
-    repos.operations.insert({
-      id,
-      actor: actorRef(actor),
-      ...(actor.kind === "apiKey" && { actorName: actor.name }),
-      label,
-      createdAt: deps.now(),
-      ...(options.undoesOperationId !== undefined && {
-        undoesOperationId: options.undoesOperationId,
-      }),
-    });
+    repos.operations.insert(
+      {
+        id,
+        actor: actorRef(actor),
+        ...(actor.kind === "apiKey" && { actorName: actor.name }),
+        label,
+        createdAt: deps.now(),
+        ...(options.undoesOperationId !== undefined && {
+          undoesOperationId: options.undoesOperationId,
+        }),
+      },
+      agentSessionGapMs(repos),
+    );
     const op: OperationScope = {
       id,
       actor,

@@ -6,11 +6,7 @@ import { itemStatuses } from "../models/item-status.js";
 import { itemTypes } from "../models/item-type.js";
 import type { SortColumn } from "../models/sort-column.js";
 import { items, projects } from "../schema/items.js";
-
-function rankOf(column: SQL, values: readonly string[]): SQL {
-  const cases = values.map((value, i) => sql`WHEN ${value} THEN ${i}`);
-  return sql`(CASE ${column} ${sql.join(cases, sql` `)} ELSE ${values.length} END)`;
-}
+import { rankOf } from "../schema/rank-of.js";
 
 export function groupColumns(groupBy: ItemGroupBy): SortColumn[] {
   switch (groupBy) {
@@ -70,20 +66,28 @@ export function cursorKey(columns: SortColumn[]): SQL<string> {
   )})`;
 }
 
+function rowAfter(columns: SortColumn[], cursor: ItemCursor): SQL {
+  const row = sql.join(
+    columns.map((c) => c.expr),
+    sql`, `,
+  );
+  const values = sql.join(
+    cursor.map((v) => sql`${v}`),
+    sql`, `,
+  );
+  return columns[0]?.dir === "asc" ? sql`(${row}) > (${values})` : sql`(${row}) < (${values})`;
+}
+
 // Rows strictly after the cursor in the order given by the columns.
 export function afterCursor(columns: SortColumn[], cursor: ItemCursor): SQL | undefined {
-  let condition: SQL | undefined;
-  for (let i = columns.length - 1; i >= 0; i--) {
-    const column = columns[i];
-    const value = cursor[i];
-    if (!column || value === undefined) return undefined;
-    const beyond =
-      column.dir === "asc" ? sql`${column.expr} > ${value}` : sql`${column.expr} < ${value}`;
-    condition = condition
-      ? sql`(${beyond} OR (${column.expr} = ${value} AND ${condition}))`
-      : beyond;
-  }
-  return condition;
+  if (columns.length === 0 || cursor.length !== columns.length) return undefined;
+  const [column, ...rest] = columns;
+  const [value, ...restValues] = cursor;
+  if (!column || value === undefined) return undefined;
+  if (columns.every((c) => c.dir === column.dir)) return rowAfter(columns, cursor);
+  const beyond =
+    column.dir === "asc" ? sql`${column.expr} > ${value}` : sql`${column.expr} < ${value}`;
+  return sql`(${beyond} OR (${column.expr} = ${value} AND ${afterCursor(rest, restValues)}))`;
 }
 
 export function parseCursorKey(json: string): ItemCursor {

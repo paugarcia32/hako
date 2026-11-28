@@ -28,6 +28,7 @@ import { imports } from "../schema/imports.js";
 import { items } from "../schema/items.js";
 import { jobs } from "../schema/jobs.js";
 import { oneOf } from "../schema/one-of.js";
+import { inIds } from "./in-ids.js";
 import { liveItems } from "./live-items.js";
 
 type JobRow = typeof jobs.$inferSelect;
@@ -559,7 +560,8 @@ export function createJobsRepository(db: DbExecutor): JobsRepository {
         .where(
           and(
             eq(jobs.status, "queued"),
-            inArray(sql`json_extract(${jobs.payload}, '$.itemId')`, itemIds),
+            eq(jobs.targetKind, "item"),
+            inIds(jobs.targetId, itemIds),
           ),
         )
         .run().changes;
