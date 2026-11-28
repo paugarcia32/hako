@@ -14,8 +14,7 @@ export function serializeFilter(filter: QueryFilter): string {
   return `${filter.negated ? "-" : ""}${filterKey(filter)}`;
 }
 
-// A term with spaces, or one that would read back as a filter, keeps a quote after its first
-// character: the token is still a term and the quotes are dropped when parsing.
+// A term with spaces, or one that would read back as a filter, keeps a quote after its first character.
 function serializeTerm(term: string): string {
   if (/\s/u.test(term) || parseFilterToken(term)) return `${term.slice(0, 1)}"${term.slice(1)}"`;
   return term;

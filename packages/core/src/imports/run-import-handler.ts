@@ -9,8 +9,7 @@ import { applyImportEntry, type ProjectIds } from "./import-entry-actions.js";
 import { importChunkSize } from "./import-limits.js";
 import type { ImportRuntime } from "./models/import-runtime.js";
 
-// Adds the entries in chunks of one transaction each. Every entry keeps its outcome, so a
-// retry or a restart goes on from the first pending entry.
+// Every entry keeps its outcome, so a retry or a restart goes on from the first pending entry.
 export function createRunImportHandler(deps: ImportRuntime): JobHandler<ImportJobPayload> {
   const { store } = deps;
 

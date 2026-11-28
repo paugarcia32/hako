@@ -24,8 +24,7 @@ export function openDb(path: string): Db {
   return drizzle({ client: sqlite, schema });
 }
 
-// Migrations may rebuild a table (drop and rename), which needs foreign keys off. SQLite ignores
-// the pragma inside a transaction, and the migrator runs each migration in one, so it is set here.
+// SQLite ignores this pragma inside a transaction, and the migrator runs each migration in one.
 export function runMigrations(db: Db, folder: string = migrationsFolder): void {
   db.$client.pragma("foreign_keys = OFF");
   try {

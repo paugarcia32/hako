@@ -4,7 +4,6 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { errorMessage } from "../lib/error-message.js";
 import { hako } from "../lib/hako-client.js";
 
-// Exports run in the background and can't be undone, so they confirm with a plain toast.
 export function useExportActions() {
   const toast = useToast();
   const queryClient = useQueryClient();

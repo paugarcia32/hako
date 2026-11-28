@@ -7,9 +7,7 @@ import { attachFile, sha256Of } from "./file-asset.js";
 import { filenameFromUrl } from "./file-kinds.js";
 import type { FileDeps } from "./models/file-deps.js";
 
-// A saved URL that turns out to be a file (a PDF, an image, text): the item becomes that file and
-// keeps the URL as its source. Returns false when the bytes are not a kind Hako reads. A file
-// already in Hako is not saved twice: the link fails with `file_exists`, naming that item.
+// A file already in Hako is not saved twice: the link fails with `file_exists`, naming that item.
 export async function convertLinkToFile(
   deps: FileDeps,
   itemId: string,

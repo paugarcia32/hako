@@ -7,7 +7,6 @@ export function indexNote(repos: Repositories, note: Pick<NoteRecord, "id" | "it
   repos.notes.setIndexVersion(note.id, chunkerVersion);
 }
 
-// Writes the user's note (creating it with `noteId` when there is none) and indexes it.
 export function putUserNote(
   repos: Repositories,
   itemId: string,

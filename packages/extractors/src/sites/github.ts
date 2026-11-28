@@ -11,7 +11,6 @@ const Issue = z.object({
   pull_request: z.object({}).passthrough().nullish(),
 });
 
-// Paths that look like a repo but are GitHub's own pages.
 const githubIcon = "https://github.com/favicon.ico";
 
 const reserved = new Set([
@@ -52,7 +51,6 @@ export const githubAdapter: SiteAdapter = {
       });
     }
     const repo = Repo.parse(await fetchJson(api));
-    // Many repos have no README (404); the repo itself is still a good result.
     const readme = Readme.safeParse(await fetchJson(`${api}/readme`).catch(() => undefined));
     return toResult("github", {
       title: repo.full_name,

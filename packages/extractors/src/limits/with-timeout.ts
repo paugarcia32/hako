@@ -1,7 +1,4 @@
-// Rejects with what `onTimeout` returns when `work` takes longer than `ms`. `onTimeout` must also
-// stop the work: a race alone would leave it running and holding the engine. Stopping often makes
-// the work fail too; once the deadline has passed, its outcome is ignored, so the caller always
-// gets the timeout error.
+// `onTimeout` must also stop the work: a race alone would leave it running and holding the engine.
 export async function withTimeout<T>(
   work: Promise<T>,
   ms: number,

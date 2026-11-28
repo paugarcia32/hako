@@ -34,10 +34,8 @@ function fields(skip: readonly string[] = []): Describer {
   };
 }
 
-// Shown by the `moved` and `tags` changes, or internal to the fetch rules.
 const itemFieldsShownApart = ["projectId", "tags", "titleSource", "editedFields"] as const;
 
-// A save records only the tags it had to create; the item's other tags were already there.
 const itemCreated: Describer = (ctx) => {
   const createdTags = parsed(ctx.row, ItemCreatedData)?.createdTags ?? [];
   const changes = created(ctx);
@@ -86,7 +84,6 @@ const noteSet: Describer = ({ row, target }) => {
   ];
 };
 
-// The note's text while it exists, else from the row its deletion kept.
 const noteAdded: Describer = ({ row, target, repos }) => {
   const noteId = parsed(row, NoteAddedData)?.noteId;
   const note = noteId ? repos.notes.find(noteId) : undefined;
@@ -133,7 +130,6 @@ function entries(action: Extract<OperationChange, { kind: "entries" }>["action"]
   ];
 }
 
-// Every action can be shown, like every action has an inverse (`undo/inverses.ts`).
 export const describers: Record<ActivityAction, Describer> = {
   "item.created": itemCreated,
   "item.updated": itemUpdated,

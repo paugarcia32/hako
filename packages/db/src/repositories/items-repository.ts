@@ -30,7 +30,6 @@ export function createItemsRepository(db: DbExecutor): ItemsRepository {
 
   const toRecords = reader.toRecords;
 
-  // Undefined when the free text has nothing searchable: nothing can match.
   function where({ filters, text }: ItemCountQuery): SQL[] | undefined {
     const textConditions = text ? textMatchConditions(text) : [];
     if (!textConditions) return undefined;

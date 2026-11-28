@@ -16,7 +16,6 @@ GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 type Props = {
   // Same origin: the session cookie goes with it.
   url: string;
-  // Where the file was saved from, when it came from a URL.
   sourceUrl?: string;
 };
 
@@ -27,8 +26,6 @@ const zoomLevels = [
   { label: "200%", value: 2 },
 ] as const;
 
-// Reads a PDF in the page itself: pages are drawn when they scroll into view, and the text layer
-// keeps text selectable. Scripts in the PDF never run.
 export function PdfViewer({ url, sourceUrl }: Props) {
   const [doc, setDoc] = useState<PDFDocumentProxy>();
   const [error, setError] = useState(false);
@@ -69,8 +66,7 @@ export function PdfViewer({ url, sourceUrl }: Props) {
     return () => observer.disconnect();
   }, [doc]);
 
-  // Pages change height with the zoom: the page being read is scrolled back into view once the
-  // new sizes are laid out.
+  // Pages change height with the zoom: scroll the page being read back into view once laid out.
   function changeZoom(next: number) {
     setZoom(next);
     requestAnimationFrame(() => {
@@ -164,10 +160,8 @@ type PageProps = {
 
 const firstPagesDrawn = 2;
 
-// A page is drawn once it is near the viewport; the page number follows the one crossing the middle of it.
 function PdfPage({ doc, number, width, placeholderHeight, onVisible }: PageProps) {
   const box = useRef<HTMLDivElement>(null);
-  // The first pages are drawn at once, so the file shows before the observer has reported.
   const [near, setNear] = useState(number <= firstPagesDrawn);
   const [drawn, setDrawn] = useState<PdfPageSize>();
 

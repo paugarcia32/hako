@@ -9,6 +9,5 @@ export type ToastMessage = {
   icon?: IconName;
   action?: ToastAction;
   secondaryAction?: ToastAction;
-  // Milliseconds before it hides; toasts that offer Undo stay longer.
   duration?: number;
 };

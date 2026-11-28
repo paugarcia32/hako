@@ -31,8 +31,6 @@ function parse(format: ImportFormat, bytes: Uint8Array): ParsedEntry[] {
   return parsers[format](text);
 }
 
-// Reads the uploaded file into one row per entry and works out the preview. Nothing is
-// created in the library until the user starts the import.
 export function createReadImportHandler(deps: ImportRuntime): JobHandler<ImportJobPayload> {
   const { store } = deps;
 

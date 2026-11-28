@@ -22,9 +22,6 @@ import type { FileDeps } from "./models/file-deps.js";
 import type { SaveFileInput } from "./models/file-input.js";
 import type { FileService } from "./models/file-service.js";
 
-// The one way an upload becomes an item. The same file (by content) is one item: an existing one
-// is returned, a trashed one is restored. Otherwise the original is kept and the item is queued
-// for processing (text, pages, OCR).
 export function createFileService(deps: FileDeps): FileService {
   const { store, assets } = deps;
 
@@ -40,8 +37,7 @@ export function createFileService(deps: FileDeps): FileService {
       }
       const sha256 = sha256Of(input.bytes);
 
-      // Checked here to skip writing the files, and again in the transaction: two uploads of the
-      // same file at once must still make one item.
+      // Checked again in the transaction: two uploads of the same file at once must still make one item.
       const existing = store.items.findFileBySha256(sha256);
       if (existing) return { item: existing, created: false };
       const wasTrashed = store.trash.findFileBySha256(sha256) !== undefined;
@@ -72,7 +68,6 @@ export function createFileService(deps: FileDeps): FileService {
           if (live) return { item: live, created: false };
           const trashed = repos.trash.findFileBySha256(sha256);
           if (trashed) return restoreTrashed(op, deps, input, trashed);
-          // Purged since the check above: the original was never written, so nothing is saved.
           if (wasTrashed) throw notFound("file", sha256);
 
           if (input.projectId) requireProjectId(repos, input.projectId);

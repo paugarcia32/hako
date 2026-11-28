@@ -45,7 +45,6 @@ function fromJsonLd(document: Document): JsonLdFields {
     try {
       parsed = JSON.parse(script.textContent ?? "");
     } catch {
-      // Broken JSON-LD is common; the other scripts and the meta tags may still be fine.
       continue;
     }
     const node = jsonLdNodes(parsed).find(hasType);
@@ -84,7 +83,6 @@ function absoluteImage(image: string | undefined, base: string): string | undefi
   return url.protocol === "http:" || url.protocol === "https:" ? url.toString() : undefined;
 }
 
-// Every picture the page declares for itself, best first: JSON-LD, Open Graph, Twitter card.
 export function pageImages(page: FetchedPage): string[] {
   const { document } = parseHTML(page.html);
   const meta = metaReader(document);
@@ -97,7 +95,6 @@ export function pageImages(page: FetchedPage): string[] {
   return [...new Set(images.filter((image) => image !== undefined))];
 }
 
-// Open Graph, Twitter cards and JSON-LD: what the page says about itself, even with no text.
 export function readMetadata(page: FetchedPage): StrategyResult | undefined {
   const { document } = parseHTML(page.html);
   const meta = metaReader(document);

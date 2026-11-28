@@ -20,7 +20,6 @@ export const jobs = sqliteTable(
     targetId: text("target_id"),
     // Jobs enqueued together for one piece of work (e.g. the fetches of an import).
     batchId: text("batch_id"),
-    // Higher runs first; negative jobs never take the last free worker.
     priority: integer("priority").notNull().default(0),
     attempts: integer("attempts").notNull().default(0),
     maxAttempts: integer("max_attempts").notNull(),

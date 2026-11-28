@@ -6,7 +6,6 @@ import { errorMessage } from "../../lib/error-message.js";
 type Props = {
   open: boolean;
   onOpenChange(open: boolean): void;
-  // The item already has text: pasting replaces it.
   replaces: boolean;
   onSave(markdown: string): Promise<unknown>;
 };

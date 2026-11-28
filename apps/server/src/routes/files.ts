@@ -14,7 +14,6 @@ const UploadFields = z.object({
   note: NoteBody.min(1).optional(),
 });
 
-// A file (`file` field) plus optional `projectId`, `tags` (repeated) and `note`.
 export const files = new Hono<AppEnv>().post("/", requireLevel("add"), uploadLimit, async (c) => {
   const form = await c.req.parseBody({ all: true }).catch(() => undefined);
   const file = form?.file;

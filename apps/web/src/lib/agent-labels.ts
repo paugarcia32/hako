@@ -47,7 +47,6 @@ export function sessionMeta(
   ].join(" · ");
 }
 
-// Only the web session can undo, so it was always the user.
 export function undoneLabel(undoneAt: string, now: Date = new Date()): string {
   const when =
     new Date(undoneAt).toDateString() === now.toDateString()

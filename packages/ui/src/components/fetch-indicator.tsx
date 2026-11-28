@@ -48,7 +48,6 @@ export function FetchIndicator({
   if (busy) icon = <Icon name="loader" size="nav" spin className="text-warning" />;
   if (state === "queued") icon = <Icon name="clock" size="nav" className="text-tertiary" />;
   if (state === "failed") icon = <Icon name="alert" size="nav" className="text-danger" />;
-  // Not an error: the item is there, only its content is missing.
   if (state === "limited") icon = <Icon name="link" size="nav" className="text-tertiary" />;
 
   if (compact) {

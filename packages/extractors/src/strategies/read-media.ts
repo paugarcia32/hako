@@ -22,7 +22,6 @@ function jsonLdVideoDuration(document: ReturnType<typeof parseHTML>["document"])
     try {
       parsed = JSON.parse(script.textContent ?? "");
     } catch {
-      // Broken JSON-LD is common; the meta tags may still say what the page is.
       continue;
     }
     for (const node of jsonLdNodes(parsed).filter(isVideoObject)) {
@@ -38,7 +37,6 @@ function seconds(value: string | undefined): number | undefined {
   return Number.isFinite(parsed) && parsed > 0 ? Math.round(parsed) : undefined;
 }
 
-// Is the page itself a video, and how long: Open Graph, JSON-LD VideoObject, YouTube's itemprop.
 export function readPageMedia(page: FetchedPage): PageMedia {
   const { document } = parseHTML(page.html);
   const ld = jsonLdVideoDuration(document);

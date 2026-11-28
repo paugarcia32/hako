@@ -49,7 +49,6 @@ export function ProjectDialog({ state, onClose }: Props) {
     {},
   );
 
-  // The color the server would pick, shown preselected so creating looks like the result.
   const suggested = pickProjectColor(projects.data?.map((p) => p.color) ?? []);
 
   useEffect(() => {

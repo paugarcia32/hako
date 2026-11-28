@@ -14,10 +14,9 @@ import { SourceFeedRef } from "./source-feed-ref.js";
 
 export const ItemSummary = z.object({
   id: z.string(),
-  // Absent for file items.
   url: z.string().optional(),
   title: z.string(),
-  // The title is still the URL: nothing (no fetch, no person) has named the item yet.
+  // The title is still the URL: nothing has named the item yet.
   untitled: z.boolean(),
   type: ItemType,
   status: ItemStatus,
@@ -25,7 +24,6 @@ export const ItemSummary = z.object({
   tags: z.array(z.string()),
   suggestedTags: z.array(z.string()),
   createdBy: z.string(),
-  // Name of the API key that saved the item; absent for items you saved.
   agentName: z.string().optional(),
   sourceFeed: SourceFeedRef.optional(),
   fetchStatus: FetchStatus,
@@ -34,7 +32,6 @@ export const ItemSummary = z.object({
   fetchProgress: FetchProgress.optional(),
   // Only when `fetchStatus` is `failed` and the content job is still around.
   fetchFailure: JobError.optional(),
-  // How the content was obtained: `page`, `reddit`, `oembed`, `metadata`, `archive`…
   fetchedVia: z.string().optional(),
   description: z.string().optional(),
   siteName: z.string().optional(),
@@ -49,7 +46,6 @@ export const ItemSummary = z.object({
   updatedAt: z.iso.datetime(),
   readAt: z.iso.datetime().optional(),
   archivedAt: z.iso.datetime().optional(),
-  // Only present when the item has notes.
   noteCounts: NoteCounts.optional(),
   snippets: z.array(SearchSnippet).optional(),
   group: ItemGroup.optional(),

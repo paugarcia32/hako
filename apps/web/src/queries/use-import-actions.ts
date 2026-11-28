@@ -4,7 +4,6 @@ import { errorMessage } from "../lib/error-message.js";
 import { hako } from "../lib/hako-client.js";
 import { useLibraryMutation } from "./use-library-mutation.js";
 
-// Imports start, cancel and retry in the background; only trashing the imported items is undoable.
 export function useImportActions(id: string) {
   const toast = useToast();
   const queryClient = useQueryClient();

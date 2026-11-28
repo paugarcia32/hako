@@ -6,7 +6,6 @@ export type ItemFetchResult = ItemMetadata & {
   title: string;
   titleSource: TitleSource;
   type: ItemType;
-  // `limited` carries its reason in `fetchError`.
   fetchStatus: "ok" | "limited";
   fetchError?: string;
   fetchedVia?: string;

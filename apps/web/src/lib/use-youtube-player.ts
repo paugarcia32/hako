@@ -4,8 +4,6 @@ import { currentTimeOf } from "./youtube-player-message.js";
 
 export const youtubeOrigin = "https://www.youtube-nocookie.com";
 
-// Talks to the embedded player over postMessage (`enablejsapi=1`), so the IFrame API script is
-// never loaded.
 export function useYouTubePlayer(): YouTubePlayer {
   const frame = useRef<HTMLIFrameElement>(null);
   const [currentTime, setCurrentTime] = useState<number | undefined>();

@@ -7,8 +7,6 @@ import { moveId } from "../lib/move-id.js";
 import { projectsQuery } from "./library-queries.js";
 import { useLibraryMutation } from "./use-library-mutation.js";
 
-// Moves a project to an index of the sidebar order. Optimistic: the lists move at once and a
-// failure refetches the server order.
 export function useProjectOrder() {
   const projects = useQuery(projectsQuery);
   const queryClient = useQueryClient();

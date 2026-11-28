@@ -1,6 +1,5 @@
 import { z } from "zod";
 
-// Names from the Icon map of @hako/ui that can be picked for a smart view.
 export const smartViewIcons = [
   "filter",
   "inbox",

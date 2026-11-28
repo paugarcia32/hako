@@ -39,7 +39,6 @@ function assertUndoable(repos: Repositories, operation: OperationRecord, now: Da
       id: operation.id,
     });
   }
-  // Agents' changes are undone from their history at any age; each inverse checks for conflicts.
   if (byUser && now.getTime() - operation.createdAt.getTime() > undoWindowMs) {
     throw new ConflictError("undo_expired", "Changes can only be undone for an hour", {
       id: operation.id,

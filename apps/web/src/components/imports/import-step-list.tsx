@@ -4,7 +4,6 @@ import type { ImportStep } from "../../models/import-step.js";
 
 type Props = {
   steps: ImportStep[];
-  // Extra content after the text of a step, such as a link.
   extras?: Partial<Record<ImportStep["key"], ReactNode>>;
 };
 

@@ -9,17 +9,13 @@ import type { PdfWorkerResponse } from "../models/pdf-worker-response.js";
 import type { PdfWorkerResult } from "../models/pdf-worker-result.js";
 import { fileUnreadable, pdfPageTimeout, pdfTimeout } from "./file-errors.js";
 
-// Compiled, the worker sits next to this file as `.js`; from `src/` (dev, tests) it is the `.ts`,
-// which Node runs by itself (type stripping) or through the tsx loader the process already has.
+// Compiled, the worker is a `.js` next to this file; from `src/` it is the `.ts`, run by type stripping or tsx.
 const workerFile = new URL(
   import.meta.url.endsWith(".ts") ? "./pdf-worker.ts" : "./pdf-worker.js",
   import.meta.url,
 );
 
-// pdf.js parses and draws in a worker thread, so a heavy PDF never blocks this thread and a
-// timeout can really stop it. A worker stopped by a timeout is replaced on the next call.
-// `timeoutMs` bounds opening (parsing the document's structure); past it the worker is stopped
-// and the call fails with `pdf_timeout`.
+// In a worker so a timeout can really stop a heavy PDF; a stopped worker is replaced on the next call.
 export async function openPdf(
   bytes: Uint8Array,
   { timeoutMs }: { timeoutMs?: number } = {},

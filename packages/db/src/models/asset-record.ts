@@ -9,14 +9,12 @@ export type AssetRecord = {
   source: AssetSource;
   originUrl?: string;
   mimeType: string;
-  // `image` assets only.
   width?: number;
   height?: number;
   bytes: number;
   sha256: string;
   createdAt: Date;
   releasedAt?: Date;
-  // `file` assets only.
   fileKind?: FileKind;
   pageCount?: number;
   indexVersion?: number;

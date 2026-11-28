@@ -1,8 +1,6 @@
 import type { ItemTranscriptRecord } from "@hako/db";
 import type { TranscriptMarkdown } from "./models/transcript-markdown.js";
 
-// Segments read as paragraphs, one per chapter, with the chapter title as a heading so chunks
-// keep the chapter as their heading path.
 export function transcriptToMarkdown({
   segments,
   chapters,

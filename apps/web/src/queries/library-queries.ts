@@ -117,7 +117,6 @@ export function itemNotesQuery(itemId: string) {
   });
 }
 
-// keepPrevious shows the last results while a changed filter loads (search as you type).
 export function itemsQuery(filter: ItemListQuery, keepPrevious = false) {
   return infiniteQueryOptions({
     queryKey: ["items", filter],

@@ -21,8 +21,7 @@ export function createIndexItemHandler({
       }
       const chunkCount = store.transaction((repos) => {
         for (const note of repos.notes.listForItem(itemId)) indexNote(repos, note);
-        // A file is chunked from the text `process_file` and `ocr_file` stored. One not read yet
-        // (no index version) keeps its chunks: it has no stored text to chunk.
+        // A file is chunked from the text `process_file` and `ocr_file` stored; one not read yet keeps its chunks.
         if (item.type === "file") {
           const read = item.file && repos.assets.find(item.file.id)?.indexVersion !== undefined;
           return read ? indexFileText(repos, item) : 0;

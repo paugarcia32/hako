@@ -8,8 +8,6 @@ import { defaultTitle } from "./default-title.js";
 import type { NewLink } from "./models/new-link.js";
 import { statusTimestamps } from "./status-timestamps.js";
 
-// Writes a new link item with its tags and queues its fetch. Callers check for duplicates
-// and record the activity.
 export function insertLink(op: OperationScope, enqueue: EnqueueJob, link: NewLink): ItemRow {
   const { repos, runtime } = op;
   const now = runtime.now();

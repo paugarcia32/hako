@@ -63,7 +63,6 @@ export function strategyLabel(name: string): string {
   return strategyLabels[name] ?? name.replaceAll("_", " ");
 }
 
-// For items whose fetch worked but only got a generic page (`fetchStatus = limited`).
 export function limitedText(reason: string | undefined, url: string | undefined): JobErrorText {
   const site = url && URL.canParse(url) ? new URL(url).hostname.replace(/^www\./, "") : "The site";
   const text = (reason && limitedLines[reason]) ?? limitedLines.generic_page;

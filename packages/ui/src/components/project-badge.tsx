@@ -8,7 +8,6 @@ type Props = {
   // Color token such as "project-teal".
   color?: string | undefined;
   icon?: ProjectIconName;
-  // Icon only, with the name in a tooltip.
   compact?: boolean;
   className?: string;
 };

@@ -9,7 +9,6 @@ import { itemChunks } from "../search/item-chunks.js";
 import { readArchiveFallback } from "../settings/archive-fallback.js";
 import type { FetchItemHandlerDeps } from "./models/fetch-item-handler-deps.js";
 
-// Below this, what Defuddle finds is a landing page or a stub, not something to read.
 export const minArticleWords = 100;
 
 export function createFetchItemHandler(deps: FetchItemHandlerDeps): JobHandler<FetchItemPayload> {
@@ -46,7 +45,6 @@ export function createFetchItemHandler(deps: FetchItemHandlerDeps): JobHandler<F
         });
       } catch (err) {
         if (!(err instanceof ServedFileError) || !deps.files) throw err;
-        // Not a page: the site serves a file (a PDF, an image, text), which is kept as the item.
         if (!(await convertLinkToFile(deps.files, itemId, item.url, err.file))) {
           throw fetchUnsupported();
         }
@@ -74,7 +72,6 @@ export function createFetchItemHandler(deps: FetchItemHandlerDeps): JobHandler<F
           transcript: _transcript,
           ...metadata
         } = article;
-        // What the user wrote by hand wins over anything fetched.
         const edited = new Set(current.editedFields);
         const keepsText = edited.has("content");
         const titleIsUser = current.titleSource === "user";
@@ -162,7 +159,6 @@ export function createFetchItemHandler(deps: FetchItemHandlerDeps): JobHandler<F
   };
 }
 
-// The URL serves a file whose bytes are none of the kinds Hako reads.
 function fetchUnsupported(): ExternalError {
   return new ExternalError(
     "fetch_unsupported_type",

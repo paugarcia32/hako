@@ -6,7 +6,6 @@ import type { ProjectWithCount } from "./project-with-count.js";
 export type ProjectsRepository = {
   findById(id: string): ProjectRecord | undefined;
   findByName(name: string): ProjectRecord | undefined;
-  // In sidebar order.
   list(): ProjectRecord[];
   listWithCounts(): ProjectWithCount[];
   countItems(id: string): number;

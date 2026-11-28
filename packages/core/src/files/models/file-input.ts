@@ -3,6 +3,5 @@ export type SaveFileInput = {
   filename: string;
   projectId?: string;
   tags?: string[];
-  // See `attachNote`: the user's note, or an agent's when an API key uploads.
   note?: string;
 };

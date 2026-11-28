@@ -35,6 +35,5 @@ export const exports = new Hono<AppEnv>()
     c.header("Content-Disposition", `attachment; filename="${file.filename}"`);
     c.header("X-Content-Type-Options", "nosniff");
     c.header("Cache-Control", "private, no-store");
-    // The file can be large: it is streamed from disk, never read into memory.
     return c.body(Readable.toWeb(file.stream) as ReadableStream);
   });

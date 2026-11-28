@@ -6,7 +6,6 @@ import { parseData, undoConflict } from "./undo-conflict.js";
 
 type Named = { name: string; description?: string };
 
-// Reverts `{ name, description }` changes after checking both still hold their `to` value.
 export function revertNamed<T extends Named>(
   ctx: InverseContext,
   current: T | undefined,

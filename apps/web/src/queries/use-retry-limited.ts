@@ -29,7 +29,6 @@ async function limitedIds(): Promise<string[]> {
   return ids;
 }
 
-// "Retry all limited": every item that only kept the link is fetched again.
 export function useRetryLimited() {
   const toast = useToast();
   const hasLimited = useQuery(hasLimitedQuery);

@@ -14,7 +14,6 @@ export function hostOf(url: string | URL): string | undefined {
   try {
     return new URL(url).hostname || undefined;
   } catch {
-    // Not a URL (the input was rejected before parsing): there is no host to report.
     return undefined;
   }
 }

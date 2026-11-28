@@ -38,7 +38,6 @@ function fromJsonLd(document: Document): PageByline {
     try {
       parsed = JSON.parse(script.textContent ?? "");
     } catch {
-      // Broken JSON-LD is common; the meta tags may still say who wrote the page.
       continue;
     }
     for (const node of jsonLdNodes(parsed)) {
@@ -56,7 +55,6 @@ function fromYoutubePlayer(html: string): string | undefined {
   return str(player.videoDetails.author);
 }
 
-// Who wrote the page and when: JSON-LD, article meta tags, itemprops (YouTube) and the player data.
 export function readPageByline(page: FetchedPage): PageByline {
   const { document } = parseHTML(page.html);
   const ld = fromJsonLd(document);

@@ -40,7 +40,6 @@ function jsonList(value: string | undefined): string[] {
       ? cleanTags(parsed.filter((tag): tag is string => typeof tag === "string"))
       : [];
   } catch {
-    // Tags are optional extras; a cell that is not JSON just has none.
     return [];
   }
 }

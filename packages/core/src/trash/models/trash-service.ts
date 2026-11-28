@@ -8,7 +8,6 @@ import type { TrashedItemsPage } from "./trashed-items-page.js";
 
 export type TrashService = {
   trash(actor: Actor, ids: string[]): TrashResult;
-  // Returns the deletion holding the item, also when it was already in the trash.
   trashOne(actor: Actor, id: string): string;
   list(actor: Actor, cursor?: string): TrashListPage;
   listItems(actor: Actor, deletionId: string, cursor?: string): TrashedItemsPage;

@@ -1,7 +1,6 @@
 import type { ExtractedArticle } from "../models/extracted-article.js";
 import type { PageAssessment } from "../models/page-assessment.js";
 
-// Below this many words, a page with a placeholder title and no description has nothing to read.
 const almostNoWords = 20;
 
 const challengeMarkers = [
@@ -21,8 +20,6 @@ function hostLabels(url: string): string[] {
   return [host, host.split(".")[0] ?? host];
 }
 
-// A title that only names the site ("Reddit", "reddit.com") says nothing about the page,
-// unless the page is the site's homepage.
 export function isGenericTitle(title: string | undefined, url: string, siteName?: string): boolean {
   if (!title) return true;
   if (URL.canParse(url) && new URL(url).pathname === "/") return false;

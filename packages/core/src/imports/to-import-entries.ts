@@ -13,7 +13,6 @@ function normalized(url: string): string | undefined {
   }
 }
 
-// One row per entry of the file, with what Hako already has for its URL.
 export function toImportEntries(
   repos: Repositories,
   runtime: RuntimeDeps,

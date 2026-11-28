@@ -13,7 +13,6 @@ import type { TitleSource } from "./title-source.js";
 
 export type ItemRecord = ItemMetadata & {
   id: string;
-  // Absent for file items.
   url?: string;
   urlNormalized?: string;
   title: string;
@@ -25,7 +24,6 @@ export type ItemRecord = ItemMetadata & {
   tags: string[];
   suggestedTags: string[];
   createdBy: string;
-  // Name of the API key that saved the item; absent for items you saved or when the key is gone.
   agentName?: string;
   sourceFeed?: SourceFeedRef;
   fetchStatus: FetchStatus;
@@ -35,10 +33,8 @@ export type ItemRecord = ItemMetadata & {
   fetchedAt?: Date;
   image?: ItemImage;
   file?: ItemFile;
-  // The latest content job of an item that is still pending or failed.
   contentJob?: ItemContentJob;
   wordCount?: number;
-  // Only set when the item has notes.
   noteCounts?: NoteCounts;
   createdAt: Date;
   updatedAt: Date;

@@ -209,7 +209,6 @@ describe("/api/feed-entries", () => {
     expect((await listEntries("?view=dismissed")).map((e) => e.id)).toEqual([second?.id]);
     await api.post("/api/feed-entries/undismiss", { ids: [second?.id] });
     expect(await listEntries("?view=all")).toHaveLength(3);
-    // Dismissing marked it read, and restoring keeps it read.
     expect(await listEntries()).toHaveLength(1);
 
     const res = await api.post("/api/feed-entries/read-all", { before: new Date().toISOString() });

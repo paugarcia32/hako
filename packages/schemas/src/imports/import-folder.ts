@@ -2,9 +2,7 @@ import { z } from "zod";
 
 export type ImportFolder = {
   name: string;
-  // Entries in this folder and its subfolders.
   count: number;
-  // A live project already has this name (top-level folders only).
   existingProject?: boolean;
   children: ImportFolder[];
 };

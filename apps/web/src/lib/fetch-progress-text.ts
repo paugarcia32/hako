@@ -12,7 +12,6 @@ export function fetchProgressText(progress: FetchProgress): string {
   return "Fetching…";
 }
 
-// The indicator state of an item: a pending one shows how far its job is.
 export function fetchIndicatorState(item: ItemSummary): FetchState {
   if (item.fetchStatus !== "pending") return item.fetchStatus;
   if (item.fetchProgress?.state === "queued") return "queued";

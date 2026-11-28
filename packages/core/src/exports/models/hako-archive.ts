@@ -1,7 +1,5 @@
 import type { ExportScopeRecord, FileKind, ItemStatus, ItemType, NoteAuthor } from "@hako/db";
 
-// `hako-export.json` in a Hako archive. Items are in `items.jsonl`, one per line, and the
-// original files under `files/`.
 export type HakoArchiveManifest = {
   format: "hako-export";
   version: 1;
@@ -36,7 +34,6 @@ export type HakoArchiveItem = {
   readAt?: string;
   archivedAt?: string;
   notes: HakoArchiveNote[];
-  // The page text Hako read (Markdown).
   content?: string;
   transcript?: {
     language: string;

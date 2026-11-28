@@ -15,7 +15,6 @@ const defaultPageSize = 50;
 export function createJobService(deps: JobServiceDeps): JobService {
   const { store, catalog } = deps;
 
-  // Internal jobs are never shown, so they don't exist as far as the API is concerned.
   function requireView(repos: Repositories, id: string): JobView {
     const job = repos.jobs.findView(id, deps.now());
     if (!job || !catalog.userTypes().includes(job.type)) throw notFound("job", id);
@@ -26,7 +25,6 @@ export function createJobService(deps: JobServiceDeps): JobService {
     return job.targetTitle ?? job.targetUrl ?? job.type;
   }
 
-  // Returns the job that now does the work: this one, or another active one with its dedupe key.
   function requeue(op: OperationScope, job: JobView): string {
     const { repos } = op;
     const other = job.dedupeKey && repos.jobs.findActiveByDedupeKey(job.dedupeKey);

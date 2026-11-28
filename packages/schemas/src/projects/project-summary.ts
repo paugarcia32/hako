@@ -10,7 +10,6 @@ export const ProjectSummary = z.object({
   icon: ProjectIcon,
   position: z.number().int(),
   itemCount: z.number().int(),
-  // Live items by status, and when the newest one was saved.
   counts: z.object({
     inbox: z.number().int().nonnegative(),
     read: z.number().int().nonnegative(),

@@ -137,7 +137,6 @@ export function createSmartViewService(deps: SmartViewServiceDeps): SmartViewSer
           assertSortFits(input.sort, next.query);
           next.sort = input.sort;
         } else if (next.sort === "relevance" && !hasText(parseQuery(next.query))) {
-          // The user edited the filters, not the sort: fall back instead of failing.
           next.sort = "newest";
         }
 

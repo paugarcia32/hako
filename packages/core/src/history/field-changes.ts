@@ -11,7 +11,6 @@ function shown(value: z.infer<typeof FieldValue> | undefined): string | undefine
   return Array.isArray(value) ? value.join(", ") : String(value);
 }
 
-// Every `{ from, to }` entry of an activity row, except the ones other changes show.
 export function fieldChanges(data: ActivityData, skip: readonly string[] = []): FieldChange[] {
   return Object.entries(data).flatMap(([field, value]): FieldChange[] => {
     if (skip.includes(field)) return [];

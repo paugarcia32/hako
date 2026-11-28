@@ -10,7 +10,6 @@ type Props = {
   value: ProjectIconName;
   onValueChange(value: ProjectIconName): void;
   label: string;
-  // Color token used to tint the icons, as they will look.
   color?: string | undefined;
   className?: string;
 };

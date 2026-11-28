@@ -1,4 +1,3 @@
-// Reads the object a page script assigns to a global (`var ytInitialData = {...};`).
 export function readScriptJson(html: string, name: string): unknown {
   const start = new RegExp(`${name}(?:"\\])?\\s*=\\s*\\{`).exec(html);
   if (!start) return undefined;
@@ -17,7 +16,6 @@ export function readScriptJson(html: string, name: string): unknown {
         const parsed: unknown = JSON.parse(html.slice(begin, i + 1));
         return parsed;
       } catch {
-        // A script we cannot parse is the same as a script that is not there.
         return undefined;
       }
     }

@@ -8,8 +8,6 @@ export function sha256Of(bytes: Uint8Array): string {
   return createHash("sha256").update(bytes).digest("hex");
 }
 
-// Points an existing item row at its original (and, for images, the stored image) and queues it
-// for processing. The item must exist first: the asset's row references it.
 export function attachFile(
   repos: Repositories,
   deps: Pick<FileDeps, "enqueue">,

@@ -8,7 +8,6 @@ import { jobsSummaryQuery } from "../../queries/job-queries.js";
 import { useJobActions } from "../../queries/use-job-actions.js";
 import { ActivityPanel } from "./activity-panel.js";
 
-// While the panel is closed only the summary is polled: when its counts move, a job finished.
 function useRefreshItemsOnFinish(active: number | undefined, failed: number | undefined) {
   const queryClient = useQueryClient();
   const previous = useRef({ active, failed });

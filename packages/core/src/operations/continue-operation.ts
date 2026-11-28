@@ -2,8 +2,7 @@ import type { Actor } from "../auth/models/actor.js";
 import type { OperationDeps } from "./models/operation-deps.js";
 import type { OperationScope } from "./models/operation-scope.js";
 
-// Long work done in several transactions (an import) records all of it in one operation,
-// opened by `withOperation` at the start. Each call is one more transaction of that operation.
+// Each call is one more transaction of the operation opened by `withOperation`.
 export function continueOperation<T>(
   deps: OperationDeps,
   actor: Actor,

@@ -10,7 +10,6 @@ function retryingMessage(count: number): string {
   return `Retrying ${count} ${count === 1 ? "job" : "jobs"}`;
 }
 
-// Job actions are not undoable, so they confirm with a plain toast instead of Undo.
 export function useJobActions() {
   const toast = useToast();
   const queryClient = useQueryClient();

@@ -10,7 +10,6 @@ export const ItemDetail = ItemSummary.extend({
   publishedAt: z.iso.datetime().optional(),
   transcript: ItemTranscript.optional(),
   fetch: ItemFetch.optional(),
-  // Ways Hako tried in the last fetch, in order (`page`, `oembed`, `metadata`…). Kept on the item.
   fetchTried: z.array(z.string()).optional(),
   editedFields: z.array(EditableField),
 });

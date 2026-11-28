@@ -90,7 +90,6 @@ import {
 import type { IconSvgElement } from "@hugeicons/react";
 import type { IconName } from "../models/icon-name.js";
 
-// All glyphs are in the free stroke-rounded set; none needed a paid substitute.
 export const iconGlyphs: Record<IconName, IconSvgElement> = {
   inbox: InboxIcon,
   layers: Layers01Icon,

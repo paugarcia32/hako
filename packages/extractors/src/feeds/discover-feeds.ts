@@ -99,7 +99,6 @@ export async function fetchFeedAt(url: string, fetchFeed: FetchFeed): Promise<Fe
   return candidate;
 }
 
-// A candidate that fails to load is just not offered; the others still are.
 async function tryCandidate(url: string, fetchFeed: FetchFeed): Promise<FeedCandidate | undefined> {
   try {
     return await fetchFeedAt(url, fetchFeed);
@@ -131,7 +130,6 @@ export async function discoverFeeds(input: string, fetchFeed: FetchFeed): Promis
 
   checked.push(url.toString());
   const res = await fetchFeed(url.toString()).catch((err: unknown) => {
-    // A missing page can still have a feed elsewhere on its site; other failures are reported.
     if (err instanceof AppError && err.code === "fetch_http_4xx") return undefined;
     throw err;
   });

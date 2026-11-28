@@ -233,7 +233,6 @@ export function createContainer(deps: ContainerDeps): Container {
       if (enqueued > 0) log.info({ enqueued }, "pending fetches enqueued");
       const reindexed = enqueueStaleIndexes({ store, enqueue: jobs.enqueue });
       if (reindexed > 0) log.info({ enqueued: reindexed }, "stale search indexes enqueued");
-      // The dedupe key keeps a single purge job queued; each run queues the next one a day later.
       jobs.enqueue(purgeTrashJob());
       jobs.enqueue(scheduleFeedRefreshJob());
       jobs.enqueue(purgeFeedEntriesJob());

@@ -1,6 +1,5 @@
 import { YouTubePlayerMessage } from "../models/youtube-player-message.js";
 
-// Messages from the player arrive as JSON strings; anything else on the window is not ours.
 export function currentTimeOf(data: unknown): number | undefined {
   if (typeof data !== "string") return undefined;
   let json: unknown;

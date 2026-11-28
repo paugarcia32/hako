@@ -9,7 +9,6 @@ type Props = {
   footer?: ReactNode;
   onClose?(): void;
   children: ReactNode;
-  // Without padding the content lays out its own sections edge to edge.
   flush?: boolean;
   className?: string;
 };

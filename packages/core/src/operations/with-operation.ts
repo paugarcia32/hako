@@ -6,8 +6,7 @@ import type { OperationOptions } from "./models/operation-options.js";
 import type { OperationScope } from "./models/operation-scope.js";
 import { reportOperation } from "./operation-tracking.js";
 
-// Runs a mutation in one transaction with its `operations` row. An operation that wrote no
-// activity (nothing changed) is dropped, so it never shows an Undo.
+// An operation that wrote no activity is dropped, so it never shows an Undo.
 export function withOperation<T>(
   deps: OperationDeps,
   actor: Actor,

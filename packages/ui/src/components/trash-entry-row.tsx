@@ -10,9 +10,7 @@ type Props = {
   icon: IconName;
   // Replaces `icon`, e.g. a project icon in its color.
   leading?: ReactNode;
-  // A text or a link to the read-only item.
   label: ReactNode;
-  // Plain text for the checkbox and the expand button.
   name: string;
   origin?: ReactNode;
   deletedLabel: string;

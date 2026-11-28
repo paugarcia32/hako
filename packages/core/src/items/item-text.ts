@@ -8,13 +8,11 @@ export function countWords(text: string): number {
   return trimmed ? trimmed.split(/\s+/).length : 0;
 }
 
-// A video or a post stays one whatever text it has; only links and articles follow the length.
 export function typeForWords(wordCount: number, current: ItemType): ItemType {
   if (current === "video" || current === "post") return current;
   return wordCount >= minArticleWords ? "article" : "link";
 }
 
-// Stores text as the item's content and indexes it for search, like a fetched article.
 export function storeItemText(
   repos: Repositories,
   itemId: string,

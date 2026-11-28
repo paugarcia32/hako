@@ -6,6 +6,5 @@ export type DescribeContext = {
   row: ActivityRecord;
   repos: Repositories;
   ref: TargetResolver;
-  // The row's own target, resolved.
   target: TargetRef;
 };

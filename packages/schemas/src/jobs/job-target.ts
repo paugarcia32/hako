@@ -7,7 +7,6 @@ export const JobTarget = z.object({
   id: z.string().optional(),
   title: z.string().optional(),
   url: z.string().optional(),
-  // The item only kept its link (its fetch is `limited`).
   limited: z.boolean().optional(),
 });
 export type JobTarget = z.infer<typeof JobTarget>;

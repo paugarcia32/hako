@@ -19,7 +19,6 @@ export type JobsRepository = {
   latestForTarget(type: string, kind: JobTargetKind, id: string): JobRecord | undefined;
   list(query: JobListQuery): JobListPage;
   counts(types: string[]): JobCounts;
-  // Batches with at least one active job, oldest first.
   listActiveBatches(types: string[]): JobBatchRecord[];
   countBatch(batchId: string): JobBatchCounts;
   listFailedIds(types: string[], batchId?: string): string[];
@@ -29,20 +28,13 @@ export type JobsRepository = {
   complete(id: string, now: Date): boolean;
   retry(id: string, runAt: Date, failure: JobFailureRecord, now: Date): boolean;
   fail(id: string, failure: JobFailureRecord, now: Date): boolean;
-  // Puts a failed or cancelled job back in the queue as new; false when it is in another state.
   requeue(id: string, now: Date): boolean;
-  // Queued (not running) jobs only; false otherwise.
   cancel(id: string, now: Date): boolean;
-  // Running jobs only; the runner aborts them. False otherwise.
   requestCancel(id: string, now: Date): boolean;
-  // The ids among `ids` whose cancellation was requested.
   listCancelRequested(ids: string[]): string[];
-  // Ends a running job whose cancellation was requested.
   markCancelled(id: string, now: Date): boolean;
-  // Failed, not yet dismissed jobs only; false otherwise.
   dismiss(id: string, now: Date): boolean;
   dismissFailedWithDedupeKey(dedupeKey: string, now: Date): number;
-  // Jobs whose cancellation was requested end as cancelled instead.
   requeueRunning(now: Date): number;
   listRunning(): JobRecord[];
   deleteDoneBefore(cutoff: Date): number;

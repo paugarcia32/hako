@@ -9,8 +9,7 @@ function quote(text: string): string {
   return `"${text.replaceAll('"', '""')}"`;
 }
 
-// Every term and phrase is quoted, so FTS5 syntax typed by the user (AND, NEAR, *, -, quotes)
-// is searched as plain words.
+// Every term and phrase is quoted so FTS5 syntax typed by the user is searched as plain words.
 export function ftsMatch({ terms, phrases }: SearchText): FtsMatch | undefined {
   const words = terms.filter((t) => searchable.test(t));
   const each = [

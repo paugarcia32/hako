@@ -23,8 +23,6 @@ function highlight(block: HTMLElement) {
   window.setTimeout(() => block.classList.remove(...highlightClasses), highlightMs + 600);
 }
 
-// Scrolls to and briefly highlights the first block of the rendered content holding `passage`.
-// Notes load after the item, so it keeps looking while the content changes.
 export function useFindPassage(root: RefObject<HTMLElement | null>, passage: string | undefined) {
   useEffect(() => {
     const element = root.current;

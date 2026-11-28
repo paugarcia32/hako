@@ -16,7 +16,6 @@ export function resolveTagNames(repos: Repositories, names: string[]): ResolvedT
   };
 }
 
-// Ids for the names, creating the missing tags on the fly as the actor's.
 export function resolveTagIds(op: OperationScope, names: string[]): string[] {
   const { repos, runtime, actor } = op;
   const existing = new Map(repos.tags.findByNames(names).map((t) => [tagNameKey(t.name), t.id]));

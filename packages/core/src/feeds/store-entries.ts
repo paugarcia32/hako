@@ -11,7 +11,6 @@ function normalizedOrUndefined(url: string | undefined): string | undefined {
   try {
     return normalizeUrl(url);
   } catch (err) {
-    // An entry link we can't normalize is still shown; it just can't be matched to an item.
     if (err instanceof AppError) return undefined;
     throw err;
   }
@@ -28,9 +27,7 @@ function toContent(entry: ParsedFeedEntry): FeedEntryContent {
   return content;
 }
 
-// Upserts the entries of a fetched document. Existing entries only get their content and
-// `last_seen_at` refreshed; read state and outcome are never touched. On a feed's first
-// fetch only the most recent entries start unread.
+// Existing entries only get their content and `last_seen_at` refreshed; read state and outcome are never touched.
 export function storeEntries(
   repos: Repositories,
   runtime: RuntimeDeps,

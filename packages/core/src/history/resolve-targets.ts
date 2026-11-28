@@ -64,7 +64,6 @@ const lookups = {
   settings: (_repos, id) => ({ name: id, state: "live" }),
 } satisfies Record<TargetRef["kind"], (repos: Repositories, id: string) => Found | undefined>;
 
-// One lookup per target for a whole response: a page of operations names the same items often.
 export function createTargetResolver(repos: Repositories): PrefetchingTargetResolver {
   const cache = new Map<string, Found | undefined>();
   const resolve = (kind: TargetRef["kind"], id: string, fallbackName?: string): TargetRef => {

@@ -8,7 +8,6 @@ function flatten(outlines: Outline[] | undefined): Outline[] {
   return (outlines ?? []).flatMap((o) => (o.xmlUrl ? [o] : flatten(o.outlines)));
 }
 
-// Folders are ignored: every outline with an xmlUrl becomes one feed.
 export function parseOpml(xml: string): OpmlFeed[] {
   let document: Opml.Document<string>;
   try {

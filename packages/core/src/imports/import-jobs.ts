@@ -3,7 +3,6 @@ import type { JobRequest } from "@hako/jobs";
 export const readImportJobType = "read_import";
 export const runImportJobType = "run_import";
 export const cleanupImportsJobType = "cleanup_imports";
-// Imported items are fetched after everything else.
 export const importFetchPriority = -1;
 
 export function readImportJob(importId: string): JobRequest {

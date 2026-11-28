@@ -56,7 +56,6 @@ export function duplicateReason(
   return undefined;
 }
 
-// The tag both should become: more live items, then confirmed, then older.
 function preferred<T extends DuplicateCandidate>(a: T, b: T): number {
   if (a.itemCount !== b.itemCount) return b.itemCount - a.itemCount;
   if (a.status !== b.status) return a.status === "confirmed" ? -1 : 1;

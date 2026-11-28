@@ -11,14 +11,13 @@ export const Job = z.object({
   status: JobStatus,
   attempts: z.number().int().nonnegative(),
   maxAttempts: z.number().int().positive(),
-  // 1-based place in the queue of due jobs (all types), for queued jobs only.
+  // Only for queued jobs.
   queuePosition: z.number().int().positive().optional(),
   progress: JobProgress.optional(),
   error: JobError.optional(),
   createdAt: z.iso.datetime(),
   startedAt: z.iso.datetime().optional(),
   finishedAt: z.iso.datetime().optional(),
-  // When a retrying job runs again.
   nextRunAt: z.iso.datetime().optional(),
 });
 export type Job = z.infer<typeof Job>;

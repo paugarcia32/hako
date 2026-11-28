@@ -8,14 +8,10 @@ export type NewLink = {
   title?: string;
   description?: string;
   imageUrl?: string;
-  // Already resolved with `resolveTagNames`.
   tagNames: string[];
   projectId?: string;
   sourceFeedId?: string;
-  // Defaults: now, and inbox.
   createdAt?: Date;
   status?: ItemStatus;
-  // `false` keeps it as a link (`fetch_status = skipped`); otherwise extra job fields
-  // (priority, batch) for its fetch.
   fetch: false | Pick<JobRequest, "priority" | "batchId">;
 };

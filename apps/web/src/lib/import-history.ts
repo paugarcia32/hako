@@ -17,8 +17,6 @@ const waitingStatuses: ImportSummary["status"][] = ["reading", "ready"];
 
 const newestFirst = (a: ImportSummary, b: ImportSummary) => b.createdAt.localeCompare(a.createdAt);
 
-// Imports still being prepared belong to the New import tab, and ones dropped before they started
-// left nothing behind, so neither is history.
 export function importHistory(imports: ImportSummary[]): ImportSummary[] {
   return imports
     .filter((entry) => !waitingStatuses.includes(entry.status))
@@ -30,7 +28,6 @@ export function waitingImport(imports: ImportSummary[]): ImportSummary | undefin
   return imports.filter((entry) => waitingStatuses.includes(entry.status)).sort(newestFirst)[0];
 }
 
-// Importing, or done with the fetches of its items still running.
 export function isImportActive(summary: ImportSummary): boolean {
   return (
     summary.status === "running" || (summary.status === "done" && (summary.fetch?.active ?? 0) > 0)

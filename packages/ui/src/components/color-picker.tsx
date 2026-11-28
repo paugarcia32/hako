@@ -10,7 +10,6 @@ type Props = {
   className?: string;
 };
 
-// Arrow keys move between swatches (roving focus from the Radix toggle group).
 export function ColorPicker({ options, value, onValueChange, label, className }: Props) {
   return (
     <ToggleGroup.Root

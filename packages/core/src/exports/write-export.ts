@@ -17,7 +17,6 @@ export type ExportCounts = { itemCount: number; fileCount: number };
 
 const encoder = new TextEncoder();
 
-// HTML and CSV only hold links: a file item goes in with the URL it was saved from, if any.
 function toEntry(store: Store, item: ItemRecord): ExportEntry | undefined {
   const url = item.url ?? item.file?.originUrl;
   if (!url) return undefined;
@@ -151,7 +150,6 @@ async function writeArchive(
     ctx.signal.throwIfAborted();
     const assetId = fileAssets.get(file.path);
     const bytes = assetId ? await deps.assets.readFile(assetId) : undefined;
-    // A file asset swept since the item was listed leaves the item without its file.
     if (bytes) {
       await zip.addFile(file.path, bytes, { compress: file.kind === "md" || file.kind === "txt" });
       copied += 1;

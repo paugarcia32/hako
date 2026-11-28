@@ -10,11 +10,9 @@ export const ExportSummary = z.object({
   id: z.string(),
   format: ExportFormat,
   scope: ExportScope,
-  // Shown in the list; set for a project scope.
   projectName: z.string().optional(),
   status: ExportStatus,
   filename: z.string(),
-  // Set once done.
   bytes: count.optional(),
   itemCount: count.optional(),
   fileCount: count.optional(),

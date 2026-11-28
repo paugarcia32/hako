@@ -30,7 +30,6 @@ export function useOperationStack(): OperationStack {
   return required(useContext(OperationsContext), "OperationsContext");
 }
 
-// The file a drop or paste handed to the Import page, until the page takes it.
 export function useImportIntake(): PendingImportFile {
   return required(useContext(ImportIntakeContext), "ImportIntakeContext");
 }

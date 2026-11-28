@@ -3,7 +3,6 @@ import { PurgeTrashPayload } from "@hako/schemas";
 import type { PurgeTrashHandlerDeps } from "./models/purge-trash-handler-deps.js";
 import { purgeTrashIntervalMs, purgeTrashJob } from "./purge-trash-job.js";
 
-// Self-rescheduling: each run queues the next one a day later (see JobHandler.next).
 export function createPurgeTrashHandler(
   deps: PurgeTrashHandlerDeps,
 ): JobHandler<PurgeTrashPayload> {

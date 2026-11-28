@@ -11,8 +11,6 @@ import type { OcrFileDeps } from "./models/ocr-file-deps.js";
 const skippedCodes = new Set(["pdf_page_timeout", "ocr_timeout"]);
 const isSkipped = (err: unknown) => err instanceof AppError && skippedCodes.has(err.code);
 
-// Reads the text of what has none: the pages of a scanned PDF and images. Pages that already
-// have a text layer keep it.
 export function createOcrFileHandler(deps: OcrFileDeps): JobHandler<OcrFilePayload> {
   const { store } = deps;
 

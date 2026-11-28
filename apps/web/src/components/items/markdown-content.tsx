@@ -4,7 +4,6 @@ import { linkTimestamps, secondsOfTimestampLink } from "../../lib/note-timestamp
 
 type Props = {
   markdown: string;
-  // Smaller text, for notes.
   compact?: boolean;
   // Turns `12:40` style times into buttons that call this.
   onSeek?(seconds: number): void;

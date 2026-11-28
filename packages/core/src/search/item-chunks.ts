@@ -4,7 +4,6 @@ import { transcriptToMarkdown } from "./transcript-markdown.js";
 
 const locateLength = 40;
 
-// Each chunk carries the start of the transcript segment its text begins in.
 function transcriptChunks(transcript: Pick<ItemTranscriptRecord, "segments" | "chapters">) {
   const { markdown, segmentStarts } = transcriptToMarkdown(transcript);
   let cursor = 0;
@@ -22,7 +21,6 @@ function transcriptChunks(transcript: Pick<ItemTranscriptRecord, "segments" | "c
   });
 }
 
-// What search finds of an item: its page text first, then its transcript.
 export function itemChunks(
   contentMd: string | undefined,
   transcript: Pick<ItemTranscriptRecord, "segments" | "chapters"> | undefined,

@@ -3,7 +3,6 @@ import type { MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import type { AppEnv } from "../models/app-env.js";
 
-// Room for the multipart envelope around the file.
 const envelopeBytes = 64 * 1024;
 
 // The limit comes from config (`HAKO_MAX_FILE_MB`), so the middleware is built per request.

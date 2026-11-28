@@ -11,7 +11,6 @@ export const DiscoveredFeed = z.object({
   entryCountPerMonth: z.number().int().nonnegative(),
   lastEntryAt: z.iso.datetime().optional(),
   latest: z.array(DiscoveredFeedEntry),
-  // Set when this feed is already followed.
   existingFeedId: z.string().optional(),
 });
 export type DiscoveredFeed = z.infer<typeof DiscoveredFeed>;

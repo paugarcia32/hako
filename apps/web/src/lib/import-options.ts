@@ -12,7 +12,6 @@ export const defaultImportForm: ImportFormValues = {
   fetch: true,
 };
 
-// With a target project the folders can't become projects too.
 export function effectiveFolders(values: ImportFormValues): ImportOptions["folders"] {
   const targeted = values.projectId !== noImportProject;
   return targeted && values.folders === "projects" ? "tags" : values.folders;

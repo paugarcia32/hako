@@ -4,7 +4,6 @@ import type { FetchErrorFact } from "../models/fetch-error-fact.js";
 import { Icon } from "./icon.js";
 
 type Props = {
-  // `pending` shows what the fetch is doing right now; `limited` is quiet (only the link).
   state?: "failed" | "pending" | "limited";
   title: string;
   explanation?: string;

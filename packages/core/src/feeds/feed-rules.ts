@@ -9,7 +9,6 @@ export function feedDisplayTitle(feed: Pick<FeedRecord, "title" | "customTitle">
   return feed.customTitle ?? feed.title;
 }
 
-// A project destination whose project is gone or in the trash behaves like "feeds".
 export function effectiveDestination(feed: FeedRecord): FeedDestination {
   return feed.destination === "project" && !feed.project ? "feeds" : feed.destination;
 }

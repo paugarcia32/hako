@@ -24,8 +24,6 @@ function flatten(folders: ImportFolder[], parents: string[] = []): Path[] {
   });
 }
 
-// Mirrors the server: `projects` makes the top-level folder a project and the rest tags, `tags`
-// makes every folder of the path a tag, `ignore` keeps none.
 export function importFolderMappings(
   folders: ImportFolder[],
   mode: ImportOptions["folders"],

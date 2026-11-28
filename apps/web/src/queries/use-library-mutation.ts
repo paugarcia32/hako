@@ -5,8 +5,6 @@ import type { OperationToastOptions } from "../models/operation-toast-options.js
 import { invalidateLibrary } from "./library-queries.js";
 import { useOperationToast } from "./use-operation-toast.js";
 
-// With `undoToast`, the operation the server created is shown in a toast with Undo and
-// pushed on the Ctrl/Cmd+Z stack.
 export function useLibraryMutation<TInput, TResult>(
   mutationFn: (input: TInput, mutation: MutationOptions) => Promise<TResult>,
   undoToast?: OperationToastOptions,

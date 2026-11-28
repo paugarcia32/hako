@@ -80,7 +80,6 @@ async function main(): Promise<number> {
     return exitCode.failed;
   }
 
-  // The operator reads the result on the terminal; only problems go to the log.
   const log = createLogger({ ...config, logLevel: "warn" });
   const container = createContainer({ config, log });
   try {

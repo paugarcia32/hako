@@ -24,8 +24,6 @@ export function freeProjectName(repos: Repositories, name: string): string {
   }
 }
 
-// Moves the project into `deletionId` with what the mode says about its live items, among
-// `onlyItems` when given (undo of a restore). Returns how many items it unassigned or trashed.
 export function moveProjectToTrash(
   op: OperationScope,
   project: ProjectRecord,
@@ -56,8 +54,6 @@ export function moveProjectToTrash(
   return itemIds.length;
 }
 
-// Brings back the project of a deletion at its old position (clamped to the end), renamed
-// when its name was taken since, with the items its deletion took or unassigned.
 export function restoreProjectDeletion(
   op: OperationScope,
   enqueue: EnqueueJob,

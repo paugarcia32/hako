@@ -20,14 +20,12 @@ const pageSize = 50;
 const listedTargets = 3;
 const dayMs = 24 * 60 * 60 * 1000;
 const periodDays = { "1d": 1, "7d": 7, "30d": 30 } as const;
-// Rows that name no single thing: the trash, a setting, the order of a list.
 const unlistedTargets = new Set(["trash", "settings"]);
 
 function targetKindOf(row: ActivityRecord): TargetRef["kind"] | undefined {
   return targetKinds.find((kind) => kind === row.targetKind);
 }
 
-// The name kept in the row for when its target is gone (deleted tags, views, feeds…).
 function fallbackName(row: ActivityRecord): string | undefined {
   const { name, title } = row.data;
   if (typeof name === "string") return name;
@@ -204,7 +202,6 @@ export function createHistoryService(deps: HistoryServiceDeps): HistoryService {
           undo.undo(actor, operation.id);
           undone.push(operation.id);
         } catch (error) {
-          // One change that can't be undone leaves the rest of the session to undo.
           if (!(error instanceof AppError)) throw error;
           skipped.push({
             id: operation.id,

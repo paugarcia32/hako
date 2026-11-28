@@ -10,7 +10,6 @@ export function termMatches(term: string): SQL {
       WHERE chunks_fts MATCH ${term}`;
 }
 
-// Undefined when the text has nothing searchable: no item can match it.
 export function textMatchConditions(text: SearchText): SQL[] | undefined {
   return ftsMatch(text)?.each.map((term) => sql`${items.id} IN (${termMatches(term)})`);
 }

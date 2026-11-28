@@ -9,7 +9,6 @@ export const OperationDetail = z.object({
   agent: AgentSummary,
   operation: AgentOperation,
   changes: z.array(OperationChange),
-  // The agent's previous and next operations, across sessions.
   olderId: z.string().optional(),
   newerId: z.string().optional(),
   // Conflicts are only known when undoing.

@@ -33,8 +33,7 @@ export function ImportSettingsPage() {
     intake.clear();
   }, [intake, pickFile]);
 
-  // On document, so it runs after the drop zone and before the shell's window listener, which
-  // would otherwise take a .txt as a new item.
+  // On document: runs after the drop zone and before the shell window listener, which would take a .txt as an item.
   useEffect(() => {
     const onDrop = (event: DragEvent) => {
       if (event.defaultPrevented) return;

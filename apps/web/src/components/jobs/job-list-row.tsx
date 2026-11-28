@@ -16,7 +16,6 @@ type Props = {
   running: number;
   now: Date;
   actions: ReturnType<typeof useJobActions>;
-  // The jobs page offers Cancel on queued jobs and expandable details; the panel keeps to failures.
   canCancel?: boolean;
   details?: { expanded: boolean; onToggle(): void; content: ReactNode };
 };

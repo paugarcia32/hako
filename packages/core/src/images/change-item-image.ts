@@ -3,7 +3,7 @@ import { recordActivity } from "../activity/record-activity.js";
 import type { OperationScope } from "../operations/models/operation-scope.js";
 import type { ItemImageChangedData } from "../undo/models/item-image-changed-data.js";
 
-// The user's choice of image (another one or none): marked edited so a refetch keeps it.
+// Marked edited so a refetch keeps the user's choice.
 export function changeItemImage(
   op: OperationScope,
   item: ItemRecord,

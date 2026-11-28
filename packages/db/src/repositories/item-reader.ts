@@ -155,7 +155,6 @@ export function createItemReader(db: DbExecutor) {
       .where(inArray(assets.id, assetIds))
       .all();
     for (const { id, width, height, originUrl } of rows) {
-      // Never null for an image asset (see `assets_image_size_check`).
       if (width === null || height === null) continue;
       const image: ItemImage = { id, width, height };
       if (originUrl !== null) image.originUrl = originUrl;

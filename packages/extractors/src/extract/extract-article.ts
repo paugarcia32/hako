@@ -17,8 +17,7 @@ function absoluteHttpUrl(value: string | undefined, base: string): string | unde
 }
 
 export const extractArticle: ExtractArticle = async (html, url) => {
-  // useAsync off: some Defuddle extractors call third-party APIs, and fetchPage must stay
-  // the only code that touches the network.
+  // useAsync off: some Defuddle extractors call third-party APIs, and fetchPage must be the only code that touches the network.
   const result = await Defuddle(parseDocument(html, url), url, {
     markdown: true,
     useAsync: false,

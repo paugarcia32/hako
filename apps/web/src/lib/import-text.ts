@@ -56,7 +56,6 @@ const csvProfileTitles: Record<CsvProfile, string> = {
   readwise: "Readwise Reader",
 };
 
-// The name of an import in the history: where its file came from.
 export function importTitle({
   format,
   csvProfile,
@@ -85,7 +84,6 @@ export function importFailureText(code: string | undefined): string {
   return (code && importErrorText(code)) ?? readFailed;
 }
 
-// Why an entry was left out or failed: its own codes first, then the fetch errors of jobs.
 export function entryReasonText(code: string | undefined): string {
   if (!code) return "No reason given";
   return entryReasonTexts[code] ?? jobErrorText({ code }).line;
@@ -112,7 +110,6 @@ export function droppedText(dropped: ImportDetail["dropped"]): string | undefine
   return `${parts.join(" · ")} — Hako has no place for them yet`;
 }
 
-// Merge also touches the items already in Hako; the ones in the trash are restored either way.
 export function importItemCount(
   counts: ImportPreviewCounts,
   duplicates: ImportOptions["duplicates"],

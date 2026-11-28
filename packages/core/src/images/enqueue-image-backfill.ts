@@ -3,8 +3,7 @@ import type { ImageDeps } from "./models/image-deps.js";
 
 export const imagesBackfilledKey = "images.backfilledAt";
 
-// Once: items saved before Hako stored images get their fetched image downloaded. Marked done
-// right away, so images that can't be stored aren't retried at every start.
+// Marked done right away, so images that can't be stored aren't retried at every start.
 export function enqueueImageBackfill({
   store,
   enqueue,

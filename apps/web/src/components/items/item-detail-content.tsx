@@ -70,7 +70,6 @@ export function ItemDetailContent({ item, onDeleted }: Props) {
     (markdown: string, mutation) => hako.items.setContent(item.id, markdown, mutation),
     {},
   );
-  // Not undoable (the fetch replaces the values), so a plain toast instead of Undo.
   const resetFields = useLibraryMutation((fields: EditableField[], mutation) =>
     hako.items.resetFields(item.id, fields, mutation),
   );
@@ -124,7 +123,6 @@ export function ItemDetailContent({ item, onDeleted }: Props) {
     retry.mutate(undefined, { onError: showError });
   }
 
-  // The file is served by Hako with its own name; a download keeps that name.
   function downloadFile() {
     const link = document.createElement("a");
     link.href = hako.items.fileUrl(item.id);

@@ -3,8 +3,7 @@ import { maxImageBytes, processImage } from "@hako/extractors";
 import type { ImageDeps } from "./models/image-deps.js";
 import type { ImageOrigin } from "./models/image-origin.js";
 
-// Checks and resizes the image and writes its files. The caller inserts the row: files without
-// a row (a failed transaction) are swept later.
+// The caller inserts the row: files without a row (a failed transaction) are swept later.
 export async function writeImageAsset(
   deps: Pick<ImageDeps, "assets" | "newId" | "now">,
   bytes: Uint8Array,

@@ -7,7 +7,6 @@ import { ImportCard, ImportCardHeader } from "./import-card.js";
 
 type Props = { summary: ImportSummary; highlighted: boolean };
 
-// An import that is being read, waits for its start, failed or was cancelled.
 export function OtherImportCard({ summary, highlighted }: Props) {
   const actions = useImportActions(summary.id);
   const waiting = summary.status === "reading" || summary.status === "ready";

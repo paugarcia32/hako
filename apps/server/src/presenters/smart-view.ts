@@ -6,7 +6,6 @@ export function toSmartView(view: SmartViewDetails): SmartView {
     id: view.id,
     name: view.name,
     query: view.query,
-    // Stored as text; a value no longer in the enums falls back to the defaults.
     icon: SmartViewIcon.catch("filter").parse(view.icon),
     color: SmartViewColor.catch("neutral").parse(view.color),
     layout: view.layout,

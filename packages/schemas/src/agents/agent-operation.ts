@@ -10,7 +10,6 @@ export const AgentOperation = z.object({
   createdAt: z.iso.datetime(),
   undoneAt: z.iso.datetime().optional(),
   session: AgentSession,
-  // The first few things it changed; `targetCount` counts them all.
   targets: z.array(TargetRef),
   targetCount: z.number().int().nonnegative(),
 });

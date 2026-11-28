@@ -17,7 +17,6 @@ export const jobsSummaryQuery = queryOptions({
   refetchOnWindowFocus: true,
 });
 
-// Polled only while something that shows it (the panel, the jobs page) is mounted.
 export function jobListQuery(status: JobListStatus, type?: string) {
   return queryOptions({
     queryKey: ["jobs", "list", status, type ?? "all"],

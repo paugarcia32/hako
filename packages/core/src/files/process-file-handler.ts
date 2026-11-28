@@ -9,8 +9,6 @@ import { indexFileText } from "./index-file-text.js";
 import type { ExtractedFileText } from "./models/extracted-file-text.js";
 import type { FileDeps } from "./models/file-deps.js";
 
-// Reads a file item's text: a PDF's text layer per page, Markdown and plain text whole. The text
-// is kept (`file_text`) and chunked from there. Pages or images without text are queued for OCR.
 export function createProcessFileHandler(deps: FileDeps): JobHandler<ProcessFilePayload> {
   const { store } = deps;
 

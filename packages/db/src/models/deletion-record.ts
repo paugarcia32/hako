@@ -5,7 +5,6 @@ export type DeletionRecord = {
   kind: DeletionKind;
   actor: string;
   operationId: string;
-  // Set for a project deletion.
   projectId?: string;
   createdAt: Date;
 };

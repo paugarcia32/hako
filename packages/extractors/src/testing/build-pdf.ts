@@ -4,7 +4,6 @@ export type FixturePage =
   | { text: string }
   | { image: { width: number; height: number; rgb: Uint8Array } };
 
-// A small PDF for tests: text pages use Helvetica, image pages embed raw RGB pixels (a scan).
 export function buildPdf(pages: FixturePage[], title?: string): Uint8Array<ArrayBuffer> {
   const objects: Buffer[] = [];
   const add = (body: string | Buffer): number => {
@@ -35,7 +34,6 @@ export function buildPdf(pages: FixturePage[], title?: string): Uint8Array<Array
         ]),
       );
       resources += ` /XObject << /Im1 ${image} 0 R >>`;
-      // Full page width, aspect ratio kept, centred vertically.
       const drawnHeight = (612 * height) / width;
       content = `q 612 0 0 ${drawnHeight.toFixed(2)} 0 ${((792 - drawnHeight) / 2).toFixed(2)} cm /Im1 Do Q`;
     }

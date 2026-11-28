@@ -11,9 +11,7 @@ function decoderFor(label: string | undefined): TextDecoder {
   if (label) {
     try {
       return new TextDecoder(label);
-    } catch {
-      // Unknown charset label: fall back to UTF-8 like browsers do.
-    }
+    } catch {}
   }
   return new TextDecoder("utf-8");
 }

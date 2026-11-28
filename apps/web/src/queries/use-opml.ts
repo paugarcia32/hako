@@ -12,7 +12,6 @@ export function importSummary({ added, existing, invalid }: OpmlImportResult): s
   return parts.join(" · ");
 }
 
-// Export downloads a file; import opens a file picker and reports what it added.
 export function useOpml() {
   const toast = useToast();
   const input = useRef<HTMLInputElement>(null);

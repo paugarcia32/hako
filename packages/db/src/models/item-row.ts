@@ -6,15 +6,12 @@ import type { TitleSource } from "./title-source.js";
 
 export type ItemRow = {
   id: string;
-  // Absent for file items.
   url?: string;
   urlNormalized?: string;
   title: string;
   titleSource: TitleSource;
-  // Defaults to none on insert.
   editedFields?: EditableField[];
   description?: string;
-  // The image a page (or an imported file) points at; stored by the image job.
   imageUrl?: string;
   type: ItemType;
   status: ItemStatus;

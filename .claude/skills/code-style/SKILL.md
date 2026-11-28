@@ -48,7 +48,16 @@ Every named `type` or `interface` is declared in a models folder and imported fr
 ## Comments
 
 - **None by default.** Clear names, small functions and types say _what_ the code does.
-- Allowed:
-  - a non-obvious **why** (a workaround, a constraint, a surprising decision): one short line;
-  - `TODO(<topic>)` for work deferred to another plan.
-- Not allowed: JSDoc that repeats the name, commented-out code, section banners, narrating what the next line does.
+- Allowed, one short line each:
+  - a **why** without which someone would "simplify" the code and break it: a planner trick (unary `+`, a literal for a partial index, GLOB not LIKE), an order that matters, a deliberate exception to an obvious rule, a security constraint;
+  - a **contract** the caller can't see from the signature and would get wrong ("runs in the transaction that fails the job");
+  - what the name can't say: an example of the output or input (`// "today, 11:36", "yesterday, 11:36", "Nov 12, 11:36".`), the shape of a map (`// guid → entry id`), what a value means (`// "user" or "apiKey:<id>"`);
+  - in `schemas`, a field's presence condition a client would get wrong ("only while `fetchStatus` is `pending`");
+  - `TODO(<topic>)` for work deferred to another plan, and tool directives (`biome-ignore`, `@ts-expect-error`).
+- Not allowed:
+  - restating the name or type, or narrating what the next lines do;
+  - "absent for X" on an optional field when X is obvious from its name;
+  - history and measurements ("used to", "took 40 ms"): they go in `docs/decisions.md`;
+  - multi-line explanations: rationale goes in `docs/`, the code keeps at most one line;
+  - JSDoc that repeats the signature, commented-out code, section banners.
+- Before finishing a change, read the added `//` lines in the diff and delete each one the names or the docs already explain.

@@ -9,7 +9,6 @@ import type { NoteSetData } from "../undo/models/note-set-data.js";
 import type { NoteChange } from "./models/note-change.js";
 import { indexNote, putUserNote } from "./note-text.js";
 
-// Says what happened, or undefined when the note already had this text.
 export function setUserNote(
   op: OperationScope,
   item: ItemRecord,
@@ -73,8 +72,6 @@ export function deleteNote(op: OperationScope, item: ItemRecord, note: NoteRecor
   recordActivity(op, { action: "item.note_deleted", targetKind: "item", targetId: item.id, data });
 }
 
-// A note given when saving: the user's goes to their note (after what is there), an agent's
-// becomes a new agent note. Other actors (feeds) don't write notes.
 export function attachNote(op: OperationScope, item: ItemRecord, bodyMd: string): void {
   if (op.actor.kind === "user") {
     const current = op.repos.notes.findUserNote(item.id)?.bodyMd;

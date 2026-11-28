@@ -16,7 +16,6 @@ const noApi: FetchApi = async (input) => {
   throw new Error(`Tests do not use the network (tried to fetch ${String(input)})`);
 };
 
-// The item fetcher over a fake page: no site adapters, no JSON APIs.
 export function pageItemFetcher(
   fetchPage: FetchPage,
   extractArticle: ExtractArticle = realExtractArticle,

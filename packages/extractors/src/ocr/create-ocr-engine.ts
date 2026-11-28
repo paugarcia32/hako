@@ -7,8 +7,7 @@ import { ocrTimeout } from "./ocr-errors.js";
 // Language data ships with the package (see `tessdata/`): the engine never downloads anything.
 export const tessdataDir = fileURLToPath(new URL("../../tessdata", import.meta.url));
 
-// The worker starts on first use and is kept for the process; `close` stops it. Calls are queued,
-// so a timeout measures only its own work and restarting the worker cuts no other call short.
+// Calls are queued, so a timeout measures only its own call.
 export function createOcrEngine({
   langs,
   dataDir = tessdataDir,

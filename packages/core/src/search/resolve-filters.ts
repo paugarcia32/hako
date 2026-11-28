@@ -29,8 +29,7 @@ function resolveSources(repos: Repositories, values: string[]): SourceMatch[] {
   return sources;
 }
 
-// Values that name nothing are dropped: a positive filter left empty matches nothing ("none"),
-// a negated one excludes nothing (undefined).
+// Names that resolve to nothing are dropped: an empty positive filter matches nothing, a negated one excludes nothing.
 function resolveFilter(repos: Repositories, filter: QueryFilter): ItemFilter | "none" | undefined {
   const { negated } = filter;
   const orNone = <T extends ItemFilter>(found: unknown[], resolved: T) =>
@@ -63,7 +62,6 @@ function resolveFilter(repos: Repositories, filter: QueryFilter): ItemFilter | "
   }
 }
 
-// Returns undefined when a filter can match nothing (it only names unknown tags, projects…).
 export function resolveFilters(
   repos: Repositories,
   filters: QueryFilter[],

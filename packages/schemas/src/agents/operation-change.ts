@@ -26,14 +26,12 @@ export const OperationChange = z.discriminatedUnion("kind", [
     kind: z.literal("note"),
     target: TargetRef,
     action: z.enum(noteActions),
-    // Absent when the note is gone and its text was not kept.
     text: z.string().optional(),
     previous: z.string().optional(),
   }),
   z.object({
     kind: z.literal("image"),
     target: TargetRef,
-    // Asset ids, only while the image is still stored.
     from: z.string().optional(),
     to: z.string().optional(),
   }),

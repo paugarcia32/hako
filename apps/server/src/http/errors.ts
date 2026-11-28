@@ -32,7 +32,6 @@ export const onError: ErrorHandler<AppEnv> = (err, c) => {
   if (err instanceof AppError) {
     const status = statusFor(err);
     const fields = { code: err.code, status, details: err.details };
-    // Expected errors are logged without a stack; a failing dependency (5xx) deserves a warning.
     if (status >= 500) c.var.log.warn(fields, "request failed");
     else c.var.log.info(fields, "request rejected");
     return c.json(errorBody(c, err.code, err.message, err.details), status);

@@ -38,7 +38,6 @@ const clearedProgress = { progressStep: null, progressDone: null, progressTotal:
 const isRetrying = sql`(${jobs.status} = 'queued' and ${jobs.attempts} > 0 and ${jobs.errorCode} is not null)`;
 const maxQueuePosition = 1000;
 const finishedOrder = sql`coalesce(${jobs.finishedAt}, ${jobs.updatedAt})`;
-// The order the runner claims due jobs in, whatever their type.
 const claimOrder = [desc(jobs.priority), asc(jobs.runAt), asc(jobs.createdAt), asc(jobs.id)];
 const activeRank = sql<number>`case when ${jobs.status} = 'running' then 0 else 1 end`;
 
@@ -236,8 +235,7 @@ export function createJobsRepository(db: DbExecutor): JobsRepository {
         conditions.push(eq(jobs.targetKind, query.target.kind), eq(jobs.targetId, query.target.id));
       }
       if (query.batchId) conditions.push(eq(jobs.batchId, query.batchId));
-      // Running and done batched jobs are one row of their own (`listActiveBatches`) until asked
-      // for; failed ones are listed, since each is an item to retry and the summary counts them.
+      // Running and done batched jobs are one row (`listActiveBatches`) until asked for; failed ones are listed.
       else if (!query.target && query.group !== "failed") conditions.push(isNull(jobs.batchId));
       if (query.cursor) conditions.push(cursorCondition(query, query.cursor));
       const order =

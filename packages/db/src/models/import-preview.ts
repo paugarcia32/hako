@@ -1,6 +1,5 @@
 import type { ImportFolderCount } from "./import-folder-count.js";
 
-// Worked out once when the file is read, so the preview never scans the entries again.
 export type ImportPreview = {
   counts: {
     total: number;

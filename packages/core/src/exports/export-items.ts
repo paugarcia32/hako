@@ -14,7 +14,6 @@ function filterOf(scope: ExportScopeRecord): ItemListFilter {
   }
 }
 
-// The scope's live items, newest first, one page at a time (the trash is never listed).
 export async function* exportItems(
   items: ItemService,
   scope: ExportScopeRecord,

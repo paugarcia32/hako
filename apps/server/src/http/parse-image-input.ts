@@ -4,7 +4,6 @@ import { SetItemImageUrlInput } from "@hako/schemas";
 import type { Context } from "hono";
 import { parseJson } from "./parse-json.js";
 
-// A multipart upload (`file` field) or JSON `{ url }`.
 export async function parseImageInput(c: Context): Promise<ImageInput> {
   if (c.req.header("content-type")?.startsWith("multipart/form-data")) {
     const { file } = await c.req.parseBody();

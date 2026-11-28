@@ -24,7 +24,6 @@ export const imports = sqliteTable(
     createdBy: text("created_by").notNull(),
     options: text("options", { mode: "json" }).$type<ImportOptionsRecord>(),
     preview: text("preview", { mode: "json" }).$type<ImportPreview>(),
-    // The one operation the import's changes are recorded in.
     operationId: text("operation_id").references(() => operations.id, { onDelete: "set null" }),
     errorCode: text("error_code"),
     createdAt: timestamp("created_at").notNull(),

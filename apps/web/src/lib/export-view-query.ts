@@ -1,4 +1,3 @@
-// The search of the current view, when there is one: the search page and a smart view.
 export function exportViewQuery(
   pathname: string,
   searchText: string | undefined,

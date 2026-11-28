@@ -44,8 +44,6 @@ function toAgentRecord(row: AgentOperationRow): AgentOperationRecord {
   return record;
 }
 
-// An operation starts a session when the actor's previous one is more than the gap older; the
-// session is named after its first operation.
 function sessionIdsOf(gapMs: number): SQL {
   return sql`SELECT id, first_value(id) OVER (PARTITION BY actor, session_no ORDER BY created_at, id) AS session_id
     FROM (

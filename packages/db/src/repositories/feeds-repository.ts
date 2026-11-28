@@ -62,7 +62,6 @@ function toRecord({ feed, projectName, projectColor, projectIcon }: FeedSelectRo
   return record;
 }
 
-// Optional keys present with `undefined` clear the column.
 function toColumns(patch: FeedPatch): Partial<typeof feeds.$inferInsert> {
   const columns: Partial<typeof feeds.$inferInsert> = {};
   for (const [key, value] of Object.entries(patch)) {

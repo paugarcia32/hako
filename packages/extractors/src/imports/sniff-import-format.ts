@@ -23,7 +23,6 @@ function sniffPinboard(text: string): ImportSniff | undefined {
   try {
     return PinboardExport.safeParse(JSON.parse(text)).success ? { format: "pinboard" } : undefined;
   } catch {
-    // Text that is not JSON is not a Pinboard export; the other formats get their turn.
     return undefined;
   }
 }
@@ -39,7 +38,6 @@ function sniffCsv(text: string): ImportSniff | undefined {
   try {
     header = readCsvHeader(text);
   } catch {
-    // A header csv-parse cannot read means this is not a CSV file.
     return undefined;
   }
   const profile = header ? detectCsvProfile(header) : undefined;

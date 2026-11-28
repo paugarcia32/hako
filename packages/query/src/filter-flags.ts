@@ -1,6 +1,5 @@
 import type { FlagFilterKind } from "./models/flag-filter-kind.js";
 
-// Filters written as a fixed `key:value` term, with no values of their own.
 export const flagFilters = {
   failed: { key: "is", value: "failed" },
   limited: { key: "is", value: "limited" },

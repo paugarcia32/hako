@@ -1,6 +1,5 @@
 import { z } from "zod";
 
-// `retrying` is a queued job that already failed at least once and will run again.
 export const jobStatuses = [
   "queued",
   "running",

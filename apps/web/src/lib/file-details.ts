@@ -10,7 +10,6 @@ const kindLabels: Record<FileKind, string> = {
   txt: "Text",
 };
 
-// What a file item shows where a link shows its site: its kind, and its pages for a PDF.
 export function fileDetails(item: ItemSummary): string | undefined {
   if (!item.file) return undefined;
   const label = kindLabels[item.file.kind];

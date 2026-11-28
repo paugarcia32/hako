@@ -85,12 +85,11 @@ const oneOf =
   (mime) =>
     mime === undefined || types.has(mime);
 
-// Files a saved URL may serve: their content is checked again by `sniffFileKind`. SVG is refused:
-// it can carry scripts.
+// Files a saved URL may serve; their content is checked again by `sniffFileKind`.
 const isSavableFile: AcceptsType = (mime) =>
   mime !== undefined && !htmlTypes.has(mime) && mime !== "image/svg+xml";
 
-// SVG is refused: it can carry scripts. A response without a type is no image either.
+// SVG is refused: it can carry scripts.
 const isRasterImage: AcceptsType = (mime) =>
   mime?.startsWith("image/") === true && mime !== "image/svg+xml";
 
@@ -233,7 +232,6 @@ export function createPageFetcher(options: PageFetcherOptions): FetchPage {
   };
 }
 
-// For public JSON APIs (oEmbed, site APIs): same guard, timeout and size limit as pages.
 export function createJsonFetcher(options: PageFetcherOptions): FetchJson {
   const { fetchText } = createFetcher(options);
   return async (input) => {
@@ -259,7 +257,6 @@ export function createJsonFetcher(options: PageFetcherOptions): FetchJson {
   };
 }
 
-// Accepts feeds and HTML pages (discovery reads both) and sends conditional request headers.
 export function createFeedFetcher(options: PageFetcherOptions): FetchFeed {
   const { fetchText } = createFetcher(options);
   return async (input, conditional = {}) => {
@@ -274,7 +271,6 @@ export function createFeedFetcher(options: PageFetcherOptions): FetchFeed {
   };
 }
 
-// Item images: same guard and timeout as pages, their own size limit, raster images only.
 export function createImageFetcher(options: PageFetcherOptions): FetchImage {
   const { fetchBytes } = createFetcher(options);
   return async (input) => {
@@ -292,8 +288,6 @@ export function createImageFetcher(options: PageFetcherOptions): FetchImage {
 
 const echoedHeaders = ["content-type", "location"];
 
-// A `fetch` for libraries that make their own API calls (Defuddle's YouTube extractor): same
-// guard, timeout and size limit as pages. GET follows redirects; POST returns the redirect as is.
 export function createGuardedFetch(options: PageFetcherOptions): FetchApi {
   const resolveHost = options.resolveHost ?? resolveWithDns;
   const transport =

@@ -16,7 +16,6 @@ export function useSavedItemFeedback() {
     lastOperation.current = operation;
   }, []);
 
-  // A new item (or one restored from trash) gets a toast with Undo; an existing one is opened.
   const afterSave = useCallback(
     (itemId: string, created: boolean, restoredFromTrash: boolean) => {
       if (!created && !restoredFromTrash) {

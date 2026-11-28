@@ -14,16 +14,12 @@ export type FeedEntriesRepository = {
   list(query: FeedEntryListQuery): FeedEntryPage;
   insert(rows: FeedEntryRow[]): void;
   updateContent(id: string, content: FeedEntryContent, seenAt: Date): void;
-  // After a 304: entries of the last document are still in the feed.
   markSeenSince(feedId: string, since: Date, seenAt: Date): void;
   states(ids: string[]): FeedEntryState[];
   restoreStates(states: FeedEntryState[]): void;
-  // Ids whose read state changed.
   setRead(ids: string[], readAt: Date | undefined): string[];
-  // Unread entries without an outcome fetched up to `before`; returns their ids.
   markAllRead(feedId: string | undefined, before: Date, readAt: Date): string[];
   setOutcome(ids: string[], outcome: FeedEntryOutcome, at: Date, itemId?: string): void;
-  // Saved entries whose item was purged go back to having no outcome.
   resetForItems(itemIds: string[]): void;
   purgeOld(cutoff: Date): number;
   countUnread(): number;

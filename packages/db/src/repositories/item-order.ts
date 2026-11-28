@@ -78,7 +78,6 @@ function rowAfter(columns: SortColumn[], cursor: ItemCursor): SQL {
   return columns[0]?.dir === "asc" ? sql`(${row}) > (${values})` : sql`(${row}) < (${values})`;
 }
 
-// Rows strictly after the cursor in the order given by the columns.
 export function afterCursor(columns: SortColumn[], cursor: ItemCursor): SQL | undefined {
   if (columns.length === 0 || cursor.length !== columns.length) return undefined;
   const [column, ...rest] = columns;

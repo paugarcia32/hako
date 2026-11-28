@@ -4,8 +4,7 @@ import type { SessionSummary } from "@hako/schemas";
 import type { Auth } from "../models/auth.js";
 import type { SessionManager } from "../models/session-manager.js";
 
-// Better Auth's own list-sessions endpoint returns the tokens and refuses sessions older than a
-// day, so Hako reads them server-side and never lets a token leave this module.
+// Better Auth's list-sessions endpoint returns the tokens and refuses sessions older than a day, so Hako reads them server-side and no token leaves this module.
 export function createSessionManager(auth: Auth): SessionManager {
   async function sessionsOf(headers: Headers) {
     const current = await auth.api.getSession({ headers });

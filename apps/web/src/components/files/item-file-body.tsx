@@ -5,15 +5,12 @@ import { lazy, Suspense } from "react";
 import { hako } from "../../lib/hako-client.js";
 import { MarkdownContent } from "../items/markdown-content.js";
 
-// The PDF viewer is only loaded for items that are PDFs.
 const PdfViewer = lazy(() =>
   import("./pdf-viewer.js").then((module) => ({ default: module.PdfViewer })),
 );
 
 type Props = { item: ItemDetail };
 
-// The original file of a file item, shown as it is: a PDF in the viewer, an image at full width,
-// Markdown rendered, plain text as written.
 export function ItemFileBody({ item }: Props) {
   const file = item.file;
   if (!file) return null;

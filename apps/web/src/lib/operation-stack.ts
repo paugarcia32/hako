@@ -2,7 +2,6 @@ import type { Operation } from "@hako/schemas";
 
 const maxOperations = 20;
 
-// The Ctrl/Cmd+Z history of this tab: in memory only, gone after a reload.
 export function createOperationStack() {
   let operations: Operation[] = [];
 

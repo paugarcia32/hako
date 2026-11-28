@@ -6,7 +6,6 @@ type Props = {
   onUseFetched(): void;
 };
 
-// Shown next to a field the user wrote by hand; a refetch leaves it alone.
 export function EditedMark({ field, onUseFetched }: Props) {
   return (
     <Menu

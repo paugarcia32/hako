@@ -5,7 +5,6 @@ import { afterEach, describe, expect, it } from "vitest";
 import { closeDb, migrationsFolder, openDb, runMigrations } from "./open-db.js";
 import { migrationsUpTo } from "./testing/migrations-up-to.js";
 
-// The 0015 migration rebuilds `items`: rows, children, FTS triggers and constraints must survive.
 const fileUpload = "0015_file_upload";
 let cleanup: Array<() => void> = [];
 
@@ -22,8 +21,6 @@ function migrationsUpTo14(): string {
   const journal = JSON.parse(readFileSync(journalPath, "utf8")) as {
     entries: Array<{ tag: string }>;
   };
-  // The migrator only runs migrations newer than the last applied one: 0015 and every later one
-  // go, so the full run afterwards applies them in order.
   const from = journal.entries.findIndex((entry) => entry.tag === fileUpload);
   for (const entry of journal.entries.slice(from)) rmSync(join(dir, `${entry.tag}.sql`));
   journal.entries = journal.entries.slice(0, from);

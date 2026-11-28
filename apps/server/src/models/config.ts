@@ -14,10 +14,7 @@ export type Config = {
   authSecret?: string | undefined;
   jobConcurrency: number;
   fetchAllowPrivate: boolean;
-  // Uploads (files and images) over this are refused.
   maxFileBytes: number;
-  // Languages for OCR, as Tesseract codes (`eng`, `spa`).
   ocrLangs: string[];
-  // Scanned pages read per file; the rest keep only their text layer.
   ocrMaxPages: number;
 };

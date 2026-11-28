@@ -1,7 +1,6 @@
 import type { HakoApp } from "../models/app-env.js";
 import { testBaseUrl } from "./auth-helpers.js";
 
-// `credential` is a session cookie or an API key (`hako_…`).
 export function apiClient(app: HakoApp, credential: string) {
   const auth: Record<string, string> = credential.startsWith("hako_")
     ? { Authorization: `Bearer ${credential}` }

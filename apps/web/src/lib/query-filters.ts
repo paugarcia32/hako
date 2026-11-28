@@ -33,7 +33,6 @@ function draftAsFilter({ kind, values, negated }: FilterDraft): QueryFilter {
   }
 }
 
-// Goes through the parser so a draft gets the same rules as typed text (empty values drop it).
 export function fromDraft(draft: FilterDraft): QueryFilter | undefined {
   const query = serializeQuery({
     text: { terms: [], phrases: [] },

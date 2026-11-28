@@ -5,7 +5,6 @@ export function fetchErrorMessage(code: string | undefined): string {
   return code ? jobErrorText({ code }).line : "The page could not be fetched.";
 }
 
-// The short reason shown next to an item's fetch state in lists.
 export function fetchReason(item: ItemSummary): string | undefined {
   if (item.fetchStatus === "failed") {
     return item.fetchFailure

@@ -7,7 +7,6 @@ function invalidPassword() {
   return new APIError("BAD_REQUEST", { code: "INVALID_PASSWORD", message: "Invalid password" });
 }
 
-// Better Auth changes an unverified email without asking for the password; Hako always asks.
 export const requirePasswordForEmailChange = createAuthMiddleware(async (ctx) => {
   if (ctx.path !== "/change-email") return;
   const body = CurrentPassword.safeParse(ctx.body);

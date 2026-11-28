@@ -7,7 +7,6 @@ import type { OperationScope } from "../operations/models/operation-scope.js";
 import { toStatesData } from "./entry-states.js";
 import type { EntrySaveResult } from "./models/entry-save-result.js";
 
-// Saves each entry through the item create path and links the entry to the item.
 export function saveEntries(
   op: OperationScope,
   enqueue: EnqueueJob,

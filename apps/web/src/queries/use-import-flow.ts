@@ -9,8 +9,6 @@ import type { ImportFormValues } from "../models/import-form-values.js";
 import type { ImportSourceId } from "../models/import-source.js";
 import { importQuery } from "./import-queries.js";
 
-// The import being prepared on the New import tab: upload, preview, options, start. It lives in
-// the page so it survives a visit to the History tab.
 export function useImportFlow() {
   const toast = useToast();
   const queryClient = useQueryClient();
@@ -64,12 +62,10 @@ export function useImportFlow() {
     upload.mutate(chosen, { onSuccess: (created) => setImportId(created.id) });
   }
 
-  // An import uploaded earlier and never started, e.g. before a reload.
   function resume(id: string) {
     setImportId(id);
   }
 
-  // The import moved on to the History tab: nothing is left to cancel.
   function clear() {
     setFile(undefined);
     setImportId(undefined);

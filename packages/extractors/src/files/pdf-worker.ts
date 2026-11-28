@@ -6,12 +6,10 @@ import type { PdfWorkerRequest } from "../models/pdf-worker-request.js";
 import type { PdfWorkerResponse } from "../models/pdf-worker-response.js";
 import type { PdfWorkerResult } from "../models/pdf-worker-result.js";
 
-// Only type imports from this repo: the file also runs as plain `.ts` under Node's type stripping
-// (tests), where a relative `.js` import would not resolve.
+// Only type imports from this repo: the file also runs as plain `.ts` under Node's type stripping, where a relative `.js` import would not resolve.
 const pointsPerInch = 72;
 
-// A PDF is data, not a program: no font loading, no system fonts. (pdf.js 6 has no `eval` path
-// left, so there is no `isEvalSupported` to turn off.)
+// A PDF is data, not a program: no font loading, no system fonts.
 const safeOptions = {
   disableFontFace: true,
   useSystemFonts: false,
@@ -105,7 +103,6 @@ async function render(current: Doc, number: number, dpi: number): Promise<Uint8A
 
 type TextItem = { str?: string; hasEOL?: boolean };
 
-// Text items are fragments; a line break in the PDF is marked by `hasEOL`.
 function joinText(items: unknown[]): string {
   let text = "";
   for (const item of items as TextItem[]) {

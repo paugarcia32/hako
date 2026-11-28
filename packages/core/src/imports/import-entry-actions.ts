@@ -45,7 +45,6 @@ function mergeInto(
   if (note && op.repos.notes.listForItem(revised.id).length === 0) attachNote(op, revised, note);
 }
 
-// What one entry of the file does to the library, by the import's options.
 export function applyImportEntry(
   op: OperationScope,
   enqueue: EnqueueJob,

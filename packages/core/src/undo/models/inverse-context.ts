@@ -6,6 +6,5 @@ export type InverseContext = {
   op: OperationScope;
   row: ActivityRecord;
   enqueue: EnqueueJob;
-  // The deletion that items trashed again by this undo go to when theirs is gone.
   fallbackDeletion(): string;
 };

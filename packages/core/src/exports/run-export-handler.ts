@@ -45,7 +45,6 @@ export function createRunExportHandler(deps: ExportRuntime): JobHandler<ExportJo
         },
         now,
       );
-      // Cancelled while the last bytes were written.
       if (!done) await deps.files.remove(exportId);
       else ctx.log.info({ exportId, format: found.format, bytes, ...counts }, "export done");
     },

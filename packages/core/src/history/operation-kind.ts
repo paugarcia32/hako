@@ -29,7 +29,6 @@ function kindOfRow(row: ActivityRecord): OperationKind {
   }
 }
 
-// The first row that says what the operation was about decides.
 export function operationKindOf(rows: ActivityRecord[]): OperationKind {
   for (const row of rows) {
     const kind = kindOfRow(row);

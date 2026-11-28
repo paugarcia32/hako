@@ -60,7 +60,6 @@ function chaptersFromDescription(description: string | undefined): TranscriptCha
 const transcriptHeading = /^###\s+(.+)$/;
 const transcriptLine = /^\*\*((?:\d+:)?\d{1,2}:\d{2})\*\*\s*·\s*(.+)$/;
 
-// Reads Defuddle's transcript text: `### Chapter` headings and `**m:ss** · text` lines.
 function parseTranscript(text: string): Pick<ExtractedTranscript, "segments" | "chapters"> {
   const segments: ExtractedTranscript["segments"] = [];
   const chapters: TranscriptChapter[] = [];
@@ -91,8 +90,6 @@ function readPlayer(html: string): z.infer<typeof PlayerResponse> | undefined {
   return parsed.success ? parsed.data : undefined;
 }
 
-// A YouTube video's transcript with its chapters, from Defuddle's YouTube extractor. Its
-// requests go through `fetchApi`. Best effort: any failure means no transcript.
 export async function readYoutubeTranscript(
   page: FetchedPage,
   fetchApi: FetchApi,

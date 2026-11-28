@@ -10,7 +10,6 @@ export function isImportFile(file: File): boolean {
   return importExtensions.some((extension) => name.endsWith(extension));
 }
 
-// Bookmark exports open the Import page; any other readable file opens the add file dialog.
 export function routeFileIntake(files: File[]): FileIntakeRoute | undefined {
   const bookmarks = files.find(isImportFile);
   if (bookmarks) return { kind: "import", file: bookmarks };

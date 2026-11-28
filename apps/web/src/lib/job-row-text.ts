@@ -18,7 +18,6 @@ function lowerFirst(text: string): string {
   return text.charAt(0).toLowerCase() + text.slice(1);
 }
 
-// URLs show while the work is not done (that's all there is before a fetch); titles after.
 export function jobTitle(job: Job): { title: string; mono: boolean } {
   const { title, url } = job.target;
   if (job.status === "done" && title) return { title, mono: false };
@@ -27,7 +26,6 @@ export function jobTitle(job: Job): { title: string; mono: boolean } {
   return { title: jobTypeLabel(job.type), mono: false };
 }
 
-// The export a finished job produced, whose file can be downloaded.
 export function downloadableExportId(job: Job): string | undefined {
   return job.target.kind === "export" && job.status === "done" ? job.target.id : undefined;
 }

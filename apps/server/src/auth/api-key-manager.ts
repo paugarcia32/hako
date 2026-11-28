@@ -83,7 +83,6 @@ export function createApiKeyManager(auth: Auth): ApiKeyManager {
       }
     },
 
-    // Revoking disables the key (Better Auth then rejects it) and keeps the record for the Revoked tab.
     async revoke(headers, id) {
       const userId = await sessionUserId(headers);
       const current = await find(headers, id);

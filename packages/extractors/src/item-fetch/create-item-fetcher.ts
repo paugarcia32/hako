@@ -15,8 +15,7 @@ import { pageImages, readMetadata } from "../strategies/read-metadata.js";
 import { readOembed } from "../strategies/read-oembed.js";
 import { readYoutubeTranscript } from "../strategies/read-youtube-transcript.js";
 
-// The site blocks or limits Hako: other public routes may still work. Any other page error
-// (gone, DNS, timeout, private address…) is about the page itself, so it's final.
+// The site blocks or limits Hako: other routes may still work. Any other page error is about the page itself, so it is final.
 const blockedStatuses = new Set([401, 403, 429]);
 
 function isBlocked(err: unknown): boolean {
@@ -44,7 +43,6 @@ export function createItemFetcher(deps: ItemFetcherDeps): FetchItem {
     const partials: StrategyResult[] = [];
     let page: FetchedPage | undefined;
     let media: PageMedia = {};
-    // The chosen result's image first, then what the other routes and the page itself found.
     const imageCandidates = (result: StrategyResult) => [
       ...new Set([
         ...[result, ...partials].flatMap((r) => (r.imageUrl ? [r.imageUrl] : [])),
@@ -126,7 +124,6 @@ export function createItemFetcher(deps: ItemFetcherDeps): FetchItem {
         });
         if (archived) return ok(archived);
       }
-      // A blocked page stays a failure (plan 13's retries and error card) unless a route above worked.
       if (pageError !== undefined) throw pageError;
       const best = partials.toSorted((a, b) => score(b, url) - score(a, url))[0];
       if (!best) throw new Error("A fetched page always leaves a partial result");

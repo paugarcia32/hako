@@ -6,7 +6,6 @@ import { similarTagsQuery } from "../../queries/library-queries.js";
 
 type Props = {
   name: string;
-  // Tags already on the item: no point suggesting them.
   exclude?: string[];
   onPick(tag: TagSummary): void;
 };

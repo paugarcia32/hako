@@ -26,7 +26,6 @@ function Section({ label, children }: SectionProps) {
   );
 }
 
-// Polled jobs that leave the active list finished: their items changed.
 function useFinishedItems(active: Job[] | undefined) {
   const queryClient = useQueryClient();
   const previous = useRef(new Map<string, string>());

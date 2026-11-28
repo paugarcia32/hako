@@ -1,7 +1,6 @@
 import { cx } from "../lib/cx.js";
 
 type Props = {
-  // 0 to 1.
   value: number;
   label: string;
   className?: string;

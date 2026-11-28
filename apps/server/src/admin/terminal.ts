@@ -26,7 +26,6 @@ const enter = new Set(["\r", "\n", "\u0004"]);
 const backspace = new Set(["\u007f", "\b"]);
 const cancel = "\u0003";
 
-// Resolves undefined when the user presses Ctrl+C.
 export function readHidden(prompt: string): Promise<string | undefined> {
   const { stdin } = process;
   process.stdout.write(prompt);

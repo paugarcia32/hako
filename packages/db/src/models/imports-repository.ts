@@ -12,7 +12,6 @@ export type ImportsRepository = {
   findById(id: string): ImportRecord | undefined;
   listRecent(limit: number): ImportRecord[];
   update(id: string, change: ImportChange, now: Date): void;
-  // Changes the status only from one of `from`; false when the import was in another one.
   transition(id: string, from: ImportStatus[], change: ImportChange, now: Date): boolean;
   listIdsWithStatus(status: ImportStatus, updatedBefore: Date): string[];
   listIdsIn(statuses: ImportStatus[]): string[];
@@ -22,7 +21,6 @@ export type ImportsRepository = {
   listEntries(query: ImportEntryListQuery): ImportEntryRecord[];
   setEntryResult(id: string, result: ImportEntryResult): void;
   countOutcomes(importId: string): Record<ImportEntryOutcome, number>;
-  // Items this import created that are still live (not trashed or purged).
   listLiveCreatedItemIds(importId: string): string[];
   deleteEntriesOfFinishedBefore(cutoff: Date): number;
 };

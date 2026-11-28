@@ -63,7 +63,6 @@ export function createTrashService(deps: TrashServiceDeps): TrashService {
     );
   }
 
-  // Items of the selection, plus the projects of the selected project deletions.
   function purgeTargets(repos: Repositories, selection: TrashSelection): PurgeTargets {
     return {
       itemIds: selectedItems(repos, selection).map((item) => item.id),

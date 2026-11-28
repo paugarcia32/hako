@@ -51,7 +51,6 @@ export type Container = {
     exports: ExportService;
   };
   version: string;
-  // Recovers interrupted jobs and starts the job runner.
   start(): void;
   close(): Promise<void>;
 };

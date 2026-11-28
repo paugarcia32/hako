@@ -62,8 +62,6 @@ const sourceOfProfile: Partial<Record<CsvProfile, ImportSourceId>> = {
   readwise: "readwise",
 };
 
-// The card matching what the server found in the file; the picked one when it fits too, or when
-// the file doesn't say (a generic CSV).
 export function importSourceFor(
   detected: Pick<ImportSummary, "format" | "csvProfile">,
   current: ImportSourceId,

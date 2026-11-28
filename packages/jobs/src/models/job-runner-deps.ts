@@ -7,7 +7,6 @@ export type JobRunnerDeps = {
   now(): Date;
   newId(): string;
   concurrency?: number;
-  // How many workers negative-priority jobs may use at once. Default: all but one, at least one.
   lowPriorityWorkers?: number;
   pollIntervalMs?: number;
   shutdownTimeoutMs?: number;

@@ -6,9 +6,6 @@ import { openPdf } from "./open-pdf.js";
 
 const defaultTimeoutMs = 60_000;
 
-// Text per page, read from the PDF's text layer. Pages without one come back empty (OCR reads
-// them later). pdf.js works in a worker thread; past the deadline (opening and reading together)
-// the worker is terminated.
 export async function extractPdf(
   bytes: Uint8Array,
   { maxPages, timeoutMs = defaultTimeoutMs }: { maxPages: number; timeoutMs?: number },

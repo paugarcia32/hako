@@ -7,7 +7,6 @@ export type ImportEntryRecord = {
   importId: string;
   position: number;
   url: string;
-  // Absent when the URL is not valid.
   urlNormalized?: string;
   title?: string;
   note?: string;

@@ -30,7 +30,6 @@ export function requireLiveItem(repos: Repositories, id: string): ItemRecord {
   return item;
 }
 
-// Another item, live or in the trash, already has this URL.
 function assertUrlFree(repos: Repositories, urlNormalized: string): void {
   const live = repos.items.findByNormalizedUrl(urlNormalized);
   const trashed = live ? undefined : repos.trash.findItemByNormalizedUrl(urlNormalized);
@@ -50,13 +49,10 @@ export function requireProjectId(repos: Repositories, id: string): void {
   }
 }
 
-// Applies the changes that differ from the item and records one `item.updated` row with
-// `{ from, to }` per field and `{ added, removed }` for tags, so the change can be undone.
 export function reviseItem(
   op: OperationScope,
   current: ItemRecord,
   revision: ItemRevision,
-  // Needed when the revision changes the URL: the item is fetched again.
   enqueue?: EnqueueJob,
 ): { item: ItemRecord; data: ActivityData } {
   const { repos, runtime } = op;
@@ -96,7 +92,6 @@ export function reviseItem(
       next.url = revision.url.trim();
       next.urlNormalized = urlNormalized;
       data.url = fieldChange(current.url, next.url);
-      // Pasted text belongs to the item, whatever its URL: no need to fetch it again.
       refetch = !current.editedFields.includes("content");
     }
   }

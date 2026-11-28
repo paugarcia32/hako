@@ -9,7 +9,6 @@ import type { JobVisibility } from "./job-visibility.js";
 export type JobHandler<T> = {
   payload: z.ZodType<T>;
   visibility: JobVisibility;
-  // Running jobs of this type can be cancelled: `ctx.signal` is aborted and the job ends cancelled.
   cancellable?: boolean;
   hooks?: JobHooks<T>;
   run(payload: T, ctx: JobContext): Promise<void>;

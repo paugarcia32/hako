@@ -15,7 +15,6 @@ import { FileDropZone } from "../files/file-drop-zone.js";
 type Props = {
   open: boolean;
   onClose(): void;
-  // A file dropped or pasted on the app: the dialog opens with it chosen.
   file?: File | undefined;
 };
 

@@ -4,7 +4,6 @@ import { Checkbox } from "./checkbox.js";
 
 type Props = {
   name: string;
-  // The name cell: the tag name, its origin icon, the rename field or Accept / Reject.
   nameCell: ReactNode;
   descriptionCell: ReactNode;
   countCell: ReactNode;
@@ -12,7 +11,6 @@ type Props = {
   actions?: ReactNode;
   selected: boolean;
   onSelectedChange(selected: boolean): void;
-  // The keyboard cursor (j/k).
   active?: boolean;
   suggested?: boolean;
   onFocus?(): void;

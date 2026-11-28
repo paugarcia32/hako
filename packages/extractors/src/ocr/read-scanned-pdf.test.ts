@@ -4,7 +4,6 @@ import { openPdf } from "../files/open-pdf.js";
 import { buildPdf } from "../testing/build-pdf.js";
 import { createOcrEngine } from "./create-ocr-engine.js";
 
-// A page with no text layer: the words exist only as pixels, as in a scan.
 function scannedWords(words: string): { width: number; height: number; rgb: Uint8Array } {
   const width = 900;
   const height = 300;

@@ -16,7 +16,6 @@ import { ItemRestoredData } from "./models/item-restored-data.js";
 import { ItemUpdatedData } from "./models/item-updated-data.js";
 import { parseData, undoConflict } from "./undo-conflict.js";
 
-// Tags the undone change created on the fly go too, unless something uses them since.
 function removeUnusedTags(op: OperationScope, names: string[]): void {
   for (const tag of op.repos.tags.findByNames(names)) {
     if (op.repos.tags.listItemIds(tag.id).length === 0) op.repos.tags.delete(tag.id);
@@ -57,7 +56,6 @@ export const undoItemCreated: Inverse = ({ op, row, fallbackDeletion }) => {
   removeUnusedTags(op, createdTags ?? []);
 };
 
-// Rows a project deletion or restore wrote for its items are undone by the project row.
 function byProjectDeletion(row: { data: Record<string, unknown> }): boolean {
   return row.data.reason === "project.deleted" || row.data.reason === "project.restored";
 }
@@ -169,7 +167,6 @@ export const undoItemRestored: Inverse = ({ op, row, fallbackDeletion }) => {
   if (!item) throw undoConflict(row, "the item was deleted since");
   const target = repos.trash.findDeletion(deletionId) ? deletionId : fallbackDeletion();
   trashItems(op, [item.id], target);
-  // Back in its project's deletion, it points to the project again.
   if (projectCleared && repos.trash.findProject(projectCleared)?.deletionId === target) {
     repos.items.assignProject([item.id], projectCleared);
   }

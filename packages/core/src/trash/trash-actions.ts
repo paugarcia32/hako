@@ -45,7 +45,6 @@ export function restoreItems(
   const { repos } = op;
   repos.trash.restore(items.map((item) => item.id));
   for (const item of items) {
-    // A fetch that ran while the item was in the trash ended without doing anything.
     if (item.fetchStatus === "pending") enqueue(contentJobFor(item), repos.jobs);
     const data: ActivityData = { deletionId: item.deletionId };
     if (reason) data.reason = reason;

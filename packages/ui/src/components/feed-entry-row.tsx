@@ -12,7 +12,6 @@ type Props = {
   summary?: ReactNode;
   time: string;
   unread: boolean;
-  // The keyboard cursor is on this row: its actions stay visible.
   active?: boolean;
   // "Saved to Inbox" and the like, shown instead of the actions once saved.
   saved?: ReactNode;

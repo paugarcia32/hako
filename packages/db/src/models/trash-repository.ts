@@ -10,7 +10,6 @@ import type { TrashedProjectRecord } from "./trashed-project-record.js";
 export type TrashRepository = {
   insertDeletion(deletion: NewDeletion): void;
   findDeletion(id: string): DeletionRecord | undefined;
-  // Deletions that still hold items or a project, newest first.
   listDeletions(query: TrashPageQuery): DeletionPage;
   listItems(deletionId: string, query: TrashPageQuery): TrashedItemPage;
   listPreviews(deletionIds: string[], perDeletion: number): TrashedItemRecord[];
@@ -24,7 +23,6 @@ export type TrashRepository = {
   allItemIds(): string[];
   countItems(): number;
   countItemsInDeletionsCreatedBefore(cutoff: Date): number;
-  // Returns the ids that were live and are now trashed.
   trash(ids: string[], deletionId: string, at: Date): string[];
   restore(ids: string[]): void;
   purge(ids: string[]): void;
@@ -34,6 +32,5 @@ export type TrashRepository = {
   projectIdsInDeletions(deletionIds: string[]): string[];
   allProjectIds(): string[];
   purgeProjects(ids: string[]): void;
-  // Deletions holding neither items nor a project.
   deleteEmptyDeletions(): number;
 };

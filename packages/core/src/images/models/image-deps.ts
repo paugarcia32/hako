@@ -9,6 +9,5 @@ export type ImageDeps = RuntimeDeps & {
   enqueue: EnqueueJob;
   assets: AssetStore;
   fetchImage: FetchImage;
-  // Limit for images the user uploads; fetched images keep the default.
   maxUploadBytes?: number;
 };

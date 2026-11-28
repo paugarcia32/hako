@@ -3,7 +3,6 @@ import { operationIdHeader, operationLabelHeader } from "@hako/schemas";
 import { createMiddleware } from "hono/factory";
 import type { AppEnv } from "../models/app-env.js";
 
-// Every mutating route answers with the operation it created, without changing its body.
 export const operationHeaders = createMiddleware<AppEnv>(async (c, next) => {
   const { result, operations } = trackOperations(() => next());
   await result;

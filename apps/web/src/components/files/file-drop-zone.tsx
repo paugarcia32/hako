@@ -4,7 +4,6 @@ import { type DragEvent, useRef, useState } from "react";
 type Props = {
   // The `accept` of the file picker, e.g. `image/*` or `.pdf,.md,.txt`.
   accept: string;
-  // The matching check for drops and pastes: a file is taken only when this says so.
   accepts(file: File): boolean;
   chosen?: File;
   prompt: string;
@@ -12,7 +11,6 @@ type Props = {
   onFile(file: File): void;
 };
 
-// The drop area shared by the image and file dialogs: click, drop or paste to choose a file.
 export function FileDropZone({ accept, accepts, chosen, prompt, hint, onFile }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);

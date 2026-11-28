@@ -2,8 +2,7 @@ import { isIPv6, type LookupFunction } from "node:net";
 import type { ResolveHost } from "../models/resolve-host.js";
 import { assertAddressesAllowed } from "./assert-host-allowed.js";
 
-// Checks the addresses the socket actually connects to, so a DNS answer that changes
-// between the pre-check and the connection (DNS rebinding) is still refused.
+// Checks the addresses the socket connects to, so DNS rebinding between the pre-check and the connection is still refused.
 export function guardedLookup(resolveHost: ResolveHost): LookupFunction {
   return (hostname, options, callback) => {
     resolveHost(hostname).then(

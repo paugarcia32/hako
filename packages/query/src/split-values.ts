@@ -12,7 +12,6 @@ function uniqueBy(values: string[], key: (value: string) => string): string[] {
   });
 }
 
-// Commas inside quotes belong to the value; empty values from stray commas are dropped.
 export function splitValues(raw: string): string[] {
   const parts: string[] = [];
   let current = "";

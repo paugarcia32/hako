@@ -1,7 +1,6 @@
 import { z } from "zod";
 
-// The files Hako reads. `fileKinds` in @hako/db repeats the list for its column (db imports no
-// other package); a core test keeps the two equal.
+// `fileKinds` in @hako/db repeats the list for its column (db imports no other package); a core test keeps the two equal.
 export const fileKinds = ["pdf", "png", "jpeg", "webp", "gif", "md", "txt"] as const;
 export const FileKind = z.enum(fileKinds);
 export type FileKind = z.infer<typeof FileKind>;
@@ -23,7 +22,6 @@ export const mimeOfKind: Record<FileKind, string> = {
   txt: "text/plain",
 };
 
-// Every extension a kind is known by: the first is the one Hako gives it.
 export const extensionsOfKind: Record<FileKind, readonly string[]> = {
   pdf: ["pdf"],
   png: ["png"],

@@ -13,8 +13,6 @@ import type { SavedItem } from "./models/saved-item.js";
 import { normalizeUrl } from "./normalize-url.js";
 import { requireLiveItem, requireProjectId, reviseItem } from "./revise-item.js";
 
-// The one way a URL becomes an item: an existing item is returned as is, a trashed one is
-// restored, otherwise a new item is created and queued for fetching.
 export function saveUrl(op: OperationScope, enqueue: EnqueueJob, input: SaveUrlInput): SavedItem {
   const saved = saveItem(op, enqueue, input);
   if (!input.note) return saved;

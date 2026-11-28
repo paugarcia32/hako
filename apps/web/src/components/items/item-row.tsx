@@ -30,7 +30,6 @@ type Props = {
   showStatus: boolean;
   searchQuery?: string | undefined;
   selected?: boolean;
-  // Some row of the list is selected: checkboxes stay visible.
   selecting?: boolean;
   onSelectedChange?(selected: boolean): void;
   open?: boolean;

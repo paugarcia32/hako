@@ -45,7 +45,6 @@ export function createRefreshFeedHandler(
       if (res.kind === "not_modified") {
         store.transaction((repos) => {
           if (!repos.feeds.findById(feedId)) return;
-          // The entries of the last document are still in the feed.
           if (feed.lastSuccessAt) repos.feedEntries.markSeenSince(feedId, feed.lastSuccessAt, now);
           repos.feeds.update(feedId, healthy);
         });

@@ -2,8 +2,6 @@ import { useEffect, useRef, useState } from "react";
 
 const debounceMs = 250;
 
-// Keeps the typed text local so typing never waits on the URL; `commit` gets the trimmed text
-// after a pause, or at once for changes that are not typing.
 export function useSearchText(q: string, commit: (q: string) => void) {
   const [text, setText] = useState(q);
   const [syncedQ, setSyncedQ] = useState(q);

@@ -10,7 +10,6 @@ function parseJson(text: string): unknown {
   try {
     return JSON.parse(text);
   } catch {
-    // Not JSON: the caller reports it as an invalid cursor.
     return undefined;
   }
 }

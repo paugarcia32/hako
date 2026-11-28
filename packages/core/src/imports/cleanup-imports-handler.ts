@@ -9,7 +9,6 @@ import {
 } from "./import-limits.js";
 import type { ImportRuntime } from "./models/import-runtime.js";
 
-// Self-rescheduling: cancels imports left in the preview and drops old entries.
 export function createCleanupImportsHandler(
   deps: ImportRuntime,
 ): JobHandler<CleanupImportsPayload> {

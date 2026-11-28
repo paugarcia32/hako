@@ -124,14 +124,12 @@ export function createHakoClient(options: HakoClientOptions) {
   const http = createTransport(options);
 
   return {
-    // For <img src>: same origin, so the session cookie goes with it.
     assetUrl: (assetId: string, size: ImageSize) =>
       joinUrl(options.baseUrl, `/api/assets/${encodeURIComponent(assetId)}/${size}`),
 
     health: (signal?: AbortSignal) => http.json("/api/health", HealthResponse, { signal }),
 
     files: {
-      // A PDF, image, Markdown or text file; the same file (by content) comes back as the same item.
       upload(
         file: Blob,
         options: { name?: string; projectId?: string; tags?: string[]; note?: string } = {},
@@ -213,7 +211,6 @@ export function createHakoClient(options: HakoClientOptions) {
           body: { ids },
           ...mutation,
         }),
-      // A file (upload) or the URL of an image on the web.
       setImage(id: string, image: Blob | { url: string }, mutation?: MutationOptions) {
         if (!(image instanceof Blob)) {
           return http.json(`${itemPath(id)}/image`, ItemDetail, {
@@ -226,9 +223,7 @@ export function createHakoClient(options: HakoClientOptions) {
         form.set("file", image);
         return http.json(`${itemPath(id)}/image`, ItemDetail, { method: "PUT", form, ...mutation });
       },
-      // For a viewer (PDF, image, text): same origin, so the session cookie goes with it.
       fileUrl: (id: string) => joinUrl(options.baseUrl, `${itemPath(id)}/file`),
-      // The text of a Markdown or plain text file (a fetch, so the auth header goes with it).
       fileText: (id: string, signal?: AbortSignal) => http.text(`${itemPath(id)}/file`, { signal }),
       removeImage: (id: string, mutation?: MutationOptions) =>
         http.json(`${itemPath(id)}/image`, ItemDetail, { method: "DELETE", ...mutation }),
@@ -476,7 +471,6 @@ export function createHakoClient(options: HakoClientOptions) {
     },
 
     imports: {
-      // Reads the file in the background; the import is `ready` (with its preview) once read.
       upload(file: Blob, name?: string, mutation?: MutationOptions) {
         const form = new FormData();
         form.set("file", file, name ?? (file instanceof File ? file.name : "bookmarks.html"));
@@ -511,7 +505,6 @@ export function createHakoClient(options: HakoClientOptions) {
           body: {},
           ...mutation,
         }),
-      // Moves the items this import created (and that are still live) to the trash.
       trashItems: (id: string, mutation?: MutationOptions) =>
         http.json(`${importPath(id)}/trash-items`, ImportTrashResult, {
           method: "POST",
@@ -521,12 +514,10 @@ export function createHakoClient(options: HakoClientOptions) {
     },
 
     exports: {
-      // Runs in the background; the file can be downloaded once the export is `done`.
       create: (
         request: Partial<ExportRequest> & Pick<ExportRequest, "format">,
         mutation?: MutationOptions,
       ) => http.json("/api/exports", ExportSummary, { method: "POST", body: request, ...mutation }),
-      // Exports whose file can still be downloaded, or that are still running.
       list: (signal?: AbortSignal) => http.json("/api/exports", ExportListResponse, { signal }),
       get: (id: string, signal?: AbortSignal) =>
         http.json(exportPath(id), ExportSummary, { signal }),
@@ -536,7 +527,6 @@ export function createHakoClient(options: HakoClientOptions) {
           body: {},
           ...mutation,
         }),
-      // For a link or `<a download>`: the session cookie authenticates it.
       fileUrl: (id: string) => joinUrl(options.baseUrl, `${exportPath(id)}/file`),
     },
 

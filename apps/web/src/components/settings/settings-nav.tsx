@@ -20,7 +20,6 @@ export function SettingsNav() {
   const keyCount = keys.data?.filter((key) => !key.revokedAt).length;
   const navRef = useRef<HTMLElement>(null);
 
-  // On narrow screens the nav is one scrolling row; keep the current page in view.
   useEffect(() => {
     const nav = navRef.current;
     const current = nav?.querySelector<HTMLElement>('[aria-current="page"]');

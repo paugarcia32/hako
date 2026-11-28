@@ -8,7 +8,6 @@ export const Feed = z.object({
   url: z.string(),
   siteUrl: z.string().optional(),
   kind: FeedKind,
-  // The custom title when set, otherwise the title from the feed.
   title: z.string(),
   feedTitle: z.string(),
   customTitle: z.string().optional(),

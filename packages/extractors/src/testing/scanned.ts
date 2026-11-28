@@ -15,7 +15,6 @@ function draw(words: string) {
   return context.getImageData(0, 0, width, height).data;
 }
 
-// A page with no text layer: the words exist only as pixels, as in a scan (RGB, for buildPdf).
 export function scannedPageImage(words: string): {
   width: number;
   height: number;
@@ -31,7 +30,6 @@ export function scannedPageImage(words: string): {
   return { width, height, rgb };
 }
 
-// The same words as a PNG file, for image uploads.
 export async function pngWithText(words: string): Promise<Uint8Array> {
   const canvas = createCanvas(width, height);
   const context = canvas.getContext("2d");

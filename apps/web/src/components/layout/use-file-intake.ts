@@ -8,10 +8,7 @@ function isInsideDialog(target: EventTarget | null): boolean {
   return target instanceof Element && target.closest('[role="dialog"]') !== null;
 }
 
-// A file dropped on the window, or pasted outside a text field, is handed to `onImportFile` (a
-// bookmarks export), `onFile` (the first one Hako reads) or, when none is readable, to `onUnsupported`. A drop another area already took
-// (defaultPrevented) is left alone; any other drop of files is stopped so the browser stays here.
-// A pasted web link outside a field and outside any dialog goes to `onLink`.
+// Drops another area already took (defaultPrevented) are left alone; other file drops are stopped so the browser stays here.
 export function useFileIntake({ onFile, onImportFile, onUnsupported, onLink }: FileIntakeOptions) {
   useEffect(() => {
     const take = (files: File[]) => {

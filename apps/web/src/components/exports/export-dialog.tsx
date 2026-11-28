@@ -13,7 +13,6 @@ import { useExportActions } from "../../queries/use-export-actions.js";
 type Props = {
   open: boolean;
   onClose(): void;
-  // Set when opened from a view or a search: enables the "This view" scope.
   query?: string | undefined;
 };
 

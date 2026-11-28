@@ -10,8 +10,6 @@ function clean(text: string): string {
   return text.replace(/\s+/g, " ").trim();
 }
 
-// Chapters and paragraphs in reading order. A paragraph never crosses a chapter start; it ends at
-// a sentence end once it is long enough, or when it reaches the maximum length.
 export function groupTranscript(
   segments: TranscriptSegment[],
   chapters: TranscriptChapter[],
@@ -55,7 +53,6 @@ export function groupTranscript(
   return blocks;
 }
 
-// The paragraph being spoken at `seconds`: the last one that has started.
 export function activeParagraphIndex(
   blocks: TranscriptBlock[],
   seconds: number | undefined,

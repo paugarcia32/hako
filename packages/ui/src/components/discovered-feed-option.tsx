@@ -1,7 +1,6 @@
 import { cx } from "../lib/cx.js";
 
 type Props = {
-  // The radio group's name: options sharing it are exclusive.
   name: string;
   value: string;
   checked: boolean;

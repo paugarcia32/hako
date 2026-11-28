@@ -39,7 +39,6 @@ export function toItemFetch(job: JobRecord): ItemFetch {
     maxAttempts: job.maxAttempts,
     jobId: job.id,
   };
-  // Jobs from before started_at existed only have their last update.
   const lastAttemptAt = job.startedAt ?? (job.attempts > 0 ? job.updatedAt : undefined);
   if (lastAttemptAt) fetch.lastAttemptAt = lastAttemptAt.toISOString();
   if (job.error) fetch.error = job.error;

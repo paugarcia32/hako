@@ -8,15 +8,12 @@ import { ProgressBar } from "./progress-bar.js";
 type Props = {
   state: JobRowState;
   title: string;
-  // URLs are shown in mono, titles in the UI font.
   mono?: boolean;
   status?: ReactNode;
-  // 0 to 1, when the job knows how far along it is.
   progress?: number;
   time?: string;
   actions?: ReactNode;
   onOpen?(): void;
-  // Extra details below the row (the jobs page expands rows).
   children?: ReactNode;
   className?: string;
 };

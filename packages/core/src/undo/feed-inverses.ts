@@ -66,7 +66,6 @@ export const undoFeedUpdated: Inverse = ({ op, row, enqueue }) => {
   repos.feeds.update(feed.id, patch);
 };
 
-// Read, dismiss, restore and save all record the entries' state before the change.
 export const undoEntryStates: Inverse = ({ op, row }) => {
   const states = fromStatesData(parseData(row, EntryStatesData));
   const existing = new Set(op.repos.feedEntries.states(states.map((s) => s.id)).map((s) => s.id));

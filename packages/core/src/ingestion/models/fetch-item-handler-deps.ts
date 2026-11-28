@@ -8,7 +8,6 @@ export type FetchItemHandlerDeps = {
   fetchItem: FetchItem;
   enqueue: EnqueueJob;
   now(): Date;
-  // When set, a URL that serves a file (not a page) becomes a file item; `fetchItem` must then
-  // hand files up (`maxFileBytes` in its page fetcher).
+  // `fetchItem` must then hand files up (`maxFileBytes` in its page fetcher).
   files?: FileDeps;
 };

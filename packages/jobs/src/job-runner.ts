@@ -78,7 +78,6 @@ export function createJobRunner(deps: JobRunnerDeps): JobRunner {
     if (done + failed > 0) log.debug({ done, failed }, "old jobs deleted");
   }
 
-  // Throttled to one write per interval; a call inside the interval is written at its end.
   function progressReporter(job: JobRecord) {
     let state: JobProgress = {};
     let lastWriteAt = Number.NEGATIVE_INFINITY;
@@ -279,7 +278,6 @@ export function createJobRunner(deps: JobRunnerDeps): JobRunner {
         createdAt: at,
       });
       if (inserted) {
-        // A new attempt at the same work replaces its earlier failure in the failed list.
         if (request.dedupeKey !== undefined) repo.dismissFailedWithDedupeKey(request.dedupeKey, at);
         log.debug({ jobId: id, jobType: request.type }, "job enqueued");
         // A timer instead of claiming now: inside a transaction the row is not committed yet.

@@ -23,7 +23,6 @@ export function oembedUrl(page: FetchedPage): string | undefined {
   return url.protocol === "https:" || url.protocol === "http:" ? url.toString() : undefined;
 }
 
-// Sites that publish oEmbed say what the page is even when its HTML hides it.
 export async function readOembed(
   page: FetchedPage,
   fetchJson: FetchJson,

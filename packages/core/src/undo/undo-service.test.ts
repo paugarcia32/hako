@@ -23,7 +23,6 @@ function setUp() {
     settings: createSettingsService(runtime),
     undo: createUndoService(runtime),
   };
-  // Runs a mutation and returns the id of the operation it created.
   function op(work: () => unknown): string {
     const { operations } = trackOperations(work);
     const last = operations.at(-1);

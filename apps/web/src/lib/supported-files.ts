@@ -1,7 +1,6 @@
 import { extensionsOfKind, fileKindImages, fileKinds, mimeOfKind } from "@hako/schemas";
 
-// What the server reads (see `sniffFileKind`). The browser's check only saves a round trip: the
-// server checks the content again.
+// Only saves a round trip: the server sniffs the content again.
 const extensions = fileKinds.flatMap((kind) => extensionsOfKind[kind]);
 const imageMimes = fileKindImages.map((kind) => mimeOfKind[kind]);
 

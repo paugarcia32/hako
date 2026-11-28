@@ -4,8 +4,6 @@ import { undoWindowMs } from "../undo/undo-service.js";
 import { sweepAssetsIntervalMs, sweepAssetsJob } from "./image-jobs.js";
 import type { ImageDeps } from "./models/image-deps.js";
 
-// Removes images nothing uses any more, once Undo can no longer bring them back, and folders
-// left without a row (purged items, crashed writes).
 export function createSweepAssetsHandler(deps: ImageDeps): JobHandler<SweepAssetsPayload> {
   const { store, assets } = deps;
 

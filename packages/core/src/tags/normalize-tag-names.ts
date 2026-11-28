@@ -26,7 +26,6 @@ export function requireTagName(name: string): string {
   return normalized;
 }
 
-// Trimmed, deduplicated case-insensitively (first spelling wins) and sorted by key.
 export function normalizeTagNames(names: string[]): string[] {
   const byKey = new Map<string, string>();
   for (const name of names.map(normalizeTagName)) {
