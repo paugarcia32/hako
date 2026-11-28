@@ -15,7 +15,7 @@ Self-hosted, single-user app to save, organize and search links, articles, video
 - **Errors**: throw the `AppError` subclasses from `@hako/core/errors`; never return error objects or swallow errors. See the `error-handling` skill.
 - **Logs**: use the injected pino logger, never `console.*`. Never log passwords, API keys, session tokens or item content. See the `logging` skill.
 - **Tests**: every change to behaviour comes with tests; every bug fix starts with a failing test. Real SQLite in tests, no network. See the `testing` skill.
-- **Database**: every table or column change follows `docs/database.md` (BCNF, keys, foreign keys, CHECKs, naming, migration pitfalls).
+- **Database**: tables, migrations, repository queries, transactions and job handlers follow `docs/database.md` (BCNF, keys, CHECKs, naming, migrations, queries, transactions). See the `database` skill. Always: one transaction per user action and no `await` inside it; new list and poll queries get a plan test; every migration gets a test; measure before optimizing.
 - **Validation** happens at the edges (HTTP input, env config, job payloads, external data) with zod. Inside `core`, types are trusted.
 - **TypeScript**: strict, ESM, no default exports, named files in `kebab-case.ts`. No `any`, ever. `unknown` and `null` only where strictly necessary (see the `code-style` skill).
 - **Models and DTOs**: every `type`/`interface` lives in a models folder (`schemas` for API DTOs, `<pkg>/src/models/` or `core/src/<domain>/models/` for the rest). Routes, services, repositories and components import types; they never declare them. See the `code-style` skill.
