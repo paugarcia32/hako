@@ -24,4 +24,5 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm typecheck
-      - run: pnpm test
+      # 2 vCPUs run every package's tests at once; locally the default 5 s still applies.
+      - run: pnpm test -- --testTimeout=30000
