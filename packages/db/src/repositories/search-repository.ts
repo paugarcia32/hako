@@ -4,6 +4,7 @@ import { userNoteAuthor } from "../models/note-author.js";
 import type { SearchRepository } from "../models/search-repository.js";
 import type { SearchSnippet } from "../models/search-snippet.js";
 import { items, projects } from "../schema/items.js";
+import { chunksById } from "./chunks-by-id.js";
 import { ftsMatch } from "./fts-match.js";
 import { inIds } from "./in-ids.js";
 import { itemFilterConditions } from "./item-filter-condition.js";
@@ -29,7 +30,7 @@ function searchSql(each: string[]): SQL {
       ),
       ${name("chunks", i)} AS MATERIALIZED (
         SELECT c.item_id, c.id AS chunk_id, bm25(chunks_fts, 1.0, 2.0) AS score
-        FROM chunks_fts JOIN chunks c ON c.id = chunks_fts.rowid
+        FROM chunks_fts JOIN ${chunksById} ON c.id = chunks_fts.rowid
         WHERE chunks_fts MATCH ${term}
       )`,
   );

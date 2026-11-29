@@ -188,6 +188,33 @@ describe("query plans", () => {
     expect(plan).toContain("chunks_item_idx");
   });
 
+  it.each([
+    [
+      "the ranked search",
+      (store: ReturnType<typeof createStore>) =>
+        store.search.searchItemIds({
+          text: { terms: ["word"], phrases: [] },
+          filters: [],
+          groupBy: "none",
+          offset: 0,
+          limit: 50,
+        }),
+    ],
+    [
+      "a text filter",
+      (store: ReturnType<typeof createStore>) =>
+        store.items.count({ filters: [], text: { terms: ["word"], phrases: [] } }),
+    ],
+  ])("reads the item of each matching chunk from the narrow chunks index in %s", (_, work) => {
+    const { db, store } = setUp();
+
+    const plan = queryPlans(db, () => work(store))
+      .flatMap((statement) => statement.plan)
+      .join("\n");
+
+    expect(plan).toContain("SEARCH c USING COVERING INDEX chunks_id_item_idx");
+  });
+
   it("replaces a note's chunks through the note index", () => {
     const { db, store } = setUp();
 

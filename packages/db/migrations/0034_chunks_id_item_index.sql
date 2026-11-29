@@ -1,0 +1,1 @@
+CREATE INDEX `chunks_id_item_idx` ON `chunks` (`id`,`item_id`);

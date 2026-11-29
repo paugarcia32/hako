@@ -297,6 +297,8 @@ export const chunks = sqliteTable(
   },
   (t) => [
     index("chunks_item_idx").on(t.itemId, t.position),
+    // Reads a match's item without loading the chunk's text (see `chunksById`).
+    index("chunks_id_item_idx").on(t.id, t.itemId),
     // Partial, so content chunks ("note_id IS NULL", nearly every row) can't pick it.
     index("chunks_note_idx").on(t.noteId).where(sql`${t.noteId} IS NOT NULL`),
   ],
