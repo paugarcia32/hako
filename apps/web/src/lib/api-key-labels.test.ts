@@ -1,5 +1,6 @@
 import type { ApiKeySummary } from "@hako/schemas";
 import { describe, expect, it } from "vitest";
+import { clockTime } from "./agent-labels.js";
 import {
   formatKeyCreated,
   formatKeyLastUsed,
@@ -47,8 +48,10 @@ describe("formatKeyLastUsed", () => {
   });
 
   it("shows the time today and yesterday", () => {
-    expect(formatKeyLastUsed(at(2026, 10, 18, 11, 53), now)).toMatch(/^.*11.*53.* today$/);
-    expect(formatKeyLastUsed(at(2026, 10, 17, 22, 14), now)).toMatch(/^Yesterday .*22.*14/);
+    const today = at(2026, 10, 18, 11, 53);
+    const yesterday = at(2026, 10, 17, 22, 14);
+    expect(formatKeyLastUsed(today, now)).toBe(`${clockTime(today)} today`);
+    expect(formatKeyLastUsed(yesterday, now)).toBe(`Yesterday ${clockTime(yesterday)}`);
   });
 
   it("shows a short date before that", () => {
