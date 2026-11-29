@@ -7,6 +7,7 @@ describe("loadConfig", () => {
     expect(loadConfig({})).toEqual({
       dataDir: resolve("/data"),
       dbPath: resolve("/data", "hako.db"),
+      dbCacheMb: 256,
       port: 3000,
       logLevel: "info",
       env: "development",
@@ -32,6 +33,7 @@ describe("loadConfig", () => {
       HAKO_MAX_FILE_MB: "2",
       HAKO_OCR_LANGS: "eng",
       HAKO_OCR_MAX_PAGES: "3",
+      HAKO_DB_CACHE_MB: "128",
     });
 
     expect(config).toMatchObject({
@@ -45,6 +47,7 @@ describe("loadConfig", () => {
       maxFileBytes: 2 * 1024 * 1024,
       ocrLangs: ["eng"],
       ocrMaxPages: 3,
+      dbCacheMb: 128,
     });
   });
 

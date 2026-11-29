@@ -37,6 +37,7 @@ export function createTestContainer(options: TestContainerOptions = {}): TestCon
   const config: Config = {
     dataDir: path.replace(/[\\/]hako\.db$/, ""),
     dbPath: path,
+    dbCacheMb: 64,
     port: 0,
     logLevel: options.captureLogs ? "trace" : "silent",
     env: "test",

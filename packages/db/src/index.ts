@@ -124,6 +124,7 @@ export type { NoteCounts } from "./models/note-counts.js";
 export type { NoteRecord } from "./models/note-record.js";
 export type { NoteRow } from "./models/note-row.js";
 export type { NotesRepository } from "./models/notes-repository.js";
+export type { OpenDbOptions } from "./models/open-db-options.js";
 export type { OperationNeighbours } from "./models/operation-neighbours.js";
 export type { OperationRecord } from "./models/operation-record.js";
 export type { OperationSessionRecord } from "./models/operation-session-record.js";
@@ -163,7 +164,14 @@ export type { TrashedItemPage } from "./models/trashed-item-page.js";
 export type { TrashedItemRecord } from "./models/trashed-item-record.js";
 export type { TrashedProjectRecord } from "./models/trashed-project-record.js";
 export type { UsersRepository } from "./models/users-repository.js";
-export { closeDb, migrationsFolder, openDb, optimizeDb, runMigrations } from "./open-db.js";
+export {
+  closeDb,
+  defaultCacheMb,
+  migrationsFolder,
+  openDb,
+  optimizeDb,
+  runMigrations,
+} from "./open-db.js";
 export { createStore } from "./repositories/create-store.js";
 export { itemCursorLength } from "./repositories/item-order.js";
 export { createUsersRepository } from "./repositories/users-repository.js";

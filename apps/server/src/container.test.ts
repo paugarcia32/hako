@@ -26,6 +26,7 @@ function bootFrom(dataDir: string, fetchPage?: FetchPage) {
   const config: Config = {
     dataDir,
     dbPath: join(dataDir, "hako.db"),
+    dbCacheMb: 64,
     port: 0,
     logLevel: "silent",
     env: "test",

@@ -6,12 +6,16 @@ import { drizzle } from "drizzle-orm/better-sqlite3";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import type { Db } from "./models/db.js";
 import type { ForeignKeyViolation } from "./models/foreign-key-violation.js";
+import type { OpenDbOptions } from "./models/open-db-options.js";
 import * as schema from "./schema/index.js";
 
 // Relative to this module so it resolves from both src/ and dist/.
 export const migrationsFolder = fileURLToPath(new URL("../migrations", import.meta.url));
 
-export function openDb(path: string): Db {
+// The FTS index of a 100k-item library is ~180 MB; merging it with less cache stalls saves.
+export const defaultCacheMb = 256;
+
+export function openDb(path: string, { cacheMb = defaultCacheMb }: OpenDbOptions = {}): Db {
   if (path !== ":memory:") mkdirSync(dirname(path), { recursive: true });
 
   const sqlite = new Database(path);
@@ -19,7 +23,7 @@ export function openDb(path: string): Db {
   sqlite.pragma("foreign_keys = ON");
   sqlite.pragma("busy_timeout = 5000");
   sqlite.pragma("synchronous = NORMAL");
-  sqlite.pragma("cache_size = -65536");
+  sqlite.pragma(`cache_size = -${cacheMb * 1024}`);
 
   return drizzle({ client: sqlite, schema });
 }

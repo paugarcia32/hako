@@ -52,6 +52,7 @@ The container runs as uid 1000: on Linux, make sure `./data` is writable by that
 | `HAKO_LOG_LEVEL` | `info`  | `fatal`, `error`, `warn`, `info`, `debug`, `trace`, `silent` |
 | `HAKO_JOB_CONCURRENCY` | `2` | Background jobs (page fetches) run at the same time |
 | `HAKO_FETCH_ALLOW_PRIVATE` | `false` | `true` lets Hako fetch private/LAN addresses (homelab pages); off by default to block SSRF |
+| `HAKO_DB_CACHE_MB` | `256` | Most memory SQLite keeps for pages; raise it past ~140k articles, lower it on a very small server (saves get slower once the search index outgrows it) |
 
 ### Locked out?
 

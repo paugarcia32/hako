@@ -39,7 +39,7 @@ export function ensureLibrary(profile: LibraryProfile): string {
   const startedAt = performance.now();
   process.stderr.write(`Building the ${profile.name} bench library (${profile.items} items)…\n`);
   const db = openDb(building);
-  // Build-time only, the file comes out the same: past 64 MB of cache, FTS inserts read from disk.
+  // Build-time only, the file comes out the same: a bigger cache keeps bulk FTS inserts in memory.
   db.$client.pragma("cache_size = -1048576");
   db.$client.pragma("synchronous = OFF");
   runMigrations(db);

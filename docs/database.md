@@ -125,7 +125,7 @@ Target: list and poll queries stay under ~10 ms with 100k items. Background jobs
 - **Partial and expression indexes need literals.** With a bound parameter SQLite can't prove that a partial index applies, and it scans instead.
   - Repeat the index's condition as written: `oneOf(jobs.status, […])` rather than `inArray`, and `hasNormalizedUrl` for `items_url_normalized_unique`.
   - An expression index matches only the same expression with the same literals: `rankOf` builds the status rank for both the query and `items_status_rank_created_idx`.
-- **Page cache.** `openDb` sets `cache_size` to 64 MB. With SQLite's ~2 MB, inserts into indexes with scattered keys read from disk once the file outgrows the cache.
+- **Page cache.** `openDb` sets `cache_size` to 256 MB (`HAKO_DB_CACHE_MB`). Every commit that writes text may merge FTS5 segments, and the merge reads the existing index: when `chunks_fts` outgrows the cache (about 180 MB at 100k items), some saves take 1–2 s. The cache is a ceiling, not an allocation, so a small library uses less.
 - **Statistics.** `runMigrations` runs `PRAGMA optimize = 0x10002`, the server repeats `optimizeDb` every 6 hours, and `closeDb` runs it too. Without statistics the planner guesses badly.
 - **Low-selectivity conditions must not win an index.** Make the index partial on the rare side (`items_trashed_idx`, `jobs_batch_idx`, `chunks_note_idx`). Or put a unary `+` before the column (`+status`), so the planner walks the index that gives the order.
 - **Prefixes use `GLOB`.** `LIKE` ignores case, so it can't use an index (`isApiKeyRef`).

@@ -105,7 +105,7 @@ const { version } = PackageJson.parse(
 
 export function createContainer(deps: ContainerDeps): Container {
   const { config, log } = deps;
-  const db = deps.db ?? openDb(config.dbPath);
+  const db = deps.db ?? openDb(config.dbPath, { cacheMb: config.dbCacheMb });
   runMigrations(db);
   log.debug({ dbPath: config.dbPath }, "database ready");
 

@@ -1,4 +1,5 @@
 import { resolve } from "node:path";
+import { defaultCacheMb } from "@hako/db";
 import { z } from "zod";
 import { type Config, logLevels, runtimeEnvs } from "./models/config.js";
 
@@ -16,6 +17,7 @@ const EnvSchema = z.object({
     .regex(/^[a-z]{3}(\+[a-z]{3})*$/, "Use Tesseract codes joined by +, e.g. eng+spa")
     .default("eng+spa"),
   HAKO_OCR_MAX_PAGES: z.coerce.number().int().min(0).max(500).default(50),
+  HAKO_DB_CACHE_MB: z.coerce.number().int().min(16).max(16_384).default(defaultCacheMb),
   NODE_ENV: z.enum(runtimeEnvs).default("development"),
 });
 
@@ -38,6 +40,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   return {
     dataDir,
     dbPath: resolve(dataDir, "hako.db"),
+    dbCacheMb: parsed.data.HAKO_DB_CACHE_MB,
     port: parsed.data.HAKO_PORT,
     logLevel: parsed.data.HAKO_LOG_LEVEL,
     env: parsed.data.NODE_ENV,

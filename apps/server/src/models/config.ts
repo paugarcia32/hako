@@ -7,6 +7,7 @@ export type RuntimeEnv = (typeof runtimeEnvs)[number];
 export type Config = {
   dataDir: string;
   dbPath: string;
+  dbCacheMb: number;
   port: number;
   logLevel: LogLevel;
   env: RuntimeEnv;
