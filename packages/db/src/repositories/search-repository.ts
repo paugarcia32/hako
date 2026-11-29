@@ -34,38 +34,35 @@ function searchSql(each: string[]): SQL {
         WHERE chunks_fts MATCH ${term}
       )`,
   );
-  const matched = sql.join(
-    each.map(
-      (_, i) =>
-        // In its own subquery: UNION and INTERSECT share one precedence, left to right.
-        sql`SELECT item_id FROM (SELECT item_id FROM ${name("items", i)} UNION SELECT item_id FROM ${name("chunks", i)})`,
-    ),
-    sql` INTERSECT `,
+  const chunkRows =
+    each.length === 1
+      ? sql`SELECT item_id, 0, 0, NULL, score FROM term_0_chunks`
+      : sql`${unionAll((i) => sql`SELECT DISTINCT item_id, ${i}, 0, NULL, NULL FROM ${name("chunks", i)}`)}
+        UNION ALL SELECT item_id, NULL, 0, NULL, min(score) FROM (
+          SELECT item_id, sum(score) AS score
+          FROM (${unionAll((i) => sql`SELECT item_id, chunk_id, score FROM ${name("chunks", i)}`)})
+          GROUP BY chunk_id
+        ) GROUP BY item_id`;
+  const titleRows = unionAll(
+    (i) =>
+      sql`SELECT item_id, NULL, 1, NULL, NULL FROM items_fts WHERE items_fts MATCH ${`title : ${each[i]}`}`,
   );
-  const titles = unionAll(
-    (i) => sql`SELECT item_id FROM items_fts WHERE items_fts MATCH ${`title : ${each[i]}`}`,
+  const matchedTerms = sql.join(
+    each.map((_, i) => sql`max(term = ${i})`),
+    sql` + `,
   );
   return sql`WITH
     ${sql.join(terms, sql`, `)},
-    matched AS MATERIALIZED (${matched}),
-    item_scores AS MATERIALIZED (
-      SELECT item_id, sum(score) AS score
-      FROM (${unionAll((i) => sql`SELECT item_id, score FROM ${name("items", i)}`)})
+    scores AS MATERIALIZED (
+      SELECT item_id, sum(title) AS title_hits,
+        sum(item_score) AS item_score, min(chunk_score) AS chunk_score
+      FROM (
+        ${unionAll((i) => sql`SELECT item_id, ${i} AS term, 0 AS title, score AS item_score, NULL AS chunk_score FROM ${name("items", i)}`)}
+        UNION ALL ${chunkRows}
+        UNION ALL ${titleRows}
+      )
       GROUP BY item_id
-    ),
-    chunk_scores AS MATERIALIZED (
-      ${
-        each.length === 1
-          ? sql`SELECT item_id, min(score) AS score FROM term_0_chunks GROUP BY item_id`
-          : sql`SELECT item_id, min(score) AS score FROM (
-              SELECT item_id, sum(score) AS score
-              FROM (${unionAll((i) => sql`SELECT item_id, chunk_id, score FROM ${name("chunks", i)}`)})
-              GROUP BY chunk_id
-            ) GROUP BY item_id`
-      }
-    ),
-    title_hits AS MATERIALIZED (
-      SELECT item_id, count(*) AS n FROM (${titles}) GROUP BY item_id
+      HAVING ${matchedTerms} = ${each.length}
     )`;
 }
 
@@ -79,15 +76,12 @@ export function createSearchRepository(db: DbExecutor): SearchRepository {
       return db
         .all<{ id: string }>(
           sql`${searchSql(match.each)}
-          SELECT ${items.id} AS id FROM matched
-          JOIN ${items} ON ${items.id} = matched.item_id
-          LEFT JOIN title_hits ON title_hits.item_id = ${items.id}
-          LEFT JOIN item_scores ON item_scores.item_id = ${items.id}
-          LEFT JOIN chunk_scores ON chunk_scores.item_id = ${items.id}
+          SELECT ${items.id} AS id FROM scores
+          JOIN ${items} ON ${items.id} = scores.item_id
           LEFT JOIN ${projects} ON ${projects.id} = ${items.projectId}
           WHERE ${and(liveItems, itemFilterConditions(db, query.filters))}
-          ORDER BY ${groupOrder}coalesce(title_hits.n, 0) DESC,
-            coalesce(item_scores.score, 0) * ${itemFieldsBoost} + coalesce(chunk_scores.score, 0),
+          ORDER BY ${groupOrder}scores.title_hits DESC,
+            coalesce(scores.item_score, 0) * ${itemFieldsBoost} + coalesce(scores.chunk_score, 0),
             ${desc(items.createdAt)}, ${desc(items.id)}
           LIMIT ${query.limit} OFFSET ${query.offset}`,
         )
