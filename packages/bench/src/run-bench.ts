@@ -35,7 +35,7 @@ ${suite.name}
       if (!showPlans) continue;
       for (const { sql, plan } of queryPlans(library.db, benchCase.run)) {
         process.stdout.write(
-          `      ${sql.slice(0, 100).replaceAll(/s+/g, " ")}…
+          `      ${sql.slice(0, 100).replaceAll(/\s+/g, " ")}…
 ${plan
   .map(
     (line) => `        ${line}
