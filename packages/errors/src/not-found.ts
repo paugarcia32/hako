@@ -11,6 +11,7 @@ const labels: Record<NotFoundResource, string> = {
   image: "Image",
   item: "Item",
   import: "Import",
+  invite: "Invite",
   job: "Job",
   note: "Note",
   operation: "Operation",

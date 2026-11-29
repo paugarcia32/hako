@@ -22,6 +22,7 @@ import { feeds } from "./routes/feeds.js";
 import { files } from "./routes/files.js";
 import { health } from "./routes/health.js";
 import { imports } from "./routes/imports.js";
+import { invites } from "./routes/invites.js";
 import { items } from "./routes/items.js";
 import { jobs } from "./routes/jobs.js";
 import { me } from "./routes/me.js";
@@ -68,6 +69,7 @@ export function createApp(container: Container, options: AppOptions = {}): HakoA
   app.route("/api/imports", imports);
   app.route("/api/exports", exports);
   app.route("/api/admin", admin);
+  app.route("/api/invites", invites);
 
   app.onError(onError);
   app.notFound(onNotFound);

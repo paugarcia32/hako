@@ -1,4 +1,5 @@
 import {
+  type AcceptInviteInput,
   AdminUser,
   AdminUserListResponse,
   AgentFeedPage,
@@ -12,7 +13,9 @@ import {
   type ChangePasswordInput,
   type CreateApiKeyInput,
   CreatedApiKey,
+  CreatedInvite,
   type CreateFeed,
+  type CreateInviteInput,
   type CreateItemInput,
   type CreateProjectInput,
   type CreateSmartView,
@@ -40,6 +43,8 @@ import {
   type ImportOptions,
   ImportSummary,
   ImportTrashResult,
+  InviteCheckResponse,
+  InviteListResponse,
   ItemDetail,
   type ItemListQuery,
   ItemListResponse,
@@ -112,6 +117,8 @@ const projectPath = resource("/api/projects");
 const tagPath = resource("/api/tags");
 const apiKeyPath = resource("/api/api-keys");
 const adminUserPath = resource("/api/admin/users");
+const adminInvitePath = resource("/api/admin/invites");
+const invitePath = resource("/api/invites");
 const smartViewPath = resource("/api/smart-views");
 const trashPath = resource("/api/trash");
 const trashItemPath = resource("/api/trash/items");
@@ -625,6 +632,20 @@ export function createHakoClient(options: HakoClientOptions) {
           http.empty(`${adminUserPath(id)}/password`, { method: "POST", body: input }),
         delete: (id: string) => http.empty(adminUserPath(id), { method: "DELETE" }),
       },
+      invites: {
+        async list(signal?: AbortSignal) {
+          return (await http.json("/api/admin/invites", InviteListResponse, { signal })).invites;
+        },
+        create: (input: CreateInviteInput) =>
+          http.json("/api/admin/invites", CreatedInvite, { method: "POST", body: input }),
+        revoke: (id: string) => http.empty(adminInvitePath(id), { method: "DELETE" }),
+      },
+    },
+    invites: {
+      check: (token: string, signal?: AbortSignal) =>
+        http.json(invitePath(token), InviteCheckResponse, { signal }),
+      accept: (token: string, input: AcceptInviteInput) =>
+        http.empty(`${invitePath(token)}/accept`, { method: "POST", body: input }),
     },
   };
 }

@@ -1,7 +1,29 @@
+import { isIP } from "node:net";
 import { resolve } from "node:path";
 import { defaultCacheMb } from "@hako/db";
 import { z } from "zod";
-import { type Config, logLevels, runtimeEnvs } from "./models/config.js";
+import { type Config, logLevels, runtimeEnvs, signupModes } from "./models/config.js";
+
+const ProxyList = z
+  .string()
+  .transform((value) =>
+    value
+      .split(",")
+      .map((entry) => entry.trim())
+      .filter(Boolean),
+  )
+  .refine(
+    (entries) =>
+      entries.every((entry) => {
+        const [address = "", prefix] = entry.split("/");
+        const version = isIP(address);
+        if (version === 0) return false;
+        if (prefix === undefined) return true;
+        const bits = Number(prefix);
+        return Number.isInteger(bits) && bits >= 0 && bits <= (version === 4 ? 32 : 128);
+      }),
+    "Use IP addresses or CIDR ranges separated by commas, e.g. 172.16.0.0/12,10.0.0.1",
+  );
 
 const EnvSchema = z.object({
   HAKO_DATA_DIR: z.string().min(1).default("/data"),
@@ -18,6 +40,8 @@ const EnvSchema = z.object({
     .default("eng+spa"),
   HAKO_OCR_MAX_PAGES: z.coerce.number().int().min(0).max(500).default(50),
   HAKO_DB_CACHE_MB: z.coerce.number().int().min(16).max(16_384).default(defaultCacheMb),
+  HAKO_SIGNUPS: z.enum(signupModes).default("closed"),
+  HAKO_TRUSTED_PROXIES: ProxyList.default([]),
   NODE_ENV: z.enum(runtimeEnvs).default("development"),
 });
 
@@ -51,5 +75,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     maxFileBytes: Math.round(parsed.data.HAKO_MAX_FILE_MB * 1024 * 1024),
     ocrLangs: parsed.data.HAKO_OCR_LANGS.split("+"),
     ocrMaxPages: parsed.data.HAKO_OCR_MAX_PAGES,
+    signups: parsed.data.HAKO_SIGNUPS,
+    trustedProxies: parsed.data.HAKO_TRUSTED_PROXIES,
   };
 }

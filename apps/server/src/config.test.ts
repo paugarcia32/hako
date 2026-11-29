@@ -18,6 +18,8 @@ describe("loadConfig", () => {
       maxFileBytes: 50 * 1024 * 1024,
       ocrLangs: ["eng", "spa"],
       ocrMaxPages: 50,
+      signups: "closed",
+      trustedProxies: [],
     });
   });
 
@@ -55,6 +57,16 @@ describe("loadConfig", () => {
     expect(loadConfig({ HAKO_PORT: "8080" }).baseUrl).toBe("http://localhost:8080");
   });
 
+  it("reads the sign-up mode and the trusted proxies", () => {
+    const config = loadConfig({
+      HAKO_SIGNUPS: "open",
+      HAKO_TRUSTED_PROXIES: " 172.16.0.0/12, 10.0.0.5 ,fd00::/8",
+    });
+
+    expect(config.signups).toBe("open");
+    expect(config.trustedProxies).toEqual(["172.16.0.0/12", "10.0.0.5", "fd00::/8"]);
+  });
+
   it("fails fast on invalid values", () => {
     expect(() => loadConfig({ HAKO_PORT: "nope", HAKO_LOG_LEVEL: "loud" })).toThrow(ConfigError);
   });
@@ -65,6 +77,9 @@ describe("loadConfig", () => {
     ["HAKO_AUTH_SECRET", "too-short"],
     ["HAKO_JOB_CONCURRENCY", "0"],
     ["HAKO_FETCH_ALLOW_PRIVATE", "maybe"],
+    ["HAKO_SIGNUPS", "invite-only"],
+    ["HAKO_TRUSTED_PROXIES", "proxy.local"],
+    ["HAKO_TRUSTED_PROXIES", "10.0.0.0/33"],
   ])("rejects an invalid %s", (key, value) => {
     expect(() => loadConfig({ [key]: value })).toThrow(ConfigError);
   });

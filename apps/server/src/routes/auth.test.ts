@@ -15,12 +15,12 @@ describe("first-run setup", () => {
     const { app, container } = createTestContainer();
 
     const before = await app.request("/api/setup/status");
-    expect(await before.json()).toEqual({ needsSetup: true });
+    expect(await before.json()).toEqual({ needsSetup: true, signupOpen: false });
 
     await signUpOwner(app);
 
     const after = await app.request("/api/setup/status");
-    expect(await after.json()).toEqual({ needsSetup: false });
+    expect(await after.json()).toEqual({ needsSetup: false, signupOpen: false });
 
     const second = await app.request(
       authRequest("/api/auth/sign-up/email", {

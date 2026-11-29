@@ -71,9 +71,15 @@ import {
   purgeTrashJobType,
 } from "@hako/core/trash";
 import { createUndoService } from "@hako/core/undo";
-import { createPurgeUserHandler, createUserAdminService, purgeUserJobType } from "@hako/core/users";
+import {
+  createInviteService,
+  createPurgeUserHandler,
+  createUserAdminService,
+  purgeUserJobType,
+} from "@hako/core/users";
 import {
   closeDb,
+  createInvitesRepository,
   createLibraryStores,
   createUsersRepository,
   openDb,
@@ -284,6 +290,15 @@ export function createContainer(deps: ContainerDeps): Container {
     enqueue(scheduleFeedRefreshJob(userId));
   }
 
+  function setUpLibrary(userId: string) {
+    servicesFor(userId).smartViews.seedDefaults({ kind: "system" });
+    scheduleLibrary(userId);
+  }
+
+  async function hashPassword(password: string) {
+    return (await auth.$context).password.hash(password);
+  }
+
   function resumeLibrary(userId: string) {
     const runtime = runtimeFor(userId);
     const fetches = enqueuePendingFetches(runtime);
@@ -307,10 +322,7 @@ export function createContainer(deps: ContainerDeps): Container {
     log,
     secret: resolveAuthSecret(config),
     setup,
-    onUserCreated(userId) {
-      servicesFor(userId).smartViews.seedDefaults({ kind: "system" });
-      scheduleLibrary(userId);
-    },
+    onUserCreated: setUpLibrary,
   });
 
   return {
@@ -324,10 +336,17 @@ export function createContainer(deps: ContainerDeps): Container {
     setup,
     users: createUserAdminService({
       users,
-      async hashPassword(password) {
-        return (await auth.$context).password.hash(password);
-      },
+      hashPassword,
       enqueueFor: jobs.enqueueFor,
+      onUserCreated: setUpLibrary,
+      now,
+      newId,
+    }),
+    invites: createInviteService({
+      invites: createInvitesRepository(db),
+      users,
+      hashPassword,
+      onUserCreated: setUpLibrary,
       now,
       newId,
     }),

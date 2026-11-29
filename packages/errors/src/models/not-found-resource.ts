@@ -6,6 +6,7 @@ export type NotFoundResource =
   | "file"
   | "image"
   | "import"
+  | "invite"
   | "item"
   | "job"
   | "note"

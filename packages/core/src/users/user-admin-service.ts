@@ -64,6 +64,7 @@ export function createUserAdminService(deps: UserAdminDeps): UserAdminService {
         passwordHash,
         createdAt: now(),
       });
+      deps.onUserCreated(id);
       return get(id);
     },
 

@@ -33,17 +33,17 @@ export function createAuth({ config, db, log, secret, setup, onUserCreated }: Au
     databaseHooks: {
       user: {
         create: {
-          // The first account administers the instance.
+          // The first account administers the instance; later ones need sign-up to be open.
           async before(created) {
-            if (!setup.needsSetup()) {
+            if (setup.needsSetup()) return { data: { ...created, role: adminRole } };
+            if (config.signups !== "open") {
               throw new APIError("FORBIDDEN", {
                 code: "SIGN_UP_CLOSED",
-                message: "Hako already has its user; sign-up is closed.",
+                message: "Sign-up is closed. Ask an admin of this Hako for an invite.",
               });
             }
-            return { data: { ...created, role: adminRole } };
+            return { data: { ...created, role: userRole } };
           },
-          // Only the first account gets here: "before" rejects every later sign-up.
           async after(created) {
             onUserCreated(created.id);
           },

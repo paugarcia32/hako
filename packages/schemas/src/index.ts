@@ -4,9 +4,15 @@ export { maxPasswordLength, minPasswordLength, Password } from "./account/passwo
 export { SessionDevice } from "./account/session-device.js";
 export { SessionListResponse } from "./account/session-list-response.js";
 export { SessionSummary } from "./account/session-summary.js";
+export { AcceptInviteInput } from "./admin/accept-invite-input.js";
 export { AdminUser } from "./admin/admin-user.js";
 export { AdminUserListResponse } from "./admin/admin-user-list-response.js";
+export { CreateInviteInput } from "./admin/create-invite-input.js";
 export { CreateUserInput } from "./admin/create-user-input.js";
+export { CreatedInvite } from "./admin/created-invite.js";
+export { Invite, InviteStatus, inviteStatuses } from "./admin/invite.js";
+export { InviteCheckResponse } from "./admin/invite-check-response.js";
+export { InviteListResponse } from "./admin/invite-list-response.js";
 export { ResetUserPasswordInput } from "./admin/reset-user-password-input.js";
 export { UpdateUserInput } from "./admin/update-user-input.js";
 export { AgentFeedOperation } from "./agents/agent-feed-operation.js";

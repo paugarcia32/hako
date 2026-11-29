@@ -70,6 +70,8 @@ export type { ImportPreview } from "./models/import-preview.js";
 export type { ImportRecord } from "./models/import-record.js";
 export { type ImportStatus, importStatuses } from "./models/import-status.js";
 export type { ImportsRepository } from "./models/imports-repository.js";
+export type { InviteRecord } from "./models/invite-record.js";
+export type { InvitesRepository } from "./models/invites-repository.js";
 export type { ItemContentJob } from "./models/item-content-job.js";
 export type { ItemContentRecord } from "./models/item-content-record.js";
 export type { ItemContentRepository } from "./models/item-content-repository.js";
@@ -120,6 +122,7 @@ export type { LibraryStores } from "./models/library-stores.js";
 export type { NewChunk } from "./models/new-chunk.js";
 export type { NewExport } from "./models/new-export.js";
 export type { NewImport } from "./models/new-import.js";
+export type { NewInvite } from "./models/new-invite.js";
 export type { NewJob } from "./models/new-job.js";
 export type { NewUser } from "./models/new-user.js";
 export { type NoteAuthor, noteAuthors, userNoteAuthor } from "./models/note-author.js";
@@ -179,6 +182,7 @@ export {
   runMigrations,
 } from "./open-db.js";
 export { createLibraryStores, createStore } from "./repositories/create-store.js";
+export { createInvitesRepository } from "./repositories/invites-repository.js";
 export { itemCursorLength } from "./repositories/item-order.js";
 export { createUsersRepository } from "./repositories/users-repository.js";
 export { tagNameKey } from "./tag-name-key.js";

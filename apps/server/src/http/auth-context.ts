@@ -7,6 +7,8 @@ import type { Caller } from "../models/caller.js";
 import type { Container } from "../models/container.js";
 
 export const publicApiPaths = new Set(["/api/health", "/api/setup/status"]);
+// An invite link opens before its holder has an account.
+const publicInvitePrefix = "/api/invites/";
 
 const bearerPattern = /^Bearer\s+(\S+)$/i;
 
@@ -36,7 +38,7 @@ async function callerFromSession(
 }
 
 export const authContext = createMiddleware<AppEnv>(async (c, next) => {
-  if (publicApiPaths.has(c.req.path)) return next();
+  if (publicApiPaths.has(c.req.path) || c.req.path.startsWith(publicInvitePrefix)) return next();
 
   const bearer = c.req.header("Authorization")?.match(bearerPattern)?.[1];
   const caller = bearer

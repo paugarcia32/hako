@@ -6,6 +6,8 @@ export type UserAdminDeps = {
   hashPassword(password: string): Promise<string>;
   // Saves a job into that user's library.
   enqueueFor(userId: string): EnqueueJob;
+  // Sets up a new library: default views, scheduled jobs.
+  onUserCreated(userId: string): void;
   now(): Date;
   newId(): string;
 };

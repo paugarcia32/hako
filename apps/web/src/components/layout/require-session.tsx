@@ -1,8 +1,11 @@
+import { useLocation, useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { errorMessage } from "../../lib/error-message.js";
 import { hako } from "../../lib/hako-client.js";
+import { inviteTokenOf } from "../../lib/invite-path.js";
 import type { SessionState } from "../../models/session-state.js";
 import type { SignedInSession } from "../../models/signed-in-session.js";
+import { InvitePage } from "../../pages/invite-page.js";
 import { LoginPage } from "../../pages/login-page.js";
 import { SetupPage } from "../../pages/setup-page.js";
 import { CenteredCard } from "./centered-card.js";
@@ -10,16 +13,18 @@ import { CenteredCard } from "./centered-card.js";
 type Props = { children(session: SignedInSession): ReactNode };
 
 async function loadSessionState(signal: AbortSignal): Promise<SessionState> {
-  const { needsSetup } = await hako.auth.setupStatus(signal);
+  const { needsSetup, signupOpen } = await hako.auth.setupStatus(signal);
   if (needsSetup) return { kind: "needsSetup" };
   const session = await hako.auth.session(signal);
   return session
     ? { kind: "signedIn", email: session.user.email, isAdmin: session.user.role === "admin" }
-    : { kind: "signedOut" };
+    : { kind: "signedOut", signupOpen };
 }
 
 export function RequireSession({ children }: Props) {
   const [state, setState] = useState<SessionState>({ kind: "loading" });
+  const inviteToken = useLocation({ select: (location) => inviteTokenOf(location.pathname) });
+  const navigate = useNavigate();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -38,8 +43,11 @@ export function RequireSession({ children }: Props) {
   const signedIn = useCallback(() => void refresh(), [refresh]);
   const handleSignOut = useCallback(async () => {
     await hako.auth.signOut();
-    setState({ kind: "signedOut" });
+    setState(await loadSessionState(new AbortController().signal));
   }, []);
+  const joined = useCallback(() => {
+    void navigate({ to: "/" }).then(refresh);
+  }, [navigate, refresh]);
 
   switch (state.kind) {
     case "loading":
@@ -49,7 +57,8 @@ export function RequireSession({ children }: Props) {
     case "needsSetup":
       return <SetupPage onDone={signedIn} />;
     case "signedOut":
-      return <LoginPage onDone={signedIn} />;
+      if (inviteToken) return <InvitePage token={inviteToken} onDone={joined} />;
+      return <LoginPage signupOpen={state.signupOpen} onDone={signedIn} />;
     case "signedIn":
       return children({
         email: state.email,

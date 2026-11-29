@@ -36,6 +36,7 @@ import { ProfileSettingsPage } from "./pages/profile-settings-page.js";
 import { ProjectPage } from "./pages/project-page.js";
 import { ProjectsPage } from "./pages/projects-page.js";
 import { SearchPage } from "./pages/search-page.js";
+import { SignedInInvitePage } from "./pages/signed-in-invite-page.js";
 import { SmartViewPage } from "./pages/smart-view-page.js";
 import { StatusPage } from "./pages/status-page.js";
 import { TagPage } from "./pages/tag-page.js";
@@ -68,6 +69,11 @@ const settingsRoute = createRoute({
 });
 
 const routeTree = rootRoute.addChildren([
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/invite/$token",
+    component: SignedInInvitePage,
+  }),
   createRoute({
     getParentRoute: () => rootRoute,
     path: "/",

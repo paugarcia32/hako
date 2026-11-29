@@ -48,6 +48,8 @@ export function createTestContainer(options: TestContainerOptions = {}): TestCon
     maxFileBytes: 50 * 1024 * 1024,
     ocrLangs: ["eng"],
     ocrMaxPages: 5,
+    signups: options.signups ?? "closed",
+    trustedProxies: options.trustedProxies ?? [],
   };
 
   const logs: LogLine[] = [];

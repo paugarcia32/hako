@@ -4,7 +4,7 @@ import type { Logger } from "pino";
 import type { Config } from "./config.js";
 
 export type AuthDeps = {
-  config: Pick<Config, "baseUrl" | "env">;
+  config: Pick<Config, "baseUrl" | "env" | "signups">;
   db: Db;
   log: Logger;
   secret: string;

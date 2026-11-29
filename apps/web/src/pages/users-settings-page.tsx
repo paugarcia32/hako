@@ -1,10 +1,13 @@
-import type { AdminUser, UserRole } from "@hako/schemas";
+import type { AdminUser, Invite, UserRole } from "@hako/schemas";
 import { Button, EmptyState, Skeleton, useToast } from "@hako/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { AddUserDialog } from "../components/settings/add-user-dialog.js";
+import { CreateInviteDialog } from "../components/settings/create-invite-dialog.js";
 import { DeleteUserDialog } from "../components/settings/delete-user-dialog.js";
+import { InviteTable } from "../components/settings/invite-table.js";
 import { ResetUserPasswordDialog } from "../components/settings/reset-user-password-dialog.js";
+import { SettingsGroup } from "../components/settings/settings-group.js";
 import { SettingsPageHeader } from "../components/settings/settings-page-header.js";
 import { UserTable } from "../components/settings/user-table.js";
 import { useSession } from "../lib/app-context.js";
@@ -12,7 +15,12 @@ import { errorMessage } from "../lib/error-message.js";
 import { hako } from "../lib/hako-client.js";
 import { roleNames } from "../lib/user-labels.js";
 import type { UsersAdminProps } from "../models/users-admin-props.js";
-import { adminUsersQuery, invalidateAdminUsers } from "../queries/admin-user-queries.js";
+import {
+  adminInvitesQuery,
+  adminUsersQuery,
+  invalidateAdminInvites,
+  invalidateAdminUsers,
+} from "../queries/admin-user-queries.js";
 
 export function UsersSettingsPage() {
   const session = useSession();
@@ -32,7 +40,9 @@ function UsersAdmin({ currentEmail }: UsersAdminProps) {
   const toast = useToast();
   const queryClient = useQueryClient();
   const users = useQuery(adminUsersQuery);
+  const invites = useQuery(adminInvitesQuery);
   const [adding, setAdding] = useState(false);
+  const [inviting, setInviting] = useState(false);
   const [resetting, setResetting] = useState<AdminUser>();
   const [deleting, setDeleting] = useState<AdminUser>();
 
@@ -46,6 +56,16 @@ function UsersAdmin({ currentEmail }: UsersAdminProps) {
       toast.show({ message: errorMessage(err), tone: "danger" });
     }
     await reload();
+  }
+
+  async function revoke(invite: Invite) {
+    try {
+      await hako.admin.invites.revoke(invite.id);
+      toast.show({ message: "Revoked the invite", tone: "success" });
+    } catch (err) {
+      toast.show({ message: errorMessage(err), tone: "danger" });
+    }
+    await invalidateAdminInvites(queryClient);
   }
 
   const setRole = (user: AdminUser, role: UserRole) =>
@@ -65,9 +85,12 @@ function UsersAdmin({ currentEmail }: UsersAdminProps) {
         title="Users"
         description="Everyone with an account on this Hako. Each user has a private library; admins manage the accounts, not what is in them."
         actions={
-          <Button variant="primary" icon="plus" onClick={() => setAdding(true)}>
-            Add user…
-          </Button>
+          <div className="flex gap-2">
+            <Button onClick={() => setInviting(true)}>Invite…</Button>
+            <Button variant="primary" icon="plus" onClick={() => setAdding(true)}>
+              Add user…
+            </Button>
+          </div>
         }
       />
       {users.isPending && <Skeleton variant="row" count={3} />}
@@ -86,6 +109,16 @@ function UsersAdmin({ currentEmail }: UsersAdminProps) {
           onDelete={setDeleting}
         />
       )}
+      {invites.data && invites.data.length > 0 && (
+        <SettingsGroup title="Invites">
+          <InviteTable invites={invites.data} onRevoke={(invite) => void revoke(invite)} />
+        </SettingsGroup>
+      )}
+      <CreateInviteDialog
+        open={inviting}
+        onOpenChange={setInviting}
+        onCreated={() => void invalidateAdminInvites(queryClient)}
+      />
       <AddUserDialog
         open={adding}
         onOpenChange={setAdding}

@@ -1,3 +1,10 @@
+export { createInviteService, inviteLifetimeMs } from "./invite-service.js";
+export type { AcceptInviteInput } from "./models/accept-invite-input.js";
+export type { CreatedInvite } from "./models/created-invite.js";
+export type { InviteService } from "./models/invite-service.js";
+export type { InviteServiceDeps } from "./models/invite-service-deps.js";
+export { type InviteStatus, inviteStatuses } from "./models/invite-status.js";
+export type { InviteView } from "./models/invite-view.js";
 export type { NewUserInput } from "./models/new-user-input.js";
 export type { PurgeUserHandlerDeps } from "./models/purge-user-handler-deps.js";
 export type { UserAdminDeps } from "./models/user-admin-deps.js";

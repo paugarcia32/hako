@@ -43,6 +43,8 @@ function bootFrom(dataDir: string, fetchPage?: FetchPage) {
     maxFileBytes: 50 * 1024 * 1024,
     ocrLangs: ["eng"],
     ocrMaxPages: 5,
+    signups: "closed",
+    trustedProxies: [],
   };
   const container = createContainer({
     config,
@@ -65,7 +67,7 @@ describe("container restart", () => {
     onTestFinished(() => second.container.close());
 
     const status = await second.app.request("/api/setup/status");
-    expect(await status.json()).toEqual({ needsSetup: false });
+    expect(await status.json()).toEqual({ needsSetup: false, signupOpen: false });
     const authed = await second.app.request("/api/api-keys", { headers: { Cookie: cookie } });
     expect(authed.status).toBe(200);
   });

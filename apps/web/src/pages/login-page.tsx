@@ -1,23 +1,54 @@
+import { minPasswordLength } from "@hako/schemas";
+import { Button } from "@hako/ui";
+import { useState } from "react";
 import { CenteredCard } from "../components/layout/centered-card.js";
 import { CredentialsForm } from "../components/settings/credentials-form.js";
 import { hako } from "../lib/hako-client.js";
 import type { CredentialsFormValues } from "../models/credentials-form-values.js";
+import type { LoginPageProps } from "../models/login-page-props.js";
 
-type Props = { onDone(email: string): void };
+export function LoginPage({ signupOpen, onDone }: LoginPageProps) {
+  const [signingUp, setSigningUp] = useState(false);
 
-export function LoginPage({ onDone }: Props) {
-  async function submit(values: CredentialsFormValues) {
+  async function signIn(values: CredentialsFormValues) {
     await hako.auth.signIn(values);
-    onDone(values.email);
+    onDone();
   }
 
-  return (
+  async function signUp(values: CredentialsFormValues) {
+    await hako.auth.signUp(values);
+    onDone();
+  }
+
+  const switchLink = signupOpen && (
+    <p className="mt-4 text-center text-secondary text-sm">
+      {signingUp ? "Already have an account?" : "New here?"}{" "}
+      <Button variant="link" size="sm" onClick={() => setSigningUp(!signingUp)}>
+        {signingUp ? "Sign in" : "Create an account"}
+      </Button>
+    </p>
+  );
+
+  return signingUp ? (
+    <CenteredCard title="Hako" subtitle="Create an account with your own private library.">
+      <CredentialsForm
+        key="sign-up"
+        submitLabel="Create account"
+        passwordAutoComplete="new-password"
+        minPasswordLength={minPasswordLength}
+        onSubmit={signUp}
+      />
+      {switchLink}
+    </CenteredCard>
+  ) : (
     <CenteredCard title="Hako" subtitle="Sign in to continue.">
       <CredentialsForm
+        key="sign-in"
         submitLabel="Sign in"
         passwordAutoComplete="current-password"
-        onSubmit={submit}
+        onSubmit={signIn}
       />
+      {switchLink}
     </CenteredCard>
   );
 }

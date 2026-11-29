@@ -15,6 +15,7 @@ function setUp() {
   const runtime = createTestRuntime();
   const users = createUsersRepository(runtime.db);
   const queued: { userId: string; request: JobRequest }[] = [];
+  const setUpLibraries: string[] = [];
   const admin = createUserAdminService({
     users,
     hashPassword: async (password) => `hash:${password}`,
@@ -22,6 +23,7 @@ function setUp() {
       queued.push({ userId, request });
       return true;
     },
+    onUserCreated: (userId) => setUpLibraries.push(userId),
     now: runtime.now,
     newId: runtime.newId,
   });
@@ -47,12 +49,21 @@ function setUp() {
   };
   const sessionCount = (userId: string) =>
     runtime.db.$client.prepare("SELECT count(*) AS n FROM session WHERE user_id = ?").get(userId);
-  return { ...runtime, users, admin, queued, libraryOf, insertSession, sessionCount };
+  return {
+    ...runtime,
+    users,
+    admin,
+    queued,
+    setUpLibraries,
+    libraryOf,
+    insertSession,
+    sessionCount,
+  };
 }
 
 describe("users admin", () => {
   it("creates a user with a lowercased email and the hashed password, and refuses a taken email", async () => {
-    const { admin, db } = setUp();
+    const { admin, db, setUpLibraries } = setUp();
 
     const created = await admin.create({
       email: " Ana@Example.com ",
@@ -62,6 +73,7 @@ describe("users admin", () => {
     });
 
     expect(created).toMatchObject({ email: "ana@example.com", name: "Ana", role: "user" });
+    expect(setUpLibraries).toEqual([created.id]);
     expect(
       db.$client.prepare("SELECT password FROM account WHERE user_id = ?").get(created.id),
     ).toEqual({ password: "hash:a long passphrase" });
