@@ -11,7 +11,7 @@ export const authBasePath = "/api/auth";
 export const clientIpHeader = "x-hako-client-ip";
 export const apiKeyPrefix = "hako_";
 
-export function createAuth({ config, db, log, secret, setup, smartViews }: AuthDeps) {
+export function createAuth({ config, db, log, secret, setup, onUserCreated }: AuthDeps) {
   const authLog = log.child({ component: "better-auth" });
   return betterAuth({
     appName: "Hako",
@@ -41,8 +41,8 @@ export function createAuth({ config, db, log, secret, setup, smartViews }: AuthD
             }
           },
           // Only the first account gets here: "before" rejects every later sign-up.
-          async after() {
-            smartViews.seedDefaults({ kind: "system" });
+          async after(created) {
+            onUserCreated(created.id);
           },
         },
       },

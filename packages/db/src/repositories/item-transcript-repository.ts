@@ -2,7 +2,9 @@ import { and, eq, isNull, lt, or } from "drizzle-orm";
 import type { DbExecutor } from "../models/db-executor.js";
 import type { ItemTranscriptRecord } from "../models/item-transcript-record.js";
 import type { ItemTranscriptRepository } from "../models/item-transcript-repository.js";
+import type { LibraryScope } from "../models/library-scope.js";
 import { items, itemTranscripts } from "../schema/items.js";
+import { withOwner } from "./library-scope.js";
 import { liveItems } from "./live-items.js";
 
 function toRecord({
@@ -12,7 +14,12 @@ function toRecord({
   return indexVersion === null ? row : { ...row, indexVersion };
 }
 
-export function createItemTranscriptRepository(db: DbExecutor): ItemTranscriptRepository {
+export function createItemTranscriptRepository(
+  db: DbExecutor,
+  scope: LibraryScope,
+): ItemTranscriptRepository {
+  const live = withOwner(liveItems, scope, items.userId);
+
   return {
     find(itemId) {
       const row = db.select().from(itemTranscripts).where(eq(itemTranscripts.itemId, itemId)).get();
@@ -47,7 +54,7 @@ export function createItemTranscriptRepository(db: DbExecutor): ItemTranscriptRe
         .innerJoin(items, eq(items.id, itemTranscripts.itemId))
         .where(
           and(
-            liveItems,
+            live,
             or(isNull(itemTranscripts.indexVersion), lt(itemTranscripts.indexVersion, version)),
           ),
         )

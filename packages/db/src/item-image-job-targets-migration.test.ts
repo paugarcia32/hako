@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it, onTestFinished } from "vitest";
 import { closeDb, openDb, runMigrations } from "./open-db.js";
 import { createStore } from "./repositories/create-store.js";
+import { insertTestUser } from "./testing/insert-test-user.js";
 import { migrationsUpTo } from "./testing/migrations-up-to.js";
 
 describe("migration 0031 (item image job targets)", () => {
@@ -23,9 +24,10 @@ describe("migration 0031 (item image job targets)", () => {
       )
       .run();
 
+    insertTestUser(db);
     runMigrations(db);
 
-    const store = createStore(db);
+    const store = createStore(db, { kind: "all" });
     expect(store.jobs.findById("j1")?.target).toEqual({ kind: "item", id: "i1" });
     expect(store.jobs.findById("j2")?.target).toEqual({ kind: "none" });
     expect(store.jobs.deleteQueuedForItems(["i1"])).toBe(1);

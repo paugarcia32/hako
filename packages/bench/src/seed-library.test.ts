@@ -10,7 +10,7 @@ function seededDb(seed = 1) {
   const dir = mkdtempSync(join(tmpdir(), "hako-bench-test-"));
   const db = openDb(join(dir, "hako.db"));
   runMigrations(db);
-  seedLibrary(db, libraryProfiles.tiny, seed);
+  seedLibrary(db, libraryProfiles.tiny, { userId: "bench-user", seed });
   onTestFinished(() => {
     closeDb(db);
     rmSync(dir, { recursive: true, force: true });

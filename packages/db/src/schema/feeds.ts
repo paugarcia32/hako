@@ -6,6 +6,7 @@ import { feedKinds } from "../models/feed-kind.js";
 import { isActorRef } from "./actor-ref-check.js";
 import { items, projects } from "./items.js";
 import { oneOf } from "./one-of.js";
+import { ownerColumn } from "./owner-column.js";
 
 const timestamp = (name: string) => integer(name, { mode: "timestamp_ms" });
 
@@ -13,7 +14,8 @@ export const feeds = sqliteTable(
   "feeds",
   {
     id: text("id").primaryKey(),
-    url: text("url").notNull().unique(),
+    userId: ownerColumn(),
+    url: text("url").notNull(),
     siteUrl: text("site_url"),
     kind: text("kind", { enum: feedKinds }).notNull(),
     title: text("title").notNull(),
@@ -36,7 +38,8 @@ export const feeds = sqliteTable(
     updatedAt: timestamp("updated_at").notNull(),
   },
   (t) => [
-    index("feeds_next_fetch_idx").on(t.nextFetchAt),
+    uniqueIndex("feeds_user_url_unique").on(t.userId, t.url),
+    index("feeds_user_next_fetch_idx").on(t.userId, t.nextFetchAt),
     index("feeds_destination_project_idx").on(t.destinationProjectId),
     check("feeds_kind_check", oneOf(t.kind, feedKinds)),
     check("feeds_destination_check", oneOf(t.destination, feedDestinations)),

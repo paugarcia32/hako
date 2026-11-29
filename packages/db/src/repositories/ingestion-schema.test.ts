@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it, onTestFinished } from "vitest";
 import { closeDb, openDb, runMigrations } from "../open-db.js";
 import { createTestDb } from "../testing/index.js";
+import { insertTestUser } from "../testing/insert-test-user.js";
 import { migrationsUpTo } from "../testing/migrations-up-to.js";
 
 const at = Date.parse("2026-01-01T00:00:00.000Z");
@@ -24,6 +25,7 @@ describe("ingestion migration", () => {
       )
       .run(at, at);
 
+    insertTestUser(db);
     runMigrations(db);
 
     expect(db.$client.prepare("SELECT fetch_status, title_source FROM items").get()).toEqual({
@@ -35,10 +37,11 @@ describe("ingestion migration", () => {
   it("deletes an item's content with the item", () => {
     const { db } = createTestDb();
     const sql = db.$client;
+    insertTestUser(db);
     sql
       .prepare(
-        `INSERT INTO items (id, url, url_normalized, title, type, status, created_by, created_at, updated_at)
-         VALUES ('i1', 'https://a.com', 'https://a.com/', 't', 'article', 'inbox', 'user', ?, ?)`,
+        `INSERT INTO items (user_id, id, url, url_normalized, title, type, status, created_by, created_at, updated_at)
+         VALUES ('user-owner@example.com', 'i1', 'https://a.com', 'https://a.com/', 't', 'article', 'inbox', 'user', ?, ?)`,
       )
       .run(at, at);
     sql

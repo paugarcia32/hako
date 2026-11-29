@@ -1,5 +1,7 @@
 import type { Db } from "../models/db.js";
 import type { DbExecutor } from "../models/db-executor.js";
+import type { LibraryScope } from "../models/library-scope.js";
+import type { LibraryStores } from "../models/library-stores.js";
 import type { Repositories } from "../models/repositories.js";
 import type { Store } from "../models/store.js";
 import { createActivityLogRepository } from "./activity-log-repository.js";
@@ -24,38 +26,53 @@ import { createSmartViewsRepository } from "./smart-views-repository.js";
 import { createTagsRepository } from "./tags-repository.js";
 import { createTrashRepository } from "./trash-repository.js";
 
-function createRepositories(db: DbExecutor): Repositories {
+function createRepositories(db: DbExecutor, scope: LibraryScope): Repositories {
   return {
-    items: createItemsRepository(db),
-    itemContent: createItemContentRepository(db),
-    itemTranscripts: createItemTranscriptRepository(db),
+    items: createItemsRepository(db, scope),
+    itemContent: createItemContentRepository(db, scope),
+    itemTranscripts: createItemTranscriptRepository(db, scope),
     chunks: createChunksRepository(db),
-    fileText: createFileTextRepository(db),
-    assets: createAssetsRepository(db),
-    notes: createNotesRepository(db),
-    search: createSearchRepository(db),
-    projects: createProjectsRepository(db),
-    tags: createTagsRepository(db),
-    smartViews: createSmartViewsRepository(db),
-    apiKeys: createApiKeysRepository(db),
-    activity: createActivityLogRepository(db),
-    jobs: createJobsRepository(db),
-    operations: createOperationsRepository(db),
-    trash: createTrashRepository(db),
-    settings: createSettingsRepository(db),
-    feeds: createFeedsRepository(db),
-    feedEntries: createFeedEntriesRepository(db),
-    imports: createImportsRepository(db),
-    exports: createExportsRepository(db),
+    fileText: createFileTextRepository(db, scope),
+    assets: createAssetsRepository(db, scope),
+    notes: createNotesRepository(db, scope),
+    search: createSearchRepository(db, scope),
+    projects: createProjectsRepository(db, scope),
+    tags: createTagsRepository(db, scope),
+    smartViews: createSmartViewsRepository(db, scope),
+    apiKeys: createApiKeysRepository(db, scope),
+    activity: createActivityLogRepository(db, scope),
+    jobs: createJobsRepository(db, scope),
+    operations: createOperationsRepository(db, scope),
+    trash: createTrashRepository(db, scope),
+    settings: createSettingsRepository(db, scope),
+    feeds: createFeedsRepository(db, scope),
+    feedEntries: createFeedEntriesRepository(db, scope),
+    imports: createImportsRepository(db, scope),
+    exports: createExportsRepository(db, scope),
   };
 }
 
-export function createStore(db: Db): Store {
+export function createStore(db: Db, scope: LibraryScope): Store {
   return {
-    ...createRepositories(db),
+    ...createRepositories(db, scope),
     transaction(work) {
       // Immediate, so a read-then-write never fails with SQLITE_BUSY against the admin CLI.
-      return db.transaction((tx) => work(createRepositories(tx)), { behavior: "immediate" });
+      return db.transaction((tx) => work(createRepositories(tx, scope)), { behavior: "immediate" });
     },
+  };
+}
+
+export function createLibraryStores(db: Db): LibraryStores {
+  const byUser = new Map<string, Store>();
+  return {
+    forUser(userId) {
+      let store = byUser.get(userId);
+      if (!store) {
+        store = createStore(db, { kind: "user", userId });
+        byUser.set(userId, store);
+      }
+      return store;
+    },
+    all: createStore(db, { kind: "all" }),
   };
 }

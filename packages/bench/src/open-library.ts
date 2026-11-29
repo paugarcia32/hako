@@ -6,6 +6,7 @@ import { ensureLibrary } from "./library-cache.js";
 import { type LibraryProfileName, libraryProfiles } from "./library-profiles.js";
 import type { BenchLibrary } from "./models/bench-library.js";
 import type { LibraryProfile } from "./models/library-profile.js";
+import { benchUserId } from "./seed-library.js";
 
 function isProfileName(name: string): name is LibraryProfileName {
   return name in libraryProfiles;
@@ -25,7 +26,12 @@ function open(path: string, profile: LibraryProfile, tempDir?: string): BenchLib
   const db = openDb(path);
   const cacheKb = Number(process.env.HAKO_BENCH_CACHE_KB);
   if (cacheKb > 0) db.$client.pragma(`cache_size = -${cacheKb}`);
-  const library: BenchLibrary = { db, store: createStore(db), profile, path };
+  const library: BenchLibrary = {
+    db,
+    store: createStore(db, { kind: "user", userId: benchUserId }),
+    profile,
+    path,
+  };
   if (tempDir) library.tempDir = tempDir;
   return library;
 }

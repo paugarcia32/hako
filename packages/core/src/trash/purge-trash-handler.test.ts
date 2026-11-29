@@ -18,13 +18,13 @@ function setUp() {
     ...runtime,
     trash,
     items: createItemService(runtime),
-    handler: createPurgeTrashHandler({ trash, now: runtime.now }),
+    handler: createPurgeTrashHandler({ userId: runtime.userId, trash, now: runtime.now }),
   };
 }
 
 describe("purge_trash job", () => {
   it("purges expired trash and schedules itself for the next day with the same dedupe key", async () => {
-    const { items, trash, handler, store, advance, now } = setUp();
+    const { items, trash, handler, store, advance, now, userId } = setUp();
     const { item } = items.create(user, { url: "https://a.example" });
     trash.trash(user, [item.id]);
     advance(31 * day);
@@ -35,16 +35,16 @@ describe("purge_trash job", () => {
     expect(handler.next?.({}, ctx)).toEqual({
       type: purgeTrashJobType,
       payload: {},
-      dedupeKey: purgeTrashJobType,
+      dedupeKey: `${purgeTrashJobType}:${userId}`,
       runAt: new Date(now().getTime() + day),
     });
   });
 
-  it("is queued at startup with a dedupe key, so only one exists", () => {
-    expect(purgeTrashJob()).toEqual({
+  it("is queued at startup with a dedupe key per user, so each library has one", () => {
+    expect(purgeTrashJob("ana")).toEqual({
       type: purgeTrashJobType,
       payload: {},
-      dedupeKey: purgeTrashJobType,
+      dedupeKey: `${purgeTrashJobType}:ana`,
     });
   });
 });

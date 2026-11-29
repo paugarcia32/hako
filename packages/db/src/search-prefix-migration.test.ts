@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it, onTestFinished } from "vitest";
 import { closeDb, openDb, runMigrations } from "./open-db.js";
+import { insertTestUser } from "./testing/insert-test-user.js";
 import { migrationsUpTo } from "./testing/migrations-up-to.js";
 
 function setUp() {
@@ -45,6 +46,7 @@ describe("migrations 0028 and 0029 (search prefix indexes, then without them)", 
     const db = setUp();
     insertItem(db, "a", "Zeppelin notes", "airships over the sea");
 
+    insertTestUser(db);
     runMigrations(db);
 
     expect(found(db, '"ze"*')).toEqual({ items: [{ item_id: "a" }], chunks: [] });
@@ -53,7 +55,7 @@ describe("migrations 0028 and 0029 (search prefix indexes, then without them)", 
 
   it("still indexes, edits and removes through the triggers", () => {
     const db = setUp();
-    runMigrations(db);
+    runMigrations(db, migrationsUpTo("0029_drop_search_prefix_indexes"));
     const sql = db.$client;
 
     insertItem(db, "b", "Blimp", "balloons");

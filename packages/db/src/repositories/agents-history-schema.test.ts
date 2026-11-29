@@ -3,9 +3,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it, onTestFinished } from "vitest";
 import { closeDb, openDb, runMigrations } from "../open-db.js";
+import { createTestStore } from "../testing/create-test-store.js";
 import { createTestDb } from "../testing/index.js";
+import { insertTestUser } from "../testing/insert-test-user.js";
 import { migrationsUpTo } from "../testing/migrations-up-to.js";
-import { createStore } from "./create-store.js";
 
 const start = Date.parse("2026-01-01T10:00:00.000Z");
 const minute = 60_000;
@@ -14,7 +15,7 @@ const agent = "apiKey:k1";
 
 function setUp() {
   const { db } = createTestDb();
-  const store = createStore(db);
+  const store = createTestStore(db);
   const addOperation = (id: string, minutes: number, actor = agent) =>
     store.operations.insert(
       {
@@ -213,6 +214,7 @@ describe("agents history migration", () => {
     insert.run("gone", "apiKey:k2", start);
     insert.run("mine", "user", start);
 
+    insertTestUser(db);
     runMigrations(db);
 
     expect(sql.prepare("SELECT id, actor_name FROM operations ORDER BY id").all()).toEqual([

@@ -23,12 +23,14 @@ import type { JobRecord } from "../models/job-record.js";
 import type { JobState } from "../models/job-state.js";
 import type { JobView } from "../models/job-view.js";
 import type { JobsRepository } from "../models/jobs-repository.js";
+import type { LibraryScope } from "../models/library-scope.js";
 import { exports } from "../schema/exports.js";
 import { imports } from "../schema/imports.js";
 import { items } from "../schema/items.js";
 import { jobs } from "../schema/jobs.js";
 import { oneOf } from "../schema/one-of.js";
 import { inIds } from "./in-ids.js";
+import { ownedBy, ownedByRow } from "./library-scope.js";
 import { liveItems } from "./live-items.js";
 
 type JobRow = typeof jobs.$inferSelect;
@@ -64,6 +66,7 @@ function toRecord(row: JobRow): JobRecord {
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
+  if (row.userId !== null) record.userId = row.userId;
   if (row.targetId !== null) record.target.id = row.targetId;
   if (row.dedupeKey !== null) record.dedupeKey = row.dedupeKey;
   if (row.batchId !== null) record.batchId = row.batchId;
@@ -124,7 +127,9 @@ function cursorOf(query: JobListQuery, job: JobRecord): JobCursor {
   return { rank: 0, at: job.finishedAt ?? job.updatedAt, createdAt: job.createdAt, id: job.id };
 }
 
-export function createJobsRepository(db: DbExecutor): JobsRepository {
+export function createJobsRepository(db: DbExecutor, scope: LibraryScope): JobsRepository {
+  const owned = ownedBy(scope, jobs.userId);
+
   function viewSelect() {
     return db
       .select({
@@ -182,6 +187,7 @@ export function createJobsRepository(db: DbExecutor): JobsRepository {
         .insert(jobs)
         .values({
           ...rest,
+          userId: scope.kind === "user" ? scope.userId : null,
           targetKind: target?.kind ?? "none",
           targetId: target?.id ?? null,
           batchId: batchId ?? null,
@@ -195,13 +201,17 @@ export function createJobsRepository(db: DbExecutor): JobsRepository {
     },
 
     findById(id) {
-      const row = db.select().from(jobs).where(eq(jobs.id, id)).get();
+      const row = db
+        .select()
+        .from(jobs)
+        .where(and(owned, eq(jobs.id, id)))
+        .get();
       return row && toRecord(row);
     },
 
     findView(id, now) {
       const row = viewSelect()
-        .where(and(eq(jobs.id, id), visibleTarget))
+        .where(and(owned, eq(jobs.id, id), visibleTarget))
         .get();
       return row && toViews([row], now)[0];
     },
@@ -211,7 +221,7 @@ export function createJobsRepository(db: DbExecutor): JobsRepository {
         .select()
         .from(jobs)
         // Literal statuses, or the planner can't use `jobs_active_dedupe_key_unique`.
-        .where(and(eq(jobs.dedupeKey, dedupeKey), oneOf(jobs.status, ["queued", "running"])))
+        .where(and(owned, eq(jobs.dedupeKey, dedupeKey), oneOf(jobs.status, ["queued", "running"])))
         .get();
       return row && toRecord(row);
     },
@@ -220,7 +230,7 @@ export function createJobsRepository(db: DbExecutor): JobsRepository {
       const row = db
         .select()
         .from(jobs)
-        .where(and(eq(jobs.targetKind, kind), eq(jobs.targetId, id), eq(jobs.type, type)))
+        .where(and(owned, eq(jobs.targetKind, kind), eq(jobs.targetId, id), eq(jobs.type, type)))
         .orderBy(desc(jobs.createdAt), desc(jobs.id))
         .limit(1)
         .get();
@@ -229,7 +239,12 @@ export function createJobsRepository(db: DbExecutor): JobsRepository {
 
     list(query) {
       if (query.types.length === 0) return { jobs: [] };
-      const conditions = [inArray(jobs.type, query.types), groupCondition(query), visibleTarget];
+      const conditions = [
+        owned,
+        inArray(jobs.type, query.types),
+        groupCondition(query),
+        visibleTarget,
+      ];
       if (query.type) conditions.push(eq(jobs.type, query.type));
       if (query.target) {
         conditions.push(eq(jobs.targetKind, query.target.kind), eq(jobs.targetId, query.target.id));
@@ -269,6 +284,7 @@ export function createJobsRepository(db: DbExecutor): JobsRepository {
         .leftJoin(items, targetItem)
         .where(
           and(
+            ownedByRow(scope, jobs.userId),
             inArray(jobs.type, types),
             oneOf(jobs.status, ["queued", "running", "failed"]),
             visibleTarget,
@@ -300,7 +316,7 @@ export function createJobsRepository(db: DbExecutor): JobsRepository {
         })
         .from(jobs)
         .leftJoin(imports, eq(imports.id, jobs.batchId))
-        .where(and(isNotNull(jobs.batchId), inArray(jobs.type, types)))
+        .where(and(owned, isNotNull(jobs.batchId), inArray(jobs.type, types)))
         .groupBy(jobs.batchId)
         .having(sql`${batchActive} > 0`)
         .orderBy(sql`min(${jobs.createdAt})`)
@@ -316,7 +332,7 @@ export function createJobsRepository(db: DbExecutor): JobsRepository {
           failed: batchFailed,
         })
         .from(jobs)
-        .where(eq(jobs.batchId, batchId))
+        .where(and(owned, eq(jobs.batchId, batchId)))
         .get();
       return row ?? { total: 0, active: 0, done: 0, failed: 0 };
     },
@@ -329,6 +345,7 @@ export function createJobsRepository(db: DbExecutor): JobsRepository {
         .leftJoin(items, targetItem)
         .where(
           and(
+            owned,
             inArray(jobs.type, types),
             eq(jobs.status, "failed"),
             isNull(jobs.dismissedAt),
@@ -379,7 +396,7 @@ export function createJobsRepository(db: DbExecutor): JobsRepository {
           progressDone: progress.done ?? null,
           progressTotal: progress.total ?? null,
         })
-        .where(and(eq(jobs.id, id), eq(jobs.status, "running")))
+        .where(and(owned, eq(jobs.id, id), eq(jobs.status, "running")))
         .run();
     },
 
@@ -394,7 +411,7 @@ export function createJobsRepository(db: DbExecutor): JobsRepository {
             finishedAt: now,
             updatedAt: now,
           })
-          .where(and(eq(jobs.id, id), eq(jobs.status, "running")))
+          .where(and(owned, eq(jobs.id, id), eq(jobs.status, "running")))
           .run().changes > 0
       );
     },
@@ -413,7 +430,7 @@ export function createJobsRepository(db: DbExecutor): JobsRepository {
             ...clearedProgress,
             updatedAt: now,
           })
-          .where(and(eq(jobs.id, id), eq(jobs.status, "running")))
+          .where(and(owned, eq(jobs.id, id), eq(jobs.status, "running")))
           .run().changes > 0
       );
     },
@@ -432,7 +449,7 @@ export function createJobsRepository(db: DbExecutor): JobsRepository {
             finishedAt: now,
             updatedAt: now,
           })
-          .where(and(eq(jobs.id, id), eq(jobs.status, "running")))
+          .where(and(owned, eq(jobs.id, id), eq(jobs.status, "running")))
           .run().changes > 0
       );
     },
@@ -456,7 +473,7 @@ export function createJobsRepository(db: DbExecutor): JobsRepository {
             cancelRequestedAt: null,
             updatedAt: now,
           })
-          .where(and(eq(jobs.id, id), inArray(jobs.status, ["failed", "cancelled"])))
+          .where(and(owned, eq(jobs.id, id), inArray(jobs.status, ["failed", "cancelled"])))
           .run().changes > 0
       );
     },
@@ -466,7 +483,7 @@ export function createJobsRepository(db: DbExecutor): JobsRepository {
         db
           .update(jobs)
           .set({ status: "cancelled", finishedAt: now, updatedAt: now })
-          .where(and(eq(jobs.id, id), eq(jobs.status, "queued")))
+          .where(and(owned, eq(jobs.id, id), eq(jobs.status, "queued")))
           .run().changes > 0
       );
     },
@@ -476,7 +493,7 @@ export function createJobsRepository(db: DbExecutor): JobsRepository {
         db
           .update(jobs)
           .set({ cancelRequestedAt: now, updatedAt: now })
-          .where(and(eq(jobs.id, id), eq(jobs.status, "running")))
+          .where(and(owned, eq(jobs.id, id), eq(jobs.status, "running")))
           .run().changes > 0
       );
     },
@@ -487,7 +504,12 @@ export function createJobsRepository(db: DbExecutor): JobsRepository {
         .select({ id: jobs.id })
         .from(jobs)
         .where(
-          and(inArray(jobs.id, ids), eq(jobs.status, "running"), isNotNull(jobs.cancelRequestedAt)),
+          and(
+            owned,
+            inArray(jobs.id, ids),
+            eq(jobs.status, "running"),
+            isNotNull(jobs.cancelRequestedAt),
+          ),
         )
         .all()
         .map((r) => r.id);
@@ -504,7 +526,7 @@ export function createJobsRepository(db: DbExecutor): JobsRepository {
             finishedAt: now,
             updatedAt: now,
           })
-          .where(and(eq(jobs.id, id), eq(jobs.status, "running")))
+          .where(and(owned, eq(jobs.id, id), eq(jobs.status, "running")))
           .run().changes > 0
       );
     },
@@ -514,7 +536,7 @@ export function createJobsRepository(db: DbExecutor): JobsRepository {
         db
           .update(jobs)
           .set({ dismissedAt: now, updatedAt: now })
-          .where(and(eq(jobs.id, id), eq(jobs.status, "failed"), isNull(jobs.dismissedAt)))
+          .where(and(owned, eq(jobs.id, id), eq(jobs.status, "failed"), isNull(jobs.dismissedAt)))
           .run().changes > 0
       );
     },
@@ -524,7 +546,12 @@ export function createJobsRepository(db: DbExecutor): JobsRepository {
         .update(jobs)
         .set({ dismissedAt: now, updatedAt: now })
         .where(
-          and(eq(jobs.dedupeKey, dedupeKey), eq(jobs.status, "failed"), isNull(jobs.dismissedAt)),
+          and(
+            owned,
+            eq(jobs.dedupeKey, dedupeKey),
+            eq(jobs.status, "failed"),
+            isNull(jobs.dismissedAt),
+          ),
         )
         .run().changes;
     },
@@ -557,6 +584,7 @@ export function createJobsRepository(db: DbExecutor): JobsRepository {
         .delete(jobs)
         .where(
           and(
+            owned,
             eq(jobs.status, "queued"),
             eq(jobs.targetKind, "item"),
             inIds(jobs.targetId, itemIds),

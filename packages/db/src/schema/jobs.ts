@@ -4,6 +4,7 @@ import type { JobErrorDetails } from "../models/job-error-details.js";
 import { jobStatuses } from "../models/job-status.js";
 import { jobTargetKinds } from "../models/job-target-kind.js";
 import type { JsonValue } from "../models/json-value.js";
+import { user } from "./auth.js";
 import { oneOf } from "./one-of.js";
 
 const timestamp = (name: string) => integer(name, { mode: "timestamp_ms" });
@@ -12,6 +13,8 @@ export const jobs = sqliteTable(
   "jobs",
   {
     id: text("id").primaryKey(),
+    // Null for the instance's own housekeeping (sweepers, schedulers).
+    userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
     type: text("type").notNull(),
     payload: text("payload", { mode: "json" }).$type<JsonValue>().notNull(),
     dedupeKey: text("dedupe_key"),
@@ -45,7 +48,8 @@ export const jobs = sqliteTable(
     // Partial, so the plain lists ("batch_id IS NULL") can't pick it.
     index("jobs_batch_idx").on(t.batchId, t.status).where(sql`${t.batchId} IS NOT NULL`),
     index("jobs_target_idx").on(t.targetKind, t.targetId, t.createdAt),
-    index("jobs_finished_order_idx").on(
+    index("jobs_user_finished_order_idx").on(
+      t.userId,
       sql`coalesce(${t.finishedAt}, ${t.updatedAt})`,
       t.createdAt,
       t.id,

@@ -4,10 +4,10 @@ import { fileURLToPath } from "node:url";
 import { closeDb, migrationsFolder, openDb, runMigrations } from "@hako/db";
 import type { LibraryProfile } from "./models/library-profile.js";
 import type { MigrationJournal } from "./models/migration-journal.js";
-import { seedLibrary } from "./seed-library.js";
+import { seedLibraries } from "./seed-library.js";
 
 // Bump when seedLibrary changes what it writes, so cached libraries are built again.
-const seedVersion = 1;
+const seedVersion = 2;
 
 export const benchDir = fileURLToPath(new URL("../../../.bench/", import.meta.url));
 
@@ -43,7 +43,7 @@ export function ensureLibrary(profile: LibraryProfile): string {
   db.$client.pragma("cache_size = -1048576");
   db.$client.pragma("synchronous = OFF");
   runMigrations(db);
-  seedLibrary(db, profile, 1, (message) => {
+  seedLibraries(db, profile, (message) => {
     process.stderr.write(`  ${message} (${((performance.now() - startedAt) / 1000).toFixed(0)} s)
 `);
   });

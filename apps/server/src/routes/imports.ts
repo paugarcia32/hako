@@ -9,6 +9,7 @@ import {
 } from "@hako/schemas";
 import { Hono } from "hono";
 import { currentActor } from "../http/current-actor.js";
+import { currentServices } from "../http/current-services.js";
 import { parseJson } from "../http/parse-json.js";
 import { parseQuery } from "../http/parse-query.js";
 import { requireDelete } from "../http/require-delete.js";
@@ -36,7 +37,7 @@ export const imports = new Hono<AppEnv>()
     if (!(file instanceof File)) {
       throw new ValidationError("invalid_input", "Send the bookmarks file in a `file` field", {});
     }
-    const view = await c.var.container.services.imports.upload(currentActor(c), {
+    const view = await currentServices(c).imports.upload(currentActor(c), {
       bytes: new Uint8Array(await file.arrayBuffer()),
       filename: file.name,
     });
@@ -48,16 +49,16 @@ export const imports = new Hono<AppEnv>()
   })
   .get("/", requireLevel("read"), (c) => {
     const body: ImportListResponse = {
-      imports: c.var.container.services.imports.list().map(toImportSummary),
+      imports: currentServices(c).imports.list().map(toImportSummary),
     };
     return c.json(body);
   })
   .get("/:id", requireLevel("read"), (c) => {
-    return c.json(toImportDetail(c.var.container.services.imports.get(c.req.param("id"))));
+    return c.json(toImportDetail(currentServices(c).imports.get(c.req.param("id"))));
   })
   .get("/:id/entries", requireLevel("read"), (c) => {
     const { outcome, cursor, limit } = parseQuery(c, ImportEntryQuery);
-    const page = c.var.container.services.imports.entries(c.req.param("id"), {
+    const page = currentServices(c).imports.entries(c.req.param("id"), {
       ...(outcome && { outcome }),
       ...(cursor && { cursor }),
       ...(limit && { limit }),
@@ -66,21 +67,17 @@ export const imports = new Hono<AppEnv>()
   })
   .post("/:id/start", requireLevel("add"), async (c) => {
     const options = toOptionsRecord(await parseJson(c, ImportOptions));
-    const view = c.var.container.services.imports.start(
-      currentActor(c),
-      c.req.param("id"),
-      options,
-    );
+    const view = currentServices(c).imports.start(currentActor(c), c.req.param("id"), options);
     c.var.log.info({ importId: view.record.id, ...options }, "import started");
     return c.json(toImportSummary(view));
   })
   .post("/:id/cancel", requireLevel("add"), async (c) => {
-    const view = await c.var.container.services.imports.cancel(currentActor(c), c.req.param("id"));
+    const view = await currentServices(c).imports.cancel(currentActor(c), c.req.param("id"));
     c.var.log.info({ importId: view.record.id }, "import cancelled");
     return c.json(toImportSummary(view));
   })
   .post("/:id/retry-failed", requireLevel("reorganize"), (c) => {
-    const body: RetryFailedResponse = c.var.container.services.jobs.retryFailed(currentActor(c), {
+    const body: RetryFailedResponse = currentServices(c).jobs.retryFailed(currentActor(c), {
       batchId: c.req.param("id"),
     });
     c.var.log.info(
@@ -90,7 +87,7 @@ export const imports = new Hono<AppEnv>()
     return c.json(body);
   })
   .post("/:id/trash-items", requireDelete(), (c) => {
-    const body: ImportTrashResult = c.var.container.services.imports.trashItems(
+    const body: ImportTrashResult = currentServices(c).imports.trashItems(
       currentActor(c),
       c.req.param("id"),
     );

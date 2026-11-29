@@ -47,8 +47,13 @@ async function setUp() {
 describe("GET /api/jobs", () => {
   it("lists user jobs with their target and never internal ones", async () => {
     const { api, container, save, list } = await setUp();
+    // Sign-up schedules the library's own jobs; they reschedule themselves for later.
+    await container.jobs.runDue();
     const item = await save("https://example.com/a");
-    container.jobs.enqueue(indexItemJob(item.id));
+    const { id: userId } = z
+      .object({ id: z.string() })
+      .parse(container.db.$client.prepare("SELECT id FROM user").get());
+    container.jobs.enqueueFor(userId)(indexItemJob(item.id));
 
     const active = await list("?status=active");
     await container.jobs.runDue();

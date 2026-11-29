@@ -2,9 +2,12 @@ import { and, eq, isNull, lt, or, sql } from "drizzle-orm";
 import type { AssetRecord } from "../models/asset-record.js";
 import type { AssetsRepository } from "../models/assets-repository.js";
 import type { DbExecutor } from "../models/db-executor.js";
+import type { LibraryScope } from "../models/library-scope.js";
 import { assets, items } from "../schema/items.js";
+import { ownedBy, ownerOf, withOwner } from "./library-scope.js";
 
 function toRecord({
+  userId: _owner,
   itemId,
   originUrl,
   releasedAt,
@@ -29,10 +32,12 @@ function toRecord({
 
 const unreferenced = sql`NOT EXISTS (SELECT 1 FROM ${items} WHERE ${items.imageAssetId} = ${assets.id})`;
 
-export function createAssetsRepository(db: DbExecutor): AssetsRepository {
+export function createAssetsRepository(db: DbExecutor, scope: LibraryScope): AssetsRepository {
+  const byId = (id: string) => withOwner(eq(assets.id, id), scope, assets.userId);
+
   return {
     find(id) {
-      const row = db.select().from(assets).where(eq(assets.id, id)).get();
+      const row = db.select().from(assets).where(byId(id)).get();
       return row && toRecord(row);
     },
 
@@ -40,6 +45,7 @@ export function createAssetsRepository(db: DbExecutor): AssetsRepository {
       db.insert(assets)
         .values({
           ...asset,
+          userId: ownerOf(scope),
           itemId: asset.itemId ?? null,
           originUrl: asset.originUrl ?? null,
           releasedAt: asset.releasedAt ?? null,
@@ -57,12 +63,16 @@ export function createAssetsRepository(db: DbExecutor): AssetsRepository {
         .select()
         .from(assets)
         .where(
-          and(
-            unreferenced,
-            or(
-              lt(assets.releasedAt, cutoff),
-              and(isNull(assets.releasedAt), lt(assets.createdAt, cutoff)),
-            ),
+          withOwner(
+            and(
+              unreferenced,
+              or(
+                lt(assets.releasedAt, cutoff),
+                and(isNull(assets.releasedAt), lt(assets.createdAt, cutoff)),
+              ),
+            ) ?? unreferenced,
+            scope,
+            assets.userId,
           ),
         )
         .all()
@@ -73,20 +83,21 @@ export function createAssetsRepository(db: DbExecutor): AssetsRepository {
       return db
         .select({ id: assets.id })
         .from(assets)
+        .where(ownedBy(scope, assets.userId))
         .all()
         .map((row) => row.id);
     },
 
     setPageCount(id, pageCount) {
-      db.update(assets).set({ pageCount }).where(eq(assets.id, id)).run();
+      db.update(assets).set({ pageCount }).where(byId(id)).run();
     },
 
     setIndexVersion(id, version) {
-      db.update(assets).set({ indexVersion: version }).where(eq(assets.id, id)).run();
+      db.update(assets).set({ indexVersion: version }).where(byId(id)).run();
     },
 
     delete(id) {
-      db.delete(assets).where(eq(assets.id, id)).run();
+      db.delete(assets).where(byId(id)).run();
     },
   };
 }

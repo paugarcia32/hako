@@ -8,6 +8,7 @@ import {
 } from "@hako/schemas";
 import { Hono } from "hono";
 import { currentActor } from "../http/current-actor.js";
+import { currentServices } from "../http/current-services.js";
 import { parseQuery } from "../http/parse-query.js";
 import { requireSession } from "../http/require-session.js";
 import type { AppEnv } from "../models/app-env.js";
@@ -19,13 +20,13 @@ export const agents = new Hono<AppEnv>()
   .use(requireSession)
   .get("/", (c) => {
     const body: AgentListResponse = {
-      agents: c.var.container.services.history.listAgents(currentActor(c)).map(toAgentSummary),
+      agents: currentServices(c).history.listAgents(currentActor(c)).map(toAgentSummary),
     };
     return c.json(body);
   })
   .get("/activity", (c) => {
     const { cursor, agent, since } = parseQuery(c, AgentFeedQuery);
-    const feed = c.var.container.services.history.listFeed(currentActor(c), {
+    const feed = currentServices(c).history.listFeed(currentActor(c), {
       period: since,
       ...(agent && { agentId: agent }),
       ...(cursor && { cursor }),
@@ -36,7 +37,7 @@ export const agents = new Hono<AppEnv>()
   })
   .get("/:keyId/operations", (c) => {
     const { cursor } = parseQuery(c, AgentOperationPageQuery);
-    const page = c.var.container.services.history.listOperations(
+    const page = currentServices(c).history.listOperations(
       currentActor(c),
       c.req.param("keyId"),
       cursor,
@@ -51,7 +52,7 @@ export const agents = new Hono<AppEnv>()
   .post("/:keyId/sessions/:sessionId/undo", (c) => {
     const keyId = c.req.param("keyId");
     const sessionId = c.req.param("sessionId");
-    const body: SessionUndoResponse = c.var.container.services.history.undoSession(
+    const body: SessionUndoResponse = currentServices(c).history.undoSession(
       currentActor(c),
       keyId,
       sessionId,

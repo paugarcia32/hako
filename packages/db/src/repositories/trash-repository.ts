@@ -3,6 +3,7 @@ import {
   count,
   desc,
   eq,
+  exists,
   inArray,
   isNotNull,
   isNull,
@@ -16,18 +17,18 @@ import type { DbExecutor } from "../models/db-executor.js";
 import type { DeletionRecord } from "../models/deletion-record.js";
 import type { DeletionSummary } from "../models/deletion-summary.js";
 import type { ItemSelectRow } from "../models/item-select-row.js";
+import type { LibraryScope } from "../models/library-scope.js";
 import type { TrashRepository } from "../models/trash-repository.js";
 import type { TrashedItemRecord } from "../models/trashed-item-record.js";
 import type { TrashedProjectRecord } from "../models/trashed-project-record.js";
 import { assets, deletions, items, operations, projects } from "../schema/items.js";
 import { inIds } from "./in-ids.js";
 import { createItemReader } from "./item-reader.js";
-import { trashedItems } from "./live-items.js";
+import { ownedBy, ownedByRow, withOwner } from "./library-scope.js";
+import { trashedItems as anyTrashedItems } from "./live-items.js";
 import { olderThan } from "./older-than.js";
 import { toProjectRecord } from "./projects-repository.js";
 import { hasNormalizedUrl } from "./url-match.js";
-
-const trashedProjects = isNotNull(projects.deletedAt);
 
 function toDeletion(
   { projectId, ...row }: typeof deletions.$inferSelect,
@@ -41,8 +42,19 @@ function toTrashedProject(row: typeof projects.$inferSelect): TrashedProjectReco
   return { ...toProjectRecord(row), deletedAt: row.deletedAt, deletionId: row.deletionId };
 }
 
-export function createTrashRepository(db: DbExecutor): TrashRepository {
+export function createTrashRepository(db: DbExecutor, scope: LibraryScope): TrashRepository {
   const reader = createItemReader(db);
+  const trashedItems = withOwner(anyTrashedItems, scope, items.userId);
+  const trashedProjects = withOwner(isNotNull(projects.deletedAt), scope, projects.userId);
+  const ownedOperation = ownedBy(scope, operations.userId);
+  const ownedDeletion =
+    ownedOperation &&
+    exists(
+      db
+        .select({ one: sql`1` })
+        .from(operations)
+        .where(and(eq(operations.id, deletions.operationId), ownedOperation)),
+    );
 
   function toTrashed(rows: ItemSelectRow[]): TrashedItemRecord[] {
     const records = reader.toRecords(rows);
@@ -67,7 +79,7 @@ export function createTrashRepository(db: DbExecutor): TrashRepository {
         .select({ deletion: deletions, actor: operations.actor })
         .from(deletions)
         .innerJoin(operations, eq(operations.id, deletions.operationId))
-        .where(eq(deletions.id, id))
+        .where(and(eq(deletions.id, id), ownedOperation))
         .get();
       return row && toDeletion(row.deletion, row.actor);
     },
@@ -82,6 +94,7 @@ export function createTrashRepository(db: DbExecutor): TrashRepository {
         .leftJoin(projects, and(eq(projects.deletionId, deletions.id), trashedProjects))
         .where(
           and(
+            ownedByRow(scope, operations.userId),
             olderThan(deletions.createdAt, deletions.id, after),
             or(sql`EXISTS (SELECT 1 FROM ${items} WHERE ${stillTrashed})`, isNotNull(projects.id)),
           ),
@@ -171,7 +184,14 @@ export function createTrashRepository(db: DbExecutor): TrashRepository {
         .select({ id: items.id })
         .from(items)
         .innerJoin(assets, eq(items.fileAssetId, assets.id))
-        .where(and(trashedItems, eq(assets.sha256, sha256)))
+        .where(
+          and(
+            anyTrashedItems,
+            ownedByRow(scope, items.userId),
+            ownedBy(scope, assets.userId),
+            eq(assets.sha256, sha256),
+          ),
+        )
         .all();
       const id = ids[0]?.id;
       return id === undefined ? undefined : toTrashed(selectTrashed(eq(items.id, id)).all())[0];
@@ -191,7 +211,7 @@ export function createTrashRepository(db: DbExecutor): TrashRepository {
       return db
         .select({ id: deletions.id })
         .from(deletions)
-        .where(lt(deletions.createdAt, cutoff))
+        .where(and(lt(deletions.createdAt, cutoff), ownedDeletion))
         .all()
         .map((r) => r.id);
     },
@@ -225,7 +245,13 @@ export function createTrashRepository(db: DbExecutor): TrashRepository {
       return db
         .update(items)
         .set({ deletedAt: at, deletionId })
-        .where(and(inIds(items.id, ids), isNull(items.deletedAt)))
+        .where(
+          withOwner(
+            and(inIds(items.id, ids), isNull(items.deletedAt)) ?? sql`0`,
+            scope,
+            items.userId,
+          ),
+        )
         .returning({ id: items.id })
         .all()
         .map((r) => r.id);
@@ -258,7 +284,9 @@ export function createTrashRepository(db: DbExecutor): TrashRepository {
     trashProject(id, deletionId, at) {
       db.update(projects)
         .set({ deletedAt: at, deletionId, updatedAt: at })
-        .where(and(eq(projects.id, id), isNull(projects.deletedAt)))
+        .where(
+          and(eq(projects.id, id), isNull(projects.deletedAt), ownedBy(scope, projects.userId)),
+        )
         .run();
     },
 
@@ -300,6 +328,7 @@ export function createTrashRepository(db: DbExecutor): TrashRepository {
         .delete(deletions)
         .where(
           and(
+            ownedDeletion,
             notExists(
               db.select({ one: sql`1` }).from(items).where(eq(items.deletionId, deletions.id)),
             ),

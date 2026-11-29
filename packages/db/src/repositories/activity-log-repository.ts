@@ -9,22 +9,30 @@ import {
   inArray,
   isNull,
   ne,
+  type SQL,
   sql,
 } from "drizzle-orm";
 import type { ActivityLogRepository } from "../models/activity-log-repository.js";
 import type { DbExecutor } from "../models/db-executor.js";
+import type { LibraryScope } from "../models/library-scope.js";
 import { activityLog, operations } from "../schema/items.js";
+import { ownedBy } from "./library-scope.js";
 
 // Rows written in the same millisecond keep their insertion order through the rowid.
 const writeOrder = [asc(activityLog.createdAt), asc(sql`"activity_log".rowid`)];
 const activityColumns = { ...getTableColumns(activityLog), actor: operations.actor };
 
-export function createActivityLogRepository(db: DbExecutor): ActivityLogRepository {
-  const selectActivity = () =>
+export function createActivityLogRepository(
+  db: DbExecutor,
+  scope: LibraryScope,
+): ActivityLogRepository {
+  const owned = ownedBy(scope, operations.userId);
+  const selectActivity = (where?: SQL) =>
     db
       .select(activityColumns)
       .from(activityLog)
-      .innerJoin(operations, eq(operations.id, activityLog.operationId));
+      .innerJoin(operations, eq(operations.id, activityLog.operationId))
+      .where(and(owned, where));
 
   return {
     insert(entry) {
@@ -38,16 +46,14 @@ export function createActivityLogRepository(db: DbExecutor): ActivityLogReposito
     },
 
     listForOperation(operationId) {
-      return selectActivity()
-        .where(eq(activityLog.operationId, operationId))
+      return selectActivity(eq(activityLog.operationId, operationId))
         .orderBy(...writeOrder)
         .all();
     },
 
     listForOperations(operationIds) {
       if (operationIds.length === 0) return [];
-      return selectActivity()
-        .where(inArray(activityLog.operationId, operationIds))
+      return selectActivity(inArray(activityLog.operationId, operationIds))
         .orderBy(...writeOrder)
         .all();
     },
@@ -59,6 +65,7 @@ export function createActivityLogRepository(db: DbExecutor): ActivityLogReposito
         .innerJoin(operations, eq(operations.id, activityLog.operationId))
         .where(
           and(
+            owned,
             eq(activityLog.targetKind, targetKind),
             eq(activityLog.targetId, targetId),
             ne(activityLog.operationId, operation.id),
@@ -73,8 +80,7 @@ export function createActivityLogRepository(db: DbExecutor): ActivityLogReposito
     },
 
     findLatest(action, targetId) {
-      return selectActivity()
-        .where(and(eq(activityLog.action, action), eq(activityLog.targetId, targetId)))
+      return selectActivity(and(eq(activityLog.action, action), eq(activityLog.targetId, targetId)))
         .orderBy(desc(activityLog.createdAt), desc(sql`"activity_log".rowid`))
         .limit(1)
         .get();

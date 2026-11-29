@@ -1,10 +1,32 @@
 import { describe, expect, it } from "vitest";
+import type { Store } from "../models/store.js";
+import { createTestStore } from "../testing/create-test-store.js";
 import { createTestDb, queryPlans } from "../testing/index.js";
-import { createStore } from "./create-store.js";
 
 function setUp() {
   const { db } = createTestDb();
-  return { db, store: createStore(db) };
+  return { db, store: createTestStore(db) };
+}
+
+// PRAGMA optimize's statistics of the two-library bench file: sampled, so user_id looks selective.
+function withLibraryStats(db: ReturnType<typeof setUp>["db"]) {
+  db.$client.exec(`ANALYZE;
+    DELETE FROM sqlite_stat1 WHERE tbl IN ('items', 'jobs', 'operations', 'deletions');
+    INSERT INTO sqlite_stat1 VALUES
+      ('items', 'items_user_created_idx', '200000 1575 1 1'),
+      ('items', 'items_project_created_idx', '200000 1575 1 1'),
+      ('items', 'items_user_status_created_idx', '200000 1575 1575 1 1'),
+      ('items', 'sqlite_autoindex_items_1', '200000 1'),
+      ('jobs', 'jobs_user_finished_order_idx', '100000 1575 1 1 1'),
+      ('jobs', 'jobs_claim_idx', '100000 1575 1575 2 2 1'),
+      ('jobs', 'sqlite_autoindex_jobs_1', '100000 1'),
+      ('operations', 'operations_user_actor_idx', '62033 1575 1575 1 1'),
+      ('operations', 'operations_user_created_idx', '62033 1575 1'),
+      ('operations', 'sqlite_autoindex_operations_1', '62033 1'),
+      ('deletions', 'deletions_created_idx', '5757 16 1'),
+      ('deletions', 'deletions_operation_idx', '5757 1'),
+      ('deletions', 'sqlite_autoindex_deletions_1', '5757 1');
+    ANALYZE sqlite_schema;`);
 }
 
 // The list's own sort, before the page's rows are read by id.
@@ -29,7 +51,7 @@ describe("query plans", () => {
     );
 
     for (const plan of [live, trashed]) {
-      expect(plan).toContain("items_url_normalized_unique");
+      expect(plan).toContain("items_user_url_normalized_unique");
       expect(plan).not.toMatch(/SCAN items\b/);
     }
   });
@@ -48,12 +70,13 @@ describe("query plans", () => {
     const plan = mainPlan(queryPlans(db, () => store.operations.listAgentActors(new Date(0))));
 
     expect(plan).toMatch(
-      /SEARCH operations USING (COVERING )?INDEX operations_actor_idx \(actor>\? AND actor<\?\)/,
+      /SEARCH operations USING (COVERING )?INDEX operations_user_actor_idx \(user_id=\? AND actor>\? AND actor<\?\)/,
     );
   });
 
   it("lists a project's items in order from its index, without sorting them", () => {
     const { db, store } = setUp();
+    withLibraryStats(db);
     const filters = [{ kind: "project" as const, negated: false, projectIds: ["p"] }];
 
     const plan = sortPlan(
@@ -90,7 +113,7 @@ describe("query plans", () => {
       ),
     );
 
-    expect(plan).toContain("items_title_idx");
+    expect(plan).toContain("items_user_title_idx");
     expect(plan).not.toContain("TEMP B-TREE");
   });
 
@@ -99,7 +122,7 @@ describe("query plans", () => {
 
     const plan = mainPlan(queryPlans(db, () => store.items.findFileBySha256("abc")));
 
-    expect(plan).toContain("assets_sha256_idx");
+    expect(plan).toContain("assets_user_sha256_idx");
     expect(plan).not.toMatch(/SCAN assets\b/);
   });
 
@@ -112,7 +135,7 @@ describe("query plans", () => {
       ),
     );
 
-    expect(plan).toContain("jobs_finished_order_idx");
+    expect(plan).toContain("jobs_user_finished_order_idx");
     expect(plan).not.toContain("TEMP B-TREE FOR ORDER BY");
   });
 
@@ -145,6 +168,7 @@ describe("query plans", () => {
 
   it("counts active and failed jobs with a seek on their statuses, not a scan of every job", () => {
     const { db, store } = setUp();
+    withLibraryStats(db);
 
     const plan = mainPlan(queryPlans(db, () => store.jobs.counts(["fetch_item"])));
 
@@ -153,6 +177,7 @@ describe("query plans", () => {
 
   it("pages the trash along the deletions index instead of grouping every deletion", () => {
     const { db, store } = setUp();
+    withLibraryStats(db);
 
     const plan = mainPlan(queryPlans(db, () => store.trash.listDeletions({ limit: 30 })));
 
@@ -175,7 +200,7 @@ describe("query plans", () => {
       ),
     );
 
-    expect(plan).toContain("items_created_idx ((created_at,id)<(?,?))");
+    expect(plan).toContain("items_user_created_idx (user_id=? AND (created_at,id)<(?,?))");
     expect(plan).not.toContain("TEMP B-TREE");
   });
 
@@ -183,8 +208,8 @@ describe("query plans", () => {
     const { db, store } = setUp();
     db.$client
       .prepare(
-        `INSERT INTO items (id, url, url_normalized, title, type, status, created_by, created_at, updated_at)
-         VALUES ('i1', 'https://a.com/1', 'https://a.com/1', 'Item', 'article', 'inbox', 'user', 0, 0)`,
+        `INSERT INTO items (user_id, id, url, url_normalized, title, type, status, created_by, created_at, updated_at)
+         VALUES ('user-owner@example.com', 'i1', 'https://a.com/1', 'https://a.com/1', 'Item', 'article', 'inbox', 'user', 0, 0)`,
       )
       .run();
 
@@ -212,7 +237,7 @@ describe("query plans", () => {
   it.each([
     [
       "the ranked search",
-      (store: ReturnType<typeof createStore>) =>
+      (store: Store) =>
         store.search.searchItemIds({
           text: { terms: ["word"], phrases: [] },
           filters: [],
@@ -223,8 +248,7 @@ describe("query plans", () => {
     ],
     [
       "a text filter",
-      (store: ReturnType<typeof createStore>) =>
-        store.items.count({ filters: [], text: { terms: ["word"], phrases: [] } }),
+      (store: Store) => store.items.count({ filters: [], text: { terms: ["word"], phrases: [] } }),
     ],
   ])("reads the item of each matching chunk from the narrow chunks index in %s", (_, work) => {
     const { db, store } = setUp();
@@ -255,7 +279,7 @@ describe("query plans", () => {
       ),
     );
 
-    expect(plan).toContain("items_status_rank_created_idx");
+    expect(plan).toContain("items_user_status_rank_created_idx");
     expect(plan).not.toContain("TEMP B-TREE");
   });
 });

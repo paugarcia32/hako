@@ -2,14 +2,16 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it, onTestFinished } from "vitest";
+import type { Store } from "../models/store.js";
 import { closeDb, openDb, runMigrations } from "../open-db.js";
+import { createTestStore } from "../testing/create-test-store.js";
 import { createTestDb } from "../testing/index.js";
+import { insertTestUser } from "../testing/insert-test-user.js";
 import { migrationsUpTo } from "../testing/migrations-up-to.js";
-import { createStore } from "./create-store.js";
 
 const at = new Date("2026-01-01T00:00:00.000Z");
 
-function insertItem(store: ReturnType<typeof createStore>, id: string) {
+function insertItem(store: Store, id: string) {
   store.items.insert({
     id,
     url: `https://example.com/${id}`,
@@ -25,7 +27,7 @@ function insertItem(store: ReturnType<typeof createStore>, id: string) {
   });
 }
 
-function insertDeletion(store: ReturnType<typeof createStore>, id: string, createdAt = at) {
+function insertDeletion(store: Store, id: string, createdAt = at) {
   store.operations.insert({ id: `op-${id}`, actor: "user", label: "Deleted", createdAt }, 0);
   store.trash.insertDeletion({
     id,
@@ -51,9 +53,10 @@ describe("trash and undo migration", () => {
     insert.run("a1", "item.created", at.getTime());
     insert.run("a2", "item.updated", at.getTime());
 
+    insertTestUser(db);
     runMigrations(db);
 
-    const store = createStore(db);
+    const store = createTestStore(db);
     expect(store.activity.list().map((a) => [a.id, a.operationId])).toEqual([
       ["a1", "backfill:a1"],
       ["a2", "backfill:a2"],
@@ -65,7 +68,7 @@ describe("trash and undo migration", () => {
 
 describe("trash repository", () => {
   it("hides trashed items from the item repository and finds them in the trash", () => {
-    const store = createStore(createTestDb().db);
+    const store = createTestStore(createTestDb().db);
     insertItem(store, "i1");
     insertItem(store, "i2");
     insertDeletion(store, "d1");
@@ -82,7 +85,7 @@ describe("trash repository", () => {
   });
 
   it("lists only deletions that still hold items, newest first, with a cursor", () => {
-    const store = createStore(createTestDb().db);
+    const store = createTestStore(createTestDb().db);
     for (const id of ["i1", "i2", "i3"]) insertItem(store, id);
     insertDeletion(store, "d1", new Date(at.getTime() + 1));
     insertDeletion(store, "d2", new Date(at.getTime() + 2));
@@ -106,7 +109,7 @@ describe("trash repository", () => {
   });
 
   it("purges trashed rows with their links, content and queued jobs, never live ones", () => {
-    const store = createStore(createTestDb().db);
+    const store = createTestStore(createTestDb().db);
     insertItem(store, "i1");
     insertItem(store, "i2");
     insertDeletion(store, "d1");

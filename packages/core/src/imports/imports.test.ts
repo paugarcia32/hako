@@ -55,21 +55,26 @@ function setUp() {
   const runtime = createTestRuntime();
   const { store } = runtime;
   const runner = createJobRunner({
-    store,
+    stores: runtime.stores,
     log: pino({ level: "silent" }),
     now: runtime.now,
     newId: runtime.newId,
     concurrency: 1,
   });
   const files = memoryFiles();
-  const deps = { ...runtime, enqueue: runner.enqueue, files, maxFileBytes: 1024 * 1024 };
+  const deps = {
+    ...runtime,
+    enqueue: runner.enqueueFor(runtime.userId),
+    files,
+    maxFileBytes: 1024 * 1024,
+  };
   runner.register("read_import", createReadImportHandler(deps));
   runner.register("run_import", createRunImportHandler(deps));
   const cleanup = createCleanupImportsHandler(deps);
-  const trash = createTrashService({ ...runtime, enqueue: runner.enqueue });
+  const trash = createTrashService({ ...runtime, enqueue: runner.enqueueFor(runtime.userId) });
   const imports = createImportService({ ...deps, trash });
-  const items = createItemService({ ...runtime, enqueue: runner.enqueue });
-  const projects = createProjectService({ ...runtime, enqueue: runner.enqueue });
+  const items = createItemService({ ...runtime, enqueue: runner.enqueueFor(runtime.userId) });
+  const projects = createProjectService({ ...runtime, enqueue: runner.enqueueFor(runtime.userId) });
 
   async function readFile(text = bookmarks, filename = "bookmarks.html", actor = user) {
     const uploaded = await imports.upload(actor, {

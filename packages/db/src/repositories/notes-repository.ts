@@ -1,9 +1,11 @@
-import { and, asc, eq, isNull, lt, or } from "drizzle-orm";
+import { and, asc, eq, exists, isNull, lt, or, sql } from "drizzle-orm";
 import type { DbExecutor } from "../models/db-executor.js";
+import type { LibraryScope } from "../models/library-scope.js";
 import { userNoteAuthor } from "../models/note-author.js";
 import type { NoteRecord } from "../models/note-record.js";
 import type { NotesRepository } from "../models/notes-repository.js";
 import { items, notes } from "../schema/items.js";
+import { ownedBy, withOwner } from "./library-scope.js";
 import { liveItems } from "./live-items.js";
 
 function toRecord({ authorName, indexVersion, ...row }: typeof notes.$inferSelect): NoteRecord {
@@ -16,10 +18,25 @@ function toRecord({ authorName, indexVersion, ...row }: typeof notes.$inferSelec
   return record;
 }
 
-export function createNotesRepository(db: DbExecutor): NotesRepository {
+export function createNotesRepository(db: DbExecutor, scope: LibraryScope): NotesRepository {
+  const live = withOwner(liveItems, scope, items.userId);
+  const ownerCondition = ownedBy(scope, items.userId);
+  const owned =
+    ownerCondition &&
+    exists(
+      db
+        .select({ one: sql`1` })
+        .from(items)
+        .where(and(eq(items.id, notes.itemId), ownerCondition)),
+    );
+
   return {
     find(id) {
-      const row = db.select().from(notes).where(eq(notes.id, id)).get();
+      const row = db
+        .select()
+        .from(notes)
+        .where(and(eq(notes.id, id), owned))
+        .get();
       return row && toRecord(row);
     },
 
@@ -47,7 +64,7 @@ export function createNotesRepository(db: DbExecutor): NotesRepository {
         .selectDistinct({ itemId: notes.itemId })
         .from(notes)
         .innerJoin(items, eq(items.id, notes.itemId))
-        .where(and(liveItems, or(isNull(notes.indexVersion), lt(notes.indexVersion, version))))
+        .where(and(live, or(isNull(notes.indexVersion), lt(notes.indexVersion, version))))
         .all()
         .map((r) => r.itemId);
     },

@@ -3,6 +3,6 @@ import { Hono } from "hono";
 import type { AppEnv } from "../models/app-env.js";
 
 export const setup = new Hono<AppEnv>().get("/status", (c) => {
-  const body: SetupStatusResponse = { needsSetup: c.var.container.services.setup.needsSetup() };
+  const body: SetupStatusResponse = { needsSetup: c.var.container.setup.needsSetup() };
   return c.json(body);
 });

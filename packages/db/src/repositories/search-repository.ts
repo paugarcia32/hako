@@ -1,5 +1,6 @@
 import { and, desc, type SQL, sql } from "drizzle-orm";
 import type { DbExecutor } from "../models/db-executor.js";
+import type { LibraryScope } from "../models/library-scope.js";
 import { userNoteAuthor } from "../models/note-author.js";
 import type { SearchRepository } from "../models/search-repository.js";
 import type { SearchSnippet } from "../models/search-snippet.js";
@@ -9,6 +10,7 @@ import { ftsMatch } from "./fts-match.js";
 import { inIds } from "./in-ids.js";
 import { itemFilterConditions } from "./item-filter-condition.js";
 import { groupColumns, orderBy } from "./item-order.js";
+import { withOwner } from "./library-scope.js";
 import { liveItems } from "./live-items.js";
 import { matchEnd, matchStart, parseSnippet } from "./parse-snippet.js";
 
@@ -66,7 +68,10 @@ function searchSql(each: string[]): SQL {
     )`;
 }
 
-export function createSearchRepository(db: DbExecutor): SearchRepository {
+export function createSearchRepository(db: DbExecutor, scope: LibraryScope): SearchRepository {
+  // TODO(search-per-library): FTS matches every library, and the owner filters them afterwards.
+  const live = withOwner(liveItems, scope, items.userId);
+
   return {
     searchItemIds(query) {
       const match = ftsMatch(query.text);
@@ -79,7 +84,7 @@ export function createSearchRepository(db: DbExecutor): SearchRepository {
           SELECT ${items.id} AS id FROM scores
           JOIN ${items} ON ${items.id} = scores.item_id
           LEFT JOIN ${projects} ON ${projects.id} = ${items.projectId}
-          WHERE ${and(liveItems, itemFilterConditions(db, query.filters))}
+          WHERE ${and(live, itemFilterConditions(db, query.filters))}
           ORDER BY ${groupOrder}scores.title_hits DESC,
             coalesce(scores.item_score, 0) * ${itemFieldsBoost} + coalesce(scores.chunk_score, 0),
             ${desc(items.createdAt)}, ${desc(items.id)}

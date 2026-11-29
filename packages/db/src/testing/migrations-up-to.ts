@@ -11,6 +11,7 @@ export function migrationsUpTo(tag: string): string {
   const journalPath = join(dir, "meta", "_journal.json");
   const journal: { entries: { tag: string }[] } = JSON.parse(readFileSync(journalPath, "utf8"));
   const end = journal.entries.findIndex((e) => e.tag === tag);
+  if (end === -1) throw new Error(`No migration ${tag}`);
   writeFileSync(
     journalPath,
     JSON.stringify({ ...journal, entries: journal.entries.slice(0, end + 1) }),

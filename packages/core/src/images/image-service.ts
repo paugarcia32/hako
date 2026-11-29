@@ -47,6 +47,8 @@ export function createImageService(deps: ImageDeps): ImageService {
     },
 
     async read(assetId, size) {
+      // Files are named by id alone: the row says whose library the image is in.
+      if (!store.assets.find(assetId)) throw notFound("image", assetId);
       const file = await deps.assets.read(assetId, size);
       if (!file) throw notFound("image", assetId);
       return file;

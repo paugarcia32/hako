@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
 import type { FeedEntryRow } from "../models/feed-entry-row.js";
 import type { Store } from "../models/store.js";
+import { createTestStore } from "../testing/create-test-store.js";
 import { createTestDb } from "../testing/index.js";
-import { createStore } from "./create-store.js";
 
 const at = new Date("2026-11-01T00:00:00.000Z");
 const day = 24 * 60 * 60 * 1000;
 const daysLater = (n: number) => new Date(at.getTime() + n * day);
 
 function setup() {
-  const store = createStore(createTestDb().db);
+  const store = createTestStore(createTestDb().db);
   store.feeds.insert({
     id: "f1",
     url: "https://blog.example.com/feed.xml",

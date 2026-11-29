@@ -12,6 +12,7 @@ import {
 } from "@hako/schemas";
 import { Hono } from "hono";
 import { currentActor } from "../http/current-actor.js";
+import { currentServices } from "../http/current-services.js";
 import { parseJson } from "../http/parse-json.js";
 import { parseQuery } from "../http/parse-query.js";
 import { requireLevel } from "../http/require-level.js";
@@ -25,7 +26,7 @@ function updated(count: number): EntryUpdateResponse {
 export const feedEntries = new Hono<AppEnv>()
   .get("/", requireLevel("read"), (c) => {
     const query = parseQuery(c, FeedEntryListQuery);
-    const list = c.var.container.services.feedEntries.list({
+    const list = currentServices(c).feedEntries.list({
       view: query.view,
       ...(query.feedId && { feedId: query.feedId }),
       ...(query.cursor && { cursor: query.cursor }),
@@ -35,13 +36,11 @@ export const feedEntries = new Hono<AppEnv>()
   })
   .post("/read", requireLevel("reorganize"), async (c) => {
     const { ids, read } = await parseJson(c, MarkEntriesRead);
-    return c.json(
-      updated(c.var.container.services.feedEntries.markRead(currentActor(c), ids, read)),
-    );
+    return c.json(updated(currentServices(c).feedEntries.markRead(currentActor(c), ids, read)));
   })
   .post("/read-all", requireLevel("reorganize"), async (c) => {
     const { feedId, before } = await parseJson(c, MarkAllEntriesRead);
-    const count = c.var.container.services.feedEntries.markAllRead(
+    const count = currentServices(c).feedEntries.markAllRead(
       currentActor(c),
       new Date(before),
       feedId,
@@ -50,26 +49,22 @@ export const feedEntries = new Hono<AppEnv>()
   })
   .post("/dismiss", requireLevel("reorganize"), async (c) => {
     const { ids } = await parseJson(c, FeedEntryIds);
-    return c.json(updated(c.var.container.services.feedEntries.dismiss(currentActor(c), ids)));
+    return c.json(updated(currentServices(c).feedEntries.dismiss(currentActor(c), ids)));
   })
   .post("/undismiss", requireLevel("reorganize"), async (c) => {
     const { ids } = await parseJson(c, FeedEntryIds);
-    return c.json(updated(c.var.container.services.feedEntries.undismiss(currentActor(c), ids)));
+    return c.json(updated(currentServices(c).feedEntries.undismiss(currentActor(c), ids)));
   })
   .post("/save", requireLevel("add"), async (c) => {
     const { ids, projectId } = await parseJson(c, SaveEntriesRequest);
-    const saved = c.var.container.services.feedEntries.save(currentActor(c), ids, projectId);
+    const saved = currentServices(c).feedEntries.save(currentActor(c), ids, projectId);
     const body: SaveEntriesResponse = { saved: saved.map(toSavedEntry) };
     return c.json(body);
   })
   .post("/:id/save", requireLevel("add"), async (c) => {
     const input = await parseJson(c, SaveEntryRequest.optional());
     const id = c.req.param("id");
-    const [saved] = c.var.container.services.feedEntries.save(
-      currentActor(c),
-      [id],
-      input?.projectId,
-    );
+    const [saved] = currentServices(c).feedEntries.save(currentActor(c), [id], input?.projectId);
     if (!saved) throw notFound("feed_entry", id);
     const body: SavedEntry = toSavedEntry(saved);
     return c.json(body);

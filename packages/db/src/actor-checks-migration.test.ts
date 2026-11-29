@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it, onTestFinished } from "vitest";
 import { closeDb, openDb, runMigrations } from "./open-db.js";
+import { insertTestUser } from "./testing/insert-test-user.js";
 import { migrationsUpTo } from "./testing/migrations-up-to.js";
 
 const actorChecks = "0026_actor_and_target_checks";
@@ -63,6 +64,7 @@ describe("migration 0026 (actor and target checks)", () => {
     insertFeed(db, "stale", "inbox", "p1");
     insertFeed(db, "kept", "project", "p1");
 
+    insertTestUser(db);
     runMigrations(db);
 
     const rows = db.$client
@@ -78,7 +80,7 @@ describe("migration 0026 (actor and target checks)", () => {
     const db = setUp();
     insertItem(db, "old", "apiKey:k1");
 
-    runMigrations(db);
+    runMigrations(db, migrationsUpTo(actorChecks));
     insertItem(db, "new", "feed:f1");
     db.$client.prepare("UPDATE items SET title = 'zeppelin' WHERE id = 'old'").run();
 

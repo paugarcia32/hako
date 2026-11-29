@@ -4,6 +4,7 @@ import type { Hono } from "hono";
 import type { RequestIdVariables } from "hono/request-id";
 import type { Logger } from "pino";
 import type { Container } from "./container.js";
+import type { LibraryServices } from "./library-services.js";
 
 export type AppEnv = {
   Bindings: Partial<HttpBindings>;
@@ -11,6 +12,8 @@ export type AppEnv = {
     log: Logger;
     container: Container;
     actor: Actor | undefined;
+    // The caller's own library, once auth has resolved who is calling.
+    services: LibraryServices | undefined;
   };
 };
 

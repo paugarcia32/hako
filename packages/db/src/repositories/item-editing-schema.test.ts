@@ -3,8 +3,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it, onTestFinished } from "vitest";
 import { closeDb, openDb, runMigrations } from "../open-db.js";
+import { createTestStore } from "../testing/create-test-store.js";
+import { insertTestUser } from "../testing/insert-test-user.js";
 import { migrationsUpTo } from "../testing/migrations-up-to.js";
-import { createStore } from "./create-store.js";
 
 describe("item editing migration", () => {
   it("marks titles the user already edited as edited fields", () => {
@@ -22,9 +23,10 @@ describe("item editing migration", () => {
     insert.run("edited", "https://a.example/", "https://a.example/", "user");
     insert.run("fetched", "https://b.example/", "https://b.example/", "extracted");
 
+    insertTestUser(db);
     runMigrations(db);
 
-    const store = createStore(db);
+    const store = createTestStore(db);
     expect(store.items.findById("edited")?.editedFields).toEqual(["title"]);
     expect(store.items.findById("fetched")?.editedFields).toEqual([]);
   });

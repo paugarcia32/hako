@@ -16,7 +16,7 @@ export function createPurgeTrashHandler(
     },
 
     next() {
-      return purgeTrashJob(new Date(deps.now().getTime() + purgeTrashIntervalMs));
+      return purgeTrashJob(deps.userId, new Date(deps.now().getTime() + purgeTrashIntervalMs));
     },
   };
 }

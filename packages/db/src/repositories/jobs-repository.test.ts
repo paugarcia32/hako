@@ -2,16 +2,15 @@ import { describe, expect, it } from "vitest";
 import type { JobCursor } from "../models/job-cursor.js";
 import type { JobListQuery } from "../models/job-list-query.js";
 import type { NewJob } from "../models/new-job.js";
+import { createTestStore } from "../testing/create-test-store.js";
 import { createTestDb } from "../testing/index.js";
-import { createStore } from "./create-store.js";
-import { createJobsRepository } from "./jobs-repository.js";
 
 const t0 = new Date("2026-01-01T00:00:00.000Z");
 const later = (ms: number) => new Date(t0.getTime() + ms);
 
 function setUp() {
   const { db } = createTestDb();
-  return createJobsRepository(db);
+  return createTestStore(db).jobs;
 }
 
 function job(id: string, overrides: Partial<NewJob> = {}): NewJob {
@@ -195,7 +194,7 @@ describe("jobsRepository views", () => {
 
   it("joins the title and URL of an item target", () => {
     const { db } = createTestDb();
-    const store = createStore(db);
+    const store = createTestStore(db);
     store.items.insert({
       id: "i1",
       url: "https://example.com/a",

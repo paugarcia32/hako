@@ -6,6 +6,8 @@ import type { JsonValue } from "./json-value.js";
 
 export type JobRecord = {
   id: string;
+  // Absent on the instance's own housekeeping jobs.
+  userId?: string;
   type: string;
   payload: JsonValue;
   dedupeKey?: string;

@@ -161,7 +161,7 @@ describe("GET /api/items?q=", () => {
   it("returns where each passage is: paragraph, or time in a transcript", async () => {
     const { api, container } = await setUp();
     const { item } = await saveItem(api, { url: "https://example.com/talk" });
-    const store = createStore(container.db);
+    const store = createStore(container.db, { kind: "all" });
     store.chunks.replaceForItem(item.id, [
       { text: "A zeppelin in the page text." },
       { text: "A zeppelin in the talk.", startSeconds: 1122 },
@@ -229,7 +229,7 @@ describe("GET /api/items/:id", () => {
     const bare = ItemDetail.parse(await (await api.get(`/api/items/${item.id}`)).json());
     expect(bare.transcript).toBeUndefined();
 
-    const store = createStore(container.db);
+    const store = createStore(container.db, { kind: "all" });
     const at = new Date("2026-03-01T10:00:00.000Z");
     store.items.saveFetchResult(item.id, {
       title: "A talk",

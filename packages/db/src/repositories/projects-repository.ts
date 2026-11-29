@@ -1,13 +1,13 @@
 import { and, asc, count, eq, isNull, max, type SQL, sql } from "drizzle-orm";
 import type { DbExecutor } from "../models/db-executor.js";
 import type { ItemStatus } from "../models/item-status.js";
+import type { LibraryScope } from "../models/library-scope.js";
 import type { ProjectRecord } from "../models/project-record.js";
 import type { ProjectStats } from "../models/project-stats.js";
 import type { ProjectsRepository } from "../models/projects-repository.js";
 import { items, projects } from "../schema/items.js";
+import { ownerOf, withOwner } from "./library-scope.js";
 import { liveItems } from "./live-items.js";
-
-const liveProjects = isNull(projects.deletedAt);
 
 function countStatus(status: ItemStatus) {
   return sql<number>`count(case when ${items.status} = ${status} then 1 end)`;
@@ -50,7 +50,10 @@ export function toProjectRecord(row: typeof projects.$inferSelect): ProjectRecor
   return record;
 }
 
-export function createProjectsRepository(db: DbExecutor): ProjectsRepository {
+export function createProjectsRepository(db: DbExecutor, scope: LibraryScope): ProjectsRepository {
+  const liveProjects = withOwner(isNull(projects.deletedAt), scope, projects.userId);
+  const byId = (id: string) => withOwner(eq(projects.id, id), scope, projects.userId);
+
   function findOne(where: SQL) {
     const row = db.select().from(projects).where(and(liveProjects, where)).get();
     return row && toProjectRecord(row);
@@ -117,12 +120,14 @@ export function createProjectsRepository(db: DbExecutor): ProjectsRepository {
 
     setPositions(ids, updatedAt) {
       ids.forEach((id, position) => {
-        db.update(projects).set({ position, updatedAt }).where(eq(projects.id, id)).run();
+        db.update(projects).set({ position, updatedAt }).where(byId(id)).run();
       });
     },
 
     insert(project) {
-      db.insert(projects).values(project).run();
+      db.insert(projects)
+        .values({ ...project, userId: ownerOf(scope) })
+        .run();
     },
 
     save(project) {
@@ -134,12 +139,12 @@ export function createProjectsRepository(db: DbExecutor): ProjectsRepository {
           icon: project.icon,
           updatedAt: project.updatedAt,
         })
-        .where(eq(projects.id, project.id))
+        .where(byId(project.id))
         .run();
     },
 
     delete(id) {
-      db.delete(projects).where(eq(projects.id, id)).run();
+      db.delete(projects).where(byId(id)).run();
     },
   };
 }

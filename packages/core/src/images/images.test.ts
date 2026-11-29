@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync, utimesSync } from "node:fs";
 import { mkdir, readdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { insertTestUser } from "@hako/db/testing";
 import { ExternalError } from "@hako/errors";
 import type { FetchImage } from "@hako/extractors";
 import sharp from "sharp";
@@ -71,6 +72,7 @@ function setUp() {
     storeImage,
     runSweep,
     folders,
+    fetchImage,
   };
 }
 
@@ -330,5 +332,23 @@ describe("reading images", () => {
 
     await expect(images.read("nope", "card")).rejects.toThrow(NotFoundError);
     await expect(images.read("../hako.db", "card")).rejects.toThrow(NotFoundError);
+  });
+
+  it("doesn't serve the image of another user's item", async () => {
+    const runtime = setUp();
+    const { served, save, storeImage, store, db, stores, assets, fetchImage } = runtime;
+    served.set("https://cdn.example/cover.png", await png(1200, 630));
+    const item = save();
+    await storeImage(item.id, ["https://cdn.example/cover.png"]);
+    const imageId = store.items.findById(item.id)?.image?.id ?? "";
+    const other = insertTestUser(db, "other@example.com");
+    const theirs = createImageService({
+      ...runtime,
+      store: stores.forUser(other),
+      assets,
+      fetchImage,
+    });
+
+    await expect(theirs.read(imageId, "card")).rejects.toThrow(NotFoundError);
   });
 });

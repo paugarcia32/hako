@@ -23,13 +23,17 @@ const feedUrl = "https://blog.example.com/feed.xml";
 async function setup() {
   const runtime = createTestRuntime();
   const runner = createJobRunner({
-    store: runtime.store,
+    stores: runtime.stores,
     log,
     now: runtime.now,
     newId: runtime.newId,
   });
   const server = createFeedServer();
-  const deps = { ...runtime, enqueue: runner.enqueue, fetchFeed: server.fetchFeed };
+  const deps = {
+    ...runtime,
+    enqueue: runner.enqueueFor(runtime.userId),
+    fetchFeed: server.fetchFeed,
+  };
   const feeds = createFeedService(deps);
   server.routes.set(feedUrl, rssResponse(feedUrl, "Blog", posts(2)));
   const feed = await feeds.subscribe(user, { url: feedUrl, destination: "feeds" });

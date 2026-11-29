@@ -1,7 +1,9 @@
-import type { JobProgress, JobRecord } from "@hako/db";
+import type { JobProgress, JobRecord, Store } from "@hako/db";
 import { AppError, ValidationError } from "@hako/errors";
 import type { JobContext } from "./models/job-context.js";
 import type { JobFailure } from "./models/job-failure.js";
+import type { JobHandler } from "./models/job-handler.js";
+import type { JobRegistration } from "./models/job-registration.js";
 import type { JobRunner } from "./models/job-runner.js";
 import type { JobRunnerDeps } from "./models/job-runner-deps.js";
 import type { RegisteredHandler } from "./models/registered-handler.js";
@@ -14,6 +16,10 @@ const cleanupIntervalMs = 6 * 60 * 60 * 1000;
 const interrupted: JobFailure = {
   code: "job_interrupted",
   message: "The server stopped during the job's last attempt",
+};
+const withoutOwner: JobFailure = {
+  code: "job_without_owner",
+  message: "The job belongs to a library but names no user",
 };
 
 export const defaultBackoffMs = (attempt: number) => 30_000 * 2 ** (attempt - 1);
@@ -31,9 +37,37 @@ function isRetryable(err: unknown): boolean {
   return err instanceof AppError ? err.retryable : true;
 }
 
+function registered<T>(handler: JobHandler<T>): RegisteredHandler {
+  return {
+    visibility: handler.visibility,
+    cancellable: handler.cancellable ?? false,
+    async run(payload, ctx) {
+      const parsed = handler.payload.safeParse(payload);
+      if (!parsed.success) {
+        throw new ValidationError("invalid_job_payload", "The job payload is not valid", {
+          issues: parsed.error.issues,
+        });
+      }
+      await handler.run(parsed.data, ctx);
+    },
+    onFailed(payload, failure, repos, ctx) {
+      const parsed = handler.payload.safeParse(payload);
+      if (parsed.success) handler.onFailed?.(parsed.data, failure, repos, ctx);
+    },
+    next(payload, ctx) {
+      const parsed = handler.payload.safeParse(payload);
+      return parsed.success ? handler.next?.(parsed.data, ctx) : undefined;
+    },
+    hook(name, payload, repos) {
+      const parsed = handler.payload.safeParse(payload);
+      if (parsed.success) handler.hooks?.[name]?.(parsed.data, repos);
+    },
+  };
+}
+
 export function createJobRunner(deps: JobRunnerDeps): JobRunner {
-  const { store, log, now } = deps;
-  const { jobs } = store;
+  const { stores, log, now } = deps;
+  const { jobs } = stores.all;
   const concurrency = deps.concurrency ?? 2;
   const pollIntervalMs = deps.pollIntervalMs ?? 1000;
   const shutdownTimeoutMs = deps.shutdownTimeoutMs ?? 10_000;
@@ -41,7 +75,7 @@ export function createJobRunner(deps: JobRunnerDeps): JobRunner {
   const backoffMs = deps.backoffMs ?? defaultBackoffMs;
   const lowPriorityWorkers = deps.lowPriorityWorkers ?? Math.max(1, concurrency - 1);
 
-  const handlers = new Map<string, RegisteredHandler>();
+  const handlers = new Map<string, JobRegistration>();
   const active = new Set<Promise<void>>();
   const cancellable = new Map<string, AbortController>();
   let lowPriorityRunning = 0;
@@ -114,6 +148,22 @@ export function createJobRunner(deps: JobRunnerDeps): JobRunner {
     };
   }
 
+  function storeOf(job: JobRecord): Store {
+    return job.userId === undefined ? stores.all : stores.forUser(job.userId);
+  }
+
+  function handlerOf(job: JobRecord): RegisteredHandler | undefined {
+    const registration = handlers.get(job.type);
+    if (registration?.kind !== "user") return registration?.handler;
+    if (job.userId === undefined) return undefined;
+    let handler = registration.byUser.get(job.userId);
+    if (!handler) {
+      handler = registration.make(job.userId);
+      registration.byUser.set(job.userId, handler);
+    }
+    return handler;
+  }
+
   function contextOf(
     job: JobRecord,
     signal: AbortSignal,
@@ -130,7 +180,7 @@ export function createJobRunner(deps: JobRunnerDeps): JobRunner {
 
   function enqueueNext(job: JobRecord, handler: RegisteredHandler, ctx: JobContext) {
     try {
-      store.transaction((repos) => {
+      storeOf(job).transaction((repos) => {
         const next = handler.next(job.payload, ctx);
         if (next) runner.enqueue(next, repos.jobs);
       });
@@ -145,6 +195,7 @@ export function createJobRunner(deps: JobRunnerDeps): JobRunner {
     ctx: JobContext,
     failure: JobFailure,
   ) {
+    const store = storeOf(job);
     store.transaction((repos) => {
       if (!repos.jobs.fail(job.id, failure, now()) || !handler) return;
       try {
@@ -157,7 +208,7 @@ export function createJobRunner(deps: JobRunnerDeps): JobRunner {
   }
 
   function complete(job: JobRecord, handler: RegisteredHandler, ctx: JobContext) {
-    store.transaction((repos) => {
+    storeOf(job).transaction((repos) => {
       if (repos.jobs.complete(job.id, now())) enqueueNext(job, handler, ctx);
     });
   }
@@ -213,8 +264,14 @@ export function createJobRunner(deps: JobRunnerDeps): JobRunner {
     while (active.size < concurrency) {
       const minPriority = lowPriorityRunning >= lowPriorityWorkers ? 0 : undefined;
       const job = jobs.claimNext([...handlers.keys()], now(), minPriority);
-      const handler = job && handlers.get(job.type);
-      if (!job || !handler) return;
+      if (!job) return;
+      const handler = handlerOf(job);
+      if (!handler) {
+        const ctx = contextOf(job, new AbortController().signal, () => {});
+        failFinally(job, undefined, ctx, withoutOwner);
+        ctx.log.error("job of a library without its user");
+        continue;
+      }
       launch(job, handler);
     }
   }
@@ -224,29 +281,26 @@ export function createJobRunner(deps: JobRunnerDeps): JobRunner {
 
     register(type, handler) {
       handlers.set(type, {
+        kind: "instance",
+        handler: registered(handler),
         visibility: handler.visibility,
         cancellable: handler.cancellable ?? false,
-        async run(payload, ctx) {
-          const parsed = handler.payload.safeParse(payload);
-          if (!parsed.success) {
-            throw new ValidationError("invalid_job_payload", "The job payload is not valid", {
-              issues: parsed.error.issues,
-            });
+      });
+    },
+
+    registerForUser(type, make, { visibility, cancellable = false }) {
+      handlers.set(type, {
+        kind: "user",
+        make(userId) {
+          const handler = make(userId);
+          if (handler.visibility !== visibility || (handler.cancellable ?? false) !== cancellable) {
+            throw new Error(`The ${type} handler doesn't match the options it was registered with`);
           }
-          await handler.run(parsed.data, ctx);
+          return registered(handler);
         },
-        onFailed(payload, failure, repos, ctx) {
-          const parsed = handler.payload.safeParse(payload);
-          if (parsed.success) handler.onFailed?.(parsed.data, failure, repos, ctx);
-        },
-        next(payload, ctx) {
-          const parsed = handler.payload.safeParse(payload);
-          return parsed.success ? handler.next?.(parsed.data, ctx) : undefined;
-        },
-        hook(name, payload, repos) {
-          const parsed = handler.payload.safeParse(payload);
-          if (parsed.success) handler.hooks?.[name]?.(parsed.data, repos);
-        },
+        byUser: new Map(),
+        visibility,
+        cancellable,
       });
     },
 
@@ -259,7 +313,7 @@ export function createJobRunner(deps: JobRunnerDeps): JobRunner {
     },
 
     runHook(name, job, repos) {
-      handlers.get(job.type)?.hook(name, job.payload, repos);
+      handlerOf(job)?.hook(name, job.payload, repos);
     },
 
     enqueue(request, repo = jobs) {
@@ -286,12 +340,16 @@ export function createJobRunner(deps: JobRunnerDeps): JobRunner {
       return inserted;
     },
 
+    enqueueFor(userId) {
+      return (request, repo = stores.forUser(userId).jobs) => runner.enqueue(request, repo);
+    },
+
     recover() {
       const requeued = jobs.requeueRunning(now());
       if (requeued > 0) log.info({ requeued }, "interrupted jobs requeued");
       for (const job of jobs.listRunning()) {
         const ctx = contextOf(job, new AbortController().signal, () => {});
-        failFinally(job, handlers.get(job.type), ctx, interrupted);
+        failFinally(job, handlerOf(job), ctx, interrupted);
         ctx.log.warn("job interrupted on its last attempt");
       }
       cleanup();

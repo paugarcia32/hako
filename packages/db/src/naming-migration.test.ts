@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it, onTestFinished } from "vitest";
 import { closeDb, openDb, runMigrations } from "./open-db.js";
+import { insertTestUser } from "./testing/insert-test-user.js";
 import { migrationsUpTo } from "./testing/migrations-up-to.js";
 
 const at = Date.parse("2026-01-01T10:00:00.000Z");
@@ -70,6 +71,7 @@ describe("migration 0025 (naming conventions)", () => {
       )
       .run(at, at);
 
+    insertTestUser(db);
     runMigrations(db);
 
     const row = (query: string) => sql.prepare(query).get();

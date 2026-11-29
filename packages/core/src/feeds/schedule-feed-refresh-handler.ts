@@ -5,10 +5,10 @@ import {
   scheduleFeedRefreshIntervalMs,
   scheduleFeedRefreshJob,
 } from "./feed-jobs.js";
-import type { FeedJobsDeps } from "./models/feed-jobs-deps.js";
+import type { ScheduleFeedRefreshDeps } from "./models/schedule-feed-refresh-deps.js";
 
 export function createScheduleFeedRefreshHandler(
-  deps: FeedJobsDeps,
+  deps: ScheduleFeedRefreshDeps,
 ): JobHandler<ScheduleFeedRefreshPayload> {
   return {
     payload: ScheduleFeedRefreshPayload,
@@ -21,7 +21,10 @@ export function createScheduleFeedRefreshHandler(
     },
 
     next() {
-      return scheduleFeedRefreshJob(new Date(deps.now().getTime() + scheduleFeedRefreshIntervalMs));
+      return scheduleFeedRefreshJob(
+        deps.userId,
+        new Date(deps.now().getTime() + scheduleFeedRefreshIntervalMs),
+      );
     },
   };
 }

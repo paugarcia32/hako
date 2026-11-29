@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { closeDb, migrationsFolder, openDb, runMigrations } from "./open-db.js";
+import { insertTestUser } from "./testing/insert-test-user.js";
 import { migrationsUpTo } from "./testing/migrations-up-to.js";
 
 const fileUpload = "0015_file_upload";
@@ -63,6 +64,7 @@ describe("migration 0015 (file upload)", () => {
       )
       .run(Date.now());
 
+    insertTestUser(db);
     runMigrations(db);
 
     const count = (table: string) =>

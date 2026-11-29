@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { createTestStore } from "../testing/create-test-store.js";
 import { createTestDb } from "../testing/index.js";
-import { createStore } from "./create-store.js";
 
 function setUp() {
   const { db } = createTestDb();
@@ -8,14 +8,14 @@ function setUp() {
   const item = (id: string, title: string, text?: string) => {
     sql
       .prepare(
-        `INSERT INTO items (id, url, url_normalized, title, type, status, created_by, created_at, updated_at)
-         VALUES (?, ?, ?, ?, 'article', 'inbox', 'user', 0, 0)`,
+        `INSERT INTO items (user_id, id, url, url_normalized, title, type, status, created_by, created_at, updated_at)
+         VALUES ('user-owner@example.com', ?, ?, ?, ?, 'article', 'inbox', 'user', 0, 0)`,
       )
       .run(id, `https://e.com/${id}`, `https://e.com/${id}`, title);
     if (text)
       sql.prepare("INSERT INTO chunks (item_id, position, text) VALUES (?, 0, ?)").run(id, text);
   };
-  return { store: createStore(db), item };
+  return { store: createTestStore(db), item };
 }
 
 const search = (store: ReturnType<typeof setUp>["store"], terms: string[]) =>

@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { createTestDb } from "../testing/create-test-db.js";
-import { createStore } from "./create-store.js";
+import { createTestStore } from "../testing/create-test-store.js";
 
 const at = new Date("2026-11-21T10:00:00.000Z");
 const later = (ms: number) => new Date(at.getTime() + ms);
 
 function setUp() {
-  const store = createStore(createTestDb().db);
+  const store = createTestStore(createTestDb().db);
   for (const id of ["exp-1", "exp-2"]) {
     store.exports.insert({
       id,

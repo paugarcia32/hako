@@ -10,3 +10,4 @@ export {
   testBaseUrl,
 } from "./auth-helpers.js";
 export { createTestContainer } from "./create-test-container.js";
+export { signInAnotherUser } from "./sign-in-another-user.js";

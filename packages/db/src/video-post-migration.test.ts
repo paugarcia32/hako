@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { closeDb, migrationsFolder, openDb, runMigrations } from "./open-db.js";
+import { insertTestUser } from "./testing/insert-test-user.js";
 
 const videoPostTypes = "0021_video_post_types";
 let cleanup: Array<() => void> = [];
@@ -71,6 +72,7 @@ describe("migration 0021 (video and post types)", () => {
   ])("reclassifies %s as %s", (url, expected) => {
     const db = setup();
     insert(db, "item", "link", url);
+    insertTestUser(db);
     runMigrations(db);
     expect(typeOf(db, "item")).toBe(expected);
   });
@@ -79,6 +81,7 @@ describe("migration 0021 (video and post types)", () => {
     const db = setup();
     insert(db, "article", "article", "https://youtu.be/abc");
     insert(db, "file", "file", null);
+    insertTestUser(db);
     runMigrations(db);
     expect(typeOf(db, "article")).toBe("video");
     expect(typeOf(db, "file")).toBe("file");
@@ -87,6 +90,7 @@ describe("migration 0021 (video and post types)", () => {
   it("adds a nullable duration", () => {
     const db = setup();
     insert(db, "item", "link", "https://youtu.be/abc");
+    insertTestUser(db);
     runMigrations(db);
     const row = db.$client.prepare("SELECT duration_seconds AS d FROM items").get() as {
       d: number | null;

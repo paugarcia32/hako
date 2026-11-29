@@ -3,7 +3,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it, onTestFinished } from "vitest";
 import { closeDb, openDb, runMigrations } from "./open-db.js";
-import { createStore } from "./repositories/create-store.js";
+import { createTestStore } from "./testing/create-test-store.js";
+import { insertTestUser } from "./testing/insert-test-user.js";
 import { migrationsUpTo } from "./testing/migrations-up-to.js";
 
 const bcnf = "0024_bcnf_and_checks";
@@ -56,6 +57,7 @@ describe("migration 0024 (BCNF and checks)", () => {
     insertItem(db, "list-only", { titleSource: "extracted", editedFields: '["title"]' });
     insertItem(db, "untouched", { titleSource: "extracted", editedFields: '["image"]' });
 
+    insertTestUser(db);
     runMigrations(db);
 
     const rows = db.$client
@@ -66,7 +68,7 @@ describe("migration 0024 (BCNF and checks)", () => {
       { id: "list-only", title_source: "user", edited_fields: "[]" },
       { id: "untouched", title_source: "extracted", edited_fields: '["image"]' },
     ]);
-    const store = createStore(db);
+    const store = createTestStore(db);
     expect(store.items.findById("both")?.editedFields).toEqual(["title", "description"]);
     expect(store.items.findById("untouched")?.editedFields).toEqual(["image"]);
   });
@@ -76,6 +78,7 @@ describe("migration 0024 (BCNF and checks)", () => {
     insertItem(db, "archived", { status: "archived" });
     insertItem(db, "inbox", { status: "inbox", archivedAt: at });
 
+    insertTestUser(db);
     runMigrations(db);
 
     const rows = db.$client.prepare("SELECT id, archived_at FROM items ORDER BY id").all();
@@ -94,6 +97,7 @@ describe("migration 0024 (BCNF and checks)", () => {
     insert.run("img", "image", "image/png", 640, 480, at, null);
     insert.run("pdf", "file", "application/pdf", 0, 0, at, "pdf");
 
+    insertTestUser(db);
     runMigrations(db);
 
     const rows = db.$client.prepare("SELECT id, width, height FROM assets ORDER BY id").all();
@@ -123,6 +127,7 @@ describe("migration 0024 (BCNF and checks)", () => {
       )
       .run(at);
 
+    insertTestUser(db);
     runMigrations(db);
 
     const columns = (table: string) =>
@@ -132,7 +137,7 @@ describe("migration 0024 (BCNF and checks)", () => {
         .map((c) => (c as { name: string }).name);
     expect(columns("activity_log")).not.toContain("actor");
     expect(columns("deletions")).not.toContain("actor");
-    const store = createStore(db);
+    const store = createTestStore(db);
     expect(store.activity.listForOperation("op").map((a) => a.actor)).toEqual(["apiKey:k1"]);
     expect(store.trash.findDeletion("d1")?.actor).toBe("apiKey:k1");
   });

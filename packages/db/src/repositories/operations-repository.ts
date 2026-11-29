@@ -5,13 +5,16 @@ import type { AgentOperationPage } from "../models/agent-operation-page.js";
 import type { AgentOperationRecord } from "../models/agent-operation-record.js";
 import type { AgentOperationRow } from "../models/agent-operation-row.js";
 import type { DbExecutor } from "../models/db-executor.js";
+import type { LibraryScope } from "../models/library-scope.js";
 import type { OperationRecord } from "../models/operation-record.js";
 import type { OperationsRepository } from "../models/operations-repository.js";
 import { isApiKeyRef } from "../schema/actor-ref-check.js";
 import { operations } from "../schema/items.js";
+import { ownedBy, ownerOf, withOwner } from "./library-scope.js";
 import { olderThan } from "./older-than.js";
 
 function toRecord({
+  userId: _owner,
   actorName,
   undoesOperationId,
   undoneAt,
@@ -44,24 +47,30 @@ function toAgentRecord(row: AgentOperationRow): AgentOperationRecord {
   return record;
 }
 
-function sessionIdsOf(gapMs: number): SQL {
-  return sql`SELECT id, first_value(id) OVER (PARTITION BY actor, session_no ORDER BY created_at, id) AS session_id
+function sessionIdsOf(gapMs: number, owned: SQL | undefined): SQL {
+  return sql`SELECT id, first_value(id) OVER (PARTITION BY user_id, actor, session_no ORDER BY created_at, id) AS session_id
     FROM (
-      SELECT id, actor, created_at,
-        sum(starts) OVER (PARTITION BY actor ORDER BY created_at, id ROWS UNBOUNDED PRECEDING) AS session_no
+      SELECT id, user_id, actor, created_at,
+        sum(starts) OVER (PARTITION BY user_id, actor ORDER BY created_at, id ROWS UNBOUNDED PRECEDING) AS session_no
       FROM (
-        SELECT id, actor, created_at, CASE
-            WHEN created_at - lag(created_at) OVER (PARTITION BY actor ORDER BY created_at, id) <= ${gapMs} THEN 0
+        SELECT id, user_id, actor, created_at, CASE
+            WHEN created_at - lag(created_at) OVER (PARTITION BY user_id, actor ORDER BY created_at, id) <= ${gapMs} THEN 0
             ELSE 1
           END AS starts
-        FROM operations
+        FROM operations WHERE ${owned ?? sql`1`}
       )
     )`;
 }
 
-export function createOperationsRepository(db: DbExecutor): OperationsRepository {
+export function createOperationsRepository(
+  db: DbExecutor,
+  scope: LibraryScope,
+): OperationsRepository {
+  const owned = ownedBy(scope, operations.userId);
+  const byId = (id: string) => withOwner(eq(operations.id, id), scope, operations.userId);
+
   function findById(id: string): OperationRecord | undefined {
-    const row = db.select().from(operations).where(eq(operations.id, id)).get();
+    const row = db.select().from(operations).where(byId(id)).get();
     return row && toRecord(row);
   }
 
@@ -93,6 +102,7 @@ export function createOperationsRepository(db: DbExecutor): OperationsRepository
 
   function feed({ actor, since, after, limit }: AgentFeedQuery): AgentOperationPage {
     const where = and(
+      owned,
       actor ? eq(operations.actor, actor) : isApiKeyRef(operations.actor),
       olderThan(operations.createdAt, operations.id, after),
       since ? sql`${operations.createdAt} >= ${since.getTime()}` : undefined,
@@ -110,35 +120,39 @@ export function createOperationsRepository(db: DbExecutor): OperationsRepository
       const latest = db
         .select({ sessionId: operations.sessionId, createdAt: operations.createdAt })
         .from(operations)
-        .where(eq(operations.actor, operation.actor))
+        .where(and(owned, eq(operations.actor, operation.actor)))
         .orderBy(desc(operations.createdAt), desc(operations.id))
         .limit(1)
         .get();
       const joins =
         latest && operation.createdAt.getTime() - latest.createdAt.getTime() <= sessionGapMs;
       db.insert(operations)
-        .values({ ...operation, sessionId: joins ? latest.sessionId : operation.id })
+        .values({
+          ...operation,
+          userId: ownerOf(scope),
+          sessionId: joins ? latest.sessionId : operation.id,
+        })
         .run();
     },
 
     recomputeSessions(sessionGapMs) {
       db.run(sql`UPDATE operations SET session_id = s.session_id
-        FROM (${sessionIdsOf(sessionGapMs)}) AS s
+        FROM (${sessionIdsOf(sessionGapMs, owned)}) AS s
         WHERE operations.id = s.id AND operations.session_id <> s.session_id`);
     },
 
     findById,
 
     setLabel(id, label) {
-      db.update(operations).set({ label }).where(eq(operations.id, id)).run();
+      db.update(operations).set({ label }).where(byId(id)).run();
     },
 
     markUndone(id, at) {
-      db.update(operations).set({ undoneAt: at }).where(eq(operations.id, id)).run();
+      db.update(operations).set({ undoneAt: at }).where(byId(id)).run();
     },
 
     delete(id) {
-      db.delete(operations).where(eq(operations.id, id)).run();
+      db.delete(operations).where(byId(id)).run();
     },
 
     listAgentActors(since) {
@@ -152,12 +166,13 @@ export function createOperationsRepository(db: DbExecutor): OperationsRepository
           // Spelled out: drizzle leaves `${operations.actor}` unqualified, which would mean `latest`.
           actorName: sql<string | null>`(
             SELECT latest.actor_name FROM operations AS latest
-            WHERE latest.actor = "operations"."actor" AND latest.actor_name IS NOT NULL
+            WHERE latest.user_id = "operations"."user_id" AND latest.actor = "operations"."actor"
+              AND latest.actor_name IS NOT NULL
             ORDER BY latest.created_at DESC LIMIT 1
           )`,
         })
         .from(operations)
-        .where(isApiKeyRef(operations.actor))
+        .where(and(owned, isApiKeyRef(operations.actor)))
         .groupBy(operations.actor)
         .all();
       return rows.flatMap(({ actor, lastActivityAt, recentCount, actorName }) => {
@@ -174,12 +189,12 @@ export function createOperationsRepository(db: DbExecutor): OperationsRepository
     findAgentOperation(id) {
       const operation = findById(id);
       if (!operation?.actor.startsWith(apiKeyRefPrefix)) return undefined;
-      return agentRows(eq(operations.id, id))[0];
+      return agentRows(byId(id))[0];
     },
 
     listSession(actor, sessionId) {
       return agentRows(
-        sql`${and(eq(operations.actor, actor), eq(operations.sessionId, sessionId))}`,
+        sql`${and(owned, eq(operations.actor, actor), eq(operations.sessionId, sessionId))}`,
       );
     },
 
@@ -189,6 +204,7 @@ export function createOperationsRepository(db: DbExecutor): OperationsRepository
         .from(operations)
         .where(
           and(
+            owned,
             eq(operations.actor, actor),
             olderThan(operations.createdAt, operations.id, { at: createdAt, id }),
           ),
@@ -201,6 +217,7 @@ export function createOperationsRepository(db: DbExecutor): OperationsRepository
         .from(operations)
         .where(
           and(
+            owned,
             eq(operations.actor, actor),
             or(
               gt(operations.createdAt, createdAt),

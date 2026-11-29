@@ -15,7 +15,8 @@ description: How Hako uses SQLite — schema (BCNF, keys, CHECKs, naming), migra
 4. Every enum column gets a `oneOf` CHECK; every invariant between columns gets a CHECK that survives each `SET NULL` (**Constraints**).
 5. Names follow **Naming**: `<thing>_id`, `<event>_at`, `is_`, `_count`, `created_by`, `<table>_<columns>_idx`.
 6. A new index goes filter → order → read columns. It replaces an index it widens; no index is a prefix of another. An index over a condition nearly every row meets is partial on the rare side (**Queries**).
-7. A new table or column that grows with the library is filled in `packages/bench/src/seed-library.ts` with realistic amounts; bump `seedVersion` there so the cached library is built again (**Measuring**).
+7. A table that holds a user's data gets `user_id` when it is a root, or reaches its owner through its parent; its natural keys are unique per `user_id` and its list indexes start with it (**Libraries**).
+8. A new table or column that grows with the library is filled in `packages/bench/src/seed-library.ts` with realistic amounts; bump `seedVersion` there so the cached library is built again (**Measuring**).
 
 ## A migration
 
@@ -27,15 +28,16 @@ description: How Hako uses SQLite — schema (BCNF, keys, CHECKs, naming), migra
 
 ## A repository query
 
-1. Check its plan with `queryPlans(db, work)` from `@hako/db/testing`. A list or poll query on a growing table shows no `SCAN <table>` and no `USE TEMP B-TREE` for its own order. Pin it in `repositories/query-plans.test.ts`. An empty test DB has no statistics, so a plan can look right there and be wrong on a real library: check it with `pnpm bench <suite> --plans`, and when they differ, write that library's `sqlite_stat1` rows in the test (see the `chunks_item_idx` test).
-2. A partial or expression index is used only when the query repeats its condition as a literal: `oneOf`, `hasNormalizedUrl`, `rankOf`, a raw GLOB. Never `inArray` or a bound parameter for those.
-3. Prefixes use `GLOB`, never `LIKE`; free text uses FTS5.
-4. Id lists with no upper bound go through `inIds`; multi-row inserts through `inBatches`.
-5. A page loads related rows with one `IN` per relation (`item-reader`). No `findById` in a loop; add a lookup for many ids.
-6. Lists and polls select only what they show; `db.select().from(t)` is `SELECT *`.
-7. Keyset pagination with a row-value cursor (`afterCursor`, `olderThan`); `OFFSET` only in the ranked search.
-8. Counts on a poll only touch rows that can count; `count()`, not `countDistinct`, without a join.
-9. Measure with `pnpm bench` (100k items, see **Measuring**) before calling something slow or fast, and before adding an index for it. Add the case to `packages/bench/src/suites/` instead of a throwaway script, and keep it.
+1. On a table with `user_id`, the query filters by the scope's owner (`ownedBy`, `withOwner`) and an insert writes `ownerOf(scope)`; an owner check through another table is a correlated `EXISTS` (**Libraries**).
+2. Check its plan with `queryPlans(db, work)` from `@hako/db/testing`. A list or poll query on a growing table shows no `SCAN <table>` and no `USE TEMP B-TREE` for its own order. Pin it in `repositories/query-plans.test.ts`. An empty test DB has no statistics, so a plan can look right there and be wrong on a real library: check it with `pnpm bench <suite> --plans`, and when they differ, write that library's `sqlite_stat1` rows in the test (see the `chunks_item_idx` test).
+3. A partial or expression index is used only when the query repeats its condition as a literal: `oneOf`, `hasNormalizedUrl`, `rankOf`, a raw GLOB. Never `inArray` or a bound parameter for those.
+4. Prefixes use `GLOB`, never `LIKE`; free text uses FTS5.
+5. Id lists with no upper bound go through `inIds`; multi-row inserts through `inBatches`.
+6. A page loads related rows with one `IN` per relation (`item-reader`). No `findById` in a loop; add a lookup for many ids.
+7. Lists and polls select only what they show; `db.select().from(t)` is `SELECT *`.
+8. Keyset pagination with a row-value cursor (`afterCursor`, `olderThan`); `OFFSET` only in the ranked search.
+9. Counts on a poll only touch rows that can count; `count()`, not `countDistinct`, without a join.
+10. Measure with `pnpm bench` (100k items, see **Measuring**) before calling something slow or fast, and before adding an index for it. Add the case to `packages/bench/src/suites/` instead of a throwaway script, and keep it.
 
 ## A write
 

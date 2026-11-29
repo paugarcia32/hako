@@ -4,9 +4,11 @@ import { importEntryOutcomes } from "../models/import-entry-outcome.js";
 import type { ImportEntryRecord } from "../models/import-entry-record.js";
 import type { ImportRecord } from "../models/import-record.js";
 import type { ImportsRepository } from "../models/imports-repository.js";
+import type { LibraryScope } from "../models/library-scope.js";
 import { importEntries, imports } from "../schema/imports.js";
 import { items } from "../schema/items.js";
 import { inBatches } from "./in-ids.js";
+import { ownedBy, ownerOf, withOwner } from "./library-scope.js";
 import { liveItems } from "./live-items.js";
 
 type ImportRow = typeof imports.$inferSelect;
@@ -59,16 +61,19 @@ function toEntry(row: EntryRow): ImportEntryRecord {
   return record;
 }
 
-export function createImportsRepository(db: DbExecutor): ImportsRepository {
+export function createImportsRepository(db: DbExecutor, scope: LibraryScope): ImportsRepository {
+  const owned = ownedBy(scope, imports.userId);
+  const byId = (id: string) => withOwner(eq(imports.id, id), scope, imports.userId);
+
   return {
     insert(row) {
       db.insert(imports)
-        .values({ ...row, status: "reading", updatedAt: row.createdAt })
+        .values({ ...row, userId: ownerOf(scope), status: "reading", updatedAt: row.createdAt })
         .run();
     },
 
     findById(id) {
-      const row = db.select().from(imports).where(eq(imports.id, id)).get();
+      const row = db.select().from(imports).where(byId(id)).get();
       return row && toImport(row);
     },
 
@@ -76,6 +81,7 @@ export function createImportsRepository(db: DbExecutor): ImportsRepository {
       return db
         .select()
         .from(imports)
+        .where(owned)
         .orderBy(desc(imports.createdAt), desc(imports.id))
         .limit(limit)
         .all()
@@ -85,7 +91,7 @@ export function createImportsRepository(db: DbExecutor): ImportsRepository {
     update(id, change, now) {
       db.update(imports)
         .set({ ...change, updatedAt: now })
-        .where(eq(imports.id, id))
+        .where(byId(id))
         .run();
     },
 
@@ -94,7 +100,7 @@ export function createImportsRepository(db: DbExecutor): ImportsRepository {
         db
           .update(imports)
           .set({ ...change, updatedAt: now })
-          .where(and(eq(imports.id, id), inArray(imports.status, from)))
+          .where(and(byId(id), inArray(imports.status, from)))
           .run().changes > 0
       );
     },
@@ -103,7 +109,7 @@ export function createImportsRepository(db: DbExecutor): ImportsRepository {
       return db
         .select({ id: imports.id })
         .from(imports)
-        .where(and(eq(imports.status, status), lt(imports.updatedAt, updatedBefore)))
+        .where(and(owned, eq(imports.status, status), lt(imports.updatedAt, updatedBefore)))
         .all()
         .map((r) => r.id);
     },
@@ -112,7 +118,7 @@ export function createImportsRepository(db: DbExecutor): ImportsRepository {
       return db
         .select({ id: imports.id })
         .from(imports)
-        .where(inArray(imports.status, statuses))
+        .where(and(owned, inArray(imports.status, statuses)))
         .all()
         .map((r) => r.id);
     },
@@ -217,7 +223,7 @@ export function createImportsRepository(db: DbExecutor): ImportsRepository {
       const finished = db
         .select({ id: imports.id })
         .from(imports)
-        .where(and(isNotNull(imports.finishedAt), lt(imports.finishedAt, cutoff)));
+        .where(and(owned, isNotNull(imports.finishedAt), lt(imports.finishedAt, cutoff)));
       return db.delete(importEntries).where(inArray(importEntries.importId, finished)).run()
         .changes;
     },

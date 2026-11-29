@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { createTestStore } from "../testing/create-test-store.js";
 import { createTestDb } from "../testing/index.js";
-import { createStore } from "./create-store.js";
 import { inBatches } from "./in-ids.js";
 
 const at = new Date("2026-01-01T00:00:00.000Z");
@@ -8,12 +8,12 @@ const overVariableLimit = 40_000;
 
 function setUp() {
   const { db } = createTestDb();
-  const store = createStore(db);
+  const store = createTestStore(db);
   db.$client
     .prepare(
       `WITH RECURSIVE n(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM n WHERE i < ? - 1)
-       INSERT INTO items (id, url, url_normalized, title, type, status, created_by, created_at, updated_at)
-       SELECT 'item-' || i, 'https://e.com/' || i, 'https://e.com/' || i, 'x', 'link', 'inbox', 'user', 0, 0
+       INSERT INTO items (user_id, id, url, url_normalized, title, type, status, created_by, created_at, updated_at)
+       SELECT 'user-owner@example.com', 'item-' || i, 'https://e.com/' || i, 'https://e.com/' || i, 'x', 'link', 'inbox', 'user', 0, 0
        FROM n`,
     )
     .run(overVariableLimit);

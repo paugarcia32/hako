@@ -4,8 +4,10 @@ import type { FeedPatch } from "../models/feed-patch.js";
 import type { FeedRecord } from "../models/feed-record.js";
 import type { FeedWithUnread } from "../models/feed-with-unread.js";
 import type { FeedsRepository } from "../models/feeds-repository.js";
+import type { LibraryScope } from "../models/library-scope.js";
 import { feedEntries, feeds } from "../schema/feeds.js";
 import { projects } from "../schema/items.js";
+import { ownedBy, ownerOf, withOwner } from "./library-scope.js";
 
 type FeedSelectRow = {
   feed: typeof feeds.$inferSelect;
@@ -70,7 +72,10 @@ function toColumns(patch: FeedPatch): Partial<typeof feeds.$inferInsert> {
   return columns;
 }
 
-export function createFeedsRepository(db: DbExecutor): FeedsRepository {
+export function createFeedsRepository(db: DbExecutor, scope: LibraryScope): FeedsRepository {
+  const owned = ownedBy(scope, feeds.userId);
+  const byId = (id: string) => withOwner(eq(feeds.id, id), scope, feeds.userId);
+
   function select(where: SQL | undefined) {
     return db
       .select(feedWithProject)
@@ -79,7 +84,7 @@ export function createFeedsRepository(db: DbExecutor): FeedsRepository {
         projects,
         and(eq(feeds.destinationProjectId, projects.id), isNull(projects.deletedAt)),
       )
-      .where(where);
+      .where(and(owned, where));
   }
 
   return {
@@ -101,28 +106,31 @@ export function createFeedsRepository(db: DbExecutor): FeedsRepository {
           projects,
           and(eq(feeds.destinationProjectId, projects.id), isNull(projects.deletedAt)),
         )
+        .where(owned)
         .orderBy(asc(sql`lower(coalesce(${feeds.customTitle}, ${feeds.title}))`), asc(feeds.id))
         .all()
         .map((row): FeedWithUnread => ({ ...toRecord(row), unreadCount: row.unreadCount }));
     },
 
     insert(row) {
-      db.insert(feeds).values(row).run();
+      db.insert(feeds)
+        .values({ ...row, userId: ownerOf(scope) })
+        .run();
     },
 
     update(id, patch) {
-      db.update(feeds).set(toColumns(patch)).where(eq(feeds.id, id)).run();
+      db.update(feeds).set(toColumns(patch)).where(byId(id)).run();
     },
 
     delete(id) {
-      db.delete(feeds).where(eq(feeds.id, id)).run();
+      db.delete(feeds).where(byId(id)).run();
     },
 
     listDueIds(now) {
       return db
         .select({ id: feeds.id })
         .from(feeds)
-        .where(lte(feeds.nextFetchAt, now))
+        .where(and(owned, lte(feeds.nextFetchAt, now)))
         .orderBy(asc(feeds.nextFetchAt))
         .all()
         .map((r) => r.id);
@@ -133,7 +141,7 @@ export function createFeedsRepository(db: DbExecutor): FeedsRepository {
         .set({
           nextFetchAt: sql`coalesce(${feeds.lastFetchedAt}, ${now.getTime()}) + ${intervalMs}`,
         })
-        .where(eq(feeds.consecutiveFailures, 0))
+        .where(and(owned, eq(feeds.consecutiveFailures, 0)))
         .run();
     },
 
@@ -141,6 +149,7 @@ export function createFeedsRepository(db: DbExecutor): FeedsRepository {
       const row = db
         .select({ at: max(feeds.lastSuccessAt) })
         .from(feeds)
+        .where(owned)
         .get();
       return row?.at ?? undefined;
     },

@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
+import { createTestStore } from "../testing/create-test-store.js";
 import { createTestDb } from "../testing/index.js";
-import { createStore } from "./create-store.js";
 
 const at = new Date("2026-01-01T00:00:00.000Z");
 
 function setUp() {
   const { db } = createTestDb();
-  const store = createStore(db);
+  const store = createTestStore(db);
   const insert = db.$client.prepare(
-    `INSERT INTO items (id, url, url_normalized, title, type, status, created_by, created_at, updated_at)
-     VALUES (?, ?, ?, 'Item', 'article', 'inbox', 'user', 0, 0)`,
+    `INSERT INTO items (user_id, id, url, url_normalized, title, type, status, created_by, created_at, updated_at)
+     VALUES ('user-owner@example.com', ?, ?, ?, 'Item', 'article', 'inbox', 'user', 0, 0)`,
   );
   insert.run("i1", "https://a.com/1", "https://a.com/1");
   insert.run("i2", "https://a.com/2", "https://a.com/2");

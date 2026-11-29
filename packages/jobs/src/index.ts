@@ -10,3 +10,4 @@ export type { JobRequest } from "./models/job-request.js";
 export type { JobRunner } from "./models/job-runner.js";
 export type { JobRunnerDeps } from "./models/job-runner-deps.js";
 export type { JobVisibility } from "./models/job-visibility.js";
+export type { UserJobOptions } from "./models/user-job-options.js";

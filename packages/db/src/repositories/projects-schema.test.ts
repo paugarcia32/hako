@@ -3,9 +3,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it, onTestFinished } from "vitest";
 import { closeDb, openDb, runMigrations } from "../open-db.js";
+import { createTestStore } from "../testing/create-test-store.js";
 import { createTestDb } from "../testing/index.js";
+import { insertTestUser } from "../testing/insert-test-user.js";
 import { migrationsUpTo } from "../testing/migrations-up-to.js";
-import { createStore } from "./create-store.js";
 
 const at = new Date("2026-01-01T00:00:00.000Z");
 
@@ -29,10 +30,11 @@ describe("project appearance migration", () => {
     insert.run("p2", "Apple");
     insert.run("p3", "mango");
 
+    insertTestUser(db);
     runMigrations(db);
 
     expect(
-      createStore(db)
+      createTestStore(db)
         .projects.list()
         .map((p) => [p.name, p.position, p.color, p.icon]),
     ).toEqual([
@@ -45,7 +47,7 @@ describe("project appearance migration", () => {
 
 describe("projects table", () => {
   it("keeps names unique among live projects only", () => {
-    const store = createStore(createTestDb().db);
+    const store = createTestStore(createTestDb().db);
     store.projects.insert(project("p1", "Infra"));
     expect(() => store.projects.insert(project("p2", "INFRA"))).toThrow(/UNIQUE/);
 

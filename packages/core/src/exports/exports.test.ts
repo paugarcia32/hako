@@ -26,13 +26,13 @@ function setUp() {
   const dataDir = mkdtempSync(join(tmpdir(), "hako-exports-"));
   onTestFinished(() => rmSync(dataDir, { recursive: true, force: true }));
   const runner = createJobRunner({
-    store: runtime.store,
+    stores: runtime.stores,
     log: pino({ level: "silent" }),
     now: runtime.now,
     newId: runtime.newId,
     concurrency: 1,
   });
-  const base = { ...runtime, enqueue: runner.enqueue };
+  const base = { ...runtime, enqueue: runner.enqueueFor(runtime.userId) };
   const items = createItemService(base);
   const assets = createAssetStore(dataDir);
   const deps = { ...base, items, assets, files: createExportFileStore(dataDir) };

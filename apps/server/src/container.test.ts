@@ -3,12 +3,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Actor } from "@hako/core/auth";
 import type { Db } from "@hako/db";
+import { insertTestUser } from "@hako/db/testing";
 import type { FetchPage } from "@hako/extractors";
 import { describe, expect, it, onTestFinished } from "vitest";
 import { createApp } from "./app.js";
 import { createContainer } from "./container.js";
 import { createLogger } from "./logger.js";
 import type { Config } from "./models/config.js";
+import type { Container } from "./models/container.js";
 import { signUpOwner, testBaseUrl } from "./testing/index.js";
 
 const owner: Actor = { kind: "user" };
@@ -21,6 +23,11 @@ const fakeFetch: FetchPage = async (url) => ({
 const noNetwork: FetchPage = async (url) => {
   throw new Error(`Tests do not use the network (tried to fetch ${url})`);
 };
+
+// The test user's library, its user created when missing.
+function libraryOf(container: Container) {
+  return container.servicesFor(insertTestUser(container.db));
+}
 
 function bootFrom(dataDir: string, fetchPage?: FetchPage) {
   const config: Config = {
@@ -68,7 +75,7 @@ describe("container restart", () => {
     onTestFinished(() => rmSync(dataDir, { recursive: true, force: true }));
 
     const first = bootFrom(dataDir);
-    const { item } = first.container.services.items.create(owner, { url: "https://a.example/" });
+    const { item } = libraryOf(first.container).items.create(owner, { url: "https://a.example/" });
     first.container.db.$client.exec("UPDATE jobs SET status = 'running', attempts = 1");
     await first.container.close();
 
@@ -77,7 +84,7 @@ describe("container restart", () => {
     second.container.start();
     await second.container.jobs.runDue();
 
-    expect(second.container.services.items.get(item.id)).toMatchObject({
+    expect(libraryOf(second.container).items.get(item.id)).toMatchObject({
       title: "Recovered",
       fetchStatus: "ok",
     });
@@ -88,7 +95,7 @@ describe("container restart", () => {
     onTestFinished(() => rmSync(dataDir, { recursive: true, force: true }));
 
     const first = bootFrom(dataDir);
-    const { item } = first.container.services.items.create(owner, { url: "https://a.example/" });
+    const { item } = libraryOf(first.container).items.create(owner, { url: "https://a.example/" });
     first.container.db.$client
       .prepare(
         "INSERT INTO item_content (item_id, content_md, word_count, extracted_at) VALUES (?, ?, 3, 0)",
@@ -102,7 +109,7 @@ describe("container restart", () => {
     second.container.start();
     await second.container.jobs.runDue();
 
-    const found = second.container.services.items.list({ q: "durable" });
+    const found = libraryOf(second.container).items.list({ q: "durable" });
     expect(found.items.map((i) => i.id)).toEqual([item.id]);
   });
 
@@ -115,6 +122,7 @@ describe("container restart", () => {
         .all();
 
     const first = bootFrom(dataDir);
+    insertTestUser(first.container.db);
     first.container.start();
     await first.container.jobs.runDue();
     expect(purgeJobStatuses(first.container.db)).toEqual([
@@ -141,8 +149,8 @@ describe("container ids", () => {
     const { container } = bootFrom(dataDir);
     onTestFinished(() => container.close());
 
-    const first = container.services.items.create(owner, { url: "https://a.example/" }).item;
-    const second = container.services.items.create(owner, { url: "https://b.example/" }).item;
+    const first = libraryOf(container).items.create(owner, { url: "https://a.example/" }).item;
+    const second = libraryOf(container).items.create(owner, { url: "https://b.example/" }).item;
 
     const uuidV7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
     expect(first.id).toMatch(uuidV7);

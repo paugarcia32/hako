@@ -1,14 +1,15 @@
 import { describe, expect, it } from "vitest";
+import { createTestStore } from "../testing/create-test-store.js";
 import { createTestDb } from "../testing/index.js";
-import { createStore } from "./create-store.js";
 
 function setUp() {
   const { db } = createTestDb();
+  const store = createTestStore(db);
   db.$client.exec(
-    `INSERT INTO assets (id, kind, source, mime_type, bytes, sha256, created_at, file_kind, page_count)
-     VALUES ('a1', 'file', 'user', 'application/pdf', 1, 'x', 0, 'pdf', 700)`,
+    `INSERT INTO assets (user_id, id, kind, source, mime_type, bytes, sha256, created_at, file_kind, page_count)
+     VALUES ('user-owner@example.com', 'a1', 'file', 'user', 'application/pdf', 1, 'x', 0, 'pdf', 700)`,
   );
-  return createStore(db);
+  return store;
 }
 
 describe("fileText.upsertPages", () => {

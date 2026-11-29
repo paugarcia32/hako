@@ -1,27 +1,38 @@
-import { asc, eq, max, sql } from "drizzle-orm";
+import { and, asc, eq, getTableColumns, max, sql } from "drizzle-orm";
 import type { DbExecutor } from "../models/db-executor.js";
+import type { LibraryScope } from "../models/library-scope.js";
 import type { SmartViewRecord } from "../models/smart-view-record.js";
 import type { SmartViewsRepository } from "../models/smart-views-repository.js";
 import { smartViews } from "../schema/smart-views.js";
+import { ownedBy, ownerOf, withOwner } from "./library-scope.js";
 
-export function createSmartViewsRepository(db: DbExecutor): SmartViewsRepository {
+const { userId: _owner, ...viewColumns } = getTableColumns(smartViews);
+
+export function createSmartViewsRepository(
+  db: DbExecutor,
+  scope: LibraryScope,
+): SmartViewsRepository {
+  const owned = ownedBy(scope, smartViews.userId);
+  const byId = (id: string) => withOwner(eq(smartViews.id, id), scope, smartViews.userId);
+
   return {
     findById(id) {
-      return db.select().from(smartViews).where(eq(smartViews.id, id)).get();
+      return db.select(viewColumns).from(smartViews).where(byId(id)).get();
     },
 
     findByName(name) {
       return db
-        .select()
+        .select(viewColumns)
         .from(smartViews)
-        .where(sql`lower(${smartViews.name}) = lower(${name})`)
+        .where(and(owned, sql`lower(${smartViews.name}) = lower(${name})`))
         .get();
     },
 
     list() {
       return db
-        .select()
+        .select(viewColumns)
         .from(smartViews)
+        .where(owned)
         .orderBy(asc(smartViews.position), asc(smartViews.id))
         .all();
     },
@@ -30,12 +41,15 @@ export function createSmartViewsRepository(db: DbExecutor): SmartViewsRepository
       const last = db
         .select({ position: max(smartViews.position) })
         .from(smartViews)
+        .where(owned)
         .get();
       return (last?.position ?? -1) + 1;
     },
 
     insert(view: SmartViewRecord) {
-      db.insert(smartViews).values(view).run();
+      db.insert(smartViews)
+        .values({ ...view, userId: ownerOf(scope) })
+        .run();
     },
 
     save(view) {
@@ -51,18 +65,18 @@ export function createSmartViewsRepository(db: DbExecutor): SmartViewsRepository
           position: view.position,
           updatedAt: view.updatedAt,
         })
-        .where(eq(smartViews.id, view.id))
+        .where(byId(view.id))
         .run();
     },
 
     setPositions(ids, updatedAt) {
       ids.forEach((id, position) => {
-        db.update(smartViews).set({ position, updatedAt }).where(eq(smartViews.id, id)).run();
+        db.update(smartViews).set({ position, updatedAt }).where(byId(id)).run();
       });
     },
 
     delete(id) {
-      db.delete(smartViews).where(eq(smartViews.id, id)).run();
+      db.delete(smartViews).where(byId(id)).run();
     },
   };
 }

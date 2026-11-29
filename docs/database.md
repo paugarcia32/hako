@@ -43,9 +43,21 @@ JSON columns that break 1NF on purpose are listed under [JSON](#json).
   - `no action`: history that must not lose its parent (`operation_id`, `deletion_id`).
 - **No foreign key, on purpose**:
   - Polymorphic targets that outlive what they point at: `jobs.target_kind`/`target_id` and `activity_log.target_kind`/`target_id`.
-  - Actor refs: `"user"`, `"system"`, `"apiKey:<id>"` (pointing into Better Auth's `apikey` table) or `"feed:<id>"`. Their shape is checked with `isActorRef` (`db/src/schema/actor-ref-check.ts`).
+  - Actor refs: `"user"` (the library's own user), `"system"`, `"apiKey:<id>"` (pointing into Better Auth's `apikey` table) or `"feed:<id>"`. Their shape is checked with `isActorRef` (`db/src/schema/actor-ref-check.ts`).
   - `import_entries.item_id`, which stays as a record of what was imported after the item is purged.
   - `items_fts_rows.item_id`: the FTS triggers keep it, and a cascade could run before them.
+
+## Libraries
+
+Each user has a private library, and nothing is shared between libraries.
+
+- **Owner column**: the root tables have `user_id` (a foreign key to `user`, `ON DELETE cascade`): `items`, `projects`, `tags`, `smart_views`, `feeds`, `imports`, `exports`, `operations`, `assets` and `user_settings`. `jobs.user_id` is null for the instance's own housekeeping (sweepers, cleanups). The other tables reach their owner through their parent and have no column of their own (BCNF): `deletions` and `activity_log` through `operations`, `feed_entries` through `feeds`, and the item's children through `items`. `assets` keeps its own because `item_id` is null while an upload is pending.
+- **Scope**: repositories are created for a `LibraryScope`. `stores.forUser(userId)` filters every query by the owner and writes the owner on every insert. `stores.all` spans every library: it is only for the jobs runner, the housekeeping jobs and the admin CLI, and writing a library's row through it throws. Core services get one user's store and never see the scope.
+- **Natural keys** are unique within a library: `(user_id, url_normalized)`, `(user_id, name_key)`, `(user_id, lower(name))` for live projects and smart views, `(user_id, url)` for feeds.
+- **Same-owner references** (an item's project, a tag's link to an item) are checked by the repositories: an id from another library is not found. Composite foreign keys can't do it: `SET NULL` on `(user_id, project_id)` would null `user_id` too.
+- **Indexes** of lists start with `user_id`, so a list seeks into one library.
+- **Owner checks through another table** are a correlated `EXISTS`, never `IN (SELECT …)`: the uncorrelated `IN` builds the user's whole id list for every statement.
+- The `user_id` columns that `0035` added keep the `DEFAULT ''` SQLite needs to add a `NOT NULL` column. An insert without an owner still fails, on the foreign key.
 
 ## Constraints
 
@@ -151,7 +163,7 @@ Target: list and poll queries stay under ~10 ms with 100k items. Background jobs
 
 `packages/bench` measures queries on a realistic library, so every number in `decisions.md` can be measured again.
 
-- `pnpm bench` runs every suite on the `default` library (100k items with text, chunks, tags, notes, agent operations, trash, feeds and 50k jobs). `pnpm bench search` runs one suite, `--plans` prints each case's query plans, and `HAKO_BENCH_PROFILE=small` uses 10k items.
+- `pnpm bench` runs every suite on the `default` library (100k items with text, chunks, tags, notes, agent operations, trash, feeds and 50k jobs). The file holds a second library of the same size for another user, so plans and timings see an instance with more than one library; the suites measure the first. `pnpm bench search` runs one suite, `--plans` prints each case's query plans, and `HAKO_BENCH_PROFILE=small` uses 10k items.
 - The library is built the first time from the real migrations and repositories with a fixed seed, and kept in `.bench/` (gitignored). It is built again when a migration is added or `seedVersion` changes. Building `default` takes about 4 minutes, so run the first build in the background.
 - Each case reports its first run, median and p95 in ms. `HAKO_BENCH_CACHE_KB=2000` shrinks SQLite's page cache so reads go to the file. The OS cache can't be emptied from here, so this is not a cold disk.
 - A new measurement is a case in `packages/bench/src/suites/` (a new suite is listed in `suites/index.ts`), and it stays. A case that writes opens `copyLibrary()`.
@@ -189,7 +201,7 @@ A crash then leaves at most a file to sweep, never a row without its file.
 
 ### Durability
 
-WAL with `synchronous = NORMAL`. A commit survives the process crashing, but the last commits can be lost if the machine loses power. For a self-hosted single-user app, backups protect more than an fsync on every commit would.
+WAL with `synchronous = NORMAL`. A commit survives the process crashing, but the last commits can be lost if the machine loses power. For a self-hosted app, backups protect more than an fsync on every commit would.
 
 ## Migrations
 

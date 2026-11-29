@@ -3,8 +3,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it, onTestFinished } from "vitest";
 import { closeDb, openDb, runMigrations } from "../open-db.js";
+import { createTestStore } from "../testing/create-test-store.js";
+import { insertTestUser } from "../testing/insert-test-user.js";
 import { migrationsUpTo } from "../testing/migrations-up-to.js";
-import { createStore } from "./create-store.js";
 
 const at = new Date("2026-01-01T00:00:00.000Z").getTime();
 
@@ -45,9 +46,10 @@ describe("job visibility migration", () => {
     );
     insert.run("p", "purge_trash", "{}", "failed", at, "no code here", at, at);
 
+    insertTestUser(db);
     runMigrations(db);
 
-    const jobs = createStore(db).jobs;
+    const jobs = createTestStore(db).jobs;
     expect(jobs.findById("f")).toMatchObject({
       target: { kind: "item", id: "i1" },
       error: { code: "fetch_http_4xx" },

@@ -2,11 +2,13 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it, onTestFinished } from "vitest";
+import type { Store } from "../models/store.js";
 import type { TagRecord } from "../models/tag-record.js";
 import { closeDb, openDb, runMigrations } from "../open-db.js";
+import { createTestStore } from "../testing/create-test-store.js";
 import { createTestDb } from "../testing/index.js";
+import { insertTestUser } from "../testing/insert-test-user.js";
 import { migrationsUpTo } from "../testing/migrations-up-to.js";
-import { createStore } from "./create-store.js";
 
 const at = new Date("2026-01-01T00:00:00.000Z");
 
@@ -14,7 +16,7 @@ function tag(id: string, name: string): TagRecord {
   return { id, name, createdBy: "user", status: "confirmed", createdAt: at, updatedAt: at };
 }
 
-function insertItem(store: ReturnType<typeof createStore>, id: string) {
+function insertItem(store: Store, id: string) {
   store.items.insert({
     id,
     url: `https://${id}.com`,
@@ -48,9 +50,10 @@ describe("tag management migration", () => {
         VALUES ('a1', 'apiKey:k1', 'tag.created', 'tag', 't2', '{}', 'op', 0);
     `);
 
+    insertTestUser(db);
     runMigrations(db);
 
-    const store = createStore(db);
+    const store = createTestStore(db);
     expect(
       store.tags.listWithStats().map((t) => [t.name, t.createdBy, t.status, t.updatedAt.getTime()]),
     ).toEqual([
@@ -63,7 +66,7 @@ describe("tag management migration", () => {
 
 describe("tags table", () => {
   it("keeps names unique case-insensitively and finds them in any case", () => {
-    const store = createStore(createTestDb().db);
+    const store = createTestStore(createTestDb().db);
     store.tags.insert(tag("t1", "TypeScript"));
 
     expect(() => store.tags.insert(tag("t2", "typescript"))).toThrow(/UNIQUE/);
@@ -71,7 +74,7 @@ describe("tags table", () => {
   });
 
   it("counts live items only and dates last use from their links", () => {
-    const store = createStore(createTestDb().db);
+    const store = createTestStore(createTestDb().db);
     insertItem(store, "i1");
     insertItem(store, "i2");
     store.tags.insert(tag("t1", "rust"));
@@ -97,7 +100,7 @@ describe("tags table", () => {
   });
 
   it("keeps the created_at of links an item keeps when its tags are set again", () => {
-    const store = createStore(createTestDb().db);
+    const store = createTestStore(createTestDb().db);
     insertItem(store, "i1");
     store.tags.insert(tag("t1", "a"));
     store.tags.insert(tag("t2", "b"));
@@ -110,7 +113,7 @@ describe("tags table", () => {
   });
 
   it("drops a duplicate dismissal with either tag", () => {
-    const store = createStore(createTestDb().db);
+    const store = createTestStore(createTestDb().db);
     store.tags.insert(tag("t1", "docker"));
     store.tags.insert(tag("t2", "docker2"));
     store.tags.insertDismissal({ tagAId: "t1", tagBId: "t2" }, at);

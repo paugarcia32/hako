@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { closeDb, migrationsFolder, openDb, runMigrations } from "./open-db.js";
+import { insertTestUser } from "./testing/insert-test-user.js";
 
 const itemTranscript = "0022_item_author_transcript";
 let cleanup: Array<() => void> = [];
@@ -52,6 +53,7 @@ describe("migration 0022 (author, publication date and transcripts)", () => {
   it("adds nullable author and published_at to existing items", () => {
     const db = setup();
     insertItem(db, "item");
+    insertTestUser(db);
     runMigrations(db);
     const row = db.$client.prepare("SELECT author, published_at FROM items").get() as {
       author: string | null;
@@ -63,6 +65,7 @@ describe("migration 0022 (author, publication date and transcripts)", () => {
   it("creates item_transcripts, deleted with its item", () => {
     const db = setup();
     insertItem(db, "item");
+    insertTestUser(db);
     runMigrations(db);
     db.$client
       .prepare(

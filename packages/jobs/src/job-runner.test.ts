@@ -1,5 +1,5 @@
-import { createStore } from "@hako/db";
-import { createTestDb } from "@hako/db/testing";
+import { createLibraryStores } from "@hako/db";
+import { createTestDb, insertTestUser } from "@hako/db/testing";
 import { ExternalError, ValidationError } from "@hako/errors";
 import { pino } from "pino";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
@@ -13,11 +13,12 @@ function setUp(
   options: { concurrency?: number; lowPriorityWorkers?: number; pollIntervalMs?: number } = {},
 ) {
   const { db } = createTestDb();
-  const store = createStore(db);
+  const stores = createLibraryStores(db);
+  const store = stores.all;
   let time = Date.parse("2026-01-01T00:00:00.000Z");
   let seq = 0;
   const runner = createJobRunner({
-    store,
+    stores,
     log: pino({ level: "silent" }),
     now: () => new Date(time),
     newId: () => `job-${++seq}`,
@@ -27,6 +28,8 @@ function setUp(
   onTestFinished(() => runner.stop());
   const failures: JobFailure[] = [];
   return {
+    db,
+    stores,
     store,
     runner,
     failures,
@@ -506,18 +509,23 @@ describe("jobRunner", () => {
   });
 
   it("fails, instead of requeueing, a job left running on its last attempt", () => {
-    const { runner, store, failures } = setUp();
-    runner.register("work", {
-      payload: Payload,
-      visibility: "user",
-      run: async () => {},
-      onFailed: (_payload, failure, repos) => {
-        failures.push(failure);
-        repos.settings.set("failed", true, new Date(0));
-      },
-    });
-    runner.enqueue({ type: "work", payload: { n: 1 }, maxAttempts: 1 });
-    runner.enqueue({ type: "work", payload: { n: 2 }, maxAttempts: 2 });
+    const { db, runner, stores, store, failures } = setUp();
+    const userId = insertTestUser(db);
+    runner.registerForUser(
+      "work",
+      () => ({
+        payload: Payload,
+        visibility: "user",
+        run: async () => {},
+        onFailed: (_payload, failure, repos) => {
+          failures.push(failure);
+          repos.settings.set("failed", true, new Date(0));
+        },
+      }),
+      { visibility: "user" },
+    );
+    runner.enqueueFor(userId)({ type: "work", payload: { n: 1 }, maxAttempts: 1 });
+    runner.enqueueFor(userId)({ type: "work", payload: { n: 2 }, maxAttempts: 2 });
     const at = new Date("2026-01-01T00:00:00.000Z");
     store.jobs.claimNext(["work"], at);
     store.jobs.claimNext(["work"], at);
@@ -530,30 +538,78 @@ describe("jobRunner", () => {
     });
     expect(store.jobs.findById("job-2")?.status).toBe("queued");
     expect(failures.map((f) => f.code)).toEqual(["job_interrupted"]);
-    expect(store.settings.get("failed")).toBe(true);
+    expect(stores.forUser(userId).settings.get("failed")).toBe(true);
   });
 
   it("undoes only onFailed's own writes when it throws, and still fails the job", async () => {
-    const { runner, store } = setUp();
-    runner.register("work", {
-      payload: Payload,
-      visibility: "user",
-      run: async () => {
-        throw new ValidationError("bad", "Bad");
-      },
-      onFailed: (_payload, _failure, repos) => {
-        repos.settings.set("half-written", true, new Date(0));
-        throw new Error("hook broke");
-      },
-      next: () => ({ type: "work", payload: { n: 2 }, runAt: new Date("2027-01-01") }),
-    });
-    runner.enqueue({ type: "work", payload: { n: 1 } });
+    const { db, runner, stores, store } = setUp();
+    const userId = insertTestUser(db);
+    runner.registerForUser(
+      "work",
+      () => ({
+        payload: Payload,
+        visibility: "user",
+        run: async () => {
+          throw new ValidationError("bad", "Bad");
+        },
+        onFailed: (_payload, _failure, repos) => {
+          repos.settings.set("half-written", true, new Date(0));
+          throw new Error("hook broke");
+        },
+        next: () => ({ type: "work", payload: { n: 2 }, runAt: new Date("2027-01-01") }),
+      }),
+      { visibility: "user" },
+    );
+    runner.enqueueFor(userId)({ type: "work", payload: { n: 1 } });
 
     await runner.runDue();
 
     expect(store.jobs.findById("job-1")?.status).toBe("failed");
-    expect(store.settings.get("half-written")).toBeUndefined();
+    expect(stores.forUser(userId).settings.get("half-written")).toBeUndefined();
     expect(store.jobs.findById("job-2")?.status).toBe("queued");
+  });
+
+  it("runs a library's job with the handler built for its user, and keeps its next job there", async () => {
+    const { db, runner, stores, store } = setUp();
+    const ana = insertTestUser(db, "ana@example.com");
+    const bo = insertTestUser(db, "bo@example.com");
+    const ran: string[] = [];
+    runner.registerForUser(
+      "work",
+      (userId) => ({
+        payload: Payload,
+        visibility: "user",
+        run: async ({ n }) => {
+          ran.push(`${userId}:${n}`);
+        },
+        next: ({ n }) =>
+          n === 1 ? { type: "work", payload: { n: 2 }, runAt: new Date("2027-01-01") } : undefined,
+      }),
+      { visibility: "user" },
+    );
+    runner.enqueueFor(ana)({ type: "work", payload: { n: 1 } });
+    runner.enqueueFor(bo)({ type: "work", payload: { n: 3 } });
+
+    await runner.runDue();
+
+    expect(ran.sort()).toEqual([`${ana}:1`, `${bo}:3`]);
+    expect(store.jobs.findById("job-3")).toMatchObject({ userId: ana, status: "queued" });
+    expect(stores.forUser(bo).jobs.findById("job-3")).toBeUndefined();
+  });
+
+  it("fails a library's job that names no user instead of running it", async () => {
+    const { runner, store } = setUp();
+    const make = vi.fn();
+    runner.registerForUser("work", make, { visibility: "user" });
+    runner.enqueue({ type: "work", payload: { n: 1 } });
+
+    await runner.runDue();
+
+    expect(make).not.toHaveBeenCalled();
+    expect(store.jobs.findById("job-1")).toMatchObject({
+      status: "failed",
+      error: { code: "job_without_owner" },
+    });
   });
 
   it("leaves a job that is no longer running as it is", () => {

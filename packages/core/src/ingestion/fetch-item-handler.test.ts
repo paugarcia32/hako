@@ -316,7 +316,7 @@ describe("fetch_item progress and errors", () => {
     async (_name, url, fetchPage, error) => {
       const runtime = createTestRuntime();
       const runner = createJobRunner({
-        store: runtime.store,
+        stores: runtime.stores,
         log: pino({ level: "silent" }),
         now: runtime.now,
         newId: runtime.newId,
@@ -330,7 +330,7 @@ describe("fetch_item progress and errors", () => {
           fetchItem: pageItemFetcher(fetchPage, async () => longArticle),
         }),
       );
-      const items = createItemService({ ...runtime, enqueue: runner.enqueue });
+      const items = createItemService({ ...runtime, enqueue: runner.enqueueFor(runtime.userId) });
       const { item } = items.create(user, { url });
 
       await runner.runDue();

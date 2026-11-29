@@ -28,6 +28,7 @@ import type { TranscriptSegment } from "../models/transcript-segment.js";
 import { isActorRef } from "./actor-ref-check.js";
 import { feeds } from "./feeds.js";
 import { oneOf } from "./one-of.js";
+import { ownerColumn } from "./owner-column.js";
 import { rankOf } from "./rank-of.js";
 
 const timestamp = (name: string) => integer(name, { mode: "timestamp_ms" });
@@ -36,6 +37,7 @@ export const projects = sqliteTable(
   "projects",
   {
     id: text("id").primaryKey(),
+    userId: ownerColumn(),
     name: text("name").notNull(),
     description: text("description"),
     color: text("color").notNull().default("neutral"),
@@ -48,10 +50,10 @@ export const projects = sqliteTable(
   },
   (t) => [
     // Names are unique among live projects only, so a trashed name can be reused.
-    uniqueIndex("projects_name_unique")
-      .on(sql`lower(${t.name})`)
+    uniqueIndex("projects_user_name_unique")
+      .on(t.userId, sql`lower(${t.name})`)
       .where(sql`${t.deletedAt} IS NULL`),
-    index("projects_position_idx").on(t.position),
+    index("projects_user_position_idx").on(t.userId, t.position),
     index("projects_deletion_idx").on(t.deletionId),
     check("projects_trashed_check", sql`(${t.deletedAt} IS NULL) = (${t.deletionId} IS NULL)`),
   ],
@@ -61,6 +63,7 @@ export const operations = sqliteTable(
   "operations",
   {
     id: text("id").primaryKey(),
+    userId: ownerColumn(),
     actor: text("actor").notNull(),
     actorName: text("actor_name"),
     label: text("label").notNull(),
@@ -75,9 +78,9 @@ export const operations = sqliteTable(
     sessionId: text("session_id").notNull(),
   },
   (t) => [
-    index("operations_created_idx").on(t.createdAt),
+    index("operations_user_created_idx").on(t.userId, t.createdAt),
     index("operations_session_idx").on(t.sessionId, t.createdAt, t.id),
-    index("operations_actor_idx").on(t.actor, t.createdAt, t.id),
+    index("operations_user_actor_idx").on(t.userId, t.actor, t.createdAt, t.id),
     index("operations_undoes_operation_idx").on(t.undoesOperationId),
     check("operations_actor_check", isActorRef(t.actor)),
   ],
@@ -110,6 +113,7 @@ export const items = sqliteTable(
   "items",
   {
     id: text("id").primaryKey(),
+    userId: ownerColumn(),
     url: text("url"),
     urlNormalized: text("url_normalized"),
     title: text("title").notNull(),
@@ -152,24 +156,29 @@ export const items = sqliteTable(
     deletionId: text("deletion_id").references(() => deletions.id, { onDelete: "no action" }),
   },
   (t) => [
-    index("items_created_idx").on(t.createdAt, t.id),
+    index("items_user_created_idx").on(t.userId, t.createdAt, t.id),
     index("items_image_asset_idx").on(t.imageAssetId),
     index("items_file_asset_idx").on(t.fileAssetId),
-    index("items_status_created_idx").on(t.status, t.createdAt, t.id),
-    index("items_status_rank_created_idx").on(
+    index("items_user_status_created_idx").on(t.userId, t.status, t.createdAt, t.id),
+    index("items_user_status_rank_created_idx").on(
+      t.userId,
       rankOf(t.status, itemStatuses),
       sql`${t.createdAt} desc`,
       sql`${t.id} desc`,
     ),
     index("items_project_created_idx").on(t.projectId, t.createdAt, t.id),
-    index("items_title_idx").on(sql`lower(${t.title})`, t.id),
-    index("items_fetch_status_idx").on(t.fetchStatus),
+    index("items_user_title_idx").on(t.userId, sql`lower(${t.title})`, t.id),
+    index("items_user_fetch_status_idx").on(t.userId, t.fetchStatus),
     // Partial, so live queries ("deleted_at IS NULL", nearly every row) can't pick it.
-    index("items_trashed_idx").on(t.deletedAt).where(sql`${t.deletedAt} IS NOT NULL`),
+    index("items_user_trashed_idx")
+      .on(t.userId, t.deletedAt)
+      .where(sql`${t.deletedAt} IS NOT NULL`),
     index("items_deletion_idx").on(t.deletionId),
     index("items_source_feed_idx").on(t.sourceFeedId),
     // Links are unique by URL; files are unique by their content (see `assets.sha256`).
-    uniqueIndex("items_url_normalized_unique").on(t.urlNormalized).where(sql`${t.type} <> 'file'`),
+    uniqueIndex("items_user_url_normalized_unique")
+      .on(t.userId, t.urlNormalized)
+      .where(sql`${t.type} <> 'file'`),
     check("items_file_has_no_url", sql`(${t.type} = 'file') = (${t.url} IS NULL)`),
     check("items_title_source_check", oneOf(t.titleSource, titleSources)),
     check("items_type_check", oneOf(t.type, itemTypes)),
@@ -190,6 +199,7 @@ export const assets = sqliteTable(
   "assets",
   {
     id: text("id").primaryKey(),
+    userId: ownerColumn(),
     itemId: text("item_id").references((): AnySQLiteColumn => items.id, { onDelete: "cascade" }),
     kind: text("kind", { enum: assetKinds }).notNull(),
     source: text("source", { enum: assetSources }).notNull(),
@@ -208,7 +218,7 @@ export const assets = sqliteTable(
   (t) => [
     index("assets_item_idx").on(t.itemId),
     index("assets_released_idx").on(t.releasedAt),
-    index("assets_sha256_idx").on(t.sha256),
+    index("assets_user_sha256_idx").on(t.userId, t.sha256),
     check("assets_kind_check", oneOf(t.kind, assetKinds)),
     check("assets_source_check", oneOf(t.source, assetSources)),
     check("assets_file_kind_check", oneOf(t.fileKind, fileKinds)),
@@ -318,9 +328,10 @@ export const tags = sqliteTable(
   "tags",
   {
     id: text("id").primaryKey(),
+    userId: ownerColumn(),
     name: text("name").notNull(),
     // The lowercased name: tags are unique and looked up case-insensitively through it.
-    nameKey: text("name_key").notNull().unique(),
+    nameKey: text("name_key").notNull(),
     description: text("description"),
     createdBy: text("created_by").notNull(),
     status: text("status", { enum: tagStatuses }).notNull(),
@@ -328,6 +339,7 @@ export const tags = sqliteTable(
     updatedAt: timestamp("updated_at").notNull(),
   },
   (t) => [
+    uniqueIndex("tags_user_name_key_unique").on(t.userId, t.nameKey),
     check("tags_status_check", oneOf(t.status, tagStatuses)),
     check("tags_created_by_check", isActorRef(t.createdBy)),
   ],

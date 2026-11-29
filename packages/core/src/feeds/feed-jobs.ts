@@ -16,11 +16,12 @@ export function refreshFeedJob(feedId: string): JobRequest {
   };
 }
 
-export function scheduleFeedRefreshJob(runAt?: Date): JobRequest {
+// One per library, since each user picks how often their feeds refresh.
+export function scheduleFeedRefreshJob(userId: string, runAt?: Date): JobRequest {
   return {
     type: scheduleFeedRefreshJobType,
     payload: {},
-    dedupeKey: scheduleFeedRefreshJobType,
+    dedupeKey: `${scheduleFeedRefreshJobType}:${userId}`,
     ...(runAt && { runAt }),
   };
 }

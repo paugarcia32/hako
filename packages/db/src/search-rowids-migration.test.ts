@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it, onTestFinished } from "vitest";
 import { closeDb, openDb, runMigrations } from "./open-db.js";
+import { insertTestUser } from "./testing/insert-test-user.js";
 import { migrationsUpTo } from "./testing/migrations-up-to.js";
 
 function setUp() {
@@ -53,6 +54,7 @@ describe("migration 0027 (search rowids and indexes)", () => {
     insertItem(db, "a", "Zeppelin notes");
     insertItem(db, "b", "Other");
 
+    insertTestUser(db);
     runMigrations(db);
 
     expect(matches(db, "zeppelin")).toEqual([{ item_id: "a" }]);
@@ -62,7 +64,7 @@ describe("migration 0027 (search rowids and indexes)", () => {
   it("keeps items_fts in step through inserts, edits and deletes", () => {
     const db = setUp();
     insertItem(db, "old", "Before");
-    runMigrations(db);
+    runMigrations(db, migrationsUpTo("0027_search_rowids_and_indexes"));
     const sql = db.$client;
 
     insertItem(db, "new", "Fresh zeppelin");

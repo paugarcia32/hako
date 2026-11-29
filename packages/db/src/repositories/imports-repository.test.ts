@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { ImportEntryRecord } from "../models/import-entry-record.js";
 import { createTestDb } from "../testing/create-test-db.js";
-import { createStore } from "./create-store.js";
+import { createTestStore } from "../testing/create-test-store.js";
 
 const at = new Date("2026-11-21T10:00:00.000Z");
 
 function setUp() {
   const { db } = createTestDb();
-  const store = createStore(db);
+  const store = createTestStore(db);
   store.imports.insert({
     id: "imp-1",
     format: "netscape",

@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it, onTestFinished } from "vitest";
 import { closeDb, openDb, runMigrations } from "./open-db.js";
+import { insertTestUser } from "./testing/insert-test-user.js";
 import { migrationsUpTo } from "./testing/migrations-up-to.js";
 
 const minute = 60_000;
@@ -36,6 +37,7 @@ describe("migration 0032 (operation sessions)", () => {
   it("names each operation's session with the default gap", () => {
     const db = setUp();
 
+    insertTestUser(db);
     runMigrations(db);
 
     expect(sessions(db)).toEqual([
@@ -54,6 +56,7 @@ describe("migration 0032 (operation sessions)", () => {
       )
       .run();
 
+    insertTestUser(db);
     runMigrations(db);
 
     expect(sessions(db)).toEqual([

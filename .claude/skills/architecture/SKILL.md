@@ -40,21 +40,21 @@ Lists of items always go through `GET /api/items`; new features that show items 
 
 1. Validate input (zod schema from `schemas`).
 2. Check permission level (`requireLevel`).
-3. Call one `core` service with the `actor`.
+3. Call one `core` service of the caller's library (`currentServices(c)`) with the `actor`.
 4. Return the result as JSON.
 
 No business rules, no SQL, no try/catch for expected errors (the global handler maps them).
 
 ```ts
 items.post("/", requireLevel("add"), zValidator("json", CreateItemInput), async (c) => {
-  const item = await c.var.services.items.create(c.var.actor, c.req.valid("json"));
+  const item = await currentServices(c).items.create(currentActor(c), c.req.valid("json"));
   return c.json(item, 201);
 });
 ```
 
 **Service (`packages/core/src/<domain>/<domain>-service.ts`)** — the rules:
 
-- Receives its dependencies (repositories, `enqueue`, clock, logger) in a factory function, not via imports of globals.
+- Receives its dependencies (repositories, `enqueue`, clock, logger) in a factory function, not via imports of globals. The container builds one set of services per user (`servicesFor`), each with that user's store and `enqueue`.
 - Takes the `actor` on every mutation and writes the activity log.
 - Throws `AppError` subclasses for expected failures (`NotFoundError` when a repository returns `undefined`).
 

@@ -9,6 +9,7 @@ import {
 } from "@hako/schemas";
 import { Hono } from "hono";
 import { currentActor } from "../http/current-actor.js";
+import { currentServices } from "../http/current-services.js";
 import { parseJson } from "../http/parse-json.js";
 import { requireDelete } from "../http/require-delete.js";
 import { requireLevel } from "../http/require-level.js";
@@ -30,12 +31,12 @@ function toFeedChanges(input: UpdateFeed): FeedChanges {
 export const feeds = new Hono<AppEnv>()
   .post("/discover", requireLevel("add"), async (c) => {
     const { url } = await parseJson(c, DiscoverFeedRequest);
-    const found = await c.var.container.services.feeds.discover(currentActor(c), url);
+    const found = await currentServices(c).feeds.discover(currentActor(c), url);
     const body: DiscoverFeedResponse = { feeds: found.map(toDiscoveredFeed) };
     return c.json(body);
   })
   .get("/opml", requireLevel("read"), (c) => {
-    const xml = c.var.container.services.feeds.exportOpml();
+    const xml = currentServices(c).feeds.exportOpml();
     c.header("Content-Type", "text/x-opml; charset=utf-8");
     c.header("Content-Disposition", 'attachment; filename="hako-feeds.opml"');
     return c.body(xml);
@@ -51,7 +52,7 @@ export const feeds = new Hono<AppEnv>()
         maxBytes: maxOpmlBytes,
       });
     }
-    const result = c.var.container.services.feeds.importOpml(currentActor(c), await file.text());
+    const result = currentServices(c).feeds.importOpml(currentActor(c), await file.text());
     const body: OpmlImportResult = result;
     c.var.log.info(
       { added: result.added, existing: result.existing, invalid: result.invalid.length },
@@ -60,13 +61,13 @@ export const feeds = new Hono<AppEnv>()
     return c.json(body);
   })
   .post("/refresh", requireLevel("reorganize"), (c) => {
-    const count = c.var.container.services.feeds.refreshAll(currentActor(c));
+    const count = currentServices(c).feeds.refreshAll(currentActor(c));
     return c.json({ enqueued: count }, 202);
   })
-  .get("/", requireLevel("read"), (c) => c.json(toFeedList(c.var.container.services.feeds.list())))
+  .get("/", requireLevel("read"), (c) => c.json(toFeedList(currentServices(c).feeds.list())))
   .post("/", requireLevel("add"), async (c) => {
     const input = await parseJson(c, CreateFeed);
-    const feed = await c.var.container.services.feeds.subscribe(currentActor(c), {
+    const feed = await currentServices(c).feeds.subscribe(currentActor(c), {
       url: input.url,
       destination: input.destination,
       ...(input.customTitle && { customTitle: input.customTitle }),
@@ -76,24 +77,20 @@ export const feeds = new Hono<AppEnv>()
     return c.json(toFeed(feed), 201);
   })
   .get("/:id", requireLevel("read"), (c) =>
-    c.json(toFeed(c.var.container.services.feeds.get(c.req.param("id")))),
+    c.json(toFeed(currentServices(c).feeds.get(c.req.param("id")))),
   )
   .patch("/:id", requireLevel("reorganize"), async (c) => {
     const changes = toFeedChanges(await parseJson(c, UpdateFeed));
-    const feed = await c.var.container.services.feeds.update(
-      currentActor(c),
-      c.req.param("id"),
-      changes,
-    );
+    const feed = await currentServices(c).feeds.update(currentActor(c), c.req.param("id"), changes);
     return c.json(toFeed(feed));
   })
   .delete("/:id", requireLevel("reorganize"), requireDelete(), (c) => {
     const id = c.req.param("id");
-    c.var.container.services.feeds.unsubscribe(currentActor(c), id);
+    currentServices(c).feeds.unsubscribe(currentActor(c), id);
     c.var.log.info({ feedId: id }, "feed unsubscribed");
     return c.body(null, 204);
   })
   .post("/:id/refresh", requireLevel("reorganize"), (c) => {
-    c.var.container.services.feeds.refresh(currentActor(c), c.req.param("id"));
+    currentServices(c).feeds.refresh(currentActor(c), c.req.param("id"));
     return c.json({ enqueued: 1 }, 202);
   });

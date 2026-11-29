@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it, onTestFinished } from "vitest";
 import { closeDb, openDb, runMigrations } from "./open-db.js";
+import { insertTestUser } from "./testing/insert-test-user.js";
 import { migrationsUpTo } from "./testing/migrations-up-to.js";
 
 function setUp() {
@@ -29,6 +30,7 @@ describe("migration 0034 (chunks_id_item_idx)", () => {
   it("indexes the existing chunks, so search finds their item through it", () => {
     const db = setUp();
 
+    insertTestUser(db);
     runMigrations(db);
 
     expect(

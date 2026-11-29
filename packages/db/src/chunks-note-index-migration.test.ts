@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it, onTestFinished } from "vitest";
 import { closeDb, openDb, runMigrations } from "./open-db.js";
+import { insertTestUser } from "./testing/insert-test-user.js";
 import { migrationsUpTo } from "./testing/migrations-up-to.js";
 
 function setUp() {
@@ -34,6 +35,7 @@ describe("migration 0033 (partial chunks_note_idx)", () => {
   it("keeps every chunk and indexes only note chunks", () => {
     const db = setUp();
 
+    insertTestUser(db);
     runMigrations(db);
 
     const sql = db.$client;

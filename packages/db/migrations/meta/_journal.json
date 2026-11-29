@@ -246,6 +246,20 @@
       "when": 1795947262490,
       "tag": "0034_chunks_id_item_index",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "6",
+      "when": 1795958817229,
+      "tag": "0035_user_ownership",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "6",
+      "when": 1795958867974,
+      "tag": "0036_drop_app_settings",
+      "breakpoints": true
     }
   ]
 }

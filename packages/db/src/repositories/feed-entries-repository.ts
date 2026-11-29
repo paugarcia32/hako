@@ -18,9 +18,11 @@ import type { FeedEntriesRepository } from "../models/feed-entries-repository.js
 import type { FeedEntryListQuery } from "../models/feed-entry-list-query.js";
 import type { FeedEntryRecord } from "../models/feed-entry-record.js";
 import type { FeedEntryState } from "../models/feed-entry-state.js";
+import type { LibraryScope } from "../models/library-scope.js";
 import { feedEntries, feeds } from "../schema/feeds.js";
 import { items, projects } from "../schema/items.js";
 import { inIds } from "./in-ids.js";
+import { ownedBy } from "./library-scope.js";
 import { olderThan } from "./older-than.js";
 
 const entryColumns = {
@@ -104,7 +106,16 @@ function toState(entry: typeof feedEntries.$inferSelect): FeedEntryState {
   return state;
 }
 
-export function createFeedEntriesRepository(db: DbExecutor): FeedEntriesRepository {
+export function createFeedEntriesRepository(
+  db: DbExecutor,
+  scope: LibraryScope,
+): FeedEntriesRepository {
+  const ownFeed = ownedBy(scope, feeds.userId);
+  const owned =
+    scope.kind === "user"
+      ? inArray(feedEntries.feedId, db.select({ id: feeds.id }).from(feeds).where(ownFeed))
+      : undefined;
+
   function select(where: SQL | undefined) {
     return db
       .select(entryColumns)
@@ -112,7 +123,7 @@ export function createFeedEntriesRepository(db: DbExecutor): FeedEntriesReposito
       .innerJoin(feeds, eq(feedEntries.feedId, feeds.id))
       .leftJoin(items, eq(feedEntries.itemId, items.id))
       .leftJoin(projects, eq(items.projectId, projects.id))
-      .where(where);
+      .where(and(ownFeed, where));
   }
 
   return {
@@ -132,7 +143,7 @@ export function createFeedEntriesRepository(db: DbExecutor): FeedEntriesReposito
       const rows = db
         .select({ id: feedEntries.id, guid: feedEntries.guid })
         .from(feedEntries)
-        .where(and(eq(feedEntries.feedId, feedId), inArray(feedEntries.guid, guids)))
+        .where(and(owned, eq(feedEntries.feedId, feedId), inArray(feedEntries.guid, guids)))
         .all();
       for (const row of rows) found.set(row.guid, row.id);
       return found;
@@ -169,20 +180,25 @@ export function createFeedEntriesRepository(db: DbExecutor): FeedEntriesReposito
           imageUrl: content.imageUrl ?? null,
           lastSeenAt: seenAt,
         })
-        .where(eq(feedEntries.id, id))
+        .where(and(owned, eq(feedEntries.id, id)))
         .run();
     },
 
     markSeenSince(feedId, since, seenAt) {
       db.update(feedEntries)
         .set({ lastSeenAt: seenAt })
-        .where(and(eq(feedEntries.feedId, feedId), gte(feedEntries.lastSeenAt, since)))
+        .where(and(owned, eq(feedEntries.feedId, feedId), gte(feedEntries.lastSeenAt, since)))
         .run();
     },
 
     states(ids) {
       if (ids.length === 0) return [];
-      return db.select().from(feedEntries).where(inArray(feedEntries.id, ids)).all().map(toState);
+      return db
+        .select()
+        .from(feedEntries)
+        .where(and(owned, inArray(feedEntries.id, ids)))
+        .all()
+        .map(toState);
     },
 
     restoreStates(states) {
@@ -194,7 +210,7 @@ export function createFeedEntriesRepository(db: DbExecutor): FeedEntriesReposito
             outcomeAt: state.outcomeAt ?? null,
             itemId: state.itemId ?? null,
           })
-          .where(eq(feedEntries.id, state.id))
+          .where(and(owned, eq(feedEntries.id, state.id)))
           .run();
       }
     },
@@ -206,6 +222,7 @@ export function createFeedEntriesRepository(db: DbExecutor): FeedEntriesReposito
         .set({ readAt: readAt ?? null })
         .where(
           and(
+            owned,
             inArray(feedEntries.id, ids),
             readAt ? isNull(feedEntries.readAt) : isNotNull(feedEntries.readAt),
           ),
@@ -221,6 +238,7 @@ export function createFeedEntriesRepository(db: DbExecutor): FeedEntriesReposito
         .set({ readAt })
         .where(
           and(
+            owned,
             isUnread,
             lte(feedEntries.fetchedAt, before),
             feedId ? eq(feedEntries.feedId, feedId) : undefined,
@@ -240,7 +258,7 @@ export function createFeedEntriesRepository(db: DbExecutor): FeedEntriesReposito
           ...(itemId !== undefined && { itemId }),
           readAt: sql`coalesce(${feedEntries.readAt}, ${at.getTime()})`,
         })
-        .where(inArray(feedEntries.id, ids))
+        .where(and(owned, inArray(feedEntries.id, ids)))
         .run();
     },
 
@@ -248,9 +266,12 @@ export function createFeedEntriesRepository(db: DbExecutor): FeedEntriesReposito
       if (itemIds.length === 0) return;
       db.update(feedEntries)
         .set({ outcome: "none", outcomeAt: null })
-        .where(and(inIds(feedEntries.itemId, itemIds), eq(feedEntries.outcome, "saved")))
+        .where(and(owned, inIds(feedEntries.itemId, itemIds), eq(feedEntries.outcome, "saved")))
         .run();
-      db.update(feedEntries).set({ itemId: null }).where(inIds(feedEntries.itemId, itemIds)).run();
+      db.update(feedEntries)
+        .set({ itemId: null })
+        .where(and(owned, inIds(feedEntries.itemId, itemIds)))
+        .run();
     },
 
     purgeOld(cutoff) {
@@ -258,6 +279,7 @@ export function createFeedEntriesRepository(db: DbExecutor): FeedEntriesReposito
         .delete(feedEntries)
         .where(
           and(
+            owned,
             or(ne(feedEntries.outcome, "none"), isNotNull(feedEntries.readAt)),
             lt(sql`coalesce(${feedEntries.outcomeAt}, ${feedEntries.readAt})`, cutoff.getTime()),
             sql`${feedEntries.lastSeenAt} < (select ${feeds.lastSuccessAt} from ${feeds} where ${feeds.id} = ${feedEntries.feedId})`,
@@ -268,7 +290,8 @@ export function createFeedEntriesRepository(db: DbExecutor): FeedEntriesReposito
 
     countUnread() {
       return (
-        db.select({ n: sql<number>`count(*)` }).from(feedEntries).where(isUnread).get()?.n ?? 0
+        db.select({ n: sql<number>`count(*)` }).from(feedEntries).where(and(owned, isUnread)).get()
+          ?.n ?? 0
       );
     },
   };

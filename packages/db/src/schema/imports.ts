@@ -9,6 +9,7 @@ import { itemStatuses } from "../models/item-status.js";
 import { isActorRef } from "./actor-ref-check.js";
 import { operations } from "./items.js";
 import { oneOf } from "./one-of.js";
+import { ownerColumn } from "./owner-column.js";
 
 const timestamp = (name: string) => integer(name, { mode: "timestamp_ms" });
 
@@ -16,6 +17,7 @@ export const imports = sqliteTable(
   "imports",
   {
     id: text("id").primaryKey(),
+    userId: ownerColumn(),
     status: text("status", { enum: importStatuses }).notNull(),
     format: text("format", { enum: importFormats }).notNull(),
     csvProfile: text("csv_profile"),
@@ -32,7 +34,7 @@ export const imports = sqliteTable(
     finishedAt: timestamp("finished_at"),
   },
   (t) => [
-    index("imports_created_idx").on(t.createdAt, t.id),
+    index("imports_user_created_idx").on(t.userId, t.createdAt, t.id),
     index("imports_operation_idx").on(t.operationId),
     check("imports_status_check", oneOf(t.status, importStatuses)),
     check("imports_format_check", oneOf(t.format, importFormats)),

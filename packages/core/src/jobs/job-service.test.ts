@@ -21,7 +21,7 @@ function setUp() {
   const runtime = createTestRuntime();
   const { store } = runtime;
   const runner = createJobRunner({
-    store,
+    stores: runtime.stores,
     log: pino({ level: "silent" }),
     now: runtime.now,
     newId: runtime.newId,
@@ -51,7 +51,7 @@ function setUp() {
     }),
   );
   runner.register(indexItemJobType, createIndexItemHandler({ store }));
-  const deps = { ...runtime, enqueue: runner.enqueue };
+  const deps = { ...runtime, enqueue: runner.enqueueFor(runtime.userId) };
   const items = createItemService(deps);
   const jobs = createJobService({ ...deps, catalog: runner });
 
@@ -73,9 +73,9 @@ function setUp() {
 
 describe("jobService.list and get", () => {
   it("never lists or returns internal jobs", async () => {
-    const { jobs, save, runner, store } = setUp();
+    const { jobs, save, runner, store, userId } = setUp();
     const item = save("https://example.com/a");
-    runner.enqueue(indexItemJob(item.id));
+    runner.enqueueFor(userId)(indexItemJob(item.id));
     const internal = store.jobs.findActiveByDedupeKey(`${indexItemJobType}:${item.id}`);
 
     const active = jobs.list({ status: "active" }).jobs;
@@ -96,9 +96,9 @@ describe("jobService.list and get", () => {
   });
 
   it("counts only user jobs in the summary and reports the workers", async () => {
-    const { jobs, save, runner } = setUp();
+    const { jobs, save, runner, userId } = setUp();
     const item = save("https://example.com/a");
-    runner.enqueue(indexItemJob(item.id));
+    runner.enqueueFor(userId)(indexItemJob(item.id));
 
     expect(jobs.summary()).toEqual({
       running: 0,
@@ -211,14 +211,18 @@ describe("jobService.cancel", () => {
     );
   });
   it("asks a running job of a cancellable type to stop and records it", () => {
-    const { jobs, runner, store, now } = setUp();
+    const { jobs, runner, store, now, userId } = setUp();
     runner.register("long_work", {
       payload: z.object({}),
       visibility: "user",
       cancellable: true,
       run: async () => {},
     });
-    runner.enqueue({ type: "long_work", payload: {}, target: { kind: "import", id: "imp-1" } });
+    runner.enqueueFor(userId)({
+      type: "long_work",
+      payload: {},
+      target: { kind: "import", id: "imp-1" },
+    });
     const claimed = store.jobs.claimNext(["long_work"], now());
 
     const job = jobs.cancel(user, claimed?.id ?? "");
@@ -231,7 +235,7 @@ describe("jobService.cancel", () => {
 
 describe("jobService batches", () => {
   it("lists and retries the failed jobs of one batch only", async () => {
-    const { jobs, runner } = setUp();
+    const { jobs, runner, userId } = setUp();
     runner.register("batch_work", {
       payload: z.object({}),
       visibility: "user",
@@ -239,8 +243,8 @@ describe("jobService batches", () => {
         throw new ConflictError("nope", "Nope");
       },
     });
-    runner.enqueue({ type: "batch_work", payload: {}, batchId: "imp-1" });
-    runner.enqueue({ type: "batch_work", payload: {}, batchId: "imp-2" });
+    runner.enqueueFor(userId)({ type: "batch_work", payload: {}, batchId: "imp-1" });
+    runner.enqueueFor(userId)({ type: "batch_work", payload: {}, batchId: "imp-2" });
     await runner.runDue();
 
     const failed = jobs.list({ status: "failed", batchId: "imp-1" }).jobs;

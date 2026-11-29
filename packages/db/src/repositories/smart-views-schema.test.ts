@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { createTestStore } from "../testing/create-test-store.js";
 import { createTestDb } from "../testing/index.js";
-import { createSmartViewsRepository } from "./smart-views-repository.js";
 
 const at = new Date("2026-01-01T00:00:00.000Z");
 
@@ -22,13 +22,13 @@ function view(id: string, name: string, position: number) {
 
 describe("smart_views table", () => {
   it("rejects names that differ only in case", () => {
-    const repo = createSmartViewsRepository(createTestDb().db);
+    const repo = createTestStore(createTestDb().db).smartViews;
     repo.insert(view("v1", "Reading", 0));
     expect(() => repo.insert(view("v2", "READING", 1))).toThrow(/UNIQUE/);
   });
 
   it("lists by position and puts new views last", () => {
-    const repo = createSmartViewsRepository(createTestDb().db);
+    const repo = createTestStore(createTestDb().db).smartViews;
     expect(repo.nextPosition()).toBe(0);
     repo.insert(view("v1", "B", 1));
     repo.insert(view("v2", "A", 0));

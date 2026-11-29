@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { closeDb, migrationsFolder, openDb, runMigrations } from "./open-db.js";
+import { insertTestUser } from "./testing/insert-test-user.js";
 
 const chunkStart = "0023_chunk_start_seconds";
 let cleanup: Array<() => void> = [];
@@ -61,6 +62,7 @@ describe("migration 0023 (chunk start times)", () => {
          VALUES ('item', 'en', 1, '[]', '[]', 1, 1)`,
       )
       .run();
+    insertTestUser(db);
     runMigrations(db);
     const chunk = db.$client.prepare("SELECT start_seconds FROM chunks").get();
     const transcript = db.$client.prepare("SELECT index_version FROM item_transcripts").get();
@@ -71,6 +73,7 @@ describe("migration 0023 (chunk start times)", () => {
   it("keeps the chunks_fts triggers working", () => {
     const db = setup();
     insertItem(db, "item");
+    insertTestUser(db);
     runMigrations(db);
     db.$client
       .prepare(

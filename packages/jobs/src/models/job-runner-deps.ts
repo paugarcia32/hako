@@ -1,8 +1,8 @@
-import type { Store } from "@hako/db";
+import type { LibraryStores } from "@hako/db";
 import type { Logger } from "pino";
 
 export type JobRunnerDeps = {
-  store: Store;
+  stores: LibraryStores;
   log: Logger;
   now(): Date;
   newId(): string;

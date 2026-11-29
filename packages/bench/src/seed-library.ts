@@ -2,6 +2,7 @@ import { storeItemText } from "@hako/core/items";
 import { indexNote } from "@hako/core/notes";
 import {
   apiKeyRefPrefix,
+  authSchema,
   createStore,
   type Db,
   type FeedEntryRow,
@@ -20,11 +21,14 @@ import type { NewId } from "./models/new-id.js";
 import type { Random } from "./models/random.js";
 import type { SeedItemInput } from "./models/seed-item-input.js";
 import type { SeedItemsContext } from "./models/seed-items-context.js";
+import type { SeedLibraryOptions } from "./models/seed-library-options.js";
 import type { SeededItem } from "./models/seeded-item.js";
 import { orderedId } from "./ordered-id.js";
 import { createRandom } from "./random.js";
 
 export const libraryNow = new Date("2026-11-01T12:00:00.000Z");
+export const benchUserId = "bench-user";
+export const otherUserId = "other-user";
 
 const day = 86_400_000;
 const batchSize = 1_000;
@@ -46,15 +50,29 @@ const sites = vocabulary
   .slice(0, 400)
   .map((w, i) => (i % 3 === 0 ? `${w}.com` : i % 3 === 1 ? `blog.${w}.org` : `${w}.dev`));
 
+// The measured library, then another user's library of the same size, so plans and timings
+// see an instance with more than one library.
+export function seedLibraries(
+  db: Db,
+  profile: LibraryProfile,
+  report: (message: string) => void = () => {},
+): void {
+  seedLibrary(db, profile, { userId: benchUserId, seed: 1 }, report);
+  seedLibrary(db, profile, { userId: otherUserId, seed: 2, firstSequence: 2 ** 40 }, report);
+}
+
 export function seedLibrary(
   db: Db,
   profile: LibraryProfile,
-  seed = 1,
+  { userId, seed, firstSequence = 0 }: SeedLibraryOptions,
   report: (message: string) => void = () => {},
 ): void {
   const random = createRandom(seed);
-  const store = createStore(db);
-  let sequence = 0;
+  db.insert(authSchema.user)
+    .values({ id: userId, name: userId, email: `${userId}@example.com` })
+    .run();
+  const store = createStore(db, { kind: "user", userId });
+  let sequence = firstSequence;
   const newId: NewId = (at) => orderedId(at, sequence++);
 
   const start = new Date(libraryNow.getTime() - profile.years * 365 * day);

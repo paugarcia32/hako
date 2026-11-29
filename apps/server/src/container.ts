@@ -73,7 +73,7 @@ import {
 import { createUndoService } from "@hako/core/undo";
 import {
   closeDb,
-  createStore,
+  createLibraryStores,
   createUsersRepository,
   openDb,
   optimizeDb,
@@ -95,6 +95,7 @@ import { resolveAuthSecret } from "./auth/auth-secret.js";
 import { createAuth } from "./auth/create-auth.js";
 import { createSessionManager } from "./auth/session-manager.js";
 import type { Container, ContainerDeps } from "./models/container.js";
+import type { LibraryServices } from "./models/library-services.js";
 import { PackageJson } from "./models/package-json.js";
 
 const optimizeIntervalMs = 6 * 60 * 60 * 1000;
@@ -109,95 +110,201 @@ export function createContainer(deps: ContainerDeps): Container {
   runMigrations(db);
   log.debug({ dbPath: config.dbPath }, "database ready");
 
-  const setup = createSetupService({ users: createUsersRepository(db) });
-  const store = createStore(db);
+  const users = createUsersRepository(db);
+  const setup = createSetupService({ users });
+  const stores = createLibraryStores(db);
   const now = () => new Date();
   // Time-ordered, so new rows go to the end of each id index instead of anywhere in it.
   const newId = () => randomUUIDv7();
-  const smartViews = createSmartViewService({ store, now, newId });
+
+  let optimizeTimer: NodeJS.Timeout | undefined;
+  const jobs = createJobRunner({
+    stores,
+    log: log.child({ component: "jobs" }),
+    now,
+    newId,
+    concurrency: config.jobConcurrency,
+  });
+  const assets = createAssetStore(config.dataDir);
+  const importFiles = createImportFileStore(config.dataDir);
+  const exportFiles = createExportFileStore(config.dataDir);
+  const ocr = createOcrEngine({ langs: config.ocrLangs });
+  const fetchItem = createItemFetcher({
+    fetchPage:
+      deps.fetchPage ??
+      createPageFetcher({
+        allowPrivate: config.fetchAllowPrivate,
+        maxFileBytes: config.maxFileBytes,
+      }),
+    fetchJson: deps.fetchJson ?? createJsonFetcher({ allowPrivate: config.fetchAllowPrivate }),
+    fetchApi: deps.fetchApi ?? createGuardedFetch({ allowPrivate: config.fetchAllowPrivate }),
+    extractArticle,
+    logger: log.child({ component: "extractors" }),
+  });
+  const fetchImage =
+    deps.fetchImage ?? createImageFetcher({ allowPrivate: config.fetchAllowPrivate });
+  const fetchFeed = deps.fetchFeed ?? createFeedFetcher({ allowPrivate: config.fetchAllowPrivate });
+
+  // The instance's own housekeeping, across every library.
+  const instance = { store: stores.all, now, newId, enqueue: jobs.enqueue };
+
+  function runtimeFor(userId: string) {
+    return { store: stores.forUser(userId), now, newId, enqueue: jobs.enqueueFor(userId) };
+  }
+
+  function libraryFor(userId: string) {
+    const runtime = runtimeFor(userId);
+    const items = createItemService(runtime);
+    return {
+      runtime,
+      items,
+      trash: createTrashService(runtime),
+      fileRuntime: { ...runtime, assets, maxFileBytes: config.maxFileBytes },
+      imageRuntime: { ...runtime, assets, fetchImage, maxUploadBytes: config.maxFileBytes },
+      feedRuntime: { ...runtime, fetchFeed },
+      importRuntime: { ...runtime, files: importFiles, maxFileBytes: config.maxFileBytes },
+      exportRuntime: { ...runtime, items, assets, files: exportFiles },
+    };
+  }
+
+  const servicesByUser = new Map<string, LibraryServices>();
+  function servicesFor(userId: string): LibraryServices {
+    const cached = servicesByUser.get(userId);
+    if (cached) return cached;
+    const library = libraryFor(userId);
+    const { runtime, items, trash } = library;
+    const services: LibraryServices = {
+      items,
+      notes: createNoteService(runtime),
+      images: createImageService(library.imageRuntime),
+      files: createFileService(library.fileRuntime),
+      projects: createProjectService(runtime),
+      tags: createTagService(runtime),
+      smartViews: createSmartViewService(runtime),
+      trash,
+      undo: createUndoService(runtime),
+      history: createHistoryService(runtime),
+      settings: createSettingsService(runtime),
+      feeds: createFeedService(library.feedRuntime),
+      feedEntries: createFeedEntryService(runtime),
+      jobs: createJobService({ ...runtime, catalog: jobs }),
+      imports: createImportService({ ...library.importRuntime, trash }),
+      exports: createExportService(library.exportRuntime),
+    };
+    servicesByUser.set(userId, services);
+    return services;
+  }
+
+  const userJob = { visibility: "user" } as const;
+  const internalJob = { visibility: "internal" } as const;
+  const cancellableJob = { visibility: "user", cancellable: true } as const;
+  jobs.registerForUser(
+    fetchItemJobType,
+    (userId) => {
+      const { runtime, fileRuntime } = libraryFor(userId);
+      return createFetchItemHandler({ ...runtime, fetchItem, files: fileRuntime });
+    },
+    userJob,
+  );
+  jobs.registerForUser(
+    indexItemJobType,
+    (userId) => createIndexItemHandler(runtimeFor(userId)),
+    internalJob,
+  );
+  jobs.registerForUser(
+    storeItemImageJobType,
+    (userId) => createStoreItemImageHandler(libraryFor(userId).imageRuntime),
+    internalJob,
+  );
+  jobs.registerForUser(
+    processFileJobType,
+    (userId) => createProcessFileHandler(libraryFor(userId).fileRuntime),
+    userJob,
+  );
+  jobs.registerForUser(
+    ocrFileJobType,
+    (userId) =>
+      createOcrFileHandler({
+        ...libraryFor(userId).fileRuntime,
+        ocr,
+        maxOcrPages: config.ocrMaxPages,
+      }),
+    userJob,
+  );
+  jobs.registerForUser(
+    purgeTrashJobType,
+    (userId) => createPurgeTrashHandler({ userId, trash: servicesFor(userId).trash, now }),
+    internalJob,
+  );
+  jobs.registerForUser(
+    refreshFeedJobType,
+    (userId) => createRefreshFeedHandler(libraryFor(userId).feedRuntime),
+    internalJob,
+  );
+  jobs.registerForUser(
+    scheduleFeedRefreshJobType,
+    (userId) => createScheduleFeedRefreshHandler({ ...runtimeFor(userId), userId }),
+    internalJob,
+  );
+  jobs.registerForUser(
+    readImportJobType,
+    (userId) => createReadImportHandler(libraryFor(userId).importRuntime),
+    userJob,
+  );
+  jobs.registerForUser(
+    runImportJobType,
+    (userId) => createRunImportHandler(libraryFor(userId).importRuntime),
+    cancellableJob,
+  );
+  jobs.registerForUser(
+    runExportJobType,
+    (userId) => createRunExportHandler(libraryFor(userId).exportRuntime),
+    cancellableJob,
+  );
+
+  jobs.register(sweepAssetsJobType, createSweepAssetsHandler({ ...instance, assets, fetchImage }));
+  jobs.register(purgeFeedEntriesJobType, createPurgeFeedEntriesHandler(instance));
+  jobs.register(
+    cleanupImportsJobType,
+    createCleanupImportsHandler({
+      ...instance,
+      files: importFiles,
+      maxFileBytes: config.maxFileBytes,
+    }),
+  );
+  jobs.register(
+    cleanupExportsJobType,
+    createCleanupExportsHandler({ ...instance, files: exportFiles }),
+  );
+
+  function scheduleLibrary(userId: string) {
+    const enqueue = jobs.enqueueFor(userId);
+    enqueue(purgeTrashJob(userId));
+    enqueue(scheduleFeedRefreshJob(userId));
+  }
+
+  function resumeLibrary(userId: string) {
+    const runtime = runtimeFor(userId);
+    const fetches = enqueuePendingFetches(runtime);
+    if (fetches > 0) log.info({ userId, enqueued: fetches }, "pending fetches enqueued");
+    const reindexed = enqueueStaleIndexes(runtime);
+    if (reindexed > 0) log.info({ userId, enqueued: reindexed }, "stale search indexes enqueued");
+    const images = enqueueImageBackfill(runtime);
+    if (images > 0) log.info({ userId, enqueued: images }, "images of older items enqueued");
+    scheduleLibrary(userId);
+  }
+
   const auth = createAuth({
     config,
     db,
     log,
     secret: resolveAuthSecret(config),
     setup,
-    smartViews,
+    onUserCreated(userId) {
+      servicesFor(userId).smartViews.seedDefaults({ kind: "system" });
+      scheduleLibrary(userId);
+    },
   });
-
-  let optimizeTimer: NodeJS.Timeout | undefined;
-  const jobs = createJobRunner({
-    store,
-    log: log.child({ component: "jobs" }),
-    now,
-    newId,
-    concurrency: config.jobConcurrency,
-  });
-  const runtime = { store, now, newId, enqueue: jobs.enqueue };
-  const assets = createAssetStore(config.dataDir);
-  const fileRuntime = { ...runtime, assets, maxFileBytes: config.maxFileBytes };
-  jobs.register(
-    fetchItemJobType,
-    createFetchItemHandler({
-      store,
-      now,
-      enqueue: jobs.enqueue,
-      fetchItem: createItemFetcher({
-        fetchPage:
-          deps.fetchPage ??
-          createPageFetcher({
-            allowPrivate: config.fetchAllowPrivate,
-            maxFileBytes: config.maxFileBytes,
-          }),
-        fetchJson: deps.fetchJson ?? createJsonFetcher({ allowPrivate: config.fetchAllowPrivate }),
-        fetchApi: deps.fetchApi ?? createGuardedFetch({ allowPrivate: config.fetchAllowPrivate }),
-        extractArticle,
-        logger: log.child({ component: "extractors" }),
-      }),
-      files: fileRuntime,
-    }),
-  );
-
-  jobs.register(indexItemJobType, createIndexItemHandler({ store }));
-
-  const imageRuntime = {
-    ...runtime,
-    assets,
-    fetchImage: deps.fetchImage ?? createImageFetcher({ allowPrivate: config.fetchAllowPrivate }),
-    maxUploadBytes: config.maxFileBytes,
-  };
-  jobs.register(storeItemImageJobType, createStoreItemImageHandler(imageRuntime));
-  jobs.register(sweepAssetsJobType, createSweepAssetsHandler(imageRuntime));
-
-  const ocr = createOcrEngine({ langs: config.ocrLangs });
-  jobs.register(processFileJobType, createProcessFileHandler(fileRuntime));
-  jobs.register(
-    ocrFileJobType,
-    createOcrFileHandler({ ...fileRuntime, ocr, maxOcrPages: config.ocrMaxPages }),
-  );
-  const trash = createTrashService(runtime);
-  jobs.register(purgeTrashJobType, createPurgeTrashHandler({ trash, now }));
-
-  const feedRuntime = {
-    ...runtime,
-    fetchFeed: deps.fetchFeed ?? createFeedFetcher({ allowPrivate: config.fetchAllowPrivate }),
-  };
-  jobs.register(refreshFeedJobType, createRefreshFeedHandler(feedRuntime));
-  jobs.register(scheduleFeedRefreshJobType, createScheduleFeedRefreshHandler(runtime));
-  jobs.register(purgeFeedEntriesJobType, createPurgeFeedEntriesHandler(runtime));
-
-  const importRuntime = {
-    ...runtime,
-    files: createImportFileStore(config.dataDir),
-    maxFileBytes: config.maxFileBytes,
-  };
-  jobs.register(readImportJobType, createReadImportHandler(importRuntime));
-  jobs.register(runImportJobType, createRunImportHandler(importRuntime));
-  jobs.register(cleanupImportsJobType, createCleanupImportsHandler(importRuntime));
-
-  const items = createItemService(runtime);
-  const exportRuntime = { ...runtime, items, assets, files: createExportFileStore(config.dataDir) };
-  jobs.register(runExportJobType, createRunExportHandler(exportRuntime));
-  jobs.register(cleanupExportsJobType, createCleanupExportsHandler(exportRuntime));
 
   return {
     config,
@@ -207,40 +314,16 @@ export function createContainer(deps: ContainerDeps): Container {
     apiKeys: createApiKeyManager(auth),
     sessions: createSessionManager(auth),
     jobs,
-    services: {
-      setup,
-      items,
-      notes: createNoteService(runtime),
-      images: createImageService(imageRuntime),
-      files: createFileService(fileRuntime),
-      projects: createProjectService(runtime),
-      tags: createTagService(runtime),
-      smartViews,
-      trash,
-      undo: createUndoService(runtime),
-      history: createHistoryService(runtime),
-      settings: createSettingsService(runtime),
-      feeds: createFeedService(feedRuntime),
-      feedEntries: createFeedEntryService(runtime),
-      jobs: createJobService({ ...runtime, catalog: jobs }),
-      imports: createImportService({ ...importRuntime, trash }),
-      exports: createExportService(exportRuntime),
-    },
+    setup,
+    servicesFor,
     version,
     start() {
       jobs.recover();
-      const enqueued = enqueuePendingFetches({ store, enqueue: jobs.enqueue });
-      if (enqueued > 0) log.info({ enqueued }, "pending fetches enqueued");
-      const reindexed = enqueueStaleIndexes({ store, enqueue: jobs.enqueue });
-      if (reindexed > 0) log.info({ enqueued: reindexed }, "stale search indexes enqueued");
-      jobs.enqueue(purgeTrashJob());
-      jobs.enqueue(scheduleFeedRefreshJob());
+      for (const userId of users.listIds()) resumeLibrary(userId);
       jobs.enqueue(purgeFeedEntriesJob());
       jobs.enqueue(sweepAssetsJob());
       jobs.enqueue(cleanupImportsJob());
       jobs.enqueue(cleanupExportsJob());
-      const images = enqueueImageBackfill(runtime);
-      if (images > 0) log.info({ enqueued: images }, "images of older items enqueued");
       jobs.start();
       optimizeTimer = setInterval(() => optimizeDb(db), optimizeIntervalMs);
       optimizeTimer.unref();

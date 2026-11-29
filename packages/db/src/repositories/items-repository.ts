@@ -3,6 +3,7 @@ import type { DbExecutor } from "../models/db-executor.js";
 import type { ItemCountQuery } from "../models/item-count-query.js";
 import { type ItemGroupCount, noProjectGroupKey } from "../models/item-group-count.js";
 import type { ItemsRepository } from "../models/items-repository.js";
+import type { LibraryScope } from "../models/library-scope.js";
 import { feeds } from "../schema/feeds.js";
 import { assets, items, itemTags, projects } from "../schema/items.js";
 import { storedEditedFields } from "./edited-fields.js";
@@ -17,15 +18,21 @@ import {
   parseCursorKey,
 } from "./item-order.js";
 import { createItemReader, itemWithProject } from "./item-reader.js";
+import { ownedBy, ownedByRow, ownerOf, withOwner } from "./library-scope.js";
 import { liveItems } from "./live-items.js";
 import { textMatchConditions } from "./text-match.js";
 import { hasNormalizedUrl } from "./url-match.js";
 
-export function createItemsRepository(db: DbExecutor): ItemsRepository {
+export function createItemsRepository(db: DbExecutor, scope: LibraryScope): ItemsRepository {
   const reader = createItemReader(db);
+  const owned = ownedBy(scope, items.userId);
+  const live = withOwner(liveItems, scope, items.userId);
+  const liveByRow = and(liveItems, ownedByRow(scope, items.userId)) ?? liveItems;
+  const byId = (id: string) => withOwner(eq(items.id, id), scope, items.userId);
+  const byIds = (ids: string[]) => withOwner(inIds(items.id, ids), scope, items.userId);
 
   function selectItems(where: SQL | undefined) {
-    return reader.select(and(liveItems, where));
+    return reader.select(and(live, where));
   }
 
   const toRecords = reader.toRecords;
@@ -34,9 +41,11 @@ export function createItemsRepository(db: DbExecutor): ItemsRepository {
     const textConditions = text ? textMatchConditions(text) : [];
     if (!textConditions) return undefined;
     const filterCondition = itemFilterConditions(db, filters);
+    const inProject = filters.some((f) => f.kind === "project" && !f.negated);
+    const scoped = inProject ? liveByRow : live;
     return filterCondition
-      ? [liveItems, filterCondition, ...textConditions]
-      : [liveItems, ...textConditions];
+      ? [scoped, filterCondition, ...textConditions]
+      : [scoped, ...textConditions];
   }
 
   return {
@@ -49,7 +58,7 @@ export function createItemsRepository(db: DbExecutor): ItemsRepository {
       return db
         .select({ id: items.id, title: items.title })
         .from(items)
-        .where(and(liveItems, inIds(items.id, ids)))
+        .where(and(live, inIds(items.id, ids)))
         .all();
     },
 
@@ -67,7 +76,7 @@ export function createItemsRepository(db: DbExecutor): ItemsRepository {
         .select({ id: items.id })
         .from(items)
         .innerJoin(assets, eq(items.fileAssetId, assets.id))
-        .where(and(liveItems, eq(assets.sha256, sha256)))
+        .where(and(liveByRow, ownedBy(scope, assets.userId), eq(assets.sha256, sha256)))
         .all();
       const id = ids[0]?.id;
       return id === undefined ? undefined : toRecords(selectItems(eq(items.id, id)).all())[0];
@@ -145,7 +154,7 @@ export function createItemsRepository(db: DbExecutor): ItemsRepository {
       return db
         .select({ id: items.id })
         .from(items)
-        .where(and(liveItems, eq(items.fetchStatus, status)))
+        .where(and(live, eq(items.fetchStatus, status)))
         .orderBy(items.createdAt)
         .all()
         .map((r) => r.id);
@@ -153,8 +162,13 @@ export function createItemsRepository(db: DbExecutor): ItemsRepository {
 
     insert(row) {
       const { editedFields, ...rest } = row;
+      const userId = ownerOf(scope);
       db.insert(items)
-        .values(editedFields ? { ...rest, editedFields: storedEditedFields(editedFields) } : rest)
+        .values(
+          editedFields
+            ? { ...rest, userId, editedFields: storedEditedFields(editedFields) }
+            : { ...rest, userId },
+        )
         .run();
     },
 
@@ -173,7 +187,7 @@ export function createItemsRepository(db: DbExecutor): ItemsRepository {
           readAt: row.readAt ?? null,
           archivedAt: row.archivedAt ?? null,
         })
-        .where(eq(items.id, row.id))
+        .where(byId(row.id))
         .run();
     },
 
@@ -198,7 +212,7 @@ export function createItemsRepository(db: DbExecutor): ItemsRepository {
           fetchedAt: result.fetchedAt,
           updatedAt: result.updatedAt,
         })
-        .where(eq(items.id, id))
+        .where(byId(id))
         .run();
     },
 
@@ -211,25 +225,25 @@ export function createItemsRepository(db: DbExecutor): ItemsRepository {
           fetchedVia: state.fetchedVia ?? null,
           updatedAt: state.updatedAt,
         })
-        .where(eq(items.id, id))
+        .where(byId(id))
         .run();
     },
 
     setEditedFields(id, fields, titleSource) {
       db.update(items)
         .set({ editedFields: storedEditedFields(fields), ...(titleSource && { titleSource }) })
-        .where(eq(items.id, id))
+        .where(byId(id))
         .run();
     },
 
     setTitle(id, title, titleSource, at) {
-      db.update(items).set({ title, titleSource, updatedAt: at }).where(eq(items.id, id)).run();
+      db.update(items).set({ title, titleSource, updatedAt: at }).where(byId(id)).run();
     },
 
     setFile(id, fileAssetId, at) {
       db.update(items)
         .set({ type: "file", url: null, urlNormalized: null, fileAssetId, updatedAt: at })
-        .where(eq(items.id, id))
+        .where(byId(id))
         .run();
     },
 
@@ -237,11 +251,11 @@ export function createItemsRepository(db: DbExecutor): ItemsRepository {
       const previous = db
         .select({ assetId: items.imageAssetId })
         .from(items)
-        .where(eq(items.id, id))
+        .where(byId(id))
         .get()?.assetId;
       db.update(items)
         .set({ imageAssetId: assetId ?? null })
-        .where(eq(items.id, id))
+        .where(byId(id))
         .run();
       if (previous && previous !== assetId) {
         db.update(assets).set({ releasedAt: at }).where(eq(assets.id, previous)).run();
@@ -257,7 +271,7 @@ export function createItemsRepository(db: DbExecutor): ItemsRepository {
         .from(items)
         .where(
           and(
-            liveItems,
+            live,
             isNotNull(items.imageUrl),
             isNull(items.imageAssetId),
             sql`NOT EXISTS (SELECT 1 FROM json_each(${items.editedFields}) WHERE value = 'image')`,
@@ -270,7 +284,7 @@ export function createItemsRepository(db: DbExecutor): ItemsRepository {
     setFetchStatus(id, status, error) {
       db.update(items)
         .set({ fetchStatus: status, fetchError: error ?? null })
-        .where(eq(items.id, id))
+        .where(byId(id))
         .run();
     },
 
@@ -294,7 +308,7 @@ export function createItemsRepository(db: DbExecutor): ItemsRepository {
       if (ids.length === 0) return;
       db.update(items)
         .set({ projectId })
-        .where(and(inIds(items.id, ids), isNull(items.projectId)))
+        .where(and(byIds(ids), isNull(items.projectId)))
         .run();
     },
 
@@ -303,27 +317,27 @@ export function createItemsRepository(db: DbExecutor): ItemsRepository {
       return db
         .select({ id: items.id })
         .from(items)
-        .where(and(liveItems, eq(items.projectId, projectId)))
+        .where(and(live, eq(items.projectId, projectId)))
         .all()
         .map((r) => r.id);
     },
 
     clearProject(ids) {
       if (ids.length === 0) return;
-      db.update(items).set({ projectId: null }).where(inIds(items.id, ids)).run();
+      db.update(items).set({ projectId: null }).where(byIds(ids)).run();
     },
 
     listIdsInProject(projectId) {
       return db
         .select({ id: items.id })
         .from(items)
-        .where(eq(items.projectId, projectId))
+        .where(and(eq(items.projectId, projectId), owned))
         .all()
         .map((r) => r.id);
     },
 
     delete(id) {
-      db.delete(items).where(eq(items.id, id)).run();
+      db.delete(items).where(byId(id)).run();
     },
   };
 }

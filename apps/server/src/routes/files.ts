@@ -3,6 +3,7 @@ import { NoteBody, TagName } from "@hako/schemas";
 import { Hono } from "hono";
 import { z } from "zod";
 import { currentActor } from "../http/current-actor.js";
+import { currentServices } from "../http/current-services.js";
 import { requireLevel } from "../http/require-level.js";
 import { uploadLimit } from "../http/upload-limit.js";
 import type { AppEnv } from "../models/app-env.js";
@@ -30,13 +31,13 @@ export const files = new Hono<AppEnv>().post("/", requireLevel("add"), uploadLim
     throw new ValidationError("invalid_input", "Invalid input", fields.error.issues);
   }
   const bytes = new Uint8Array(await upload.arrayBuffer());
-  const { item, created } = await c.var.container.services.files.save(currentActor(c), {
+  const { item, created } = await currentServices(c).files.save(currentActor(c), {
     bytes,
     filename: upload.name,
     ...fields.data,
   });
   c.var.log.info({ itemId: item.id, created, kind: item.file?.kind }, "file saved");
-  const items = c.var.container.services.items;
+  const items = currentServices(c).items;
   return c.json(toItemDetail(items.getWithContent(item.id)), created ? 201 : 200);
 });
 

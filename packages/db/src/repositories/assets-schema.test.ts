@@ -1,19 +1,19 @@
 import { describe, expect, it } from "vitest";
 import type { AssetRecord } from "../models/asset-record.js";
+import { createTestStore } from "../testing/create-test-store.js";
 import { createTestDb } from "../testing/index.js";
-import { createStore } from "./create-store.js";
 
 const at = new Date("2026-01-01T00:00:00.000Z");
 const later = (minutes: number) => new Date(at.getTime() + minutes * 60_000);
 
 function setUp() {
   const { db } = createTestDb();
-  const store = createStore(db);
+  const store = createTestStore(db);
   const insertItem = (id: string, extra = "") =>
     db.$client
       .prepare(
-        `INSERT INTO items (id, url, url_normalized, title, type, status, created_by, created_at, updated_at${extra ? ", image_url, edited_fields" : ""})
-         VALUES (?, ?, ?, 'Item', 'link', 'inbox', 'user', 0, 0${extra ? ", ?, ?" : ""})`,
+        `INSERT INTO items (user_id, id, url, url_normalized, title, type, status, created_by, created_at, updated_at${extra ? ", image_url, edited_fields" : ""})
+         VALUES ('user-owner@example.com', ?, ?, ?, 'Item', 'link', 'inbox', 'user', 0, 0${extra ? ", ?, ?" : ""})`,
       )
       .run(id, `https://a.com/${id}`, `https://a.com/${id}`, ...(extra ? extra.split("|") : []));
   insertItem("i1");

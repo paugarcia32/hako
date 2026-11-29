@@ -2,7 +2,9 @@ import { and, desc, eq, inArray, lt, ne } from "drizzle-orm";
 import type { DbExecutor } from "../models/db-executor.js";
 import type { ExportRecord } from "../models/export-record.js";
 import type { ExportsRepository } from "../models/exports-repository.js";
+import type { LibraryScope } from "../models/library-scope.js";
 import { exports } from "../schema/exports.js";
+import { ownedBy, ownerOf, withOwner } from "./library-scope.js";
 
 type ExportRow = typeof exports.$inferSelect;
 
@@ -27,16 +29,22 @@ function toExport(row: ExportRow): ExportRecord {
   return record;
 }
 
-export function createExportsRepository(db: DbExecutor): ExportsRepository {
+export function createExportsRepository(db: DbExecutor, scope: LibraryScope): ExportsRepository {
+  const owned = ownedBy(scope, exports.userId);
+
   return {
     insert(row) {
       db.insert(exports)
-        .values({ ...row, status: "queued", updatedAt: row.createdAt })
+        .values({ ...row, userId: ownerOf(scope), status: "queued", updatedAt: row.createdAt })
         .run();
     },
 
     findById(id) {
-      const row = db.select().from(exports).where(eq(exports.id, id)).get();
+      const row = db
+        .select()
+        .from(exports)
+        .where(withOwner(eq(exports.id, id), scope, exports.userId))
+        .get();
       return row && toExport(row);
     },
 
@@ -44,7 +52,7 @@ export function createExportsRepository(db: DbExecutor): ExportsRepository {
       return db
         .select()
         .from(exports)
-        .where(ne(exports.status, "expired"))
+        .where(and(ne(exports.status, "expired"), owned))
         .orderBy(desc(exports.createdAt), desc(exports.id))
         .limit(limit)
         .all()
@@ -56,7 +64,7 @@ export function createExportsRepository(db: DbExecutor): ExportsRepository {
         db
           .update(exports)
           .set({ ...change, updatedAt: now })
-          .where(and(eq(exports.id, id), inArray(exports.status, from)))
+          .where(and(eq(exports.id, id), inArray(exports.status, from), owned))
           .run().changes > 0
       );
     },
@@ -65,7 +73,7 @@ export function createExportsRepository(db: DbExecutor): ExportsRepository {
       return db
         .select({ id: exports.id })
         .from(exports)
-        .where(inArray(exports.status, statuses))
+        .where(and(inArray(exports.status, statuses), owned))
         .all()
         .map((r) => r.id);
     },
@@ -74,7 +82,7 @@ export function createExportsRepository(db: DbExecutor): ExportsRepository {
       return db
         .select({ id: exports.id })
         .from(exports)
-        .where(and(eq(exports.status, "done"), lt(exports.expiresAt, now)))
+        .where(and(eq(exports.status, "done"), lt(exports.expiresAt, now), owned))
         .all()
         .map((r) => r.id);
     },

@@ -115,6 +115,8 @@ export { type JobTargetKind, jobTargetKinds } from "./models/job-target-kind.js"
 export type { JobView } from "./models/job-view.js";
 export type { JobsRepository } from "./models/jobs-repository.js";
 export type { JsonValue } from "./models/json-value.js";
+export type { LibraryScope } from "./models/library-scope.js";
+export type { LibraryStores } from "./models/library-stores.js";
 export type { NewChunk } from "./models/new-chunk.js";
 export type { NewExport } from "./models/new-export.js";
 export type { NewImport } from "./models/new-import.js";
@@ -172,7 +174,7 @@ export {
   optimizeDb,
   runMigrations,
 } from "./open-db.js";
-export { createStore } from "./repositories/create-store.js";
+export { createLibraryStores, createStore } from "./repositories/create-store.js";
 export { itemCursorLength } from "./repositories/item-order.js";
 export { createUsersRepository } from "./repositories/users-repository.js";
 export { tagNameKey } from "./tag-name-key.js";

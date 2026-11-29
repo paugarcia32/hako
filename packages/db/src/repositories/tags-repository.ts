@@ -1,5 +1,6 @@
 import { and, count, eq, inArray, max, sql } from "drizzle-orm";
 import type { DbExecutor } from "../models/db-executor.js";
+import type { LibraryScope } from "../models/library-scope.js";
 import type { TagLink } from "../models/tag-link.js";
 import type { TagRecord } from "../models/tag-record.js";
 import type { TagWithStats } from "../models/tag-with-stats.js";
@@ -7,6 +8,7 @@ import type { TagsRepository } from "../models/tags-repository.js";
 import { items, itemTags, tagDuplicateDismissals, tags } from "../schema/items.js";
 import { tagNameKey } from "../tag-name-key.js";
 import { inBatches, inIds } from "./in-ids.js";
+import { ownedBy, ownerOf, withOwner } from "./library-scope.js";
 import { liveItems, trashedItems } from "./live-items.js";
 
 function toRecord(row: typeof tags.$inferSelect): TagRecord {
@@ -22,7 +24,7 @@ function toRecord(row: typeof tags.$inferSelect): TagRecord {
   return record;
 }
 
-function toRow(tag: TagRecord): typeof tags.$inferInsert {
+function toRow(tag: TagRecord): Omit<typeof tags.$inferInsert, "userId"> {
   return {
     id: tag.id,
     name: tag.name,
@@ -35,7 +37,11 @@ function toRow(tag: TagRecord): typeof tags.$inferInsert {
   };
 }
 
-export function createTagsRepository(db: DbExecutor): TagsRepository {
+export function createTagsRepository(db: DbExecutor, scope: LibraryScope): TagsRepository {
+  const owned = ownedBy(scope, tags.userId);
+  const byId = (id: string) => withOwner(eq(tags.id, id), scope, tags.userId);
+  const byIds = (ids: string[]) => withOwner(inArray(tags.id, ids), scope, tags.userId);
+  const ownTagIds = db.select({ id: tags.id }).from(tags).where(owned);
   const allLinks = db
     .select({
       tagId: itemTags.tagId,
@@ -43,6 +49,7 @@ export function createTagsRepository(db: DbExecutor): TagsRepository {
       lastAt: max(itemTags.createdAt).as("last_at"),
     })
     .from(itemTags)
+    .where(owned && inArray(itemTags.tagId, ownTagIds))
     .groupBy(itemTags.tagId)
     .as("all_links");
   const trashedLinks = db
@@ -53,7 +60,7 @@ export function createTagsRepository(db: DbExecutor): TagsRepository {
     })
     .from(items)
     .innerJoin(itemTags, eq(itemTags.itemId, items.id))
-    .where(trashedItems)
+    .where(withOwner(trashedItems, scope, items.userId))
     .groupBy(itemTags.tagId)
     .as("trashed_links");
   const liveLastAt = sql`(
@@ -93,9 +100,13 @@ export function createTagsRepository(db: DbExecutor): TagsRepository {
         .select({ id: items.id })
         .from(items)
         .where(
-          inIds(
-            items.id,
-            links.map((l) => l.itemId),
+          withOwner(
+            inIds(
+              items.id,
+              links.map((l) => l.itemId),
+            ),
+            scope,
+            items.userId,
           ),
         )
         .all()
@@ -111,13 +122,13 @@ export function createTagsRepository(db: DbExecutor): TagsRepository {
 
   return {
     findById(id) {
-      const row = db.select().from(tags).where(eq(tags.id, id)).get();
+      const row = db.select().from(tags).where(byId(id)).get();
       return row && toRecord(row);
     },
 
     findByIds(ids) {
       if (ids.length === 0) return [];
-      return db.select().from(tags).where(inArray(tags.id, ids)).all().map(toRecord);
+      return db.select().from(tags).where(byIds(ids)).all().map(toRecord);
     },
 
     findByNames(names) {
@@ -125,20 +136,21 @@ export function createTagsRepository(db: DbExecutor): TagsRepository {
       return db
         .select()
         .from(tags)
-        .where(inArray(tags.nameKey, names.map(tagNameKey)))
+        .where(and(owned, inArray(tags.nameKey, names.map(tagNameKey))))
         .all()
         .map(toRecord);
     },
 
     listWithStats() {
       return selectWithStats()
+        .where(owned)
         .orderBy(tags.nameKey)
         .all()
         .map((row) => withStats(row));
     },
 
     findWithStats(id) {
-      const row = selectWithStats().where(eq(tags.id, id)).get();
+      const row = selectWithStats().where(byId(id)).get();
       return row && withStats(row);
     },
 
@@ -189,27 +201,30 @@ export function createTagsRepository(db: DbExecutor): TagsRepository {
     },
 
     insert(tag) {
-      db.insert(tags).values(toRow(tag)).run();
+      db.insert(tags)
+        .values({ ...toRow(tag), userId: ownerOf(scope) })
+        .run();
     },
 
     save(tag) {
       const { id: _id, createdAt: _c, ...changes } = toRow(tag);
-      db.update(tags).set(changes).where(eq(tags.id, tag.id)).run();
+      db.update(tags).set(changes).where(byId(tag.id)).run();
     },
 
     setStatus(ids, status, updatedAt) {
       if (ids.length === 0) return;
-      db.update(tags).set({ status, updatedAt }).where(inArray(tags.id, ids)).run();
+      db.update(tags).set({ status, updatedAt }).where(byIds(ids)).run();
     },
 
     delete(id) {
-      db.delete(tags).where(eq(tags.id, id)).run();
+      db.delete(tags).where(byId(id)).run();
     },
 
     listDismissals() {
       return db
         .select({ tagAId: tagDuplicateDismissals.tagAId, tagBId: tagDuplicateDismissals.tagBId })
         .from(tagDuplicateDismissals)
+        .where(inArray(tagDuplicateDismissals.tagAId, ownTagIds))
         .all();
     },
 

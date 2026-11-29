@@ -11,6 +11,15 @@ export function createUsersRepository(db: Db): UsersRepository {
       return db.select({ n: count() }).from(user).get()?.n ?? 0;
     },
 
+    listIds() {
+      return db
+        .select({ id: user.id })
+        .from(user)
+        .orderBy(asc(user.createdAt), asc(user.id))
+        .all()
+        .map((row) => row.id);
+    },
+
     findOwner() {
       return db
         .select({ id: user.id, email: user.email })
