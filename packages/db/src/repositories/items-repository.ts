@@ -78,14 +78,24 @@ export function createItemsRepository(db: DbExecutor): ItemsRepository {
       if (!conditions) return { items: [] };
       const columns = listColumns(query.sort, query.groupBy);
       if (query.after) conditions.push(afterCursor(columns, query.after) ?? sql`0`);
-      const rows = db
-        .select({ ...itemWithProject, key: cursorKey(columns) })
+      // Only ids go through the sort; the page's whole rows are read afterwards.
+      const sorted = db
+        .select({ id: items.id })
         .from(items)
         .leftJoin(projects, eq(items.projectId, projects.id))
-        .leftJoin(feeds, eq(items.sourceFeedId, feeds.id))
         .where(and(...conditions))
         .orderBy(orderBy(columns))
         .limit(query.limit + 1)
+        .as("sorted");
+      const rows = db
+        .select({ ...itemWithProject, key: cursorKey(columns) })
+        .from(sorted)
+        // CROSS JOIN keeps `sorted` as the outer loop; an inner join lets SQLite walk every item for the order.
+        .crossJoin(items)
+        .leftJoin(projects, eq(items.projectId, projects.id))
+        .leftJoin(feeds, eq(items.sourceFeedId, feeds.id))
+        .where(eq(items.id, sorted.id))
+        .orderBy(orderBy(columns))
         .all();
       const page = rows.slice(0, query.limit);
       const last = page.at(-1);

@@ -134,6 +134,7 @@ Target: list and poll queries stay under ~10 ms with 100k items. Background jobs
   - No FTS prefix indexes. `0028` added them and `0029` removed them: a 2-letter prefix index points at nearly every row, and rewriting it on each merge made inserts slower as the library grew, for a few milliseconds per search. A one-letter last word is searched whole (`ftsMatch`).
   - A query reads each FTS table once per term: `termMatches` for filters and counts, and the term CTEs of `searchSql` for the ranked search, which take their bm25 scores in the same read.
   - In a compound SELECT, `UNION` and `INTERSECT` share one precedence and run left to right. Put each union in its own subquery before intersecting.
+- **A list that must sort sorts ids.** When no index gives the order, the sort keeps every matching row until the end: `items.list` sorts only ids in a subquery and reads the page's rows by id afterwards. The outer query starts with `CROSS JOIN`, which keeps the page as the outer loop; with an inner join SQLite walks every item in index order instead.
 - **Only the columns the caller needs.** Lists and polls leave out JSON and long text they don't show. `db.select().from(t)` is `SELECT *`.
 - **No query per row.**
   - A page loads its related rows with one `IN` per relation, as `item-reader` does.

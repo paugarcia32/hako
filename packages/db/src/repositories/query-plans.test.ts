@@ -7,6 +7,12 @@ function setUp() {
   return { db, store: createStore(db) };
 }
 
+// The list's own sort, before the page's rows are read by id.
+function sortPlan(plans: ReturnType<typeof queryPlans>) {
+  const lines = plans[0]?.plan ?? [];
+  return lines.slice(lines.indexOf("CO-ROUTINE sorted"), lines.indexOf("SCAN sorted")).join("\n");
+}
+
 function mainPlan(plans: ReturnType<typeof queryPlans>) {
   const first = plans[0];
   if (!first) throw new Error("no statement ran");
@@ -50,7 +56,7 @@ describe("query plans", () => {
     const { db, store } = setUp();
     const filters = [{ kind: "project" as const, negated: false, projectIds: ["p"] }];
 
-    const plan = mainPlan(
+    const plan = sortPlan(
       queryPlans(db, () =>
         store.items.list({ filters, sort: "newest", groupBy: "none", limit: 50 }),
       ),
@@ -60,10 +66,25 @@ describe("query plans", () => {
     expect(plan).not.toContain("TEMP B-TREE");
   });
 
+  it.each(["none", "type"] as const)(
+    "sorts only ids and then reads the page's rows by id, grouped by %s",
+    (groupBy) => {
+      const { db, store } = setUp();
+
+      const plan = mainPlan(
+        queryPlans(db, () => store.items.list({ filters: [], sort: "newest", groupBy, limit: 50 })),
+      );
+
+      expect(plan).toMatch(
+        /CO-ROUTINE sorted[\s\S]*SCAN sorted\nSEARCH items USING INDEX sqlite_autoindex_items_1 \(id=\?\)/,
+      );
+    },
+  );
+
   it("sorts by title from an index on lower(title)", () => {
     const { db, store } = setUp();
 
-    const plan = mainPlan(
+    const plan = sortPlan(
       queryPlans(db, () =>
         store.items.list({ filters: [], sort: "title", groupBy: "none", limit: 50 }),
       ),
@@ -142,7 +163,7 @@ describe("query plans", () => {
   it("continues a page with a range seek on the created index", () => {
     const { db, store } = setUp();
 
-    const plan = mainPlan(
+    const plan = sortPlan(
       queryPlans(db, () =>
         store.items.list({
           filters: [],
@@ -228,7 +249,7 @@ describe("query plans", () => {
   it("groups by status from its rank index, without sorting every item", () => {
     const { db, store } = setUp();
 
-    const plan = mainPlan(
+    const plan = sortPlan(
       queryPlans(db, () =>
         store.items.list({ filters: [], sort: "newest", groupBy: "status", limit: 50 }),
       ),
