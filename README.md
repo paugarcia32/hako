@@ -1,4 +1,9 @@
-# Hako
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo-dark.svg" />
+    <img src="docs/brand/logo.svg" alt="Hako" width="180" />
+  </picture>
+</h1>
 
 Self-hosted, single-user app to save, organize and search links, articles, videos, PDFs and other references.
 One Docker image, one Node process, SQLite, all state in `/data`.
