@@ -13,4 +13,5 @@ export type NotFoundResource =
   | "project"
   | "session"
   | "smart_view"
-  | "tag";
+  | "tag"
+  | "user";

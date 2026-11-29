@@ -18,6 +18,7 @@ const labels: Record<NotFoundResource, string> = {
   session: "Session",
   smart_view: "Smart view",
   tag: "Tag",
+  user: "User",
 };
 
 export function notFound(

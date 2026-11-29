@@ -54,7 +54,7 @@ items.post("/", requireLevel("add"), zValidator("json", CreateItemInput), async 
 
 **Service (`packages/core/src/<domain>/<domain>-service.ts`)** — the rules:
 
-- Receives its dependencies (repositories, `enqueue`, clock, logger) in a factory function, not via imports of globals. The container builds one set of services per user (`servicesFor`), each with that user's store and `enqueue`.
+- Receives its dependencies (repositories, `enqueue`, clock, logger) in a factory function, not via imports of globals. The container builds one set of services per user (`servicesFor`), each with that user's store and `enqueue`. Instance-wide services (setup, user administration) sit on the container itself (`container.setup`, `container.users`).
 - Takes the `actor` on every mutation and writes the activity log.
 - Throws `AppError` subclasses for expected failures (`NotFoundError` when a repository returns `undefined`).
 

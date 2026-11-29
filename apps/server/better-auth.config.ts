@@ -12,4 +12,5 @@ export const auth = createAuth({
   log: pino({ enabled: false }),
   secret: "better-auth-cli-schema-generation-only",
   setup: createSetupService({ users: createUsersRepository(db) }),
+  onUserCreated() {},
 });

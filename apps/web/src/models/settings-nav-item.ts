@@ -8,11 +8,13 @@ export type SettingsPath =
   | "/settings/export"
   | "/settings/fetching"
   | "/settings/trash"
-  | "/settings/jobs";
+  | "/settings/jobs"
+  | "/settings/users";
 
 export type SettingsNavItem = {
   label: string;
   to: SettingsPath;
   alsoActiveUnder?: string[];
   badge?: "api-key-count";
+  adminOnly?: boolean;
 };

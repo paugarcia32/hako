@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { isSettingsNavItemActive, settingsNavGroups } from "./settings-nav-items.js";
+import {
+  isSettingsNavItemActive,
+  settingsNavGroups,
+  visibleSettingsNavGroups,
+} from "./settings-nav-items.js";
 
 function activeLabels(pathname: string): string[] {
   return settingsNavGroups
@@ -17,8 +21,18 @@ describe("isSettingsNavItemActive", () => {
     ["/settings/agents/k1", "Agent activity"],
     ["/settings/agents/k1/operations/o1", "Agent activity"],
     ["/settings/jobs", "Background jobs"],
+    ["/settings/users", "Users"],
   ])("%s highlights only %s", (pathname, label) => {
     expect(activeLabels(pathname)).toEqual([label]);
+  });
+
+  it("shows Users only to admins", () => {
+    const labels = (isAdmin: boolean) =>
+      visibleSettingsNavGroups(isAdmin).flatMap((group) => group.items.map((item) => item.label));
+
+    expect(labels(true)).toContain("Users");
+    expect(labels(false)).not.toContain("Users");
+    expect(labels(false)).toContain("Background jobs");
   });
 
   it("highlights nothing for unknown paths", () => {

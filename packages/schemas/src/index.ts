@@ -4,6 +4,11 @@ export { maxPasswordLength, minPasswordLength, Password } from "./account/passwo
 export { SessionDevice } from "./account/session-device.js";
 export { SessionListResponse } from "./account/session-list-response.js";
 export { SessionSummary } from "./account/session-summary.js";
+export { AdminUser } from "./admin/admin-user.js";
+export { AdminUserListResponse } from "./admin/admin-user-list-response.js";
+export { CreateUserInput } from "./admin/create-user-input.js";
+export { ResetUserPasswordInput } from "./admin/reset-user-password-input.js";
+export { UpdateUserInput } from "./admin/update-user-input.js";
 export { AgentFeedOperation } from "./agents/agent-feed-operation.js";
 export { AgentFeedPage } from "./agents/agent-feed-page.js";
 export {
@@ -40,6 +45,7 @@ export { MeResponse } from "./auth/me-response.js";
 export { SessionResponse } from "./auth/session-response.js";
 export { SetupInput } from "./auth/setup-input.js";
 export { SignInInput } from "./auth/sign-in-input.js";
+export { adminRole, UserRole, userRole, userRoles } from "./auth/user-role.js";
 export { Description } from "./common/description.js";
 export { ApiErrorBody } from "./errors/api-error-body.js";
 export { ExportFormat, exportFormats } from "./exports/export-format.js";
@@ -165,6 +171,7 @@ export { OcrFilePayload } from "./jobs/ocr-file-payload.js";
 export { ProcessFilePayload } from "./jobs/process-file-payload.js";
 export { PurgeFeedEntriesPayload } from "./jobs/purge-feed-entries-payload.js";
 export { PurgeTrashPayload } from "./jobs/purge-trash-payload.js";
+export { PurgeUserPayload } from "./jobs/purge-user-payload.js";
 export { RefreshFeedPayload } from "./jobs/refresh-feed-payload.js";
 export { RetryFailedRequest } from "./jobs/retry-failed-request.js";
 export { RetryFailedResponse } from "./jobs/retry-failed-response.js";

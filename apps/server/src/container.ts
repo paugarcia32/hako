@@ -71,6 +71,7 @@ import {
   purgeTrashJobType,
 } from "@hako/core/trash";
 import { createUndoService } from "@hako/core/undo";
+import { createPurgeUserHandler, createUserAdminService, purgeUserJobType } from "@hako/core/users";
 import {
   closeDb,
   createLibraryStores,
@@ -294,6 +295,12 @@ export function createContainer(deps: ContainerDeps): Container {
     scheduleLibrary(userId);
   }
 
+  jobs.registerForUser(
+    purgeUserJobType,
+    (userId) => createPurgeUserHandler({ userId, users }),
+    internalJob,
+  );
+
   const auth = createAuth({
     config,
     db,
@@ -315,6 +322,15 @@ export function createContainer(deps: ContainerDeps): Container {
     sessions: createSessionManager(auth),
     jobs,
     setup,
+    users: createUserAdminService({
+      users,
+      async hashPassword(password) {
+        return (await auth.$context).password.hash(password);
+      },
+      enqueueFor: jobs.enqueueFor,
+      now,
+      newId,
+    }),
     servicesFor,
     version,
     start() {

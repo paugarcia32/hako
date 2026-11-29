@@ -1,4 +1,6 @@
 import {
+  AdminUser,
+  AdminUserListResponse,
   AgentFeedPage,
   type AgentFeedQuery,
   AgentListResponse,
@@ -15,6 +17,7 @@ import {
   type CreateProjectInput,
   type CreateSmartView,
   type CreateTagInput,
+  type CreateUserInput,
   DeleteItemResponse,
   DeleteProjectResult,
   DiscoverFeedResponse,
@@ -60,6 +63,7 @@ import {
   type PurgeRequest,
   PurgeResponse,
   RefetchItemsResponse,
+  type ResetUserPasswordInput,
   type RestoreRequest,
   RestoreResponse,
   RetryFailedResponse,
@@ -91,6 +95,7 @@ import {
   type UpdateProjectInput,
   type UpdateSmartView,
   type UpdateTagInput,
+  type UpdateUserInput,
 } from "@hako/schemas";
 import { z } from "zod";
 import { createTransport } from "./create-transport.js";
@@ -106,6 +111,7 @@ const itemPath = resource("/api/items");
 const projectPath = resource("/api/projects");
 const tagPath = resource("/api/tags");
 const apiKeyPath = resource("/api/api-keys");
+const adminUserPath = resource("/api/admin/users");
 const smartViewPath = resource("/api/smart-views");
 const trashPath = resource("/api/trash");
 const trashItemPath = resource("/api/trash/items");
@@ -605,6 +611,20 @@ export function createHakoClient(options: HakoClientOptions) {
       update: (id: string, input: UpdateApiKeyInput) =>
         http.json(apiKeyPath(id), ApiKeySummary, { method: "PATCH", body: input }),
       revoke: (id: string) => http.empty(apiKeyPath(id), { method: "DELETE" }),
+    },
+    admin: {
+      users: {
+        async list(signal?: AbortSignal) {
+          return (await http.json("/api/admin/users", AdminUserListResponse, { signal })).users;
+        },
+        create: (input: CreateUserInput) =>
+          http.json("/api/admin/users", AdminUser, { method: "POST", body: input }),
+        update: (id: string, input: UpdateUserInput) =>
+          http.json(adminUserPath(id), AdminUser, { method: "PATCH", body: input }),
+        resetPassword: (id: string, input: ResetUserPasswordInput) =>
+          http.empty(`${adminUserPath(id)}/password`, { method: "POST", body: input }),
+        delete: (id: string) => http.empty(adminUserPath(id), { method: "DELETE" }),
+      },
     },
   };
 }

@@ -43,6 +43,7 @@ import { TagsPage } from "./pages/tags-page.js";
 import { TrashPage } from "./pages/trash-page.js";
 import { TrashSettingsPage } from "./pages/trash-settings-page.js";
 import { TrashedItemPage } from "./pages/trashed-item-page.js";
+import { UsersSettingsPage } from "./pages/users-settings-page.js";
 
 const rootRoute = createRootRoute({
   component: () => (
@@ -224,6 +225,11 @@ const routeTree = rootRoute.addChildren([
       getParentRoute: () => settingsRoute,
       path: "trash",
       component: TrashSettingsPage,
+    }),
+    createRoute({
+      getParentRoute: () => settingsRoute,
+      path: "users",
+      component: UsersSettingsPage,
     }),
     createRoute({
       getParentRoute: () => settingsRoute,

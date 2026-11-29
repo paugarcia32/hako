@@ -1,4 +1,5 @@
 import type { SetupService } from "@hako/core/setup";
+import type { UserAdminService } from "@hako/core/users";
 import type { Db } from "@hako/db";
 import type { FetchApi, FetchFeed, FetchImage, FetchJson, FetchPage } from "@hako/extractors";
 import type { JobRunner } from "@hako/jobs";
@@ -18,6 +19,7 @@ export type Container = {
   sessions: SessionManager;
   jobs: JobRunner;
   setup: SetupService;
+  users: UserAdminService;
   servicesFor(userId: string): LibraryServices;
   version: string;
   start(): void;

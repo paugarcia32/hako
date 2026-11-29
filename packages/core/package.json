@@ -113,6 +113,11 @@
       "@hako/source": "./src/undo/index.ts",
       "types": "./dist/undo/index.d.ts",
       "default": "./dist/undo/index.js"
+    },
+    "./users": {
+      "@hako/source": "./src/users/index.ts",
+      "types": "./dist/users/index.d.ts",
+      "default": "./dist/users/index.js"
     }
   },
   "files": [

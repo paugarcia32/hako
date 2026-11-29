@@ -1,5 +1,5 @@
 import { AppError, ValidationError } from "@hako/core/errors";
-import { createUsersRepository } from "@hako/db";
+import type { UserWithStats } from "@hako/db";
 import { ConfigError, loadConfig } from "../config.js";
 import { createContainer } from "../container.js";
 import { createLogger } from "../logger.js";
@@ -25,35 +25,46 @@ async function askNewPassword(): Promise<string | undefined> {
   throw new ValidationError("password_mismatch", "The passwords didn't match.");
 }
 
+function describeUser(user: UserWithStats): string {
+  const flags = [user.role === "admin" ? "admin" : "", user.banned ? "banned" : ""].filter(Boolean);
+  const items = `${user.itemCount} item${user.itemCount === 1 ? "" : "s"}`;
+  return `  ${user.email}  ${[...flags, items].join(", ")}`;
+}
+
 async function run(command: AdminCommand, admin: AccountAdmin): Promise<number> {
   switch (command.kind) {
-    case "help": {
-      const owner = admin.owner();
-      write(
-        owner
-          ? `Account: ${owner.email}`
-          : "No account yet. Open Hako in the browser to create it.",
-      );
-      write("");
-      write(usage);
+    case "help":
+    case "list-users": {
+      const users = admin.listUsers();
+      if (users.length === 0) write("No account yet. Open Hako in the browser to create it.");
+      else for (const line of ["Users:", ...users.map(describeUser)]) write(line);
+      if (command.kind === "help") {
+        write("");
+        write(usage);
+      }
       return exitCode.ok;
     }
     case "reset-password": {
-      admin.requireOwner();
+      const user = admin.resolve(command.email);
       const password = command.generate ? generatePassword() : await askNewPassword();
       if (password === undefined) {
         writeError("Cancelled. Nothing changed.");
         return exitCode.cancelled;
       }
-      await admin.resetPassword(password);
+      await admin.resetPassword(user, password);
       if (command.generate) write(`New password: ${password}`);
-      write("Password reset. Every session was signed out.");
+      write(`Password of ${user.email} reset. Their sessions were signed out.`);
       write("API keys still work; revoke them in Settings → API keys if needed.");
       return exitCode.ok;
     }
+    case "set-role": {
+      const user = admin.setRole(admin.resolve(command.email), command.role);
+      write(`${user.email} is now ${user.role === "admin" ? "an admin" : "a user"}.`);
+      return exitCode.ok;
+    }
     case "change-email": {
-      const owner = await admin.changeEmail(command.email);
-      write(`Email changed to ${owner.email}. Signed-in sessions stay signed in.`);
+      const user = await admin.changeEmail(admin.resolve(command.email), command.newEmail);
+      write(`Email changed to ${user.email}. Signed-in sessions stay signed in.`);
       return exitCode.ok;
     }
   }
@@ -83,10 +94,7 @@ async function main(): Promise<number> {
   const log = createLogger({ ...config, logLevel: "warn" });
   const container = createContainer({ config, log });
   try {
-    const admin = createAccountAdmin({
-      auth: container.auth,
-      users: createUsersRepository(container.db),
-    });
+    const admin = createAccountAdmin({ auth: container.auth, users: container.users });
     return await run(command, admin);
   } catch (err) {
     if (!(err instanceof AppError)) throw err;

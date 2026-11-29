@@ -30,8 +30,22 @@ export const settingsNavGroups: SettingsNavGroup[] = [
       { label: "Trash", to: "/settings/trash" },
     ],
   },
-  { label: "System", items: [{ label: "Background jobs", to: "/settings/jobs" }] },
+  {
+    label: "System",
+    items: [
+      { label: "Users", to: "/settings/users", adminOnly: true },
+      { label: "Background jobs", to: "/settings/jobs" },
+    ],
+  },
 ];
+
+// Users without the admin role don't see the admin pages.
+export function visibleSettingsNavGroups(isAdmin: boolean): SettingsNavGroup[] {
+  return settingsNavGroups.map((group) => ({
+    ...group,
+    items: group.items.filter((item) => isAdmin || !item.adminOnly),
+  }));
+}
 
 export function isSettingsNavItemActive(item: SettingsNavItem, pathname: string): boolean {
   return [item.to, ...(item.alsoActiveUnder ?? [])].some(

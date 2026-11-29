@@ -13,7 +13,9 @@ async function loadSessionState(signal: AbortSignal): Promise<SessionState> {
   const { needsSetup } = await hako.auth.setupStatus(signal);
   if (needsSetup) return { kind: "needsSetup" };
   const session = await hako.auth.session(signal);
-  return session ? { kind: "signedIn", email: session.user.email } : { kind: "signedOut" };
+  return session
+    ? { kind: "signedIn", email: session.user.email, isAdmin: session.user.role === "admin" }
+    : { kind: "signedOut" };
 }
 
 export function RequireSession({ children }: Props) {
@@ -29,10 +31,11 @@ export function RequireSession({ children }: Props) {
     return () => controller.abort();
   }, []);
 
-  const signedIn = useCallback((email: string) => setState({ kind: "signedIn", email }), []);
   const refresh = useCallback(async () => {
     setState(await loadSessionState(new AbortController().signal));
   }, []);
+  // The role comes with the session, so signing in reads it again.
+  const signedIn = useCallback(() => void refresh(), [refresh]);
   const handleSignOut = useCallback(async () => {
     await hako.auth.signOut();
     setState({ kind: "signedOut" });
@@ -48,6 +51,11 @@ export function RequireSession({ children }: Props) {
     case "signedOut":
       return <LoginPage onDone={signedIn} />;
     case "signedIn":
-      return children({ email: state.email, signOut: handleSignOut, refresh });
+      return children({
+        email: state.email,
+        isAdmin: state.isAdmin,
+        signOut: handleSignOut,
+        refresh,
+      });
   }
 }

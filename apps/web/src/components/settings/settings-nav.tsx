@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
-import { isSettingsNavItemActive, settingsNavGroups } from "../../lib/settings-nav-items.js";
+import { useSession } from "../../lib/app-context.js";
+import { isSettingsNavItemActive, visibleSettingsNavGroups } from "../../lib/settings-nav-items.js";
 import type { SettingsNavItem } from "../../models/settings-nav-item.js";
 import { apiKeysQuery } from "../../queries/api-key-queries.js";
 
@@ -15,6 +16,7 @@ function badgeText(item: SettingsNavItem, keyCount: number | undefined): string 
 }
 
 export function SettingsNav() {
+  const { isAdmin } = useSession();
   const pathname = useLocation({ select: (location) => location.pathname });
   const keys = useQuery(apiKeysQuery);
   const keyCount = keys.data?.filter((key) => !key.revokedAt).length;
@@ -53,7 +55,7 @@ export function SettingsNav() {
       aria-label="Settings"
       className="flex shrink-0 gap-1 overflow-x-auto border-b bg-surface px-4 py-2 md:w-52 md:flex-col md:gap-4 md:overflow-visible md:border-b-0 md:border-l md:px-3 md:pt-12 md:pb-4"
     >
-      {settingsNavGroups.map((group) => (
+      {visibleSettingsNavGroups(isAdmin).map((group) => (
         <div key={group.label} className="flex gap-1 md:flex-col md:gap-0.5">
           <span className="hidden px-2 pb-1 text-tertiary text-xs-medium md:block">
             {group.label}

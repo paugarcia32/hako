@@ -1,4 +1,5 @@
 import { UnauthorizedError } from "@hako/core/errors";
+import { adminRole, userRole } from "@hako/schemas";
 import { createMiddleware } from "hono/factory";
 import { grantFrom } from "../auth/api-key-permissions.js";
 import type { AppEnv } from "../models/app-env.js";
@@ -15,6 +16,9 @@ async function callerFromApiKey(container: Container, key: string): Promise<Call
   if (!result.valid || !result.key || !grant) {
     throw new UnauthorizedError("invalid_api_key", "The API key is invalid or revoked");
   }
+  if (container.users.isBanned(result.key.referenceId)) {
+    throw new UnauthorizedError("account_disabled", "The account of this API key is disabled");
+  }
   return {
     userId: result.key.referenceId,
     actor: { kind: "apiKey", id: result.key.id, name: result.key.name ?? "", ...grant },
@@ -26,7 +30,9 @@ async function callerFromSession(
   headers: Headers,
 ): Promise<Caller | undefined> {
   const session = await container.auth.api.getSession({ headers });
-  return session ? { userId: session.user.id, actor: { kind: "user" } } : undefined;
+  if (!session) return undefined;
+  const role = session.user.role === adminRole ? adminRole : userRole;
+  return { userId: session.user.id, actor: { kind: "user" }, role };
 }
 
 export const authContext = createMiddleware<AppEnv>(async (c, next) => {
@@ -39,6 +45,7 @@ export const authContext = createMiddleware<AppEnv>(async (c, next) => {
 
   if (!caller) throw new UnauthorizedError("unauthenticated", "Sign in or send an API key");
   c.set("actor", caller.actor);
+  c.set("caller", caller);
   c.set("services", c.var.container.servicesFor(caller.userId));
   c.set("log", c.var.log.child({ userId: caller.userId }));
   await next();

@@ -121,6 +121,7 @@ export type { NewChunk } from "./models/new-chunk.js";
 export type { NewExport } from "./models/new-export.js";
 export type { NewImport } from "./models/new-import.js";
 export type { NewJob } from "./models/new-job.js";
+export type { NewUser } from "./models/new-user.js";
 export { type NoteAuthor, noteAuthors, userNoteAuthor } from "./models/note-author.js";
 export type { NoteCounts } from "./models/note-counts.js";
 export type { NoteRecord } from "./models/note-record.js";
@@ -165,6 +166,9 @@ export type { TrashRepository } from "./models/trash-repository.js";
 export type { TrashedItemPage } from "./models/trashed-item-page.js";
 export type { TrashedItemRecord } from "./models/trashed-item-record.js";
 export type { TrashedProjectRecord } from "./models/trashed-project-record.js";
+export type { UserRecord } from "./models/user-record.js";
+export { type UserRole, userRoles } from "./models/user-role.js";
+export type { UserWithStats } from "./models/user-with-stats.js";
 export type { UsersRepository } from "./models/users-repository.js";
 export {
   closeDb,

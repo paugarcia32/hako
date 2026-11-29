@@ -69,7 +69,9 @@ docker compose -f docker/compose.yaml exec hako hako-admin reset-password
 
 (With plain Docker: `docker exec -it <container> hako-admin reset-password`.)
 
-It asks for the new password (or use `--generate` to get a random one) and signs out every session; API keys keep working. `hako-admin change-email <email>` changes the login email, and `hako-admin` alone shows the account email. In development: `pnpm --filter @hako/server admin:dev reset-password`.
+It asks for the new password (or use `--generate` to get a random one) and signs out every session; API keys keep working. With more than one user, name the account: `hako-admin reset-password ana@example.com`.
+
+The same tool lists the users (`hako-admin list-users`), makes someone an admin again (`hako-admin set-role ana@example.com admin`) and changes a login email (`hako-admin change-email [<email>] <new email>`); `hako-admin` alone shows the users and the help. In development: `pnpm --filter @hako/server admin:dev reset-password`.
 
 ## Layout
 

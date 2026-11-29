@@ -1,11 +1,12 @@
 import { apiKey } from "@better-auth/api-key";
 import { authSchema } from "@hako/db";
-import { maxPasswordLength, minPasswordLength } from "@hako/schemas";
+import { adminRole, maxPasswordLength, minPasswordLength, userRole } from "@hako/schemas";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError } from "better-auth/api";
+import { admin } from "better-auth/plugins";
 import type { AuthDeps } from "../models/auth-deps.js";
-import { requirePasswordForEmailChange } from "./require-password-for-email-change.js";
+import { beforeAuthEndpoint } from "./auth-paths.js";
 
 export const authBasePath = "/api/auth";
 export const clientIpHeader = "x-hako-client-ip";
@@ -28,17 +29,19 @@ export function createAuth({ config, db, log, secret, setup, onUserCreated }: Au
     },
     // No mail server: the setup account is never verified, so the email changes right away.
     user: { changeEmail: { enabled: true, updateEmailWithoutVerification: true } },
-    hooks: { before: requirePasswordForEmailChange },
+    hooks: { before: beforeAuthEndpoint },
     databaseHooks: {
       user: {
         create: {
-          async before() {
+          // The first account administers the instance.
+          async before(created) {
             if (!setup.needsSetup()) {
               throw new APIError("FORBIDDEN", {
                 code: "SIGN_UP_CLOSED",
                 message: "Hako already has its user; sign-up is closed.",
               });
             }
+            return { data: { ...created, role: adminRole } };
           },
           // Only the first account gets here: "before" rejects every later sign-up.
           async after(created) {
@@ -61,6 +64,7 @@ export function createAuth({ config, db, log, secret, setup, onUserCreated }: Au
       },
     },
     plugins: [
+      admin({ defaultRole: userRole, adminRoles: [adminRole] }),
       apiKey({
         defaultPrefix: apiKeyPrefix,
         requireName: true,
