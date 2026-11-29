@@ -8,6 +8,20 @@
 Self-hosted app to save, organize and search links, articles, videos, PDFs and other references. Each person who uses it has their own private library.
 One Docker image, one Node process, SQLite, all state in `/data`.
 
+## Install
+
+Hako runs from one image, `ghcr.io/paugarcia32/hako`, built for `linux/amd64` and `linux/arm64` (a Raspberry Pi with a 64-bit OS works; keep `data/` on an SSD rather than the SD card if you can).
+
+```bash
+mkdir hako && cd hako
+curl -fsSLO https://raw.githubusercontent.com/paugarcia32/hako/main/deploy/compose.yaml
+curl -fsSL -o .env https://raw.githubusercontent.com/paugarcia32/hako/main/deploy/.env.example
+# edit .env: HAKO_BASE_URL is the address you open Hako at
+docker compose up -d
+```
+
+Open it, and the first account you create is the admin. Everything lives in `./data`: back up that folder. To update: `docker compose pull && docker compose up -d` (pin a release with `HAKO_VERSION` in `.env`). The variables are in [Docker](#docker).
+
 ## Requirements
 
 - Node.js 24 (`.nvmrc`)
@@ -43,6 +57,8 @@ In Hako, open Settings → _Connect browser extension_ and paste the server URL 
 
 ## Docker
 
+To build the image from source instead:
+
 ```bash
 docker compose -f docker/compose.yaml up -d --build
 ```
@@ -75,7 +91,7 @@ The first account created in the browser is the admin. Everyone else gets a priv
 There is no password reset by email. Reset it from inside the container:
 
 ```bash
-docker compose -f docker/compose.yaml exec hako hako-admin reset-password
+docker compose exec hako hako-admin reset-password   # in the folder with compose.yaml
 ```
 
 (With plain Docker: `docker exec -it <container> hako-admin reset-password`.)
@@ -83,6 +99,10 @@ docker compose -f docker/compose.yaml exec hako hako-admin reset-password
 It asks for the new password (or use `--generate` to get a random one) and signs out every session; API keys keep working. With more than one user, name the account: `hako-admin reset-password ana@example.com`.
 
 The same tool lists the users (`hako-admin list-users`), makes someone an admin again (`hako-admin set-role ana@example.com admin`) and changes a login email (`hako-admin change-email [<email>] <new email>`); `hako-admin` alone shows the users and the help. In development: `pnpm --filter @hako/server admin:dev reset-password`.
+
+## Releases
+
+`pnpm release` asks for `patch`, `minor` or `major` (or takes it as an argument; `--dry-run` only shows what it would do). It needs a clean `main` in sync with `origin`, runs lint, typecheck and tests, sets the version in the root, server, web and extension `package.json`, commits `Release vX.Y.Z`, tags it and, once you confirm, pushes both. The tag starts `.github/workflows/release.yml`: it builds the image on amd64 and arm64 runners, publishes `X.Y.Z`, `X.Y` and `latest`, and creates the GitHub Release with generated notes.
 
 ## Layout
 
@@ -98,8 +118,17 @@ packages/extractors  safe page fetching (SSRF guard) and article extraction (Def
 packages/jobs        SQLite-backed background job runner
 packages/schemas     zod API contract shared by server and clients
 packages/sdk         typed API client used by the web and the extension
-docker/          Dockerfile, compose.yaml
+packages/bench       pnpm bench: query benchmarks
+packages/release     pnpm release
+docker/          Dockerfile, compose.yaml (builds from source)
+deploy/          compose.yaml + .env.example that run the published image
 docs/            decisions.md
 ```
 
-Rules for contributors and agents: [CLAUDE.md](CLAUDE.md) and `.claude/skills/`.
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Rules for contributors and agents: [CLAUDE.md](CLAUDE.md) and `.claude/skills/`. Security issues: [SECURITY.md](SECURITY.md).
+
+## License
+
+[AGPL-3.0](LICENSE).

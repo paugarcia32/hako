@@ -1,0 +1,9 @@
+services:
+  hako:
+    image: ghcr.io/paugarcia32/hako:${HAKO_VERSION:-latest}
+    restart: unless-stopped
+    ports:
+      - "${HAKO_HOST_PORT:-3000}:3000"
+    env_file: .env
+    volumes:
+      - ./data:/data

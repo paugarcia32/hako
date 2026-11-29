@@ -1,0 +1,36 @@
+name: Bug report
+description: Something doesn't work as it should
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Save https://example.com/...
+        2. ...
+  - type: input
+    id: version
+    attributes:
+      label: Hako version
+      description: Shown by /api/health, or the image tag you run.
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Where it runs
+      placeholder: Docker on a Raspberry Pi 5 (arm64), Chrome 140
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: "`docker compose logs hako`. Remove anything private first."
+      render: text

@@ -1,5 +1,7 @@
 {
   "name": "hako",
+  "version": "0.1.0",
+  "license": "AGPL-3.0-only",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@11.13.0",
@@ -12,7 +14,8 @@
     "test": "turbo run test",
     "typecheck": "turbo run typecheck",
     "lint": "node scripts/check-design-tokens.ts && biome check .",
-    "bench": "pnpm --filter @hako/bench bench"
+    "bench": "pnpm --filter @hako/bench bench",
+    "release": "pnpm --filter @hako/release release"
   },
   "devDependencies": {
     "@biomejs/biome": "catalog:",

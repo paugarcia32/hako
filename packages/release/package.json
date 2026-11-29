@@ -1,0 +1,18 @@
+{
+  "name": "@hako/release",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "release": "node --import tsx src/run-release.ts"
+  },
+  "devDependencies": {
+    "@hako/config": "workspace:*",
+    "@types/node": "catalog:",
+    "tsx": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}
