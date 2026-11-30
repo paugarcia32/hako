@@ -1,4 +1,4 @@
-import type { SharePageSearch } from "../models/share-page-search.js";
+import type { SharedText } from "../models/shared-text.js";
 
 const urlCandidate = /https?:\/\/[^\s<>"]+/gi;
 const trailingPunctuation = /[.,;:!?'’”»…]+$/;
@@ -38,7 +38,7 @@ function firstUrlIn(text: string): string | undefined {
 }
 
 // Many Android apps leave `url` empty and put the link inside `text` ("Look at this https://…").
-export function sharedUrl({ url, text, title }: SharePageSearch): string | undefined {
+export function sharedUrl({ url, text, title }: SharedText): string | undefined {
   for (const field of [url, text, title]) {
     const found = field ? firstUrlIn(field) : undefined;
     if (found) return found;

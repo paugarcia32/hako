@@ -30,7 +30,7 @@ Hako is an installable web app. Browsers only allow installing from `https` (or 
 
 1. Open Hako in Chrome and sign in.
 2. Open the menu and choose "Install app" (or "Add to Home screen").
-3. In any app, share a link and pick Hako. It is saved to your Inbox.
+3. In any app, share a link or a file (PDF, image, Markdown or text) and pick Hako. It is saved to your Inbox.
 
 ### iPhone
 
