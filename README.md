@@ -22,6 +22,30 @@ docker compose up -d
 
 Open it, and the first account you create is the admin. Everything lives in `./data`: back up that folder. To update: `docker compose pull && docker compose up -d` (pin a release with `HAKO_VERSION` in `.env`). The variables are in [Docker](#docker).
 
+## Install on your phone
+
+Hako is an installable web app. Browsers only allow installing from `https` (or `localhost`), so a Hako opened over plain http on your network, like `http://192.168.1.10:3000`, works in the phone's browser but can't be installed and won't appear in the share sheet. Put it behind a reverse proxy with TLS, or use Tailscale (`tailscale serve`), and set `HAKO_BASE_URL` to that https address. If you use a reverse proxy, see `HAKO_TRUSTED_PROXIES` in [Docker](#docker).
+
+### Android
+
+1. Open Hako in Chrome and sign in.
+2. Open the menu and choose "Install app" (or "Add to Home screen").
+3. In any app, share a link and pick Hako. It is saved to your Inbox.
+
+### iPhone
+
+Safari has no Web Share Target. You can add Hako to the Home Screen (Share, then "Add to Home Screen"), but it won't show up in the share sheet. Use a Shortcut that sends the link to the API instead:
+
+1. In Hako, go to Settings, then API keys, and create a key with the "Read and add" level. Copy it: it is shown once.
+2. In Shortcuts, create a shortcut and turn on "Show in Share Sheet" with "URLs" as the accepted input.
+3. Add "Receive URLs from Share Sheet".
+4. Add "Get Contents of URL" with the URL `https://<your Hako>/api/items`, and set:
+   - Method: `POST`
+   - Headers: `Authorization` = `Bearer <your key>`
+   - Request Body: `JSON`, with one text field `url` set to the Shortcut Input.
+
+The Shortcut then shows up in the share sheet of any app. Hako answers `201` for a new item and `200` if the link was already saved.
+
 ## Requirements
 
 - Node.js 24 (`.nvmrc`)

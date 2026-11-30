@@ -17,6 +17,7 @@ import { ItemDetailSearch } from "./models/item-detail-search.js";
 import { ItemPanelSearch } from "./models/item-panel-search.js";
 import { JobsPageSearch } from "./models/jobs-page-search.js";
 import { SearchPageSearch } from "./models/search-page-search.js";
+import { SharePageSearch } from "./models/share-page-search.js";
 import { StatusPageSearch } from "./models/status-page-search.js";
 import { StatusSearch } from "./models/status-search.js";
 import { TagsPageSearch } from "./models/tags-page-search.js";
@@ -36,6 +37,7 @@ import { ProfileSettingsPage } from "./pages/profile-settings-page.js";
 import { ProjectPage } from "./pages/project-page.js";
 import { ProjectsPage } from "./pages/projects-page.js";
 import { SearchPage } from "./pages/search-page.js";
+import { SharePage } from "./pages/share-page.js";
 import { SignedInInvitePage } from "./pages/signed-in-invite-page.js";
 import { SmartViewPage } from "./pages/smart-view-page.js";
 import { StatusPage } from "./pages/status-page.js";
@@ -147,6 +149,12 @@ const routeTree = rootRoute.addChildren([
     path: "/search",
     validateSearch: (search) => SearchPageSearch.parse(search),
     component: SearchPage,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/share",
+    validateSearch: (search) => SharePageSearch.parse(search),
+    component: SharePage,
   }),
   createRoute({
     getParentRoute: () => rootRoute,

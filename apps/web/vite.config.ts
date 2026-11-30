@@ -8,6 +8,8 @@ export default defineConfig({
     conditions: ["@hako/source", ...defaultClientConditions],
   },
   server: {
+    // `adb reverse` reaches the dev server on 127.0.0.1; Node resolves `localhost` to ::1 on Windows.
+    host: "127.0.0.1",
     port: 5173,
     proxy: {
       "/api": "http://localhost:3000",

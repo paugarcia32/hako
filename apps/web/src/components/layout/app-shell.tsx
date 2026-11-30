@@ -12,15 +12,13 @@ import {
 } from "../../lib/app-context.js";
 import { errorMessage } from "../../lib/error-message.js";
 import { formatKeys } from "../../lib/format-keys.js";
-import { hako } from "../../lib/hako-client.js";
 import { readSidebarHidden, storeSidebarHidden } from "../../lib/sidebar-preference.js";
 import type { ExportDialogState } from "../../models/export-dialog-state.js";
 import type { FeedDialogState } from "../../models/feed-dialog-state.js";
 import type { ProjectDialogState } from "../../models/project-dialog-state.js";
 import type { SignedInSession } from "../../models/signed-in-session.js";
 import type { SmartViewDialogState } from "../../models/smart-view-dialog-state.js";
-import { useLibraryMutation } from "../../queries/use-library-mutation.js";
-import { useSavedItemFeedback } from "../../queries/use-saved-item-feedback.js";
+import { useSaveLink } from "../../queries/use-save-link.js";
 import { ExportDialog } from "../exports/export-dialog.js";
 import { AddFeedDialog } from "../feeds/add-feed-dialog.js";
 import { FeedDialogs } from "../feeds/feed-dialogs.js";
@@ -109,18 +107,13 @@ export function AppShell({ session, children }: Props) {
     () => toast.show({ message: "Hako can't read this kind of file", tone: "danger" }),
     [toast],
   );
-  const { onOperation, afterSave } = useSavedItemFeedback();
-  const { mutate: savePastedLink } = useLibraryMutation((url: string) =>
-    hako.items.save({ url }, { onOperation }),
-  );
+  const saveLink = useSaveLink();
   const handleLink = useCallback(
     (url: string) =>
-      savePastedLink(url, {
-        onSuccess: ({ item, created, restoredFromTrash }) =>
-          afterSave(item.id, created, restoredFromTrash === true),
-        onError: (err) => toast.show({ message: errorMessage(err), tone: "danger" }),
-      }),
-    [savePastedLink, afterSave, toast],
+      void saveLink(url).catch((err: unknown) =>
+        toast.show({ message: errorMessage(err), tone: "danger" }),
+      ),
+    [saveLink, toast],
   );
   useFileIntake({
     onFile: handleFile,
