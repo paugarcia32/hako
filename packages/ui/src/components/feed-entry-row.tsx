@@ -84,7 +84,9 @@ export function FeedEntryRow({
           <span
             className={cx(
               "items-center gap-2",
-              active ? "flex" : "hidden group-focus-within/entry:flex group-hover/entry:flex",
+              active
+                ? "flex"
+                : "hidden group-focus-within/entry:flex group-hover/entry:flex touch:flex",
             )}
           >
             {onSave && (
@@ -110,7 +112,7 @@ export function FeedEntryRow({
             hasActions && active
               ? "hidden"
               : hasActions
-                ? "flex group-focus-within/entry:hidden group-hover/entry:hidden"
+                ? "flex group-focus-within/entry:hidden group-hover/entry:hidden touch:hidden"
                 : "flex",
           )}
         >

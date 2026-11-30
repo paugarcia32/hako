@@ -43,7 +43,7 @@ export function SidebarItem({
       type={asChild ? undefined : type}
       aria-current={active ? "page" : undefined}
       className={cx(
-        "flex h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-secondary text-sm no-underline transition-colors duration-fast ease-out hover:bg-hover hover:text-primary aria-[current=page]:bg-hover aria-[current=page]:text-sm-medium aria-[current=page]:text-primary",
+        "flex h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 touch:h-10 text-left text-secondary text-sm no-underline transition-colors duration-fast ease-out hover:bg-hover hover:text-primary aria-[current=page]:bg-hover aria-[current=page]:text-sm-medium aria-[current=page]:text-primary",
         className,
       )}
       {...rest}

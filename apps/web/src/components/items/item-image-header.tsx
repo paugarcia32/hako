@@ -27,7 +27,7 @@ export function ItemImageHeader({ image, edited, onChange, onRemove, onUseFetche
         height={image.height}
         className="aspect-video w-full rounded-lg border bg-surface object-cover"
       />
-      <div className="absolute top-2 right-2 rounded-md bg-surface opacity-0 transition-opacity duration-fast ease-out focus-within:opacity-100 group-hover/image:opacity-100">
+      <div className="absolute top-2 right-2 rounded-md bg-surface opacity-0 transition-opacity duration-fast ease-out focus-within:opacity-100 group-hover/image:opacity-100 touch:opacity-100">
         <Menu
           align="end"
           trigger={<IconButton icon="more" label="Image actions" />}

@@ -40,7 +40,10 @@ export function ProjectsSection({ onNewProject }: Props) {
       {list.map((project, index) => (
         <div
           key={project.id}
-          className={cx("group/row relative rounded-md", dropTarget === project.id && "bg-hover")}
+          className={cx(
+            "group/row relative rounded-md touch:pr-9",
+            dropTarget === project.id && "bg-hover",
+          )}
         >
           <SidebarItem
             asChild
@@ -65,7 +68,7 @@ export function ProjectsSection({ onNewProject }: Props) {
               onDrop={(event) => handleDrop(event, project.id)}
             />
           </SidebarItem>
-          <div className="absolute top-1/2 right-1 -translate-y-1/2 rounded-sm bg-hover opacity-0 focus-within:opacity-100 group-hover/row:opacity-100 has-aria-expanded:opacity-100">
+          <div className="absolute top-1/2 right-1 -translate-y-1/2 rounded-sm bg-hover opacity-0 focus-within:opacity-100 group-hover/row:opacity-100 has-aria-expanded:opacity-100 touch:opacity-100 touch:bg-transparent">
             <Menu
               align="end"
               trigger={

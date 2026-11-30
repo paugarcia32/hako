@@ -14,8 +14,8 @@ type Props = Omit<ComponentProps<"button">, "children"> & {
 };
 
 const sizeClass: Record<ControlSize, string> = {
-  md: "size-7 rounded-md",
-  sm: "size-6 rounded-sm",
+  md: "size-7 rounded-md touch:size-10",
+  sm: "size-6 rounded-sm touch:size-8",
 };
 
 export function IconButton({

@@ -40,9 +40,9 @@ function countProps(total: number | undefined) {
 
 function EditableRow({ label, onRename, onDelete, children }: RowProps) {
   return (
-    <div className="group/row relative">
+    <div className="group/row relative touch:pr-9">
       {children}
-      <div className="absolute top-1/2 right-1 -translate-y-1/2 rounded-sm bg-hover opacity-0 focus-within:opacity-100 group-hover/row:opacity-100 has-aria-expanded:opacity-100">
+      <div className="absolute top-1/2 right-1 -translate-y-1/2 rounded-sm bg-hover opacity-0 focus-within:opacity-100 group-hover/row:opacity-100 has-aria-expanded:opacity-100 touch:opacity-100 touch:bg-transparent">
         <Menu
           align="end"
           trigger={<IconButton icon="more" label={`${label} actions`} size="sm" />}

@@ -8,6 +8,7 @@ import { groupByDay } from "../../lib/group-by-day.js";
 import { groupItems } from "../../lib/group-items.js";
 import { hako } from "../../lib/hako-client.js";
 import { useItemPanel } from "../../lib/use-item-panel.js";
+import { useMediaQuery } from "../../lib/use-media-query.js";
 import { itemsQuery } from "../../queries/library-queries.js";
 import { useLibraryMutation } from "../../queries/use-library-mutation.js";
 import { ItemCard } from "./item-card.js";
@@ -49,12 +50,15 @@ function ItemListBody({
   const items = query.data?.pages.flatMap((page) => page.items) ?? [];
   const selectedIds = items.filter((item) => selected.has(item.id)).map((item) => item.id);
   const selecting = selectedIds.length > 0;
+  const touch = useMediaQuery("(pointer: coarse)");
 
   function select(id: string, on: boolean) {
-    const next = new Set(selected);
-    if (on) next.add(id);
-    else next.delete(id);
-    setSelected(next);
+    setSelected((current) => {
+      const next = new Set(current);
+      if (on) next.add(id);
+      else next.delete(id);
+      return next;
+    });
   }
 
   function refetchSelected() {
@@ -109,7 +113,13 @@ function ItemListBody({
       return (
         <ul className="columns-3xs gap-4">
           {list.map((item) => (
-            <ItemCard key={item.id} item={item} open={item.id === openId} onOpen={onOpen} />
+            <ItemCard
+              key={item.id}
+              item={item}
+              open={item.id === openId}
+              touch={touch}
+              onOpen={onOpen}
+            />
           ))}
         </ul>
       );
@@ -121,6 +131,7 @@ function ItemListBody({
             key={item.id}
             item={item}
             open={item.id === openId}
+            touch={touch}
             onOpen={onOpen}
             showStatus={filter.status === undefined && filter.groupBy !== "status"}
             searchQuery={searchQuery}
@@ -147,7 +158,7 @@ function ItemListBody({
   return (
     <div className="flex flex-col gap-4">
       {selecting && layout === "list" && (
-        <div className="sticky top-2 z-10 flex flex-wrap items-center gap-2 rounded-md border bg-raised px-3 py-2 shadow-float">
+        <div className="fixed inset-x-2 bottom-2 z-30 flex flex-wrap items-center gap-2 rounded-md border bg-raised px-3 py-2 shadow-float md:sticky md:top-2 md:bottom-auto md:z-10">
           <span className="flex-1 text-secondary text-sm">
             {selectedIds.length} item{selectedIds.length === 1 ? "" : "s"} selected
           </span>

@@ -89,7 +89,7 @@ export function TagTableRow({
       <span className="truncate text-tertiary text-xs max-sm:hidden">{lastUsedLabel}</span>
       <span
         className={cx(
-          "flex w-22 items-center justify-end gap-0.5 opacity-0 focus-within:opacity-100 group-hover/tag:opacity-100 has-aria-expanded:opacity-100 max-sm:col-start-3 max-sm:row-start-1",
+          "flex w-22 items-center justify-end gap-0.5 opacity-0 focus-within:opacity-100 group-hover/tag:opacity-100 has-aria-expanded:opacity-100 touch:opacity-100 max-sm:col-start-3 max-sm:row-start-1",
           active && "opacity-100",
         )}
       >

@@ -78,7 +78,7 @@ export function TagRow({
       </span>
       <div
         className={cx(
-          "invisible flex items-center justify-end gap-1 group-focus-within/tag:visible group-hover/tag:visible has-aria-expanded:visible",
+          "invisible flex items-center justify-end gap-1 group-focus-within/tag:visible group-hover/tag:visible has-aria-expanded:visible touch:visible",
           active && "visible",
         )}
       >

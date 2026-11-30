@@ -20,7 +20,7 @@ function FeedRow({ feed }: { feed: Feed }) {
   }
 
   return (
-    <div className="group/row relative">
+    <div className="group/row relative touch:pr-9">
       <SidebarItem
         asChild
         leading={<FeedIcon url={feed.faviconUrl} kind={feed.kind} />}
@@ -38,7 +38,7 @@ function FeedRow({ feed }: { feed: Feed }) {
       >
         <Link to="/feeds/$feedId" params={{ feedId: feed.id }} search={{}} />
       </SidebarItem>
-      <div className="absolute top-1/2 right-1 -translate-y-1/2 rounded-sm bg-hover opacity-0 focus-within:opacity-100 group-hover/row:opacity-100 has-aria-expanded:opacity-100">
+      <div className="absolute top-1/2 right-1 -translate-y-1/2 rounded-sm bg-hover opacity-0 focus-within:opacity-100 group-hover/row:opacity-100 has-aria-expanded:opacity-100 touch:opacity-100 touch:bg-transparent">
         <Menu
           align="end"
           trigger={<IconButton icon="more" label={`Feed ${feed.title} actions`} size="sm" />}

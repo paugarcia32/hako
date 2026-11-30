@@ -42,7 +42,7 @@ export function SidebarSection({
           <h2>{label}</h2>
         )}
         {action && (
-          <span className="inline-flex opacity-0 transition-opacity duration-fast ease-out focus-within:opacity-100 group-hover/section:opacity-100">
+          <span className="inline-flex opacity-0 transition-opacity duration-fast ease-out focus-within:opacity-100 group-hover/section:opacity-100 touch:opacity-100">
             {action}
           </span>
         )}

@@ -60,6 +60,7 @@ export function AppShell({ session, children }: Props) {
   const [sidebarHidden, setSidebarHidden] = useState(readSidebarHidden);
   const toggleSidebar = useCallback(() => setSidebarHidden((hidden) => !hidden), []);
   const wide = useMediaQuery("(min-width: 48rem)");
+  // TODO(drawer-back): the back gesture should only close the menu, not also navigate back.
   const [menuOpen, setMenuOpen] = useState(false);
   const closeMenu = () => setMenuOpen(false);
   const closeMenuOnLink = (event: MouseEvent<HTMLElement>) => {

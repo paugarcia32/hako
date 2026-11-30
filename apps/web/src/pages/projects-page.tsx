@@ -17,7 +17,7 @@ const grid =
   "grid items-center gap-x-4 grid-cols-[16px_minmax(0,1fr)_56px_96px] @xl:grid-cols-[16px_minmax(140px,180px)_minmax(0,1fr)_56px_88px_96px] @3xl:grid-cols-[16px_minmax(140px,180px)_minmax(0,1fr)_56px_56px_64px_88px_96px]";
 const number = "text-right text-secondary text-sm tabular-nums";
 const reveal =
-  "invisible group-focus-within/row:visible group-hover/row:visible has-aria-expanded:visible";
+  "invisible group-focus-within/row:visible group-hover/row:visible has-aria-expanded:visible touch:visible";
 
 function ProjectRow({
   project,

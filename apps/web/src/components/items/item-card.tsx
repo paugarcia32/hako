@@ -27,9 +27,9 @@ import { useLibraryMutation } from "../../queries/use-library-mutation.js";
 import { ItemActions } from "./item-actions.js";
 import { NoteMarkers } from "./note-markers.js";
 
-type Props = { item: ItemSummary; open?: boolean; onOpen(id: string): void };
+type Props = { item: ItemSummary; open?: boolean; touch?: boolean; onOpen(id: string): void };
 
-export function ItemCard({ item, open = false, onOpen }: Props) {
+export function ItemCard({ item, open = false, touch = false, onOpen }: Props) {
   const toast = useToast();
   const [active, setActive] = useState(false);
   const retry = useLibraryMutation((_: undefined, mutation) =>
@@ -170,14 +170,20 @@ export function ItemCard({ item, open = false, onOpen }: Props) {
           </span>
         </div>
       </div>
-      <ItemActions
-        item={item}
-        onActiveChange={setActive}
-        className={cx(
-          "absolute top-2 right-2 rounded-md border bg-surface p-0.5 shadow-float transition-opacity duration-fast ease-out group-focus-within/card:pointer-events-auto group-focus-within/card:opacity-100 group-hover/card:pointer-events-auto group-hover/card:opacity-100",
-          !active && "pointer-events-none opacity-0",
-        )}
-      />
+      {touch ? (
+        <span className="absolute top-2 right-2 rounded-md border bg-surface shadow-float">
+          <ItemActions item={item} variant="menu" />
+        </span>
+      ) : (
+        <ItemActions
+          item={item}
+          onActiveChange={setActive}
+          className={cx(
+            "absolute top-2 right-2 rounded-md border bg-surface p-0.5 shadow-float transition-opacity duration-fast ease-out group-focus-within/card:pointer-events-auto group-focus-within/card:opacity-100 group-hover/card:pointer-events-auto group-hover/card:opacity-100",
+            !active && "pointer-events-none opacity-0",
+          )}
+        />
+      )}
     </li>
   );
 }

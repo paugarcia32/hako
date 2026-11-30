@@ -20,6 +20,7 @@ import { onPlainClick } from "../../lib/on-plain-click.js";
 import { itemReadingTime } from "../../lib/reading-time.js";
 import { showsUrl } from "../../lib/shows-url.js";
 import { colorToken } from "../../lib/smart-view-color.js";
+import { useLongPress } from "../../lib/use-long-press.js";
 import { Favicon } from "./favicon.js";
 import { ItemActions } from "./item-actions.js";
 import { NoteMarkers } from "./note-markers.js";
@@ -33,6 +34,7 @@ type Props = {
   selecting?: boolean;
   onSelectedChange?(selected: boolean): void;
   open?: boolean;
+  touch?: boolean;
   onOpen(id: string): void;
 };
 
@@ -47,9 +49,14 @@ export function ItemRow({
   selecting = false,
   onSelectedChange,
   open = false,
+  touch = false,
   onOpen,
 }: Props) {
   const [active, setActive] = useState(false);
+  // TODO(swipe-actions): swipe a row to archive it or mark it read.
+  const longPress = useLongPress(
+    touch && onSelectedChange ? () => onSelectedChange(!selected) : undefined,
+  );
   const pending = item.fetchStatus === "pending";
   const showUrl = showsUrl(item);
   const readingTime = itemReadingTime(item);
@@ -66,9 +73,10 @@ export function ItemRow({
 
   return (
     <li
+      {...longPress}
       className={cx(
         "group/row @container/row relative flex flex-col justify-center gap-1 rounded-md border border-transparent px-3 transition-colors duration-fast ease-out focus-within:border-strong focus-within:bg-hover hover:bg-hover",
-        hasSnippets ? "min-h-row-height py-1" : "h-row-height",
+        hasSnippets ? "min-h-row-height py-1" : touch ? "h-11 select-none" : "h-row-height",
         selected && "bg-accent-soft",
         open && "border-strong bg-hover",
       )}
@@ -83,7 +91,10 @@ export function ItemRow({
               hideLabel
               className={cx(
                 "col-start-1 row-start-1",
-                !selecting && "opacity-0 focus-within:opacity-100 group-hover/row:opacity-100",
+                !selecting &&
+                  (touch
+                    ? "invisible"
+                    : "opacity-0 focus-within:opacity-100 group-hover/row:opacity-100"),
               )}
             />
           )}
@@ -93,7 +104,7 @@ export function ItemRow({
               onSelectedChange &&
                 (selecting
                   ? "invisible"
-                  : "group-hover/row:invisible group-focus-within/row:invisible"),
+                  : !touch && "group-hover/row:invisible group-focus-within/row:invisible"),
             )}
           >
             <Favicon url={item.faviconUrl} type={item.type} />
@@ -104,7 +115,14 @@ export function ItemRow({
             to="/items/$itemId"
             params={{ itemId: item.id }}
             search={{}}
-            onClick={(event) => onPlainClick(event, () => onOpen(item.id))}
+            onClick={(event) => {
+              if (touch && selecting && onSelectedChange) {
+                event.preventDefault();
+                onSelectedChange(!selected);
+                return;
+              }
+              onPlainClick(event, () => onOpen(item.id));
+            }}
             className={
               showUrl
                 ? "min-w-0 truncate font-mono text-mono-xs text-tertiary no-underline"
@@ -133,8 +151,9 @@ export function ItemRow({
         </div>
         <div
           className={cx(
-            "flex shrink-0 items-center gap-3 group-focus-within/row:invisible group-hover/row:invisible",
-            active && "invisible",
+            "flex shrink-0 items-center gap-3",
+            !touch && "group-focus-within/row:invisible group-hover/row:invisible",
+            active && !touch && "invisible",
           )}
         >
           <NoteMarkers counts={item.noteCounts} />
@@ -210,8 +229,10 @@ export function ItemRow({
             />
           </span>
         </div>
+        {touch && !selecting && <ItemActions item={item} variant="menu" />}
         <div
           className={cx(
+            touch && "hidden",
             "absolute inset-y-0 right-0 flex items-center gap-1 pl-4 transition-opacity duration-fast ease-out group-focus-within/row:pointer-events-auto group-focus-within/row:opacity-100 group-hover/row:pointer-events-auto group-hover/row:opacity-100",
             selected ? "bg-accent-soft" : "bg-hover",
             !active && "pointer-events-none opacity-0",
