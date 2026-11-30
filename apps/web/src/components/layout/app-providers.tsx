@@ -10,6 +10,7 @@ import { createCommandRegistry } from "../../lib/command-registry.js";
 import { createOperationStack } from "../../lib/operation-stack.js";
 import { createShortcutRegistry } from "../../lib/shortcut-registry.js";
 import { applyThemeChoice, readThemeChoice, storeThemeChoice } from "../../lib/theme.js";
+import { syncThemeColor } from "../../lib/theme-color.js";
 import type { ThemeChoice } from "../../models/theme-choice.js";
 
 type Props = { children: ReactNode };
@@ -28,6 +29,7 @@ export function AppProviders({ children }: Props) {
 
   useEffect(() => {
     applyThemeChoice(document.documentElement, choice);
+    syncThemeColor(document, choice);
     storeThemeChoice(choice);
   }, [choice]);
 

@@ -17,6 +17,8 @@ The stylesheet brings Inter (variable) and JetBrains Mono 400 from `@fontsource`
 
 The `touch:` variant applies on touch screens (`pointer: coarse`): use it for what hover can't reach there, like hiding keyboard hints.
 
+The `standalone:` variant applies in the installed app (`display-mode: standalone`). `pt-safe`, `pb-safe` and `mb-safe` add the device's safe-area insets (notch, gesture bar) for anything pinned to the top or bottom edge.
+
 ## Class names
 
 | Tokens | Classes |

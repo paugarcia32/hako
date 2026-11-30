@@ -38,6 +38,7 @@ const designSystemNames = [
   "chevronUp",
   "expand",
   "chevronRight",
+  "arrowLeft",
   "arrowRight",
   "copy",
   "key",

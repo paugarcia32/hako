@@ -158,7 +158,7 @@ function ItemListBody({
   return (
     <div className="flex flex-col gap-4">
       {selecting && layout === "list" && (
-        <div className="fixed inset-x-2 bottom-2 z-30 flex flex-wrap items-center gap-2 rounded-md border bg-raised px-3 py-2 shadow-float md:sticky md:top-2 md:bottom-auto md:z-10">
+        <div className="fixed inset-x-2 bottom-2 z-30 mb-safe flex flex-wrap items-center gap-2 rounded-md border bg-raised px-3 py-2 shadow-float md:sticky md:top-2 md:bottom-auto md:z-10">
           <span className="flex-1 text-secondary text-sm">
             {selectedIds.length} item{selectedIds.length === 1 ? "" : "s"} selected
           </span>

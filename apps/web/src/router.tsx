@@ -22,6 +22,7 @@ import { StatusPageSearch } from "./models/status-page-search.js";
 import { StatusSearch } from "./models/status-search.js";
 import { TagsPageSearch } from "./models/tags-page-search.js";
 import { TrashPageSearch } from "./models/trash-page-search.js";
+import { AddPage } from "./pages/add-page.js";
 import { AgentActivitySettingsPage } from "./pages/agent-activity-settings-page.js";
 import { ApiKeysSettingsPage } from "./pages/api-keys-settings-page.js";
 import { AppearanceSettingsPage } from "./pages/appearance-settings-page.js";
@@ -149,6 +150,11 @@ const routeTree = rootRoute.addChildren([
     path: "/search",
     validateSearch: (search) => SearchPageSearch.parse(search),
     component: SearchPage,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/add",
+    component: AddPage,
   }),
   createRoute({
     getParentRoute: () => rootRoute,

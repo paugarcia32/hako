@@ -91,7 +91,7 @@ export function ToastProvider({ children }: ProviderProps) {
             }}
           />
         ))}
-        <ToastPrimitive.Viewport className="fixed bottom-6 left-1/2 z-70 flex -translate-x-1/2 flex-col items-center gap-2 outline-none" />
+        <ToastPrimitive.Viewport className="fixed bottom-6 left-1/2 z-70 mb-safe flex -translate-x-1/2 flex-col items-center gap-2 outline-none" />
       </ToastPrimitive.Provider>
     </ToastContext.Provider>
   );

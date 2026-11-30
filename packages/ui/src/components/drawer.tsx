@@ -22,7 +22,7 @@ export function Drawer({ open, onOpenChange, title, children, className }: Props
             if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus();
           }}
           className={cx(
-            "fixed inset-y-0 left-0 z-50 flex w-sidebar-width max-w-full animate-slide-in-left flex-col overflow-y-auto bg-app shadow-dialog outline-none",
+            "fixed inset-y-0 left-0 z-50 flex w-sidebar-width max-w-full animate-slide-in-left flex-col overflow-y-auto bg-app pt-safe pb-safe shadow-dialog outline-none",
             className,
           )}
         >

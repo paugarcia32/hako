@@ -10,6 +10,19 @@
 }
 
 @custom-variant touch (@media (pointer: coarse));
+@custom-variant standalone (@media (display-mode: standalone));
+
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@utility mb-safe {
+  margin-bottom: env(safe-area-inset-bottom);
+}
 
 @theme {
   --animate-fade-in: fade-in var(--duration-base) var(--ease-out);
@@ -44,6 +57,7 @@
 
   html {
     background: var(--bg-app);
+    overscroll-behavior-y: none;
   }
 
   body {

@@ -25,6 +25,15 @@ describe("web app manifest", () => {
     expect(files?.accept).toEqual(supportedFilesAccept.split(","));
   });
 
+  it("offers Add item and Search as app shortcuts, on routes that exist", () => {
+    expect(manifest.shortcuts).toEqual([
+      expect.objectContaining({ name: "Add item", url: "/add" }),
+      expect.objectContaining({ name: "Search", url: "/search" }),
+    ]);
+    const routes = readFileSync(new URL("./router.tsx", import.meta.url), "utf8");
+    for (const { url } of manifest.shortcuts) expect(routes).toContain(`path: "${url}"`);
+  });
+
   it("lists installable icons that exist", () => {
     const sizes = manifest.icons.map((icon) => icon.sizes);
     expect(sizes).toContain("192x192");

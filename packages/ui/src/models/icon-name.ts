@@ -39,6 +39,7 @@ export type IconName =
   | "chevronUp"
   | "expand"
   | "chevronRight"
+  | "arrowLeft"
   | "arrowRight"
   | "copy"
   | "key"
