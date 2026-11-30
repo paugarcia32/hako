@@ -31,6 +31,7 @@ import { ItemImageHeader } from "./item-image-header.js";
 import { ItemMetaLine } from "./item-meta-line.js";
 import { ItemNotes } from "./item-notes.js";
 import { ItemProperties } from "./item-properties.js";
+import { ItemRelated } from "./item-related.js";
 import { ItemTranscript } from "./item-transcript.js";
 import { ItemVideoPlayer } from "./item-video-player.js";
 import { MarkdownContent } from "./markdown-content.js";
@@ -310,6 +311,8 @@ export function ItemDetailContent({ item, onDeleted }: Props) {
       <div className="border-b px-6 pt-4 pb-6">
         <ItemNotes itemId={item.id} {...(seek && { onSeek: seek })} />
       </div>
+
+      <ItemRelated itemId={item.id} />
 
       {item.transcript && (
         <ItemTranscript

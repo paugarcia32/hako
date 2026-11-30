@@ -8,6 +8,7 @@ import { notFound, ValidationError } from "../errors.js";
 import { contentJobFor, contentJobTypeOf } from "../ingestion/content-job.js";
 import { countLabel, quote } from "../operations/quote.js";
 import { withOperation } from "../operations/with-operation.js";
+import { relatedItemIds } from "../search/related-item-ids.js";
 import { decodeRelevanceCursor, encodeRelevanceCursor } from "../search/relevance-cursor.js";
 import { resolveFilters } from "../search/resolve-filters.js";
 import { normalizeTagNames } from "../tags/normalize-tag-names.js";
@@ -40,6 +41,11 @@ function directFilters({ status, project }: ItemListFilter): ItemFilter[] {
 export function createItemService(deps: ItemServiceDeps): ItemService {
   const { store } = deps;
 
+  function findInOrder(ids: string[]) {
+    const byId = new Map(store.items.findByIds(ids).map((item) => [item.id, item]));
+    return ids.flatMap((id) => byId.get(id) ?? []);
+  }
+
   function search(
     text: SearchText,
     filters: ItemFilter[],
@@ -50,8 +56,7 @@ export function createItemService(deps: ItemServiceDeps): ItemService {
     const offset = cursor ? decodeRelevanceCursor(cursor) : 0;
     const ids = store.search.searchItemIds({ text, filters, groupBy, offset, limit: limit + 1 });
     const pageIds = ids.slice(0, limit);
-    const byId = new Map(store.items.findByIds(pageIds).map((item) => [item.id, item]));
-    const page: ItemPage = { items: pageIds.flatMap((id) => byId.get(id) ?? []) };
+    const page: ItemPage = { items: findInOrder(pageIds) };
     if (ids.length > limit) page.nextCursor = encodeRelevanceCursor(offset + limit);
     return page;
   }
@@ -138,6 +143,12 @@ export function createItemService(deps: ItemServiceDeps): ItemService {
       const item = store.items.findById(id);
       if (!item) throw notFound("item", id);
       return item;
+    },
+
+    related(id, limit) {
+      const item = store.items.findById(id);
+      if (!item) throw notFound("item", id);
+      return findInOrder(relatedItemIds(store, item, limit));
     },
 
     getWithContent(id) {

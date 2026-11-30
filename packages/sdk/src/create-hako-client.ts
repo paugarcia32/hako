@@ -68,6 +68,8 @@ import {
   type PurgeRequest,
   PurgeResponse,
   RefetchItemsResponse,
+  type RelatedItemsQuery,
+  RelatedItemsResponse,
   type ResetUserPasswordInput,
   type RestoreRequest,
   RestoreResponse,
@@ -181,6 +183,10 @@ export function createHakoClient(options: HakoClientOptions) {
       statusCounts: (signal?: AbortSignal) =>
         http.json("/api/items/counts", ItemStatusCounts, { signal }),
       get: (id: string, signal?: AbortSignal) => http.json(itemPath(id), ItemDetail, { signal }),
+      related: (id: string, query: RelatedItemsQuery = {}, signal?: AbortSignal) =>
+        http.json(`${itemPath(id)}/related${itemListParams(query)}`, RelatedItemsResponse, {
+          signal,
+        }),
       async save(input: CreateItemInput, mutation?: MutationOptions): Promise<SaveItemResult> {
         const { status, data } = await http.jsonWithStatus("/api/items", SaveItemResponse, {
           method: "POST",

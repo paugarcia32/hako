@@ -5,7 +5,7 @@ const searchable = /[\p{L}\p{N}]/u;
 
 const minPrefixLength = 2;
 
-function quote(text: string): string {
+export function quote(text: string): string {
   return `"${text.replaceAll('"', '""')}"`;
 }
 

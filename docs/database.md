@@ -129,6 +129,8 @@ Trashing sets `deleted_at` and `deletion_id` together. A `deletions` row groups 
 
 Rebuilding `items` drops its triggers, so a migration that rebuilds `items` must create them again. Recreating an FTS table is the other way round: the triggers live on `items` and `chunks`, so they stay, and the migration only fills the table again (`0028`, `0029`).
 
+FTS5 stores no document count per word: `fts5vocab` computes it by reading the word's whole posting list, about 1 ms for a word in 80k chunks on the `default` bench library, and 60 candidate words per item add up. Related items need to know whether a word is rare, not its exact count, so `termDocuments` counts a `MATCH … LIMIT` that stops past the cap.
+
 ## Queries
 
 Target: list and poll queries stay under ~10 ms with 100k items. Background jobs may take longer.

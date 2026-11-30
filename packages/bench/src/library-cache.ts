@@ -7,7 +7,7 @@ import type { MigrationJournal } from "./models/migration-journal.js";
 import { seedLibraries } from "./seed-library.js";
 
 // Bump when seedLibrary changes what it writes, so cached libraries are built again.
-const seedVersion = 2;
+const seedVersion = 3;
 
 export const benchDir = fileURLToPath(new URL("../../../.bench/", import.meta.url));
 

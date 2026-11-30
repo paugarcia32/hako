@@ -147,6 +147,12 @@ export { ItemType } from "./items/item-type.js";
 export { ItemUrl } from "./items/item-url.js";
 export { RefetchItemsInput } from "./items/refetch-items-input.js";
 export { RefetchItemsResponse } from "./items/refetch-items-response.js";
+export {
+  defaultRelatedItems,
+  maxRelatedItems,
+  RelatedItemsQuery,
+} from "./items/related-items-query.js";
+export { RelatedItemsResponse } from "./items/related-items-response.js";
 export { ResetItemFieldsInput } from "./items/reset-item-fields-input.js";
 export { SaveItemResponse } from "./items/save-item-response.js";
 export { SearchSnippet } from "./items/search-snippet.js";

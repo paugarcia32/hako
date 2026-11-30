@@ -23,8 +23,7 @@ const syllables = [
   "tes",
 ];
 
-// Index 0 is the most common word: benches pick their search terms by rank.
-export const vocabulary: readonly string[] = Array.from({ length: 6000 }, (_, rank) => {
+function wordAt(rank: number): string {
   let word = "";
   let n = rank + syllables.length;
   while (n > 0) {
@@ -32,9 +31,19 @@ export const vocabulary: readonly string[] = Array.from({ length: 6000 }, (_, ra
     n = Math.floor(n / syllables.length);
   }
   return word;
-});
+}
+
+// Index 0 is the most common word: benches pick their search terms by rank.
+export const vocabulary: readonly string[] = Array.from({ length: 6000 }, (_, rank) =>
+  wordAt(rank),
+);
+
+// Real text has a long tail of words found in a few documents (names, jargon): related items rely on them.
+const rareWords = 300_000;
+const rareShare = 0.03;
 
 function word(random: Random): string {
+  if (random.chance(rareShare)) return wordAt(vocabulary.length + random.int(0, rareWords - 1));
   return vocabulary[random.skewedIndex(vocabulary.length)] ?? "";
 }
 

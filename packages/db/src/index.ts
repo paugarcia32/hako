@@ -141,6 +141,7 @@ export type { ProjectRef } from "./models/project-ref.js";
 export type { ProjectStats } from "./models/project-stats.js";
 export type { ProjectWithCount } from "./models/project-with-count.js";
 export type { ProjectsRepository } from "./models/projects-repository.js";
+export type { RelatedItemsQuery } from "./models/related-items-query.js";
 export type { Repositories } from "./models/repositories.js";
 export type { SearchRepository } from "./models/search-repository.js";
 export type { SearchSnippet } from "./models/search-snippet.js";
@@ -173,6 +174,7 @@ export type { UserRecord } from "./models/user-record.js";
 export { type UserRole, userRoles } from "./models/user-role.js";
 export type { UserWithStats } from "./models/user-with-stats.js";
 export type { UsersRepository } from "./models/users-repository.js";
+export type { WeightedTerm } from "./models/weighted-term.js";
 export {
   closeDb,
   defaultCacheMb,

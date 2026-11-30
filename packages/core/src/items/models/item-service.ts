@@ -13,6 +13,8 @@ export type ItemService = {
   list(filter: ItemListFilter): ItemPage;
   statusCounts(): ItemStatusCounts;
   get(id: string): ItemRecord;
+  // Most related first: shared distinctive words, then shared tags.
+  related(id: string, limit: number): ItemRecord[];
   getWithContent(id: string): ItemWithContent;
   update(actor: Actor, id: string, changes: ItemChanges): ItemRecord;
   refetch(actor: Actor, id: string): ItemRecord;

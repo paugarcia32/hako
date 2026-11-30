@@ -9,6 +9,7 @@ import {
   ItemSummary,
   ProjectSummary,
   RefetchItemsResponse,
+  RelatedItemsResponse,
 } from "@hako/schemas";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
@@ -603,5 +604,22 @@ describe("GET /api/items/counts", () => {
       read: 0,
       archived: 0,
     });
+  });
+});
+
+describe("GET /api/items/:id/related", () => {
+  it("lists related items, reads its limit, and answers 404 for a missing item", async () => {
+    const { api, app, cookie } = await setUp();
+    const first = await saveItem(api, { url: "https://a.com/1", tags: ["zeppelins"] });
+    const second = await saveItem(api, { url: "https://a.com/2", tags: ["zeppelins"] });
+    const reader = apiClient(app, (await createTestApiKey(app, cookie, "read")).key);
+
+    const res = await reader.get(`/api/items/${first.item.id}/related?limit=1`);
+
+    expect(res.status).toBe(200);
+    const body = RelatedItemsResponse.parse(await res.json());
+    expect(body.items.map((item) => item.id)).toEqual([second.item.id]);
+    expect((await api.get(`/api/items/${first.item.id}/related?limit=21`)).status).toBe(400);
+    expect((await api.get("/api/items/missing/related")).status).toBe(404);
   });
 });

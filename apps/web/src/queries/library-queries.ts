@@ -117,6 +117,13 @@ export function itemNotesQuery(itemId: string) {
   });
 }
 
+export function relatedItemsQuery(itemId: string) {
+  return queryOptions({
+    queryKey: ["item", itemId, "related"],
+    queryFn: ({ signal }) => hako.items.related(itemId, {}, signal),
+  });
+}
+
 export function itemsQuery(filter: ItemListQuery, keepPrevious = false) {
   return infiniteQueryOptions({
     queryKey: ["items", filter],

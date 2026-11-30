@@ -76,6 +76,7 @@ describe("one user's library, seen by another user", () => {
       other.get(`/api/items/${item.id}`),
       other.patch(`/api/items/${item.id}`, { title: "Taken" }),
       other.get(`/api/items/${item.id}/notes`),
+      other.get(`/api/items/${item.id}/related`),
       other.put(`/api/items/${item.id}/note`, { bodyMd: "Theirs" }),
       other.delete(`/api/items/${item.id}`),
       other.get(`/api/projects/${project.id}`),
@@ -83,7 +84,7 @@ describe("one user's library, seen by another user", () => {
       other.post(`/api/operations/${operationId}/undo`, {}),
     ]);
 
-    expect(responses.map((r) => r.status)).toEqual([404, 404, 404, 404, 404, 404, 404, 404]);
+    expect(responses.map((r) => r.status)).toEqual([404, 404, 404, 404, 404, 404, 404, 404, 404]);
     const mine = ItemDetail.parse(await (await owner.get(`/api/items/${item.id}`)).json());
     expect(mine.title).not.toBe("Taken");
     expect(mine.project?.id).toBe(project.id);

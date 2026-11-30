@@ -282,4 +282,22 @@ describe("query plans", () => {
     expect(plan).toContain("items_user_status_rank_created_idx");
     expect(plan).not.toContain("TEMP B-TREE");
   });
+
+  it("reads related items from their matches, never the whole library", () => {
+    const { db, store } = setUp();
+    withLibraryStats(db);
+    const terms = ["alpha", "beta"].map((term) => ({ term, weight: 1 }));
+
+    const plans = queryPlans(db, () => {
+      store.search.relatedItemIds({ itemId: "i1", terms, minTerms: 2, limit: 5 });
+    });
+
+    expect(plans).toHaveLength(2);
+    for (const { plan } of plans) {
+      const lines = plan.join("\n");
+      expect(lines).toContain("SEARCH items USING INDEX sqlite_autoindex_items_1 (id=?)");
+      expect(lines).not.toMatch(/SEARCH items USING (COVERING )?INDEX items_user_/);
+      expect(lines).not.toMatch(/SCAN (items|item_tags|chunks)\b/);
+    }
+  });
 });

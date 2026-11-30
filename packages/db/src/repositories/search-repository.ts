@@ -4,48 +4,63 @@ import type { LibraryScope } from "../models/library-scope.js";
 import { userNoteAuthor } from "../models/note-author.js";
 import type { SearchRepository } from "../models/search-repository.js";
 import type { SearchSnippet } from "../models/search-snippet.js";
-import { items, projects } from "../schema/items.js";
+import type { WeightedTerm } from "../models/weighted-term.js";
+import { items, itemTags, projects } from "../schema/items.js";
 import { chunksById } from "./chunks-by-id.js";
-import { ftsMatch } from "./fts-match.js";
+import { ftsMatch, quote } from "./fts-match.js";
 import { inIds } from "./in-ids.js";
 import { itemFilterConditions } from "./item-filter-condition.js";
 import { groupColumns, orderBy } from "./item-order.js";
-import { withOwner } from "./library-scope.js";
+import { ownedByRow, withOwner } from "./library-scope.js";
 import { liveItems } from "./live-items.js";
 import { matchEnd, matchStart, parseSnippet } from "./parse-snippet.js";
 
 const snippetsPerItem = 2;
 const snippetTokens = 32;
 const itemFieldsBoost = 2;
-// bm25 of terms joined by OR is the sum of each term's bm25, so scores are added up per term.
-function searchSql(each: string[]): SQL {
-  const name = (prefix: string, i: number) => sql.raw(`term_${i}_${prefix}`);
-  const unionAll = (part: (i: number) => SQL) =>
-    sql.join(
-      each.map((_, i) => part(i)),
-      sql` UNION ALL `,
-    );
-  const terms = each.map(
-    (term, i) => sql`${name("items", i)} AS MATERIALIZED (
+const sharedTagWeight = 0.5;
+const sameProjectWeight = 0.25;
+
+const termName = (prefix: string, i: number) => sql.raw(`term_${i}_${prefix}`);
+
+function unionAll(count: number, part: (i: number) => SQL): SQL {
+  return sql.join(
+    Array.from({ length: count }, (_, i) => part(i)),
+    sql` UNION ALL `,
+  );
+}
+
+function termCtes(each: string[]): SQL {
+  return sql.join(
+    each.map(
+      (term, i) => sql`${termName("items", i)} AS MATERIALIZED (
         SELECT item_id, bm25(items_fts, 0.0, 10.0, 3.0, 2.0, 1.0) AS score
         FROM items_fts WHERE items_fts MATCH ${term}
       ),
-      ${name("chunks", i)} AS MATERIALIZED (
+      ${termName("chunks", i)} AS MATERIALIZED (
         SELECT c.item_id, c.id AS chunk_id, bm25(chunks_fts, 1.0, 2.0) AS score
         FROM chunks_fts JOIN ${chunksById} ON c.id = chunks_fts.rowid
         WHERE chunks_fts MATCH ${term}
       )`,
+    ),
+    sql`, `,
   );
+}
+
+// bm25 of terms joined by OR is the sum of each term's bm25, so scores are added up per term.
+function searchSql(each: string[]): SQL {
+  const count = each.length;
   const chunkRows =
-    each.length === 1
+    count === 1
       ? sql`SELECT item_id, 0, 0, NULL, score FROM term_0_chunks`
-      : sql`${unionAll((i) => sql`SELECT DISTINCT item_id, ${i}, 0, NULL, NULL FROM ${name("chunks", i)}`)}
+      : sql`${unionAll(count, (i) => sql`SELECT DISTINCT item_id, ${i}, 0, NULL, NULL FROM ${termName("chunks", i)}`)}
         UNION ALL SELECT item_id, NULL, 0, NULL, min(score) FROM (
           SELECT item_id, sum(score) AS score
-          FROM (${unionAll((i) => sql`SELECT item_id, chunk_id, score FROM ${name("chunks", i)}`)})
+          FROM (${unionAll(count, (i) => sql`SELECT item_id, chunk_id, score FROM ${termName("chunks", i)}`)})
           GROUP BY chunk_id
         ) GROUP BY item_id`;
   const titleRows = unionAll(
+    count,
     (i) =>
       sql`SELECT item_id, NULL, 1, NULL, NULL FROM items_fts WHERE items_fts MATCH ${`title : ${each[i]}`}`,
   );
@@ -54,23 +69,52 @@ function searchSql(each: string[]): SQL {
     sql` + `,
   );
   return sql`WITH
-    ${sql.join(terms, sql`, `)},
+    ${termCtes(each)},
     scores AS MATERIALIZED (
       SELECT item_id, sum(title) AS title_hits,
         sum(item_score) AS item_score, min(chunk_score) AS chunk_score
       FROM (
-        ${unionAll((i) => sql`SELECT item_id, ${i} AS term, 0 AS title, score AS item_score, NULL AS chunk_score FROM ${name("items", i)}`)}
+        ${unionAll(count, (i) => sql`SELECT item_id, ${i} AS term, 0 AS title, score AS item_score, NULL AS chunk_score FROM ${termName("items", i)}`)}
         UNION ALL ${chunkRows}
         UNION ALL ${titleRows}
       )
       GROUP BY item_id
-      HAVING ${matchedTerms} = ${each.length}
+      HAVING ${matchedTerms} = ${count}
+    )`;
+}
+
+// A word counts by the share of the item's chunks that have it (1 in its fields), so a long text
+// that mentions every word once doesn't beat a short one about them.
+function relatedSql(terms: WeightedTerm[], minTerms: number): SQL {
+  const count = terms.length;
+  return sql`WITH
+    ${termCtes(terms.map(({ term }) => quote(term)))},
+    hits AS MATERIALIZED (
+      SELECT item_id, term, max(in_fields) AS in_fields, sum(chunks) AS chunks FROM (
+        ${unionAll(count, (i) => sql`SELECT item_id, ${i} AS term, 1 AS in_fields, 0 AS chunks FROM ${termName("items", i)}`)}
+        UNION ALL
+        ${unionAll(count, (i) => sql`SELECT item_id, ${i}, 0, count(*) FROM ${termName("chunks", i)} GROUP BY item_id`)}
+      )
+      GROUP BY item_id, term
+    ),
+    candidates AS MATERIALIZED (
+      SELECT item_id, max((SELECT count(*) FROM chunks WHERE chunks.item_id = hits.item_id), 1) AS size
+      FROM hits GROUP BY item_id HAVING count(*) >= ${minTerms}
+    ),
+    scores AS MATERIALIZED (
+      SELECT h.item_id, sum(w.value * max(h.in_fields, h.chunks * 1.0 / c.size)) AS score
+      FROM hits h
+      JOIN candidates c ON c.item_id = h.item_id
+      JOIN json_each(${JSON.stringify(terms.map(({ weight }) => weight))}) w ON w.key = h.term
+      GROUP BY h.item_id
     )`;
 }
 
 export function createSearchRepository(db: DbExecutor, scope: LibraryScope): SearchRepository {
   // TODO(search-per-library): FTS matches every library, and the owner filters them afterwards.
   const live = withOwner(liveItems, scope, items.userId);
+  // Related items start from their matches: the owner must not pick the index and read the whole library.
+  const liveRow = and(liveItems, ownedByRow(scope, items.userId));
 
   return {
     searchItemIds(query) {
@@ -91,6 +135,67 @@ export function createSearchRepository(db: DbExecutor, scope: LibraryScope): Sea
           LIMIT ${query.limit} OFFSET ${query.offset}`,
         )
         .map((row) => row.id);
+    },
+
+    documentCount() {
+      const row = db.get<{ documents: number }>(
+        sql`SELECT (SELECT count(*) FROM chunks) + (SELECT count(*) FROM ${items}) AS documents`,
+      );
+      return row?.documents ?? 0;
+    },
+
+    termDocuments(terms, upTo) {
+      if (terms.length === 0) return new Map();
+      const capped = (table: string, term: string) =>
+        sql`(SELECT count(*) FROM (SELECT rowid FROM ${sql.raw(table)}
+          WHERE ${sql.raw(table)} MATCH ${quote(term)} LIMIT ${Math.floor(upTo) + 1}))`;
+      const rows = db.all<{ term: string; documents: number }>(
+        sql.join(
+          terms.map(
+            (term) =>
+              sql`SELECT ${term} AS term, ${capped("chunks_fts", term)} + ${capped("items_fts", term)} AS documents`,
+          ),
+          sql` UNION ALL `,
+        ),
+      );
+      return new Map(rows.map((row) => [row.term, row.documents]));
+    },
+
+    relatedItemIds({ itemId, terms, minTerms, limit }) {
+      const sharedTags = sql`(SELECT count(*) FROM ${itemTags} AS shared
+        WHERE shared.item_id = ${items.id}
+          AND shared.tag_id IN (SELECT tag_id FROM ${itemTags} WHERE item_id = ${itemId}))`;
+      const sameProject = sql`(${items.projectId} IS NOT NULL
+        AND ${items.projectId} = (SELECT project_id FROM ${items} WHERE id = ${itemId}))`;
+      const byText =
+        terms.length === 0
+          ? []
+          : db
+              .all<{ id: string }>(
+                sql`${relatedSql(terms, minTerms)}
+                SELECT ${items.id} AS id FROM scores
+                JOIN ${items} ON ${items.id} = scores.item_id
+                WHERE ${liveRow} AND ${items.id} <> ${itemId}
+                ORDER BY scores.score
+                    * (1 + ${sharedTagWeight} * ${sharedTags} + ${sameProjectWeight} * ${sameProject}) DESC,
+                  ${desc(items.createdAt)}, ${desc(items.id)}
+                LIMIT ${limit}`,
+              )
+              .map((row) => row.id);
+      if (byText.length >= limit) return byText;
+      const byTags = db
+        .all<{ id: string }>(
+          sql`SELECT ${items.id} AS id FROM ${itemTags} AS source
+          JOIN ${itemTags} AS other ON other.tag_id = source.tag_id
+          JOIN ${items} ON ${items.id} = other.item_id
+          WHERE source.item_id = ${itemId} AND ${liveRow} AND ${items.id} <> ${itemId}
+            AND NOT ${inIds(items.id, byText)}
+          GROUP BY ${items.id}
+          ORDER BY count(*) DESC, ${desc(items.createdAt)}, ${desc(items.id)}
+          LIMIT ${limit - byText.length}`,
+        )
+        .map((row) => row.id);
+      return [...byText, ...byTags];
     },
 
     snippets(itemIds, text) {

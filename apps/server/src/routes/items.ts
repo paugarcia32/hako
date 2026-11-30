@@ -2,11 +2,14 @@ import {
   AddAgentNoteInput,
   CreateItemInput,
   type DeleteItemResponse,
+  defaultRelatedItems,
   ItemListQuery,
   type ItemListResponse,
   type ItemStatusCounts,
   RefetchItemsInput,
   type RefetchItemsResponse,
+  RelatedItemsQuery,
+  type RelatedItemsResponse,
   ResetItemFieldsInput,
   type SaveItemResponse,
   SetItemContentInput,
@@ -76,6 +79,12 @@ export const items = new Hono<AppEnv>()
   .get("/:id", requireLevel("read"), (c) => {
     const found = currentServices(c).items.getWithContent(c.req.param("id"));
     return c.json(toItemDetail(found));
+  })
+  .get("/:id/related", requireLevel("read"), (c) => {
+    const { limit = defaultRelatedItems } = parseQuery(c, RelatedItemsQuery);
+    const related = currentServices(c).items.related(c.req.param("id"), limit);
+    const body: RelatedItemsResponse = { items: related.map(toItemSummary) };
+    return c.json(body);
   })
   .patch("/:id", requireLevel("reorganize"), async (c) => {
     const changes = toItemChanges(await parseJson(c, UpdateItemInput));
