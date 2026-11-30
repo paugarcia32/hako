@@ -99,7 +99,7 @@ export function StatusPage({
         {...(emptyTone && { emptyTone })}
       />
       {showPasteHint && (
-        <p className="mt-8 flex items-center gap-1.5 px-3 text-tertiary text-xs">
+        <p className="mt-8 flex items-center gap-1.5 px-3 text-tertiary text-xs touch:hidden">
           Paste a URL anywhere to save it to Inbox
           <Kbd>{formatKeys("mod+v")}</Kbd>
         </p>

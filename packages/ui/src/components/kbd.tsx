@@ -4,7 +4,7 @@ type Props = { children: string; inverse?: boolean; className?: string };
 
 export function Kbd({ children, inverse, className }: Props) {
   return (
-    <span className={cx("inline-flex shrink-0 gap-0.5", className)}>
+    <span className={cx("inline-flex shrink-0 gap-0.5 touch:hidden", className)}>
       {children.split(" ").map((key) => (
         <kbd
           key={key}

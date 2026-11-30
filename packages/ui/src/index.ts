@@ -5,6 +5,7 @@ export { ColorPicker } from "./components/color-picker.js";
 export { CommandPalette } from "./components/command-palette.js";
 export { Dialog } from "./components/dialog.js";
 export { DiscoveredFeedOption } from "./components/discovered-feed-option.js";
+export { Drawer } from "./components/drawer.js";
 export { EmptyState } from "./components/empty-state.js";
 export { FeedEntryRow } from "./components/feed-entry-row.js";
 export { FeedFailingBanner } from "./components/feed-failing-banner.js";

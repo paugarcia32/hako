@@ -24,6 +24,7 @@ import { NewTagDialog } from "../tags/new-tag-dialog.js";
 
 type Props = {
   session: SignedInSession;
+  placement: "column" | "drawer";
   hidden: boolean;
   onHide(): void;
   onSearch(): void;
@@ -56,7 +57,15 @@ function EditableRow({ label, onRename, onDelete, children }: RowProps) {
   );
 }
 
-export function Sidebar({ session, hidden, onHide, onSearch, onAddItem, onNewProject }: Props) {
+export function Sidebar({
+  session,
+  placement,
+  hidden,
+  onHide,
+  onSearch,
+  onAddItem,
+  onNewProject,
+}: Props) {
   const tags = useQuery(tagsQuery);
   const health = useQuery(healthQuery);
   const navigate = useNavigate();
@@ -92,18 +101,26 @@ export function Sidebar({ session, hidden, onHide, onSearch, onAddItem, onNewPro
 
   return (
     <aside
-      className={`${hidden ? "hidden" : "flex"} shrink-0 flex-col gap-4 bg-app p-3 md:sticky md:top-0 md:h-screen md:w-sidebar-width md:overflow-y-auto`}
+      className={
+        placement === "drawer"
+          ? "flex min-h-full flex-col gap-4 bg-app p-3"
+          : `${hidden ? "hidden" : "flex"} sticky top-0 h-screen w-sidebar-width shrink-0 flex-col gap-4 overflow-y-auto bg-app p-3`
+      }
     >
       <div className="flex items-center gap-1 pl-2">
         <Link to="/" className="flex-1 text-base-medium text-primary no-underline">
           Hako
         </Link>
-        <IconButton
-          icon="sidebar"
-          label="Hide sidebar"
-          kbd={formatKeys("mod+b")}
-          onClick={onHide}
-        />
+        {placement === "drawer" ? (
+          <IconButton icon="x" label="Close menu" onClick={onHide} />
+        ) : (
+          <IconButton
+            icon="sidebar"
+            label="Hide sidebar"
+            kbd={formatKeys("mod+b")}
+            onClick={onHide}
+          />
+        )}
         <IconButton icon="plus" label="Add item" kbd="A" onClick={onAddItem} />
       </div>
 

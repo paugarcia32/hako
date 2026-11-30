@@ -232,7 +232,7 @@ export function SearchResults({ filter, byText, sort, onSortChange }: Props) {
         </div>
       )}
       {passages.length > 0 && (
-        <p className="mt-2 flex items-center gap-2 text-tertiary text-xs">
+        <p className="mt-2 flex items-center gap-2 text-tertiary text-xs touch:hidden">
           <Kbd>j</Kbd>
           <Kbd>k</Kbd>
           move between passages

@@ -85,6 +85,7 @@ const designSystemNames = [
   "drag",
   "edit",
   "sidebar",
+  "menu",
   "file",
   "image",
   "text",

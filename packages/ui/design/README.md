@@ -46,7 +46,7 @@ An item has four independent properties and an origin. Each one has its own look
 ## Spacing and layout
 
 - Use the 4px steps only: `space-1` 4, `space-2` 8, `space-3` 12, `space-4` 16, `space-6` 24, `space-8` 32, `space-12` 48.
-- The shell is a sidebar of `sidebar-width` (240) on `bg-app` plus a main area on `bg-surface`. The page header holds a `text-xl` title, the view switcher, search, sort and filters. Item detail opens as a `SidePanel` of `panel-width` (480) so the list stays visible.
+- The shell is a sidebar of `sidebar-width` (240) on `bg-app` plus a main area on `bg-surface`. Below `md` the sidebar opens as a `Drawer` from a top bar of `top-bar-height` (48) with the menu, Search and Add item. The page header holds a `text-xl` title, the view switcher, search, sort and filters. Item detail opens as a `SidePanel` of `panel-width` (480) so the list stays visible.
 - Keep it dense but breathable. List rows are `row-height` (36). Click targets are never smaller than 24px. Board cards sit in a grid or masonry with `space-4` gaps.
 - Settings use a second column of grouped sub-navigation, `Tabs` inside a page, and `SettingsRow` (label and description on the left, control on the right).
 

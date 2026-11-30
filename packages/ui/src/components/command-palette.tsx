@@ -64,7 +64,7 @@ export function CommandPalette({
           </Command.Group>
         ))}
       </Command.List>
-      <div className="flex gap-4 border-t bg-app px-4 py-2 text-tertiary text-xs">
+      <div className="flex gap-4 border-t bg-app px-4 py-2 text-tertiary text-xs touch:hidden">
         <span className="inline-flex items-center gap-1.5">
           <Kbd>↑ ↓</Kbd> Move
         </span>

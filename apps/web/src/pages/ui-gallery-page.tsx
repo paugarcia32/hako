@@ -6,6 +6,7 @@ import {
   CommandPalette,
   Dialog,
   DiscoveredFeedOption,
+  Drawer,
   EmptyState,
   FeedEntryRow,
   FeedFailingBanner,
@@ -212,6 +213,7 @@ function Interactive() {
   const [tab, setTab] = useState("keys");
   const [level, setLevel] = useState("read");
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
 
   return (
@@ -330,6 +332,7 @@ function Interactive() {
             <Button>Tooltip</Button>
           </Tooltip>
           <Button onClick={() => setDialogOpen(true)}>Dialog</Button>
+          <Button onClick={() => setDrawerOpen(true)}>Drawer</Button>
           <Button onClick={() => setPaletteOpen(true)} kbd="⌘ K">
             Palette
           </Button>
@@ -409,6 +412,13 @@ function Interactive() {
         >
           <Input label="URL" mono placeholder="https://" />
         </Dialog>
+        <Drawer open={drawerOpen} onOpenChange={setDrawerOpen} title="Menu">
+          <div className="flex flex-col gap-0.5 p-3">
+            <SidebarItem icon="inbox" label="Inbox" count="12" active />
+            <SidebarItem icon="layers" label="All" count="240" />
+            <SidebarItem icon="archive" label="Archive" />
+          </div>
+        </Drawer>
         <CommandPalette
           open={paletteOpen}
           onOpenChange={setPaletteOpen}

@@ -15,6 +15,8 @@ Design tokens, fonts, icons and the base components shared by the web app and th
 
 The stylesheet brings Inter (variable) and JetBrains Mono 400 from `@fontsource`, bundled by Vite: no request leaves the server. Themes follow `data-theme="light" | "dark"` on `<html>`, or `prefers-color-scheme` when it's absent. Tailwind's `dark:` variant follows the same rule.
 
+The `touch:` variant applies on touch screens (`pointer: coarse`): use it for what hover can't reach there, like hiding keyboard hints.
+
 ## Class names
 
 | Tokens | Classes |
@@ -26,7 +28,7 @@ The stylesheet brings Inter (variable) and JetBrains Mono 400 from `@fontsource`
 | type styles `text-xl`, `text-base(-medium)`, `text-sm(-medium)`, `text-xs(-medium)` | same names; each sets size, line height, weight and `-0.15px` tracking |
 | reading styles `reader-h1`, `reader-h2`, `reader-body`, `mono-xs` | `text-reader-h1`, `text-reader-h2`, `text-reader-body`, `font-mono text-mono-xs`; the `.reader` class styles extracted content (16px / 1.65, 68ch, headings 20/18, links, code, quotes) |
 | `space-1` … `space-12` | Tailwind's spacing scale is 4px, so `p-1` = `space-1`, `gap-3` = `space-3`, `p-12` = `space-12` |
-| `row-height`, `control-md`, `control-sm`, `sidebar-width`, `panel-width`, `reader-measure`, `icon-nav`, `icon-button`, `icon-card` | `h-row-height`, `h-control-md`, `w-sidebar-width`, `w-panel-width`, `max-w-reader-measure`, `size-icon-nav`… |
+| `row-height`, `control-md`, `control-sm`, `sidebar-width`, `top-bar-height`, `panel-width`, `reader-measure`, `icon-nav`, `icon-button`, `icon-card` | `h-row-height`, `h-control-md`, `w-sidebar-width`, `w-panel-width`, `max-w-reader-measure`, `size-icon-nav`… |
 | `radius-sm`, `radius-md`, `radius-lg`, `radius-full` | `rounded-sm`, `rounded-md`, `rounded-lg`, `rounded-full` |
 | `shadow-float`, `shadow-dialog` | `shadow-float`, `shadow-dialog` |
 | `duration-fast`, `duration-base`, `ease-out` | `duration-fast`, `duration-base`, `ease-out` |
@@ -42,7 +44,7 @@ Every token is also a CSS variable (`var(--bg-surface)`, `var(--space-4)`…).
 | Inputs | `Input`, `SearchInput`, `Textarea`, `Select`, `Checkbox`, `Switch` |
 | Navigation | `SidebarItem`, `SidebarSection`, `SegmentedControl`, `Tabs` / `TabsPanel` |
 | Item parts | `TagChip`, `ProjectBadge`, `StatusPill`, `TypeIcon`, `FetchIndicator`, `OriginMarker` |
-| Overlays | `Menu`, `Dialog`, `Popover`, `SidePanel`, `Tooltip`, `Toast` / `ToastProvider` / `useToast`, `CommandPalette` |
+| Overlays | `Menu`, `Dialog`, `Drawer`, `Popover`, `SidePanel`, `Tooltip`, `Toast` / `ToastProvider` / `useToast`, `CommandPalette` |
 | Feedback | `EmptyState`, `Skeleton` |
 | Settings | `SettingsRow`, `SettingsSection` |
 

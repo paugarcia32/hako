@@ -52,6 +52,7 @@ import {
   LinkSquare02Icon,
   Loading03Icon,
   Location01Icon,
+  Menu01Icon,
   Money01Icon,
   Moon02Icon,
   MoreHorizontalIcon,
@@ -178,4 +179,5 @@ export const iconGlyphs: Record<IconName, IconSvgElement> = {
   drag: DragDropVerticalIcon,
   edit: Edit02Icon,
   sidebar: SidebarLeftIcon,
+  menu: Menu01Icon,
 };

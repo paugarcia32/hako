@@ -138,6 +138,7 @@
   --control-md: 32px;
   --control-sm: 26px;
   --sidebar-width: 240px;
+  --top-bar-height: 48px;
   --panel-width: 480px;
   --reader-measure: 68ch;
   --icon-nav: 14px;
@@ -242,6 +243,7 @@
   --spacing-control-md: var(--control-md);
   --spacing-control-sm: var(--control-sm);
   --spacing-sidebar-width: var(--sidebar-width);
+  --spacing-top-bar-height: var(--top-bar-height);
   --spacing-panel-width: var(--panel-width);
   --spacing-reader-measure: var(--reader-measure);
   --spacing-icon-nav: var(--icon-nav);

@@ -1,7 +1,7 @@
 import type { ProjectSummary } from "@hako/schemas";
-import { IconButton, useToast } from "@hako/ui";
+import { Drawer, IconButton, useToast } from "@hako/ui";
 import { useMatches, useNavigate } from "@tanstack/react-router";
-import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
+import { type MouseEvent, type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import {
   ImportIntakeContext,
   OverlayContext,
@@ -13,6 +13,7 @@ import {
 import { errorMessage } from "../../lib/error-message.js";
 import { formatKeys } from "../../lib/format-keys.js";
 import { readSidebarHidden, storeSidebarHidden } from "../../lib/sidebar-preference.js";
+import { useMediaQuery } from "../../lib/use-media-query.js";
 import type { ExportDialogState } from "../../models/export-dialog-state.js";
 import type { FeedDialogState } from "../../models/feed-dialog-state.js";
 import type { ProjectDialogState } from "../../models/project-dialog-state.js";
@@ -28,6 +29,7 @@ import { ProjectDialog } from "../projects/project-dialog.js";
 import { SmartViewDialog } from "../search/smart-view-dialog.js";
 import { AppCommandPalette } from "./app-command-palette.js";
 import { AppCommands } from "./app-commands.js";
+import { MobileTopBar } from "./mobile-top-bar.js";
 import { ShortcutsDialog } from "./shortcuts-dialog.js";
 import { Sidebar } from "./sidebar.js";
 import { useFileIntake } from "./use-file-intake.js";
@@ -57,6 +59,12 @@ export function AppShell({ session, children }: Props) {
   const [panelSlot, setPanelSlot] = useState<HTMLElement>();
   const [sidebarHidden, setSidebarHidden] = useState(readSidebarHidden);
   const toggleSidebar = useCallback(() => setSidebarHidden((hidden) => !hidden), []);
+  const wide = useMediaQuery("(min-width: 48rem)");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const closeMenu = () => setMenuOpen(false);
+  const closeMenuOnLink = (event: MouseEvent<HTMLElement>) => {
+    if (event.target instanceof Element && event.target.closest("a")) closeMenu();
+  };
 
   useEffect(() => storeSidebarHidden(sidebarHidden), [sidebarHidden]);
   useShortcut("mod+b", "Toggle sidebar", toggleSidebar);
@@ -98,6 +106,27 @@ export function AppShell({ session, children }: Props) {
     [],
   );
   const handleNewProject = () => setProjectDialog({ mode: "create" });
+  // Kept mounted while the menu is closed: it refreshes lists when fetches finish and registers commands.
+  const menuSidebar = (
+    <Sidebar
+      session={session}
+      placement="drawer"
+      hidden={false}
+      onHide={closeMenu}
+      onSearch={() => {
+        closeMenu();
+        setPaletteOpen(true);
+      }}
+      onAddItem={() => {
+        closeMenu();
+        overlays.openAddItem();
+      }}
+      onNewProject={() => {
+        closeMenu();
+        handleNewProject();
+      }}
+    />
+  );
   const handleFile = useCallback((file: File) => {
     setAddingFile(file);
     setAdding(true);
@@ -128,23 +157,42 @@ export function AppShell({ session, children }: Props) {
         <OverlayContext.Provider value={overlays}>
           <ImportIntakeContext.Provider value={importIntake}>
             <div className="flex min-h-screen flex-col bg-app text-primary md:flex-row">
-              <Sidebar
-                session={session}
-                hidden={sidebarHidden}
-                onHide={toggleSidebar}
-                onSearch={() => setPaletteOpen(true)}
-                onAddItem={overlays.openAddItem}
-                onNewProject={handleNewProject}
-              />
-              {sidebarHidden && (
-                <div className="fixed top-3 left-3 z-10">
-                  <IconButton
-                    icon="sidebar"
-                    label="Show sidebar"
-                    kbd={formatKeys("mod+b")}
-                    onClick={toggleSidebar}
+              {wide ? (
+                <>
+                  <Sidebar
+                    session={session}
+                    placement="column"
+                    hidden={sidebarHidden}
+                    onHide={toggleSidebar}
+                    onSearch={() => setPaletteOpen(true)}
+                    onAddItem={overlays.openAddItem}
+                    onNewProject={handleNewProject}
                   />
-                </div>
+                  {sidebarHidden && (
+                    <div className="fixed top-3 left-3 z-10">
+                      <IconButton
+                        icon="sidebar"
+                        label="Show sidebar"
+                        kbd={formatKeys("mod+b")}
+                        onClick={toggleSidebar}
+                      />
+                    </div>
+                  )}
+                </>
+              ) : (
+                <>
+                  <MobileTopBar
+                    onMenu={() => setMenuOpen(true)}
+                    onSearch={() => setPaletteOpen(true)}
+                    onAddItem={overlays.openAddItem}
+                  />
+                  <Drawer open={menuOpen} onOpenChange={setMenuOpen} title="Menu">
+                    <div className="contents" onClickCapture={closeMenuOnLink}>
+                      {menuOpen && menuSidebar}
+                    </div>
+                  </Drawer>
+                  {!menuOpen && <div hidden>{menuSidebar}</div>}
+                </>
               )}
               {fullBleed ? (
                 <main className="flex min-w-0 flex-1 flex-col md:flex-row">{children}</main>

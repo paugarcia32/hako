@@ -9,9 +9,18 @@
   }
 }
 
+@custom-variant touch (@media (pointer: coarse));
+
 @theme {
   --animate-fade-in: fade-in var(--duration-base) var(--ease-out);
   --animate-rise: rise var(--duration-base) var(--ease-out);
+  --animate-slide-in-left: slide-in-left var(--duration-base) var(--ease-out);
+
+  @keyframes slide-in-left {
+    from {
+      transform: translateX(-100%);
+    }
+  }
 
   @keyframes fade-in {
     from {

@@ -85,4 +85,5 @@ export type IconName =
   | "chat"
   | "drag"
   | "edit"
-  | "sidebar";
+  | "sidebar"
+  | "menu";
