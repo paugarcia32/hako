@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hako · Fetching shimmer</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400&amp;display=swap">
+<style>
+body{margin:0}
+.hk{font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:-0.15px;-webkit-font-smoothing:antialiased}
+.hk *{box-sizing:border-box}
+.hk-light{--bg-app:#FAFAFA;--bg-surface:#FFFFFF;--bg-hover:#F2F2F2;--border:#EBEBEB;--border-strong:#D9D9D9;--border-control:#8F8F8F;--text-primary:#292929;--text-secondary:#4F4F4F;--text-tertiary:#6E6E6E;--text-faint:#A8A8A8;--accent:#2F5D8A;--success:#15803D;--warning:#B45309;--danger:#B91C1C;--project-slate:#64748B;--project-teal:#0E9384;--project-rose:#E11D48;--project-moss:#4D7C0F;--shadow-float:0 4px 16px rgba(0,0,0,0.08),0 1px 2px rgba(0,0,0,0.04)}
+.hk-dark{--bg-app:#1C1C1C;--bg-surface:#232323;--bg-hover:#2A2A2A;--border:#2E2E2E;--border-strong:#3D3D3D;--border-control:#6E6E6E;--text-primary:#E8E8E8;--text-secondary:#B4B4B4;--text-tertiary:#919191;--text-faint:#5C5C5C;--accent:#8DB4DB;--success:#4ADE80;--warning:#FBBF24;--danger:#F87171;--project-slate:#94A3B8;--project-teal:#2DD4BF;--project-rose:#FB7185;--project-moss:#84CC16;--shadow-float:0 4px 16px rgba(0,0,0,0.40),0 1px 2px rgba(0,0,0,0.30)}
+.hk a{color:var(--accent)}
+.hk :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hk-label{font-size:12px;line-height:16px;font-weight:500;color:var(--text-tertiary)}
+.hk-meta{font-size:12px;line-height:16px;color:var(--text-tertiary);white-space:nowrap}
+.hk-mono{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;letter-spacing:0;font-size:12px;line-height:18px}
+.hk-btn{height:32px;padding:0 12px;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--border-strong);background:var(--bg-surface);color:var(--text-secondary);border-radius:8px;font:inherit;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap}
+.hk-btn:hover{background:var(--bg-hover);color:var(--text-primary)}
+.hk-btn-sm{height:26px;padding:0 8px;gap:4px;border-radius:6px;font-size:12px}
+.hk .hk-nav{display:flex;align-items:center;gap:8px;width:100%;height:32px;padding:0 8px;border:0;background:transparent;border-radius:8px;color:var(--text-secondary);text-decoration:none;font:inherit;font-size:13px;line-height:20px;text-align:left}
+.hk .hk-nav:hover{background:var(--bg-hover);color:var(--text-primary)}
+.hk .hk-nav.is-active{background:var(--bg-hover);color:var(--text-primary);font-weight:500}
+.hk-nav-label{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hk-count{font-size:12px;line-height:16px;color:var(--text-tertiary)}
+.hk-dot{width:8px;height:8px;border-radius:9999px;flex:0 0 auto}
+.hk-chip{display:inline-flex;align-items:center;height:20px;padding:0 8px;border:1px solid var(--border-strong);border-radius:6px;font-size:12px;line-height:16px;color:var(--text-secondary);white-space:nowrap}
+
+.hk-row{position:relative;display:flex;align-items:center;gap:12px;height:36px;padding:0 12px;border-radius:8px;overflow:hidden;transition:height 180ms cubic-bezier(0.16,1,0.3,1),opacity 180ms cubic-bezier(0.16,1,0.3,1)}
+.hk-row:hover{background:var(--bg-hover)}
+.hk-row.is-entering{height:0;opacity:0}
+.hk .hk-title{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;line-height:20px;font-weight:500;color:var(--text-primary);text-decoration:none}
+.hk .hk-url{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text-tertiary);text-decoration:none}
+.hk-fade{animation:hk-fade 180ms cubic-bezier(0.16,1,0.3,1)}
+@keyframes hk-fade{from{opacity:0}to{opacity:1}}
+.hk-spin{animation:hk-spin 1s linear infinite;transform-origin:50% 50%}
+@keyframes hk-spin{to{transform:rotate(360deg)}}
+
+/* the shimmer: a soft band of text-primary sweeping across text-tertiary text */
+.hk .hk-shimmer{background-image:linear-gradient(90deg,var(--text-tertiary) 0%,var(--text-tertiary) 35%,var(--text-primary) 50%,var(--text-tertiary) 65%,var(--text-tertiary) 100%);background-size:300% 100%;background-repeat:no-repeat;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation-name:hk-sweep;animation-timing-function:linear;animation-iteration-count:infinite}
+@keyframes hk-sweep{0%{background-position:100% 0}70%{background-position:0% 0}100%{background-position:0% 0}}
+.hk-tip{position:absolute;right:28px;top:50%;transform:translateY(-50%);padding:4px 8px;border-radius:6px;background:var(--text-primary);color:var(--bg-surface);font-size:12px;line-height:16px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity 120ms cubic-bezier(0.16,1,0.3,1)}
+.hk-row:hover .hk-tip{opacity:1}
+@media (prefers-reduced-motion:reduce){
+.hk .hk-shimmer{animation:none;background:none;color:var(--text-tertiary);-webkit-text-fill-color:currentColor}
+.hk-row{transition-duration:0ms!important}
+.hk-fade{animation:none}
+.hk-spin{animation-duration:3s}
+}
+</style>
+</helmet>
+<div class="hk {{themeClass}}" style="position: relative; display: flex; flex-wrap: wrap; min-height: 100vh; background: var(--bg-app); color: var(--text-primary);">
+
+<nav aria-label="Main" style="flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 16px; padding: 16px 12px;">
+<div style="display: flex; align-items: center; height: 32px; padding: 0 8px;"><span style="font-size: 14px; line-height: 20px; font-weight: 600;">Hako</span></div>
+<div style="display: flex; flex-direction: column; gap: 2px;">
+<a href="#" class="hk-nav is-active" aria-current="page"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.inbox}}"></path></svg><span class="hk-nav-label">Inbox</span><span class="hk-count">{{inboxCount}}</span></a>
+<a href="#" class="hk-nav"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.all}}"></path></svg><span class="hk-nav-label">All</span><span class="hk-count">1,284</span></a>
+<a href="#" class="hk-nav"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.archive}}"></path></svg><span class="hk-nav-label">Archive</span><span class="hk-count">1,017</span></a>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px;">
+<div style="display: flex; align-items: center; height: 24px; padding: 0 8px;"><span class="hk-label">Projects</span></div>
+<sc-for list="{{projects}}" as="p" hint-placeholder-count="4">
+<a href="#" class="hk-nav"><span style="width: 14px; height: 14px; display: inline-flex; align-items: center; justify-content: center;"><span class="hk-dot" style="background: {{p.color}};"></span></span><span class="hk-nav-label">{{p.label}}</span><span class="hk-count">{{p.count}}</span></a>
+</sc-for>
+</div>
+<div style="flex: 1 1 auto;"></div>
+<div style="padding-top: 8px; border-top: 1px solid var(--border);">
+<button class="hk-nav" aria-live="polite">
+<sc-if value="{{busy}}" hint-placeholder-val="{{true}}">
+<svg class="hk-spin" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--warning)" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"></path></svg>
+<span class="hk-nav-label"><span class="{{shimmerClass}}" style="animation-duration: {{speed}}ms;">{{busyText}}</span></span>
+</sc-if>
+<sc-if value="{{idle}}" hint-placeholder-val="{{false}}">
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg>
+<span class="hk-nav-label" style="color: var(--text-tertiary);">All fetched</span>
+</sc-if>
+</button>
+</div>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; background: var(--bg-surface); border-left: 1px solid var(--border);">
+<header style="padding: 48px 32px 0; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px;">
+<div style="display: flex; flex-direction: column; gap: 4px;">
+<div style="display: flex; align-items: baseline; gap: 12px;">
+<h1 style="margin: 0; font-size: 24px; line-height: 32px; font-weight: 600; letter-spacing: -0.15px;">Inbox</h1>
+<span style="font-size: 14px; line-height: 20px; color: var(--text-tertiary);">{{inboxCount}} items</span>
+</div>
+<span class="hk-meta">The first row stays pending so the shimmer is always visible. Paste links to watch them resolve; one of them fails.</span>
+</div>
+<button class="hk-btn" onClick="{{paste}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6v3H9z M7 5H5v16h14V5h-2"></path></svg>Paste 3 links<span class="hk-meta" style="font-family: 'JetBrains Mono', monospace;">⌘V</span></button>
+</header>
+
+<section aria-label="Items" style="padding: 8px 20px 96px;">
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="2">
+<h2 class="hk-label" style="margin: 0; padding: 16px 12px 8px;">{{g.label}}</h2>
+<sc-for list="{{g.rows}}" as="r" hint-placeholder-count="4">
+<div class="{{r.cls}}">
+<span style="display: inline-flex; flex: 0 0 auto; color: var(--text-tertiary);"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{r.icon}}"></path></svg></span>
+<div style="flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px;">
+<sc-if value="{{r.showUrl}}" hint-placeholder-val="{{false}}"><a href="#" class="hk-url hk-mono"><span class="{{r.urlClass}}" style="animation-duration: {{speed}}ms; animation-delay: {{r.delay}}ms;">{{r.url}}</span></a></sc-if>
+<sc-if value="{{r.showTitle}}" hint-placeholder-val="{{true}}"><a href="#" class="{{r.titleClass}}">{{r.title}}</a></sc-if>
+<span class="hk-meta"><span class="{{r.metaClass}}" style="animation-duration: {{speed}}ms; animation-delay: {{r.delay}}ms;">{{r.meta}}</span></span>
+</div>
+<div style="flex: 0 0 120px; min-width: 0; display: flex; align-items: center; gap: 8px;">
+<sc-if value="{{r.project}}" hint-placeholder-val="{{false}}"><span class="hk-dot" style="background: {{r.color}};"></span><span style="font-size: 12px; line-height: 16px; color: var(--text-secondary); white-space: nowrap;">{{r.project}}</span></sc-if>
+</div>
+<div style="flex: 0 0 180px; min-width: 0; display: flex; align-items: center; gap: 4px; overflow: hidden;">
+<sc-for list="{{r.tags}}" as="t" hint-placeholder-count="2"><span class="hk-chip hk-fade">{{t}}</span></sc-for>
+</div>
+<sc-if value="{{r.failed}}" hint-placeholder-val="{{false}}"><button class="hk-btn hk-btn-sm" onClick="{{r.retry}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66 M20 4v4h-4"></path></svg>Retry</button></sc-if>
+<span class="hk-meta" style="flex: 0 0 64px; text-align: right;">{{r.date}}</span>
+<span style="flex: 0 0 16px; height: 16px; display: inline-flex; align-items: center; justify-content: center;">
+<sc-if value="{{r.spin}}" hint-placeholder-val="{{false}}"><svg class="hk-spin" role="img" aria-label="Fetching" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--warning)" stroke-width="1.8" stroke-linecap="round"><path d="M12 3a9 9 0 1 0 9 9"></path></svg></sc-if>
+<sc-if value="{{r.failed}}" hint-placeholder-val="{{false}}"><span style="display: inline-flex; color: var(--danger);"><svg role="img" aria-label="Fetch failed: {{r.error}}" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z M12 8v5 M12 16h.01"></path></svg></span><span class="hk-tip" role="tooltip">Fetch failed · {{r.error}}</span></sc-if>
+</span>
+</div>
+</sc-for>
+</sc-for>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"pending":{"editor":"enum","options":["shimmer","spinner","both"],"default":"shimmer","section":"Motion"},"speed":{"editor":"range","min":1000,"max":3000,"step":100,"unit":"ms","default":1800,"section":"Motion"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  state = { added: [], seq: 0 };
+  timers = [];
+
+  base() {
+    return [
+      { id: 'p0', g: 'Today', type: 'link', url: 'https://brandur.org/postgres-queues', phase: 'pending', resolve: { title: 'Postgres job queues and the SKIP LOCKED trick', meta: 'brandur.org', tags: ['postgres'] } },
+      { id: 'b1', g: 'Today', type: 'article', title: 'Local-first software: you own your data, in spite of the cloud', meta: 'inkandswitch.com', project: 'hako', tags: ['local-first', 'sync'], date: '24m ago' },
+      { id: 'b2', g: 'Today', type: 'video', title: 'Full-text search in Rust with Tantivy', meta: 'youtube.com · 38:12', project: 'hako', tags: ['rust', 'search'], date: '2h ago' },
+      { id: 'b3', g: 'Today', type: 'pdf', title: 'Hybrid retrieval: combining BM25 and dense embeddings', meta: 'arxiv.org · 14 pages', tags: ['search'], date: '3h ago' },
+      { id: 'b4', g: 'Yesterday', type: 'rss', title: 'Notes on running SQLite in production', meta: 'fieldnotes.dev', tags: ['databases', 'sqlite'], date: 'Yesterday' },
+      { id: 'b5', g: 'Yesterday', type: 'article', title: 'The Grug Brained Developer', meta: 'grugbrain.dev', tags: ['programming'], date: 'Yesterday' },
+      { id: 'b6', g: 'Yesterday', type: 'video', title: 'Home lab tour: Proxmox, ZFS and too many cables', meta: 'youtube.com · 24:05', project: 'home-lab', tags: ['self-hosting'], date: 'Yesterday' }
+    ];
+  }
+
+  later(fn, ms) { var t = setTimeout(fn, ms); this.timers.push(t); return t; }
+
+  componentWillUnmount() { this.timers.forEach(function (t) { clearTimeout(t); }); }
+
+  patch(id, ch) {
+    this.setState(function (s) { return { added: s.added.map(function (a) { return a.id === id ? Object.assign({}, a, ch) : a; }) }; });
+  }
+
+  paste() {
+    var self = this;
+    var n = this.state.seq;
+    var links = [
+      { url: 'https://jvns.ca/blog/2026/11/30/reading-dns-packets', title: 'Notes on reading DNS packets by hand', meta: 'jvns.ca', tags: ['networking', 'dns'], ms: 1800 },
+      { url: 'https://example-corp.internal/wiki/onboarding', error: '403 Forbidden', ms: 2600 },
+      { url: 'https://youtube.com/watch?v=k3Xq9-sqlite-wal', title: 'SQLite WAL mode, explained with diagrams', meta: 'youtube.com · 16:40', type: 'video', tags: ['sqlite'], ms: 3400 }
+    ];
+    var add = links.map(function (l, i) {
+      return { id: 'n' + (n + i), type: l.type || 'link', url: l.url, phase: 'pending', entering: true, delay: i * 240, resolve: l };
+    });
+    this.setState(function (s) { return { added: add.slice().reverse().concat(s.added), seq: s.seq + add.length }; });
+    this.later(function () { add.forEach(function (a) { self.patch(a.id, { entering: false }); }); }, 30);
+    add.forEach(function (a) {
+      self.later(function () { self.patch(a.id, { phase: a.resolve.error ? 'failed' : 'ok' }); }, a.resolve.ms);
+    });
+  }
+
+  retry(id) {
+    var self = this;
+    this.patch(id, { phase: 'pending' });
+    this.later(function () { self.patch(id, { phase: 'failed' }); }, 2200);
+  }
+
+  renderVals() {
+    var self = this;
+    var theme = this.props.theme ?? 'light';
+    var mode = this.props.pending ?? 'shimmer';
+    var speed = this.props.speed ?? 1800;
+    var useShimmer = mode !== 'spinner';
+    var useSpinner = mode !== 'shimmer';
+    var I = {
+      inbox: 'M3 13h5l1.5 3h5l1.5-3h5 M3 13l2.5-8h13L21 13v6H3z',
+      all: 'M12 3l9 5-9 5-9-5z M3 12.5l9 5 9-5 M3 16.5l9 5 9-5',
+      archive: 'M3 4h18v4H3z M5 8v12h14V8 M10 12h4',
+      article: 'M6 3h9l4 4v14H6z M14 3v5h5 M9 12h7 M9 16h7',
+      link: 'M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1 M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1',
+      video: 'M3 6h18v12H3z M10 9.5v5l4.5-2.5z',
+      pdf: 'M6 3h9l4 4v14H6z M14 3v5h5 M9 18v-5h2a1.5 1.5 0 0 1 0 3H9',
+      rss: 'M5 19h.01 M5 12a7 7 0 0 1 7 7 M5 5a14 14 0 0 1 14 14'
+    };
+    var P = { hako: 'var(--project-teal)', infra: 'var(--project-slate)', 'reading-group': 'var(--project-rose)', 'home-lab': 'var(--project-moss)' };
+    var sh = useShimmer ? 'hk-shimmer' : '';
+    var pendRow = function (a, phase) {
+      var pending = phase === 'pending', failed = phase === 'failed', ok = phase === 'ok';
+      var r = a.resolve || {};
+      return {
+        cls: 'hk-row' + (a.entering ? ' is-entering' : ''),
+        icon: ok && r.type ? I[r.type] : I.link,
+        showUrl: !ok, url: a.url, urlClass: pending ? sh : '', delay: a.delay || 0,
+        showTitle: ok, title: ok ? r.title : '', titleClass: 'hk-title hk-fade',
+        meta: pending ? 'Fetching…' : failed ? (r.error || 'Failed') : r.meta, metaClass: pending ? sh : (ok ? 'hk-fade' : ''),
+        project: '', color: '', tags: ok ? (r.tags || []) : [],
+        date: ok || failed ? 'Just now' : '',
+        spin: pending && useSpinner, failed: failed, error: r.error || '',
+        retry: function () { self.retry(a.id); }
+      };
+    };
+    var pendingCount = 0;
+    var top = this.state.added.map(function (a) { if (a.phase === 'pending') pendingCount++; return pendRow(a, a.phase); });
+    var groups = [{ label: 'Today', rows: top }];
+    var basePhase = 'pending';
+    this.base().forEach(function (b) {
+      var g = groups.find(function (x) { return x.label === b.g; });
+      if (!g) { g = { label: b.g, rows: [] }; groups.push(g); }
+      if (b.phase) {
+        if (basePhase === 'pending') pendingCount++;
+        g.rows.push(pendRow(b, basePhase));
+      } else {
+        g.rows.push({
+          cls: 'hk-row', icon: I[b.type], showUrl: false, url: '', urlClass: '', delay: 0,
+          showTitle: true, title: b.title, titleClass: 'hk-title', meta: b.meta, metaClass: '',
+          project: b.project || '', color: P[b.project] || '', tags: b.tags, date: b.date,
+          spin: false, failed: false, error: '', retry: null
+        });
+      }
+    });
+    return {
+      themeClass: theme === 'dark' ? 'hk-dark' : 'hk-light',
+      icons: I,
+      speed: speed,
+      paste: function () { self.paste(); },
+      inboxCount: String(10 + this.state.added.length),
+      projects: [
+        { label: 'hako', count: '23', color: P.hako },
+        { label: 'infra', count: '41', color: P.infra },
+        { label: 'reading-group', count: '9', color: P['reading-group'] },
+        { label: 'home-lab', count: '12', color: P['home-lab'] }
+      ],
+      groups: groups,
+      busy: pendingCount > 0, idle: pendingCount === 0,
+      busyText: 'Fetching ' + pendingCount + (pendingCount === 1 ? ' item…' : ' items…'),
+      shimmerClass: sh
+    };
+  }
+}
+</script>
+</body>
+</html>

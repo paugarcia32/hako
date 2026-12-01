@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hako · Inbox motion (hover, select, archive)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400&amp;display=swap">
+<style>
+body{margin:0}
+.hk{font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:-0.15px;-webkit-font-smoothing:antialiased;font-feature-settings:"tnum" 1}
+.hk *{box-sizing:border-box}
+.hk-light{--bg-app:#FAFAFA;--bg-surface:#FFFFFF;--bg-hover:#F2F2F2;--bg-raised:#FFFFFF;--accent-soft:#EDF2F7;--border:#EBEBEB;--border-strong:#D9D9D9;--border-control:#8F8F8F;--text-primary:#292929;--text-secondary:#4F4F4F;--text-tertiary:#6E6E6E;--text-faint:#A8A8A8;--accent:#2F5D8A;--accent-hover:#244A6F;--on-accent:#FFFFFF;--success:#15803D;--agent:#6E56CF;--project-slate:#64748B;--project-teal:#0E9384;--project-rose:#E11D48;--project-moss:#4D7C0F;--shadow-float:0 4px 16px rgba(0,0,0,0.08),0 1px 2px rgba(0,0,0,0.04)}
+.hk-dark{--bg-app:#1C1C1C;--bg-surface:#232323;--bg-hover:#2A2A2A;--bg-raised:#363636;--accent-soft:#1E2833;--border:#2E2E2E;--border-strong:#3D3D3D;--border-control:#6E6E6E;--text-primary:#E8E8E8;--text-secondary:#B4B4B4;--text-tertiary:#919191;--text-faint:#5C5C5C;--accent:#8DB4DB;--accent-hover:#A9C7E5;--on-accent:#0F1115;--success:#4ADE80;--agent:#A99BF0;--project-slate:#94A3B8;--project-teal:#2DD4BF;--project-rose:#FB7185;--project-moss:#84CC16;--shadow-float:0 4px 16px rgba(0,0,0,0.40),0 1px 2px rgba(0,0,0,0.30)}
+.hk a{color:var(--accent)}
+.hk :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hk-label{font-size:12px;line-height:16px;font-weight:500;color:var(--text-tertiary)}
+.hk-meta{font-size:12px;line-height:16px;color:var(--text-tertiary);white-space:nowrap}
+.hk-kbd{display:inline-flex;align-items:center;height:18px;padding:0 4px;border:1px solid var(--border-strong);border-radius:6px;background:var(--bg-surface);color:var(--text-tertiary);font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;font-size:12px;line-height:18px;letter-spacing:0}
+.hk-btn{height:32px;padding:0 12px;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--border-strong);background:var(--bg-surface);color:var(--text-secondary);border-radius:8px;font:inherit;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap}
+.hk-btn:hover{background:var(--bg-hover);color:var(--text-primary)}
+.hk-btn-sm{height:26px;padding:0 8px;gap:4px;border-radius:6px;font-size:12px}
+.hk-ghost{border-color:transparent;background:transparent}
+.hk-iconbtn{width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;border:0;padding:0;background:transparent;color:var(--text-secondary);border-radius:6px;cursor:pointer}
+.hk-iconbtn:hover{background:var(--bg-surface);color:var(--text-primary)}
+.hk-dot{width:8px;height:8px;border-radius:9999px;flex:0 0 auto}
+.hk-chip{display:inline-flex;align-items:center;height:20px;padding:0 8px;border:1px solid var(--border-strong);border-radius:6px;font-size:12px;line-height:16px;color:var(--text-secondary);white-space:nowrap}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+/* sliding highlight */
+.hk-pill{position:absolute;left:0;right:0;top:0;border-radius:8px;background:var(--bg-hover);pointer-events:none;transition:transform 180ms cubic-bezier(0.16,1,0.3,1),opacity 120ms cubic-bezier(0.16,1,0.3,1),box-shadow 120ms cubic-bezier(0.16,1,0.3,1)}
+.hk-pill.is-off{opacity:0}
+.hk-pill.is-kbd{box-shadow:inset 0 0 0 1px var(--border-strong)}
+.hk .hk-nav{position:relative;display:flex;align-items:center;gap:8px;width:100%;height:32px;padding:0 8px;border-radius:8px;color:var(--text-secondary);text-decoration:none;font-size:13px;line-height:20px;transition:color 120ms cubic-bezier(0.16,1,0.3,1)}
+.hk .hk-nav:hover{color:var(--text-primary)}
+.hk .hk-nav.is-active{color:var(--text-primary);font-weight:500}
+.hk-nav-label{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hk-count{font-size:12px;line-height:16px;font-weight:400;color:var(--text-tertiary)}
+
+/* rows */
+.hk-row{position:relative;display:flex;align-items:center;gap:12px;height:36px;padding:0 12px;border-radius:8px;overflow:hidden;transition:height 180ms cubic-bezier(0.16,1,0.3,1),opacity 120ms cubic-bezier(0.16,1,0.3,1),background-color 120ms cubic-bezier(0.16,1,0.3,1)}
+.hk-row.is-selected{background:var(--accent-soft)}
+.hk-row.is-gone{height:0;opacity:0}
+.hk .hk-title{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;line-height:20px;font-weight:500;color:var(--text-primary);text-decoration:none}
+.hk-cbw{position:relative;width:16px;height:16px;display:inline-flex;flex:0 0 auto}
+.hk-cb{appearance:none;-webkit-appearance:none;margin:0;width:16px;height:16px;border:1px solid var(--border-control);border-radius:6px;background:var(--bg-surface);cursor:pointer;opacity:0;transition:opacity 120ms cubic-bezier(0.16,1,0.3,1),background-color 120ms cubic-bezier(0.16,1,0.3,1),border-color 120ms cubic-bezier(0.16,1,0.3,1)}
+.hk-row:hover .hk-cb,.hk-row.is-cursor .hk-cb,.hk-cb:checked,.hk-list.has-sel .hk-cb{opacity:1}
+.hk-cb:checked{background:var(--accent);border-color:var(--accent)}
+.hk-cbmark{position:absolute;inset:0;display:none;pointer-events:none;color:var(--on-accent)}
+.hk-cb:checked + .hk-cbmark{display:block}
+.hk-ract{display:flex;align-items:center;gap:4px;opacity:0;transition:opacity 120ms cubic-bezier(0.16,1,0.3,1)}
+.hk-row:hover .hk-ract,.hk-row.is-cursor .hk-ract{opacity:1}
+
+/* odometer counters */
+.odo{display:inline-flex;vertical-align:top;height:1.25em;line-height:1.25em;overflow:hidden}
+.odo-slot{display:inline-block;width:1ch;height:1.25em;overflow:hidden;transition:width 180ms cubic-bezier(0.16,1,0.3,1)}
+.odo-slot.is-blank{width:0}
+.odo-strip{display:flex;flex-direction:column;transition:transform 180ms cubic-bezier(0.16,1,0.3,1)}
+.odo-strip span{display:block;height:1.25em;text-align:center}
+
+/* selection bar + toast */
+.hk-swap{display:grid}
+.hk-swap > *{grid-area:1/1;transition:opacity 120ms cubic-bezier(0.16,1,0.3,1),transform 180ms cubic-bezier(0.16,1,0.3,1)}
+.hk-swap .is-hidden{opacity:0;transform:translateY(4px);pointer-events:none;visibility:hidden}
+.hk-toast{position:absolute;left:50%;bottom:32px;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 16px;background:var(--bg-surface);border:1px solid var(--border);border-radius:8px;box-shadow:var(--shadow-float);font-size:13px;line-height:20px;color:var(--text-primary);transform:translate(-50%,0);transition:opacity 180ms cubic-bezier(0.16,1,0.3,1),transform 180ms cubic-bezier(0.16,1,0.3,1)}
+.hk-toast.is-hidden{opacity:0;transform:translate(-50%,8px);pointer-events:none}
+@media (prefers-reduced-motion:reduce){
+.hk-pill,.hk-row,.odo-slot,.odo-strip,.hk-swap > *,.hk-toast,.hk-cb,.hk-ract{transition-duration:0ms!important}
+}
+</style>
+</helmet>
+<div class="hk {{themeClass}}" style="position: relative; display: flex; flex-wrap: wrap; min-height: 100vh; background: var(--bg-app); color: var(--text-primary);">
+
+<nav aria-label="Main" style="flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 16px; padding: 16px 12px; background: var(--bg-app);">
+<div style="display: flex; align-items: center; height: 32px; padding: 0 8px;"><span style="font-size: 14px; line-height: 20px; font-weight: 600;">Hako</span></div>
+<div ref="{{setNav}}" onMouseLeave="{{navLeave}}" style="position: relative; display: flex; flex-direction: column; gap: 2px;">
+<span class="hk-pill" style="height: 32px; transform: translateY({{navY}}px);" aria-hidden="true"></span>
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="3">
+<a href="#" class="{{n.cls}}" onMouseEnter="{{n.hov}}" aria-current="{{n.current}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{n.icon}}"></path></svg><span class="hk-nav-label">{{n.label}}</span>
+<span class="hk-count"><span class="sr-only">{{n.countText}}</span><span class="odo" aria-hidden="true"><sc-for list="{{n.odo}}" as="d" hint-placeholder-count="2"><span class="{{d.cls}}"><span class="odo-strip" style="transform: translateY({{d.y}}em);"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>{{d.ch}}</span></span></span></sc-for></span></span>
+</a>
+</sc-for>
+<div style="height: 14px;"></div>
+<div style="display: flex; align-items: center; height: 24px; padding: 0 8px;"><span class="hk-label">Projects</span></div>
+<sc-for list="{{projects}}" as="p" hint-placeholder-count="4">
+<a href="#" class="hk-nav" onMouseEnter="{{p.hov}}"><span style="width: 14px; height: 14px; display: inline-flex; align-items: center; justify-content: center;"><span class="hk-dot" style="background: {{p.color}};"></span></span><span class="hk-nav-label">{{p.label}}</span><span class="hk-count">{{p.count}}</span></a>
+</sc-for>
+</div>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; background: var(--bg-surface); border-left: 1px solid var(--border);">
+<header style="padding: 48px 32px 0; display: flex; flex-direction: column; gap: 16px;">
+<div style="display: flex; align-items: baseline; gap: 12px;">
+<h1 style="margin: 0; font-size: 24px; line-height: 32px; font-weight: 600; letter-spacing: -0.15px;">Inbox</h1>
+<span style="font-size: 14px; line-height: 20px; color: var(--text-tertiary);"><span class="sr-only">{{inboxText}}</span><span aria-hidden="true"><span class="odo"><sc-for list="{{inboxOdo}}" as="d" hint-placeholder-count="2"><span class="{{d.cls}}"><span class="odo-strip" style="transform: translateY({{d.y}}em);"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>{{d.ch}}</span></span></span></sc-for></span> items</span></span>
+</div>
+
+<div class="hk-swap" style="min-height: 40px;">
+<div class="{{toolbarClass}}" style="display: flex; align-items: center; gap: 8px; padding: 4px 0;">
+<span class="hk-meta" style="display: inline-flex; align-items: center; gap: 4px;">Hover or use <span class="hk-kbd">j</span><span class="hk-kbd">k</span> to move, <span class="hk-kbd">x</span> to select, <span class="hk-kbd">e</span> to archive</span>
+</div>
+<div class="{{selbarClass}}" role="toolbar" aria-label="Selection" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 4px 4px 12px; border-radius: 8px; background: var(--accent-soft);">
+<span style="font-size: 13px; line-height: 20px; font-weight: 500;"><span class="sr-only">{{selText}}</span><span aria-hidden="true"><span class="odo"><sc-for list="{{selOdo}}" as="d" hint-placeholder-count="2"><span class="{{d.cls}}"><span class="odo-strip" style="transform: translateY({{d.y}}em);"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>{{d.ch}}</span></span></span></sc-for></span> selected</span></span>
+<div style="display: flex; align-items: center; gap: 4px;">
+<button class="hk-btn hk-btn-sm" onClick="{{archiveSel}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.archive}}"></path></svg>Archive<span class="hk-kbd" style="height: 16px; line-height: 16px;">e</span></button>
+<button class="hk-btn hk-btn-sm"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.move}}"></path></svg>Move to project…</button>
+<button class="hk-btn hk-btn-sm hk-ghost" onClick="{{clearSel}}">Clear<span class="hk-kbd" style="height: 16px; line-height: 16px;">Esc</span></button>
+</div>
+</div>
+</div>
+</header>
+
+<section aria-label="Items" style="padding: 8px 20px 96px;">
+<div ref="{{setList}}" tabindex="0" onKeyDown="{{onKey}}" onMouseLeave="{{listLeave}}" aria-label="Inbox items. j and k move, x selects, e archives." class="{{listClass}}" style="position: relative; display: flex; flex-direction: column; border-radius: 8px;">
+<span class="{{rowPillClass}}" style="height: 36px; transform: translateY({{rowY}}px);" aria-hidden="true"></span>
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="2">
+<h2 class="hk-label" style="position: relative; margin: 0; padding: 16px 12px 8px;">{{g.label}}</h2>
+<sc-for list="{{g.rows}}" as="r" hint-placeholder-count="4">
+<div class="{{r.cls}}" data-id="{{r.id}}" onMouseEnter="{{r.hov}}">
+<span class="hk-cbw">
+<sc-if value="{{r.selected}}" hint-placeholder-val="{{false}}"><input type="checkbox" class="hk-cb" aria-label="Select {{r.title}}" checked="{{true}}" onChange="{{r.toggle}}"></sc-if>
+<sc-if value="{{r.unselected}}" hint-placeholder-val="{{true}}"><input type="checkbox" class="hk-cb" aria-label="Select {{r.title}}" onChange="{{r.toggle}}"></sc-if>
+<svg class="hk-cbmark" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 12.5l3.5 3.5 7.5-8"></path></svg>
+</span>
+<span style="display: inline-flex; flex: 0 0 auto; color: var(--text-tertiary);"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{r.icon}}"></path></svg></span>
+<div style="flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px;">
+<a href="#" class="hk-title">{{r.title}}</a>
+<span class="hk-meta">{{r.meta}}</span>
+</div>
+<div style="flex: 0 0 120px; min-width: 0; display: flex; align-items: center; gap: 8px;">
+<sc-if value="{{r.project}}" hint-placeholder-val="{{false}}"><span class="hk-dot" style="background: {{r.color}};"></span><span style="font-size: 12px; line-height: 16px; color: var(--text-secondary); white-space: nowrap;">{{r.project}}</span></sc-if>
+</div>
+<div style="flex: 0 0 160px; min-width: 0; display: flex; align-items: center; gap: 4px; overflow: hidden;">
+<sc-for list="{{r.tags}}" as="t" hint-placeholder-count="2"><span class="hk-chip">{{t}}</span></sc-for>
+</div>
+<div class="hk-ract">
+<button class="hk-iconbtn" aria-label="Archive {{r.title}} (e)" title="Archive · e" onClick="{{r.archive}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.archive}}"></path></svg></button>
+</div>
+<span class="hk-meta" style="flex: 0 0 64px; text-align: right;">{{r.date}}</span>
+</div>
+</sc-for>
+</sc-for>
+</div>
+</section>
+</main>
+
+<div class="{{toastClass}}" role="status" aria-live="polite">
+<span>{{toastText}}</span>
+<button class="hk-btn hk-btn-sm" onClick="{{undo}}">Undo<span class="hk-kbd" style="height: 16px; line-height: 16px;">z</span></button>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  state = { navHover: -1, navY: 0, cursor: null, kbd: false, rowY: 0, sel: {}, gone: {}, removed: {}, toast: '', lastBatch: [] };
+
+  items() {
+    return [
+      { id: 'a1', g: 'Today', type: 'article', title: 'Local-first software: you own your data, in spite of the cloud', meta: 'inkandswitch.com', project: 'hako', tags: ['local-first', 'sync'], date: '24m ago' },
+      { id: 'a2', g: 'Today', type: 'video', title: 'Full-text search in Rust with Tantivy', meta: 'youtube.com · 38:12', project: 'hako', tags: ['rust', 'search'], date: '2h ago' },
+      { id: 'a3', g: 'Today', type: 'pdf', title: 'Hybrid retrieval: combining BM25 and dense embeddings', meta: 'arxiv.org · 14 pages', tags: ['search'], date: '3h ago' },
+      { id: 'a4', g: 'Today', type: 'tweet', title: 'Every self-hosted app eventually turns into a backup problem.', meta: 'x.com', tags: ['self-hosting'], date: '5h ago' },
+      { id: 'a5', g: 'Yesterday', type: 'rss', title: 'Notes on running SQLite in production', meta: 'fieldnotes.dev', tags: ['databases', 'sqlite'], date: 'Yesterday' },
+      { id: 'a6', g: 'Yesterday', type: 'article', title: 'The Grug Brained Developer', meta: 'grugbrain.dev', tags: ['programming'], date: 'Yesterday' },
+      { id: 'a7', g: 'Yesterday', type: 'video', title: 'Home lab tour: Proxmox, ZFS and too many cables', meta: 'youtube.com · 24:05', project: 'home-lab', tags: ['self-hosting'], date: 'Yesterday' },
+      { id: 'a8', g: 'Earlier', type: 'article', title: 'Zero-downtime Postgres major upgrades', meta: 'platformnotes.dev', project: 'infra', tags: ['postgres'], date: 'Mon' },
+      { id: 'a9', g: 'Earlier', type: 'article', title: 'Designing calm software', meta: 'fieldnotes.dev', tags: ['design'], date: 'Mon' },
+      { id: 'a10', g: 'Earlier', type: 'pdf', title: 'A note on distributed systems', meta: 'arxiv.org · 9 pages', tags: ['papers'], date: 'Sun' }
+    ];
+  }
+
+  odo(value, width) {
+    var s = String(value);
+    var out = [];
+    var digits = s.replace(/[^0-9]/g, '').length;
+    var pad = Math.max(0, width - digits);
+    for (var p = 0; p < pad; p++) out.push({ cls: 'odo-slot is-blank', y: -10 * 1.25, ch: '' });
+    for (var i = 0; i < s.length; i++) {
+      var c = s[i];
+      if (c >= '0' && c <= '9') out.push({ cls: 'odo-slot', y: -Number(c) * 1.25, ch: '' });
+      else out.push({ cls: 'odo-slot', y: -10 * 1.25, ch: c });
+    }
+    return out;
+  }
+
+  fmt(n) { return n >= 1000 ? Math.floor(n / 1000) + ',' + String(n % 1000).padStart(3, '0') : String(n); }
+
+  live() { var self = this; return this.items().filter(function (it) { return !self.state.removed[it.id]; }); }
+
+  archive(ids) {
+    var self = this;
+    if (!ids.length) return;
+    var gone = Object.assign({}, this.state.gone);
+    ids.forEach(function (id) { gone[id] = true; });
+    var visible = this.live().filter(function (it) { return !gone[it.id]; });
+    var cur = this.state.cursor;
+    if (cur && gone[cur]) cur = visible.length ? visible[0].id : null;
+    this.setState({ gone: gone, sel: {}, cursor: cur, toast: 'Archived ' + ids.length + (ids.length === 1 ? ' item' : ' items'), lastBatch: ids });
+    clearTimeout(this.rt); clearTimeout(this.tt);
+    this.rt = setTimeout(function () {
+      var removed = Object.assign({}, self.state.removed);
+      ids.forEach(function (id) { if (self.state.gone[id]) removed[id] = true; });
+      self.setState({ removed: removed });
+    }, 200);
+    this.tt = setTimeout(function () { self.setState({ toast: '' }); }, 5000);
+  }
+
+  undo() {
+    var self = this;
+    var ids = this.state.lastBatch;
+    if (!ids.length) return;
+    clearTimeout(this.rt); clearTimeout(this.tt);
+    var removed = Object.assign({}, this.state.removed);
+    ids.forEach(function (id) { delete removed[id]; });
+    this.setState({ removed: removed, toast: '', lastBatch: [] });
+    setTimeout(function () {
+      var gone = Object.assign({}, self.state.gone);
+      ids.forEach(function (id) { delete gone[id]; });
+      self.setState({ gone: gone });
+    }, 30);
+  }
+
+  measure() {
+    var l = this.listEl;
+    if (l && this.state.cursor) {
+      var el = l.querySelector('[data-id="' + this.state.cursor + '"]');
+      if (el && el.offsetTop !== this.state.rowY) this.setState({ rowY: el.offsetTop });
+    }
+  }
+
+  componentDidMount() {
+    var self = this;
+    setTimeout(function () {
+      if (self.navEl) { var a = self.navEl.querySelector('[aria-current="page"]'); if (a) self.setState({ navY: a.offsetTop }); }
+    }, 0);
+  }
+  componentDidUpdate() { this.measure(); }
+  componentWillUnmount() { clearTimeout(this.rt); clearTimeout(this.tt); }
+
+  renderVals() {
+    var self = this;
+    var theme = this.props.theme ?? 'light';
+    var I = {
+      inbox: 'M3 13h5l1.5 3h5l1.5-3h5 M3 13l2.5-8h13L21 13v6H3z',
+      all: 'M12 3l9 5-9 5-9-5z M3 12.5l9 5 9-5 M3 16.5l9 5 9-5',
+      archive: 'M3 4h18v4H3z M5 8v12h14V8 M10 12h4',
+      article: 'M6 3h9l4 4v14H6z M14 3v5h5 M9 12h7 M9 16h7',
+      video: 'M3 6h18v12H3z M10 9.5v5l4.5-2.5z',
+      pdf: 'M6 3h9l4 4v14H6z M14 3v5h5 M9 18v-5h2a1.5 1.5 0 0 1 0 3H9',
+      tweet: 'M4 5h16v11h-9l-5 4v-4H4z',
+      rss: 'M5 19h.01 M5 12a7 7 0 0 1 7 7 M5 5a14 14 0 0 1 14 14',
+      move: 'M3 6h6l2 2h10v11H3z M10 13.5h6 M13.5 11l2.5 2.5-2.5 2.5'
+    };
+    var P = { hako: 'var(--project-teal)', infra: 'var(--project-slate)', 'reading-group': 'var(--project-rose)', 'home-lab': 'var(--project-moss)' };
+    var st = this.state;
+    var archivedCount = Object.keys(st.gone).length;
+    var inbox = 10 - archivedCount;
+    var archiveTotal = 1017 + archivedCount;
+    var selIds = Object.keys(st.sel).filter(function (k) { return st.sel[k]; });
+    var hasSel = selIds.length > 0;
+    var navHover = function (e) { var t = e && e.currentTarget; if (t) self.setState({ navY: t.offsetTop }); };
+
+    if (!this._h) {
+      this._h = {
+        setNav: function (el) { self.navEl = el; },
+        setList: function (el) { self.listEl = el; },
+        navLeave: function () { if (self.navEl) { var a = self.navEl.querySelector('[aria-current="page"]'); if (a) self.setState({ navY: a.offsetTop }); } },
+        listLeave: function () { if (!self.state.kbd) self.setState({ cursor: null }); },
+        clearSel: function () { self.setState({ sel: {} }); },
+        archiveSel: function () { var s = self.state.sel; self.archive(Object.keys(s).filter(function (k) { return s[k]; })); },
+        undo: function () { self.undo(); },
+        onKey: function (e) {
+          var vis = self.live().filter(function (it) { return !self.state.gone[it.id]; });
+          if (!vis.length) return;
+          var idx = vis.findIndex(function (it) { return it.id === self.state.cursor; });
+          var k = e.key;
+          if (k === 'j' || k === 'ArrowDown') { e.preventDefault(); self.setState({ kbd: true, cursor: vis[Math.min(vis.length - 1, idx + 1)].id }); }
+          else if (k === 'k' || k === 'ArrowUp') { e.preventDefault(); self.setState({ kbd: true, cursor: vis[Math.max(0, idx < 0 ? 0 : idx - 1)].id }); }
+          else if (k === 'x' && idx >= 0) { var s = Object.assign({}, self.state.sel); s[vis[idx].id] = !s[vis[idx].id]; self.setState({ sel: s, kbd: true }); }
+          else if (k === 'e') { var sel = self.state.sel; var ids = Object.keys(sel).filter(function (x) { return sel[x]; }); if (!ids.length && idx >= 0) ids = [vis[idx].id]; self.archive(ids); }
+          else if (k === 'z') { self.undo(); }
+          else if (k === 'Escape') { self.setState({ sel: {} }); }
+        }
+      };
+    }
+
+    var groups = [];
+    this.live().forEach(function (it) {
+      var g = groups.find(function (x) { return x.label === it.g; });
+      if (!g) { g = { label: it.g, rows: [] }; groups.push(g); }
+      var selected = !!st.sel[it.id];
+      g.rows.push({
+        id: it.id, title: it.title, meta: it.meta, date: it.date, icon: I[it.type],
+        project: it.project || '', color: P[it.project] || '', tags: it.tags,
+        selected: selected, unselected: !selected,
+        cls: 'hk-row' + (selected ? ' is-selected' : '') + (st.cursor === it.id ? ' is-cursor' : '') + (st.gone[it.id] ? ' is-gone' : ''),
+        hov: function (e) { var t = e && e.currentTarget; self.setState({ cursor: it.id, kbd: false, rowY: t ? t.offsetTop : self.state.rowY }); },
+        toggle: function () { var s = Object.assign({}, self.state.sel); s[it.id] = !s[it.id]; self.setState({ sel: s }); },
+        archive: function (e) { if (e && e.stopPropagation) e.stopPropagation(); self.archive([it.id]); }
+      });
+    });
+    groups = groups.filter(function (g) { return g.rows.some(function (r) { return !st.gone[r.id]; }) || g.rows.length; });
+
+    return {
+      themeClass: theme === 'dark' ? 'hk-dark' : 'hk-light',
+      icons: I,
+      setNav: this._h.setNav, setList: this._h.setList, navLeave: this._h.navLeave, listLeave: this._h.listLeave,
+      clearSel: this._h.clearSel, archiveSel: this._h.archiveSel, undo: this._h.undo, onKey: this._h.onKey,
+      navY: st.navY,
+      nav: [
+        { label: 'Inbox', icon: I.inbox, cls: 'hk-nav is-active', current: 'page', countText: inbox + ' items', odo: this.odo(inbox, 2), hov: navHover },
+        { label: 'All', icon: I.all, cls: 'hk-nav', current: 'false', countText: '1,284 items', odo: this.odo('1,284', 4), hov: navHover },
+        { label: 'Archive', icon: I.archive, cls: 'hk-nav', current: 'false', countText: this.fmt(archiveTotal) + ' items', odo: this.odo(this.fmt(archiveTotal), 4), hov: navHover }
+      ],
+      projects: [
+        { label: 'hako', count: '23', color: P.hako, hov: navHover },
+        { label: 'infra', count: '41', color: P.infra, hov: navHover },
+        { label: 'reading-group', count: '9', color: P['reading-group'], hov: navHover },
+        { label: 'home-lab', count: '12', color: P['home-lab'], hov: navHover }
+      ],
+      inboxText: inbox + ' items',
+      inboxOdo: this.odo(inbox, 2),
+      selText: selIds.length + ' selected',
+      selOdo: this.odo(Math.max(1, selIds.length), 2),
+      toolbarClass: hasSel ? 'is-hidden' : '',
+      selbarClass: hasSel ? '' : 'is-hidden',
+      listClass: hasSel ? 'hk-list has-sel' : 'hk-list',
+      rowPillClass: 'hk-pill' + (st.cursor ? '' : ' is-off') + (st.kbd ? ' is-kbd' : ''),
+      rowY: st.rowY,
+      groups: groups,
+      toastClass: st.toast ? 'hk-toast' : 'hk-toast is-hidden',
+      toastText: st.toast || 'Archived'
+    };
+  }
+}
+</script>
+</body>
+</html>

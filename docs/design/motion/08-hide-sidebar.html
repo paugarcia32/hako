@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hako · Collapsible sidebar</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400&amp;display=swap">
+<style>
+body{margin:0}
+.hk{font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:-0.15px;-webkit-font-smoothing:antialiased}
+.hk *{box-sizing:border-box}
+.hk-light{--bg-app:#FAFAFA;--bg-surface:#FFFFFF;--bg-hover:#F2F2F2;--border:#EBEBEB;--border-strong:#D9D9D9;--text-primary:#292929;--text-secondary:#4F4F4F;--text-tertiary:#6E6E6E;--text-faint:#A8A8A8;--bg-inverse:#292929;--text-inverse:#FFFFFF;--accent:#2F5D8A;--success:#15803D;--warning:#B45309;--danger:#B91C1C;--agent:#6E56CF;--project-slate:#64748B;--project-teal:#0E9384;--project-rose:#E11D48;--project-moss:#4D7C0F;--shadow-float:0 4px 16px rgba(0,0,0,0.08),0 1px 2px rgba(0,0,0,0.04)}
+.hk-dark{--bg-app:#1C1C1C;--bg-surface:#232323;--bg-hover:#2A2A2A;--border:#2E2E2E;--border-strong:#3D3D3D;--text-primary:#E8E8E8;--text-secondary:#B4B4B4;--text-tertiary:#919191;--text-faint:#5C5C5C;--bg-inverse:#E8E8E8;--text-inverse:#232323;--accent:#8DB4DB;--success:#4ADE80;--warning:#FBBF24;--danger:#F87171;--agent:#A99BF0;--project-slate:#94A3B8;--project-teal:#2DD4BF;--project-rose:#FB7185;--project-moss:#84CC16;--shadow-float:0 4px 16px rgba(0,0,0,0.40),0 1px 2px rgba(0,0,0,0.30)}
+.hk a{color:var(--accent)}
+.hk :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hk-label{font-size:12px;line-height:16px;font-weight:500;color:var(--text-tertiary);white-space:nowrap}
+.hk-meta{font-size:12px;line-height:16px;color:var(--text-tertiary);white-space:nowrap}
+.hk-kbd{display:inline-flex;align-items:center;height:18px;padding:0 4px;border:1px solid var(--border-strong);border-radius:6px;background:var(--bg-surface);color:var(--text-tertiary);font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;font-size:12px;line-height:18px;letter-spacing:0}
+.hk-iconbtn{width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;border:0;padding:0;background:transparent;color:var(--text-secondary);border-radius:6px;cursor:pointer}
+.hk-iconbtn:hover{background:var(--bg-hover);color:var(--text-primary)}
+.hk-dot{width:8px;height:8px;border-radius:9999px;flex:0 0 auto}
+.hk-chip{display:inline-flex;align-items:center;height:20px;padding:0 8px;border:1px solid var(--border-strong);border-radius:6px;font-size:12px;line-height:16px;color:var(--text-secondary);white-space:nowrap}
+
+/* sidebar: hides completely. The width closes 240 -> 0 while the contents drift 24px left and fade; opening runs the other way */
+.sb{position:relative;flex:0 0 auto;width:240px;min-width:0;background:var(--bg-app);overflow:hidden;transition:width 180ms cubic-bezier(0.16,1,0.3,1)}
+.sb.is-collapsed{width:0}
+.sb-inner{width:240px;height:100%;display:flex;flex-direction:column;gap:16px;padding:16px 12px;transition:transform 180ms cubic-bezier(0.16,1,0.3,1),opacity 120ms cubic-bezier(0.16,1,0.3,1) 60ms,visibility 0s 0s}
+.sb.is-collapsed .sb-inner{transform:translateX(-24px);opacity:0;visibility:hidden;transition:transform 180ms cubic-bezier(0.16,1,0.3,1),opacity 120ms cubic-bezier(0.16,1,0.3,1),visibility 0s 180ms}
+.sb-rule{display:none}
+.hk .hk-nav{position:relative;display:flex;align-items:center;gap:8px;width:100%;height:32px;padding:0 8px;border:0;border-radius:8px;background:transparent;color:var(--text-secondary);text-decoration:none;font:inherit;font-size:13px;line-height:20px;text-align:left;cursor:pointer;white-space:nowrap}
+.hk .hk-nav:hover{background:var(--bg-hover);color:var(--text-primary)}
+.hk .hk-nav.is-active{background:var(--bg-hover);color:var(--text-primary);font-weight:500}
+.hk-nav-icon{width:14px;height:14px;flex:0 0 14px;display:inline-flex;align-items:center;justify-content:center}
+.hk-nav-label{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.hk-count{font-size:12px;line-height:16px;font-weight:400;color:var(--text-tertiary)}
+.sb-head{position:relative;display:flex;align-items:center;height:24px;padding:0 4px 0 8px}
+.sb-toggle{position:absolute;top:20px;right:16px;z-index:2}
+.sb-tip{position:absolute;z-index:20;left:64px;padding:4px 8px;border-radius:6px;background:var(--bg-inverse);color:var(--text-inverse);box-shadow:var(--shadow-float);font-size:12px;line-height:16px;white-space:nowrap;pointer-events:none;opacity:0;transform:translateX(-4px);transition:opacity 120ms cubic-bezier(0.16,1,0.3,1),transform 120ms cubic-bezier(0.16,1,0.3,1)}
+.sb-tip.is-on{opacity:1;transform:none}
+.sb-tip span{opacity:0.7}
+
+.hk-row{display:flex;align-items:center;gap:12px;height:36px;padding:0 12px;border-radius:8px}
+.hk-row:hover{background:var(--bg-hover)}
+.hk .hk-title{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;line-height:20px;font-weight:500;color:var(--text-primary);text-decoration:none}
+@media (prefers-reduced-motion:reduce){
+.sb,.sb-inner,.sb-toggle{transition-duration:0ms!important;transition-delay:0ms!important}
+}
+</style>
+</helmet>
+<div class="hk {{themeClass}}" onKeyDown="{{onKey}}" style="position: relative; display: flex; min-height: 100vh; background: var(--bg-app); color: var(--text-primary);">
+
+<nav aria-label="Main" id="hk-sidebar" class="{{sbClass}}" aria-hidden="{{navHidden}}">
+<div class="sb-inner">
+<div style="display: flex; align-items: center; height: 32px; padding: 0 8px;">
+<span class="sb-fade" style="font-size: 14px; line-height: 20px; font-weight: 600; white-space: nowrap;">Hako</span>
+</div>
+<button class="hk-nav" style="border: 1px solid var(--border); color: var(--text-tertiary); font-weight: 400;" aria-label="Search or jump to (Command K)" onMouseEnter="{{search.tip}}" onFocus="{{search.tip}}" onBlur="{{tipOff}}">
+<span class="hk-nav-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.search}}"></path></svg></span>
+<span class="hk-nav-label sb-fade">Search or jump to…</span>
+<span class="hk-kbd sb-fade">⌘K</span>
+</button>
+<div style="display: flex; flex-direction: column; gap: 2px;">
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="3">
+<a href="#" class="{{n.cls}}" aria-label="{{n.aria}}" onMouseEnter="{{n.tip}}" onFocus="{{n.tip}}" onBlur="{{tipOff}}"><span class="hk-nav-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{n.icon}}"></path></svg></span><span class="hk-nav-label sb-fade">{{n.label}}</span><span class="hk-count sb-fade">{{n.count}}</span></a>
+</sc-for>
+</div>
+<sc-for list="{{sections}}" as="sec" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 2px;">
+<div class="sb-head"><span class="sb-rule" aria-hidden="true"></span><span class="hk-label sb-fade" style="flex: 1 1 auto;">{{sec.label}}</span><button class="hk-iconbtn sb-fade" aria-label="{{sec.add}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.plus}}"></path></svg></button></div>
+<sc-for list="{{sec.items}}" as="n" hint-placeholder-count="4">
+<a href="#" class="hk-nav" aria-label="{{n.aria}}" onMouseEnter="{{n.tip}}" onFocus="{{n.tip}}" onBlur="{{tipOff}}">
+<span class="hk-nav-icon">
+<sc-if value="{{n.color}}" hint-placeholder-val="{{false}}"><span class="hk-dot" style="background: {{n.color}};"></span></sc-if>
+<sc-if value="{{n.icon}}" hint-placeholder-val="{{true}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{n.icon}}"></path></svg></sc-if>
+</span>
+<span class="hk-nav-label sb-fade">{{n.label}}</span><span class="hk-count sb-fade">{{n.count}}</span>
+</a>
+</sc-for>
+</div>
+</sc-for>
+<div style="flex: 1 1 auto;"></div>
+<div style="display: flex; flex-direction: column; gap: 2px; padding-top: 8px; border-top: 1px solid var(--border);">
+<a href="#" class="hk-nav" aria-label="Settings" onMouseEnter="{{settings.tip}}" onFocus="{{settings.tip}}" onBlur="{{tipOff}}"><span class="hk-nav-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.settings}}"></path></svg></span><span class="hk-nav-label sb-fade">Settings</span></a>
+</div>
+</div>
+</nav>
+
+<button class="hk-iconbtn sb-toggle" style="left: {{toggleX}}px; right: auto; transition: left 180ms cubic-bezier(0.16,1,0.3,1);" onClick="{{toggle}}" aria-label="{{toggleLabel}}" aria-controls="hk-sidebar" aria-expanded="{{expanded}}" aria-keyshortcuts="Meta+B Control+B" title="{{toggleLabel}} · ⌘B">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4z M9 5v14"></path></svg>
+</button>
+
+<main style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; background: var(--bg-surface); border-left: 1px solid var(--border);">
+<header style="padding: 48px 32px 0; display: flex; flex-direction: column; gap: 4px;">
+<div style="display: flex; align-items: baseline; gap: 12px;">
+<h1 style="margin: 0; font-size: 24px; line-height: 32px; font-weight: 600; letter-spacing: -0.15px;">Inbox</h1>
+<span style="font-size: 14px; line-height: 20px; color: var(--text-tertiary);">10 items</span>
+</div>
+<span class="hk-meta" style="display: inline-flex; align-items: center; gap: 4px;">Use the panel button at the top left, or click anywhere on the page and press <span class="hk-kbd">⌘B</span> (<span class="hk-kbd">Ctrl B</span> on Windows).</span>
+</header>
+<section aria-label="Items" style="padding: 24px 20px 48px;">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="8">
+<div class="hk-row">
+<span style="display: inline-flex; flex: 0 0 auto; color: var(--text-tertiary);"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{r.icon}}"></path></svg></span>
+<div style="flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px;"><a href="#" class="hk-title">{{r.title}}</a><span class="hk-meta">{{r.meta}}</span></div>
+<div style="flex: 0 0 120px; display: flex; align-items: center; gap: 8px;"><sc-if value="{{r.project}}" hint-placeholder-val="{{false}}"><span class="hk-dot" style="background: {{r.color}};"></span><span style="font-size: 12px; line-height: 16px; color: var(--text-secondary);">{{r.project}}</span></sc-if></div>
+<div style="flex: 0 0 180px; display: flex; gap: 4px; overflow: hidden;"><sc-for list="{{r.tags}}" as="t" hint-placeholder-count="2"><span class="hk-chip">{{t}}</span></sc-for></div>
+<span class="hk-meta" style="flex: 0 0 64px; text-align: right;">{{r.date}}</span>
+</div>
+</sc-for>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"startCollapsed":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  state = { collapsed: null, tip: null };
+
+  isCollapsed() { return this.state.collapsed == null ? !!this.props.startCollapsed : this.state.collapsed; }
+
+  renderVals() {
+    var self = this;
+    var theme = this.props.theme ?? 'light';
+    var collapsed = this.isCollapsed();
+    var reduce = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var I = {
+      inbox: 'M3 13h5l1.5 3h5l1.5-3h5 M3 13l2.5-8h13L21 13v6H3z',
+      all: 'M12 3l9 5-9 5-9-5z M3 12.5l9 5 9-5 M3 16.5l9 5 9-5',
+      archive: 'M3 4h18v4H3z M5 8v12h14V8 M10 12h4',
+      search: 'M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14z M20 20l-4-4',
+      smart: 'M4 5h16l-6 8v6l-4-2v-4z',
+      tag: 'M3 12V4h8l10 10-8 8z M8 7a1 1 0 1 0 0 2 1 1 0 1 0 0-2z',
+      rss: 'M5 19h.01 M5 12a7 7 0 0 1 7 7 M5 5a14 14 0 0 1 14 14',
+      video: 'M3 6h18v12H3z M10 9.5v5l4.5-2.5z',
+      settings: 'M4 7h10 M18 7h2 M16 5v4 M4 17h4 M12 17h8 M10 15v4',
+      plus: 'M12 5v14 M5 12h14',
+      article: 'M6 3h9l4 4v14H6z M14 3v5h5 M9 12h7 M9 16h7',
+      pdf: 'M6 3h9l4 4v14H6z M14 3v5h5 M9 18v-5h2a1.5 1.5 0 0 1 0 3H9',
+      tweet: 'M4 5h16v11h-9l-5 4v-4H4z'
+    };
+    var P = { hako: 'var(--project-teal)', infra: 'var(--project-slate)', 'reading-group': 'var(--project-rose)', 'home-lab': 'var(--project-moss)' };
+    var tipFor = function (label, count) {
+      return function (e) {
+        if (!self.isCollapsed()) return;
+        var t = e && e.currentTarget; if (!t) return;
+        var y = 0, el = t; while (el && el.tagName !== 'NAV') { y += el.offsetTop; el = el.offsetParent; }
+        if (el) y += el.offsetTop;
+        self.setState({ tip: { text: label, count: count || '', y: y + 6 } });
+      };
+    };
+    if (!this._h) {
+      this._h = {
+        toggle: function () { self.setState({ collapsed: !self.isCollapsed(), tip: null }); },
+        tipOff: function () { if (self.state.tip) self.setState({ tip: null }); },
+        onKey: function (e) {
+          var tag = (e.target && e.target.tagName) || '';
+          if ((e.key === 'b' || e.key === 'B') && (e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && tag !== 'INPUT' && tag !== 'TEXTAREA') { e.preventDefault(); self.setState({ collapsed: !self.isCollapsed(), tip: null }); }
+        }
+      };
+    }
+    var item = function (label, count, extra) {
+      return Object.assign({ label: label, count: count, aria: label + (count ? ', ' + count : ''), tip: tipFor(label, count), icon: '', color: '' }, extra);
+    };
+    var tip = this.state.tip;
+    return {
+      themeClass: theme === 'dark' ? 'hk-dark' : 'hk-light',
+      icons: I,
+      sbClass: 'sb' + (collapsed ? ' is-collapsed' : ''),
+      toggle: this._h.toggle, tipOff: this._h.tipOff, onKey: this._h.onKey,
+      toggleX: collapsed ? 16 : 200,
+      navHidden: collapsed ? 'true' : 'false',
+      toggleLabel: collapsed ? 'Expand sidebar' : 'Collapse sidebar',
+      expanded: collapsed ? 'false' : 'true',
+      search: { tip: tipFor('Search or jump to…', '⌘K') },
+      settings: { tip: tipFor('Settings', '') },
+      nav: [
+        item('Inbox', '10', { icon: I.inbox, cls: 'hk-nav is-active' }),
+        item('All', '1,284', { icon: I.all, cls: 'hk-nav' }),
+        item('Archive', '1,017', { icon: I.archive, cls: 'hk-nav' })
+      ],
+      sections: [
+        { label: 'Smart views', add: 'New smart view', items: [item('Rust videos to watch', '7', { icon: I.smart }), item('Papers to read', '12', { icon: I.smart }), item('Added by agents', '31', { icon: I.smart })] },
+        { label: 'Projects', add: 'New project', items: [item('hako', '23', { color: P.hako }), item('infra', '41', { color: P.infra }), item('reading-group', '9', { color: P['reading-group'] }), item('home-lab', '12', { color: P['home-lab'] })] },
+        { label: 'Feeds', add: 'Add feed', items: [item('All feeds', '12', { icon: I.rss }), item('Fieldnotes', '4', { icon: I.rss }), item('Jeff Geerling', '5', { icon: I.video })] }
+      ],
+      tipClass: 'sb-tip' + (tip && collapsed ? ' is-on' : ''),
+      tipY: tip ? tip.y : 0, tipText: tip ? tip.text : '', tipCount: tip ? tip.count : '',
+      rows: [
+        { icon: I.article, title: 'Local-first software: you own your data, in spite of the cloud', meta: 'inkandswitch.com', project: 'hako', color: P.hako, tags: ['local-first', 'sync'], date: '24m ago' },
+        { icon: I.video, title: 'Full-text search in Rust with Tantivy', meta: 'youtube.com · 38:12', project: 'hako', color: P.hako, tags: ['rust', 'search'], date: '2h ago' },
+        { icon: I.pdf, title: 'Hybrid retrieval: combining BM25 and dense embeddings', meta: 'arxiv.org · 14 pages', project: '', color: '', tags: ['search'], date: '3h ago' },
+        { icon: I.tweet, title: 'Every self-hosted app eventually turns into a backup problem.', meta: 'x.com', project: '', color: '', tags: ['self-hosting'], date: '5h ago' },
+        { icon: I.rss, title: 'Notes on running SQLite in production', meta: 'fieldnotes.dev', project: '', color: '', tags: ['databases', 'sqlite'], date: 'Yesterday' },
+        { icon: I.article, title: 'The Grug Brained Developer', meta: 'grugbrain.dev', project: '', color: '', tags: ['programming'], date: 'Yesterday' },
+        { icon: I.video, title: 'Home lab tour: Proxmox, ZFS and too many cables', meta: 'youtube.com · 24:05', project: 'home-lab', color: P['home-lab'], tags: ['self-hosting'], date: 'Yesterday' },
+        { icon: I.article, title: 'Zero-downtime Postgres major upgrades', meta: 'platformnotes.dev', project: 'infra', color: P.infra, tags: ['postgres'], date: 'Mon' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

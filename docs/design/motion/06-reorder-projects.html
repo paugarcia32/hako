@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hako · Reorder projects</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400&amp;display=swap">
+<style>
+body{margin:0}
+.hk{font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:-0.15px;-webkit-font-smoothing:antialiased;font-feature-settings:"tnum" 1}
+.hk *{box-sizing:border-box}
+.hk-light{--bg-app:#FAFAFA;--bg-surface:#FFFFFF;--bg-hover:#F2F2F2;--border:#EBEBEB;--border-strong:#D9D9D9;--text-primary:#292929;--text-secondary:#4F4F4F;--text-tertiary:#6E6E6E;--text-faint:#A8A8A8;--accent:#2F5D8A;--accent-hover:#244A6F;--on-accent:#FFFFFF;--danger:#B91C1C;--project-slate:#64748B;--project-teal:#0E9384;--project-rose:#E11D48;--project-moss:#4D7C0F;--shadow-float:0 4px 16px rgba(0,0,0,0.08),0 1px 2px rgba(0,0,0,0.04)}
+.hk-dark{--bg-app:#1C1C1C;--bg-surface:#232323;--bg-hover:#2A2A2A;--border:#2E2E2E;--border-strong:#3D3D3D;--text-primary:#E8E8E8;--text-secondary:#B4B4B4;--text-tertiary:#919191;--text-faint:#5C5C5C;--accent:#8DB4DB;--accent-hover:#A9C7E5;--on-accent:#0F1115;--danger:#F87171;--project-slate:#94A3B8;--project-teal:#2DD4BF;--project-rose:#FB7185;--project-moss:#84CC16;--shadow-float:0 4px 16px rgba(0,0,0,0.40),0 1px 2px rgba(0,0,0,0.30)}
+.hk a{color:var(--accent)}
+.hk :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hk-label{font-size:12px;line-height:16px;font-weight:500;color:var(--text-tertiary)}
+.hk-meta{font-size:12px;line-height:16px;color:var(--text-tertiary);white-space:nowrap}
+.hk-kbd{display:inline-flex;align-items:center;height:18px;padding:0 4px;border:1px solid var(--border-strong);border-radius:6px;background:var(--bg-surface);color:var(--text-tertiary);font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;font-size:12px;line-height:18px;letter-spacing:0}
+.hk-iconbtn{width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;border:0;padding:0;background:transparent;color:var(--text-secondary);border-radius:6px;cursor:pointer}
+.hk-iconbtn:hover{background:var(--bg-hover);color:var(--text-primary)}
+.hk-btn{height:26px;padding:0 8px;display:inline-flex;align-items:center;gap:4px;border:1px solid transparent;background:transparent;color:var(--text-secondary);border-radius:6px;font:inherit;font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap}
+.hk-btn:hover{background:var(--bg-hover);color:var(--text-primary)}
+.hk-primary{height:32px;padding:0 16px 0 12px;display:inline-flex;align-items:center;gap:8px;border:0;background:var(--accent);color:var(--on-accent);border-radius:9999px;font:inherit;font-size:13px;font-weight:500;cursor:pointer}
+.hk-primary:hover{background:var(--accent-hover)}
+.hk-dot{width:8px;height:8px;border-radius:9999px;flex:0 0 auto}
+.hk .hk-nav{position:relative;display:flex;align-items:center;gap:8px;height:32px;padding:0 8px;border-radius:8px;color:var(--text-secondary);text-decoration:none;font-size:13px;line-height:20px}
+.hk .hk-nav:hover{background:var(--bg-hover);color:var(--text-primary)}
+.hk .hk-nav.is-active{background:var(--bg-hover);color:var(--text-primary);font-weight:500}
+.hk-nav-label{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hk-count{font-size:12px;line-height:16px;color:var(--text-tertiary)}
+
+.hk-pgrid{display:grid;grid-template-columns:16px minmax(140px,180px) minmax(0,1fr) 56px 56px 64px 88px 64px;column-gap:16px;align-items:center}
+.hk-thead{padding:8px 12px;border-bottom:1px solid var(--border)}
+.hk-th{font-size:12px;line-height:16px;font-weight:500;color:var(--text-tertiary)}
+.hk-trow{position:relative;min-height:44px;padding:8px 12px;border-radius:8px;background:transparent;transition-property:transform,box-shadow,background-color;transition-timing-function:cubic-bezier(0.16,1,0.3,1)}
+.hk-trow:hover{background:var(--bg-hover)}
+.hk-trow.is-lifted{z-index:3;background:var(--bg-surface);box-shadow:var(--shadow-float);cursor:grabbing}
+.hk-trow.is-kbd{box-shadow:var(--shadow-float),inset 0 0 0 1px var(--border-strong)}
+.hk-grip{width:16px;height:24px;display:inline-flex;align-items:center;justify-content:center;border:0;padding:0;border-radius:6px;background:transparent;color:var(--text-tertiary);cursor:grab;opacity:0;touch-action:none;transition:opacity 120ms cubic-bezier(0.16,1,0.3,1)}
+.hk-trow:hover .hk-grip,.hk-trow.is-lifted .hk-grip,.hk-grip:focus-visible{opacity:1}
+.hk-trow.is-lifted .hk-grip{cursor:grabbing;color:var(--text-primary)}
+.hk .hk-pname{display:inline-flex;align-items:center;gap:8px;min-width:0;font-size:13px;line-height:20px;font-weight:500;color:var(--text-primary);text-decoration:none}
+.hk-desc{font-size:13px;line-height:20px;color:var(--text-secondary);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-width:0}
+.hk-num{font-size:13px;line-height:20px;color:var(--text-secondary);text-align:right}
+.hk-ract{display:flex;justify-content:flex-end;opacity:0;transition:opacity 120ms cubic-bezier(0.16,1,0.3,1)}
+.hk-trow:hover .hk-ract,.hk-trow.has-menu .hk-ract{opacity:1}
+.hk-menu{position:absolute;right:12px;top:40px;z-index:10;width:200px;padding:4px;display:flex;flex-direction:column;gap:2px;background:var(--bg-surface);border:1px solid var(--border);border-radius:8px;box-shadow:var(--shadow-float);animation:hk-pop 180ms cubic-bezier(0.16,1,0.3,1)}
+@keyframes hk-pop{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.hk-mi{display:flex;align-items:center;gap:8px;height:32px;padding:0 8px;border:0;background:transparent;border-radius:6px;font:inherit;font-size:13px;line-height:20px;color:var(--text-secondary);text-align:left;cursor:pointer}
+.hk-mi:hover{background:var(--bg-hover);color:var(--text-primary)}
+.hk-mi:disabled{opacity:0.45;cursor:default}
+.hk-mi .hk-kbd{margin-left:auto}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media (prefers-reduced-motion:reduce){
+.hk-trow,.hk-grip,.hk-ract{transition-duration:0ms!important}
+.hk-menu{animation:none}
+}
+</style>
+</helmet>
+<div class="hk {{themeClass}}" style="display: flex; flex-wrap: wrap; min-height: 100vh; background: var(--bg-app); color: var(--text-primary);">
+
+<nav aria-label="Main" style="flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 16px; padding: 16px 12px;">
+<div style="display: flex; align-items: center; height: 32px; padding: 0 8px;"><span style="font-size: 14px; line-height: 20px; font-weight: 600;">Hako</span></div>
+<div style="display: flex; flex-direction: column; gap: 2px;">
+<a href="#" class="hk-nav"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13h5l1.5 3h5l1.5-3h5 M3 13l2.5-8h13L21 13v6H3z"></path></svg><span class="hk-nav-label">Inbox</span><span class="hk-count">10</span></a>
+<a href="#" class="hk-nav"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z M3 12.5l9 5 9-5 M3 16.5l9 5 9-5"></path></svg><span class="hk-nav-label">All</span><span class="hk-count">1,284</span></a>
+<a href="#" class="hk-nav"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v4H3z M5 8v12h14V8 M10 12h4"></path></svg><span class="hk-nav-label">Archive</span><span class="hk-count">1,017</span></a>
+</div>
+<div ref="{{setSide}}" style="display: flex; flex-direction: column; gap: 2px;">
+<div style="display: flex; align-items: center; height: 24px; padding: 0 8px;"><a href="#" class="hk-label" style="text-decoration: none; color: var(--text-tertiary);" aria-current="page">Projects</a></div>
+<a href="#" class="hk-nav is-active"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"></path></svg><span class="hk-nav-label">All projects</span><span class="hk-count">4</span></a>
+<sc-for list="{{side}}" as="p" hint-placeholder-count="4">
+<a href="#" class="hk-nav" data-side="{{p.id}}"><span style="width: 14px; height: 14px; display: inline-flex; align-items: center; justify-content: center;"><span class="hk-dot" style="background: {{p.color}};"></span></span><span class="hk-nav-label">{{p.name}}</span><span class="hk-count">{{p.total}}</span></a>
+</sc-for>
+</div>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; background: var(--bg-surface); border-left: 1px solid var(--border);">
+<header style="padding: 48px 32px 0; display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 16px;">
+<div style="display: flex; flex-direction: column; gap: 4px;">
+<div style="display: flex; align-items: baseline; gap: 12px;">
+<h1 style="margin: 0; font-size: 24px; line-height: 32px; font-weight: 600; letter-spacing: -0.15px;">Projects</h1>
+<span style="font-size: 14px; line-height: 20px; color: var(--text-tertiary);">4 projects · 85 items</span>
+</div>
+<p style="margin: 0; max-width: 640px; font-size: 14px; line-height: 20px; color: var(--text-secondary);">Projects say what an item is for. Agents read each description to choose where to save.</p>
+</div>
+<button class="hk-primary"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14 M5 12h14"></path></svg>New project</button>
+</header>
+
+<section aria-label="Projects" style="padding: 24px 20px 48px;">
+<div role="table" aria-label="All projects" style="display: flex; flex-direction: column;">
+<div role="row" class="hk-pgrid hk-thead">
+<span role="columnheader"><span class="sr-only">Reorder</span></span>
+<span role="columnheader" class="hk-th">Project</span>
+<span role="columnheader" class="hk-th">Description</span>
+<span role="columnheader" class="hk-th" style="text-align: right;">Inbox</span>
+<span role="columnheader" class="hk-th" style="text-align: right;">Read</span>
+<span role="columnheader" class="hk-th" style="text-align: right;">Archived</span>
+<span role="columnheader" class="hk-th">Last added</span>
+<span role="columnheader"><span class="sr-only">Actions</span></span>
+</div>
+<div ref="{{setList}}" role="rowgroup" style="position: relative; display: flex; flex-direction: column; padding-top: 4px;">
+<sc-for list="{{rows}}" as="p" hint-placeholder-count="4">
+<div role="row" class="{{p.cls}}" data-row="{{p.id}}" style="transform: translateY({{p.y}}px); transition-duration: {{p.td}}ms;">
+<span role="cell"><button class="hk-grip" aria-label="Reorder {{p.name}}. Space to pick up, arrow keys to move, Space to drop. Alt plus arrow keys moves directly." title="Drag to reorder" onPointerDown="{{p.down}}" onPointerMove="{{p.moveP}}" onPointerUp="{{p.up}}" onPointerCancel="{{p.up}}" onKeyDown="{{p.key}}" onBlur="{{p.blur}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h.01 M15 6h.01 M9 12h.01 M15 12h.01 M9 18h.01 M15 18h.01"></path></svg></button></span>
+<div role="cell" style="min-width: 0;"><a href="#" class="hk-pname"><span class="hk-dot" style="background: {{p.color}};"></span><span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{p.name}}</span></a></div>
+<div role="cell" style="min-width: 0;"><span class="hk-desc">{{p.desc}}</span></div>
+<span role="cell" class="hk-num">{{p.inbox}}</span>
+<span role="cell" class="hk-num">{{p.read}}</span>
+<span role="cell" class="hk-num">{{p.archived}}</span>
+<span role="cell" class="hk-meta">{{p.last}}</span>
+<div role="cell" class="hk-ract">
+<button class="hk-iconbtn" aria-label="More actions for {{p.name}}" aria-haspopup="menu" aria-expanded="{{p.menuOpen}}" onClick="{{p.toggleMenu}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12h.01 M12 12h.01 M18 12h.01"></path></svg></button>
+</div>
+<sc-if value="{{p.menu}}" hint-placeholder-val="{{false}}">
+<div role="menu" aria-label="Actions for {{p.name}}" class="hk-menu">
+<button role="menuitem" class="hk-mi"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z M13 7l4 4"></path></svg>Edit project…</button>
+<button role="menuitem" class="hk-mi" disabled="{{p.isFirst}}" onClick="{{p.moveUp}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5 M6 11l6-6 6 6"></path></svg>Move up<span class="hk-kbd">⌥↑</span></button>
+<button role="menuitem" class="hk-mi" disabled="{{p.isLast}}" onClick="{{p.moveDown}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14 M6 13l6 6 6-6"></path></svg>Move down<span class="hk-kbd">⌥↓</span></button>
+<div role="separator" style="height: 1px; margin: 2px 0; background: var(--border);"></div>
+<button role="menuitem" class="hk-mi" style="color: var(--danger);"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13"></path></svg>Delete project…</button>
+</div>
+</sc-if>
+</div>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; margin: 16px 12px 0;">
+<span class="hk-meta" style="display: inline-flex; align-items: center; gap: 4px;">Drag the handle, or focus it and press <span class="hk-kbd">Space</span> then <span class="hk-kbd">↑</span><span class="hk-kbd">↓</span>. The sidebar follows the same order.</span>
+<span class="hk-meta">Deleted projects stay in the <a href="#">Trash</a> for 30 days.</span>
+</div>
+<p class="sr-only" aria-live="assertive">{{announce}}</p>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  state = { order: ['hako', 'infra', 'reading-group', 'home-lab'], drag: null, lifted: null, kbd: null, menu: null, settle: false, announce: '' };
+
+  data() {
+    return {
+      hako: { name: 'hako', color: 'var(--project-teal)', desc: 'Building Hako: design references, SQLite, extraction libraries and notes on similar tools.', inbox: 6, read: 12, archived: 5, last: 'Today' },
+      infra: { name: 'infra', color: 'var(--project-slate)', desc: 'Work infrastructure: Kubernetes, observability and incident write-ups.', inbox: 4, read: 15, archived: 22, last: 'Yesterday' },
+      'reading-group': { name: 'reading-group', color: 'var(--project-rose)', desc: 'Papers and essays for the monthly reading group.', inbox: 3, read: 4, archived: 2, last: 'Nov 9' },
+      'home-lab': { name: 'home-lab', color: 'var(--project-moss)', desc: 'The rack at home: Proxmox, ZFS, networking and power.', inbox: 2, read: 7, archived: 3, last: 'Nov 15' }
+    };
+  }
+
+  reduce() { return typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
+
+  rowEls() {
+    var out = {}; if (!this.listEl) return out;
+    var els = this.listEl.querySelectorAll('[data-row]');
+    for (var i = 0; i < els.length; i++) out[els[i].getAttribute('data-row')] = els[i];
+    return out;
+  }
+
+  /* FLIP: remember where things are on screen before the order changes */
+  capture(extra) {
+    var self = this; this.prevRows = {}; this.prevSide = {};
+    var rows = this.rowEls();
+    Object.keys(rows).forEach(function (id) { self.prevRows[id] = rows[id].offsetTop + ((extra && extra[id]) || 0); });
+    if (this.sideEl) {
+      var s = this.sideEl.querySelectorAll('[data-side]');
+      for (var i = 0; i < s.length; i++) this.prevSide[s[i].getAttribute('data-side')] = s[i].offsetTop;
+    }
+    this.flip = true;
+  }
+
+  play(map, prev) {
+    var d = this.reduce() ? 0 : 180;
+    Object.keys(map).forEach(function (id) {
+      var el = map[id]; if (prev[id] == null) return;
+      var dy = prev[id] - el.offsetTop; if (!dy) return;
+      el.style.transition = 'none'; el.style.transform = 'translateY(' + dy + 'px)';
+    });
+    if (this.listEl) void this.listEl.offsetWidth;
+    Object.keys(map).forEach(function (id) {
+      var el = map[id];
+      el.style.transition = 'transform ' + d + 'ms cubic-bezier(0.16,1,0.3,1), box-shadow 180ms cubic-bezier(0.16,1,0.3,1), background-color 180ms cubic-bezier(0.16,1,0.3,1)';
+      el.style.transform = '';
+    });
+  }
+
+  componentDidUpdate() {
+    if (!this.flip) return;
+    this.flip = false;
+    this.play(this.rowEls(), this.prevRows);
+    var side = {};
+    if (this.sideEl) { var s = this.sideEl.querySelectorAll('[data-side]'); for (var i = 0; i < s.length; i++) side[s[i].getAttribute('data-side')] = s[i]; }
+    this.play(side, this.prevSide);
+  }
+
+  moveTo(id, to, extra, keepLift) {
+    var self = this;
+    var order = this.state.order.slice(); var from = order.indexOf(id);
+    to = Math.max(0, Math.min(order.length - 1, to));
+    if (from === to && !extra) return;
+    order.splice(from, 1); order.splice(to, 0, id);
+    this.capture(extra);
+    this.setState({ order: order, drag: null, menu: null, lifted: keepLift ? id : id, announce: id + ' moved to position ' + (to + 1) + ' of ' + order.length });
+    clearTimeout(this.lt);
+    if (!keepLift) this.lt = setTimeout(function () { self.setState({ lifted: null }); }, 200);
+  }
+
+  /* pointer drag */
+  measure() {
+    var rows = this.rowEls(); var self = this;
+    return this.state.order.map(function (id) { var el = rows[id]; return { id: id, top: el.offsetTop, h: el.offsetHeight }; });
+  }
+
+  targetIndex(m, from, dy) {
+    var cur = m[from]; var center = cur.top + dy + cur.h / 2; var to = from;
+    for (var i = 0; i < m.length; i++) {
+      if (i === from) continue;
+      var mid = m[i].top + m[i].h / 2;
+      if (i < from && center < mid) { to = Math.min(to, i); }
+      if (i > from && center > mid) { to = Math.max(to, i); }
+    }
+    return to;
+  }
+
+  shiftFor(i, from, to, h) {
+    if (from < to && i > from && i <= to) return -h;
+    if (from > to && i >= to && i < from) return h;
+    return 0;
+  }
+
+  renderVals() {
+    var self = this;
+    var st = this.state;
+    var theme = this.props.theme ?? 'light';
+    var D = this.data();
+    if (!this._h) {
+      this._h = {
+        setList: function (el) { self.listEl = el; },
+        setSide: function (el) { self.sideEl = el; }
+      };
+    }
+    var drag = st.drag;
+    var rows = st.order.map(function (id, i) {
+      var p = D[id];
+      var y = 0, td = 180;
+      if (drag) {
+        if (id === drag.id) { y = drag.dy; td = 0; }
+        else y = self.shiftFor(i, drag.from, drag.to, drag.h);
+      }
+      var lifted = (drag && drag.id === id) || st.lifted === id || st.kbd === id;
+      var total = p.inbox + p.read + p.archived;
+      return {
+        id: id, name: p.name, color: p.color, desc: p.desc, inbox: p.inbox, read: p.read, archived: p.archived, last: p.last, total: total,
+        cls: 'hk-pgrid hk-trow' + (lifted ? ' is-lifted' : '') + (st.kbd === id ? ' is-kbd' : '') + (st.menu === id ? ' has-menu' : ''),
+        y: y, td: self.reduce() ? 0 : td,
+        menu: st.menu === id, menuOpen: st.menu === id ? 'true' : 'false',
+        isFirst: i === 0, isLast: i === st.order.length - 1,
+        toggleMenu: function () { self.setState({ menu: self.state.menu === id ? null : id }); },
+        moveUp: function () { self.moveTo(id, i - 1); },
+        moveDown: function () { self.moveTo(id, i + 1); },
+        down: function (e) {
+          if (e.button !== 0) return;
+          e.preventDefault();
+          var t = e.currentTarget; if (t.setPointerCapture) t.setPointerCapture(e.pointerId);
+          var r = self.listEl.getBoundingClientRect(); var scale = r.height / (self.listEl.offsetHeight || 1);
+          var m = self.measure(); var from = self.state.order.indexOf(id);
+          self.dragM = m; self.scale = scale || 1;
+          self.setState({ drag: { id: id, from: from, to: from, dy: 0, h: m[from].h, y0: e.clientY }, menu: null, lifted: null });
+        },
+        moveP: function (e) {
+          var d = self.state.drag; if (!d || d.id !== id) return;
+          var dy = (e.clientY - d.y0) / self.scale;
+          var m = self.dragM;
+          var minY = -m[d.from].top + m[0].top - 8, maxY = m[m.length - 1].top + m[m.length - 1].h - m[d.from].top - m[d.from].h + 8;
+          dy = Math.max(minY, Math.min(maxY, dy));
+          var to = self.targetIndex(m, d.from, dy);
+          self.setState({ drag: Object.assign({}, d, { dy: dy, to: to }) });
+        },
+        up: function () {
+          var d = self.state.drag; if (!d || d.id !== id) return;
+          var extra = {}; var m = self.dragM;
+          m.forEach(function (row, k) { extra[row.id] = row.id === id ? d.dy : self.shiftFor(k, d.from, d.to, d.h); });
+          if (d.to === d.from && Math.abs(d.dy) < 1) { self.setState({ drag: null }); return; }
+          self.moveTo(id, d.to, extra);
+        },
+        key: function (e) {
+          var cur = self.state.order.indexOf(id);
+          if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); self.moveTo(id, cur + (e.key === 'ArrowUp' ? -1 : 1)); self.refocus(id); return; }
+          if (e.key === ' ' || e.key === 'Enter') {
+            e.preventDefault();
+            if (self.state.kbd === id) { self.setState({ kbd: null, lifted: null, announce: id + ' dropped at position ' + (cur + 1) }); self.kbdStart = null; }
+            else { self.kbdStart = self.state.order.slice(); self.setState({ kbd: id, announce: id + ' picked up. Use the arrow keys to move, Space to drop, Escape to cancel.' }); }
+            return;
+          }
+          if (self.state.kbd === id && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); self.moveTo(id, cur + (e.key === 'ArrowUp' ? -1 : 1), null, true); self.refocus(id); return; }
+          if (self.state.kbd === id && e.key === 'Escape') {
+            e.preventDefault(); self.capture(); self.setState({ order: self.kbdStart || self.state.order, kbd: null, lifted: null, announce: 'Reorder cancelled' }); self.refocus(id);
+          }
+        },
+        blur: function () { if (self.state.kbd === id) self.setState({ kbd: null, lifted: null }); }
+      };
+    });
+    return {
+      themeClass: theme === 'dark' ? 'hk-dark' : 'hk-light',
+      setList: this._h.setList, setSide: this._h.setSide,
+      rows: rows,
+      side: rows.map(function (r) { return { id: r.id, name: r.name, color: r.color, total: r.total }; }),
+      announce: st.announce
+    };
+  }
+
+  refocus(id) {
+    var self = this;
+    setTimeout(function () { var el = self.rowEls()[id]; var b = el && el.querySelector('.hk-grip'); if (b) b.focus({ preventScroll: true }); }, 0);
+  }
+}
+</script>
+</body>
+</html>

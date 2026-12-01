@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hako · Drop files to upload</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400&amp;display=swap">
+<style>
+body{margin:0}
+.hk{font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:-0.15px;-webkit-font-smoothing:antialiased}
+.hk *{box-sizing:border-box}
+.hk-light{--bg-app:#FAFAFA;--bg-surface:#FFFFFF;--bg-hover:#F2F2F2;--border:#EBEBEB;--border-strong:#D9D9D9;--border-control:#8F8F8F;--text-primary:#292929;--text-secondary:#4F4F4F;--text-tertiary:#6E6E6E;--text-faint:#A8A8A8;--accent:#2F5D8A;--warning:#B45309;--danger:#B91C1C;--project-slate:#64748B;--project-teal:#0E9384;--project-rose:#E11D48;--project-moss:#4D7C0F;--shadow-float:0 4px 16px rgba(0,0,0,0.08),0 1px 2px rgba(0,0,0,0.04)}
+.hk-dark{--bg-app:#1C1C1C;--bg-surface:#232323;--bg-hover:#2A2A2A;--border:#2E2E2E;--border-strong:#3D3D3D;--border-control:#6E6E6E;--text-primary:#E8E8E8;--text-secondary:#B4B4B4;--text-tertiary:#919191;--text-faint:#5C5C5C;--accent:#8DB4DB;--warning:#FBBF24;--danger:#F87171;--project-slate:#94A3B8;--project-teal:#2DD4BF;--project-rose:#FB7185;--project-moss:#84CC16;--shadow-float:0 4px 16px rgba(0,0,0,0.40),0 1px 2px rgba(0,0,0,0.30)}
+.hk a{color:var(--accent)}
+.hk :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hk-label{font-size:12px;line-height:16px;font-weight:500;color:var(--text-tertiary)}
+.hk-meta{font-size:12px;line-height:16px;color:var(--text-tertiary)}
+.hk-mono{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;letter-spacing:0;font-size:12px;line-height:18px}
+.hk-btn{height:32px;padding:0 12px;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--border-strong);background:var(--bg-surface);color:var(--text-secondary);border-radius:8px;font:inherit;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap}
+.hk-btn:hover{background:var(--bg-hover);color:var(--text-primary)}
+.hk .hk-nav{display:flex;align-items:center;gap:8px;height:32px;padding:0 8px;border-radius:8px;color:var(--text-secondary);text-decoration:none;font-size:13px;line-height:20px}
+.hk .hk-nav:hover{background:var(--bg-hover);color:var(--text-primary)}
+.hk .hk-nav.is-active{background:var(--bg-hover);color:var(--text-primary);font-weight:500}
+.hk-nav-label{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hk-count{font-size:12px;line-height:16px;color:var(--text-tertiary)}
+.hk-dot{width:8px;height:8px;border-radius:9999px;flex:0 0 auto}
+.hk-chip{display:inline-flex;align-items:center;height:20px;padding:0 8px;border:1px solid var(--border-strong);border-radius:6px;font-size:12px;line-height:16px;color:var(--text-secondary);white-space:nowrap}
+.hk-type{font-size:12px;line-height:16px;font-weight:500;letter-spacing:0.04em;text-transform:uppercase;color:var(--text-tertiary)}
+
+.hk-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;align-items:start}
+.hk-card{position:relative;display:block;border:1px solid var(--border);border-radius:12px;background:var(--bg-surface);overflow:hidden}
+.hk-cover{position:relative;display:flex;align-items:center;justify-content:center;background:var(--bg-hover);color:var(--text-faint);overflow:hidden}
+.hk-cover canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.hk-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 280ms cubic-bezier(0.16,1,0.3,1)}
+.hk-cover img.is-on{opacity:1}
+.hk .hk-ctitle{display:block;font-size:14px;line-height:20px;font-weight:500;color:var(--text-primary);text-decoration:none;overflow-wrap:anywhere}
+.hk-desc{margin:0;font-size:13px;line-height:20px;color:var(--text-secondary)}
+.hk-fade{animation:hk-fade 180ms cubic-bezier(0.16,1,0.3,1)}
+@keyframes hk-fade{from{opacity:0}to{opacity:1}}
+.hk-bar{height:2px;border-radius:9999px;background:var(--bg-hover);overflow:hidden}
+.hk-bar > span{display:block;height:100%;background:var(--text-tertiary);transition:width 120ms linear}
+.hk-spin{animation:hk-spin 1s linear infinite;transform-origin:50% 50%}
+@keyframes hk-spin{to{transform:rotate(360deg)}}
+
+.hk-drop{position:absolute;inset:16px;z-index:5;border:1px dashed var(--border-control);border-radius:12px;background:var(--bg-surface);opacity:0;pointer-events:none;transition:opacity 120ms cubic-bezier(0.16,1,0.3,1)}
+.hk-drop.is-on{opacity:1}
+.hk-dots{position:absolute;inset:0;border-radius:12px;background-image:radial-gradient(circle,var(--text-faint) 1px,transparent 1.5px);background-size:12px 12px;background-position:6px 6px;opacity:0.6}
+.hk-halo{position:absolute;inset:0;border-radius:12px;background-image:radial-gradient(circle,var(--text-secondary) 1.5px,transparent 2px);background-size:12px 12px;background-position:6px 6px}
+.hk-dropmsg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 24px;border-radius:12px;background:var(--bg-surface);text-align:center}
+.hk-fchip{position:absolute;z-index:6;display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px;border:1px solid var(--border);border-radius:8px;background:var(--bg-surface);box-shadow:var(--shadow-float);pointer-events:none;color:var(--text-primary)}
+.hk-toast{position:absolute;left:50%;bottom:32px;z-index:7;display:flex;align-items:center;gap:8px;padding:8px 16px;background:var(--bg-surface);border:1px solid var(--border);border-radius:8px;box-shadow:var(--shadow-float);font-size:13px;line-height:20px;transform:translate(-50%,0);transition:opacity 180ms cubic-bezier(0.16,1,0.3,1),transform 180ms cubic-bezier(0.16,1,0.3,1)}
+.hk-toast.is-hidden{opacity:0;transform:translate(-50%,8px);pointer-events:none}
+@media (prefers-reduced-motion:reduce){
+.hk-drop,.hk-cover img,.hk-toast,.hk-bar > span{transition-duration:0ms!important}
+.hk-fade{animation:none}
+.hk-spin{animation-duration:3s}
+}
+</style>
+</helmet>
+<div ref="{{setRoot}}" class="hk {{themeClass}}" onDragEnter="{{dragEnter}}" onDragOver="{{dragOver}}" onDragLeave="{{dragLeave}}" onDrop="{{drop}}" style="position: relative; display: flex; flex-wrap: wrap; min-height: 100vh; background: var(--bg-app); color: var(--text-primary);">
+
+<nav aria-label="Main" style="flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 16px; padding: 16px 12px;">
+<div style="display: flex; align-items: center; height: 32px; padding: 0 8px;"><span style="font-size: 14px; line-height: 20px; font-weight: 600;">Hako</span></div>
+<div style="display: flex; flex-direction: column; gap: 2px;">
+<a href="#" class="hk-nav is-active" aria-current="page"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.inbox}}"></path></svg><span class="hk-nav-label">Inbox</span><span class="hk-count">{{inboxCount}}</span></a>
+<a href="#" class="hk-nav"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.all}}"></path></svg><span class="hk-nav-label">All</span><span class="hk-count">1,284</span></a>
+<a href="#" class="hk-nav"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.archive}}"></path></svg><span class="hk-nav-label">Archive</span><span class="hk-count">1,017</span></a>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px;">
+<div style="display: flex; align-items: center; height: 24px; padding: 0 8px;"><span class="hk-label">Projects</span></div>
+<sc-for list="{{projects}}" as="p" hint-placeholder-count="4">
+<a href="#" class="hk-nav"><span style="width: 14px; height: 14px; display: inline-flex; align-items: center; justify-content: center;"><span class="hk-dot" style="background: {{p.color}};"></span></span><span class="hk-nav-label">{{p.label}}</span><span class="hk-count">{{p.count}}</span></a>
+</sc-for>
+</div>
+</nav>
+
+<main ref="{{setMain}}" style="position: relative; flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; background: var(--bg-surface); border-left: 1px solid var(--border);">
+<header style="padding: 48px 32px 0; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px;">
+<div style="display: flex; flex-direction: column; gap: 4px;">
+<div style="display: flex; align-items: baseline; gap: 12px;">
+<h1 style="margin: 0; font-size: 24px; line-height: 32px; font-weight: 600; letter-spacing: -0.15px;">Inbox</h1>
+<span style="font-size: 14px; line-height: 20px; color: var(--text-tertiary);">{{inboxCount}} items</span>
+</div>
+<span class="hk-meta">Drag files from your desktop onto this page, or simulate a drop.</span>
+</div>
+<button class="hk-btn" onClick="{{simulate}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.upload}}"></path></svg>Simulate a drop</button>
+</header>
+
+<section aria-label="Items" style="padding: 24px 32px 96px;">
+<div class="hk-grid" ref="{{setGrid}}">
+<sc-for list="{{cards}}" as="c" hint-placeholder-count="8">
+<article class="hk-card" data-card="{{c.id}}">
+<sc-if value="{{c.isImage}}" hint-placeholder-val="{{false}}">
+<div class="hk-cover" style="height: 160px;" aria-hidden="true">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="{{icons.image}}"></path></svg>
+<canvas ref="{{c.setCanvas}}"></canvas>
+<img src="{{c.src}}" alt="" style="opacity: {{c.imgOpacity}};">
+</div>
+</sc-if>
+<sc-if value="{{c.hasCover}}" hint-placeholder-val="{{false}}">
+<div class="hk-cover" style="height: {{c.coverH}}px;" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="{{c.coverIcon}}"></path></svg></div>
+</sc-if>
+<div style="padding: 16px; display: flex; flex-direction: column; gap: 8px;">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+<span class="hk-type" style="display: inline-flex; align-items: center; gap: 4px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{c.icon}}"></path></svg>{{c.typeLabel}}</span>
+<sc-if value="{{c.extracting}}" hint-placeholder-val="{{false}}"><span style="display: inline-flex; align-items: center; gap: 4px; font-size: 12px; line-height: 16px; color: var(--text-tertiary);"><svg class="hk-spin" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--warning)" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"></path></svg>{{c.extractLabel}}</span></sc-if>
+</div>
+<sc-if value="{{c.showName}}" hint-placeholder-val="{{false}}"><span class="hk-mono" style="color: var(--text-tertiary); overflow-wrap: anywhere;">{{c.fileName}}</span></sc-if>
+<sc-if value="{{c.showTitle}}" hint-placeholder-val="{{true}}"><a href="#" class="{{c.titleClass}}">{{c.title}}</a></sc-if>
+<sc-if value="{{c.desc}}" hint-placeholder-val="{{false}}"><p class="hk-desc">{{c.desc}}</p></sc-if>
+<sc-if value="{{c.uploading}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-direction: column; gap: 4px; padding-top: 4px;">
+<div class="hk-bar" role="progressbar" aria-label="Upload progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{c.pct}}"><span style="width: {{c.pct}}%;"></span></div>
+<span class="hk-meta">{{c.progressText}}</span>
+</div>
+</sc-if>
+<sc-if value="{{c.showMeta}}" hint-placeholder-val="{{true}}"><span class="hk-meta">{{c.meta}}</span></sc-if>
+</div>
+</article>
+</sc-for>
+</div>
+</section>
+
+<div class="{{dropClass}}" aria-hidden="{{dropHidden}}">
+<div class="hk-dots"></div>
+<div class="hk-halo" style="-webkit-mask-image: radial-gradient(circle 140px at {{px}}px {{py}}px, #000 0%, transparent 100%); mask-image: radial-gradient(circle 140px at {{px}}px {{py}}px, #000 0%, transparent 100%);"></div>
+<div class="hk-dropmsg">
+<span style="display: inline-flex; color: var(--text-secondary);"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.upload}}"></path></svg></span>
+<span style="font-size: 14px; line-height: 20px; font-weight: 500;">Drop to save to Inbox</span>
+<span class="hk-meta">PDF, images, Markdown or text · up to 50 MB each</span>
+</div>
+</div>
+</main>
+
+<sc-if value="{{chip}}" hint-placeholder-val="{{false}}">
+<div class="hk-fchip" style="left: {{chipX}}px; top: {{chipY}}px;" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="{{icons.pdf}}"></path></svg><span class="hk-mono">design-review.pdf</span><span class="hk-meta">+2</span></div>
+</sc-if>
+
+<div class="{{toastClass}}" role="status" aria-live="polite">{{toastText}}</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"reveal":{"editor":"enum","options":["dither","fade"],"default":"dither","section":"Motion"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  state = { drag: false, px: 0, py: 0, chip: false, chipX: 0, chipY: 0, uploads: [], toast: '' };
+  canvases = {};
+  images = {};
+  timers = [];
+  dc = 0;
+  seq = 0;
+
+  base() {
+    return [
+      { id: 'b1', type: 'article', typeLabel: 'Article', cover: 'image', coverH: 152, title: 'Local-first software: you own your data, in spite of the cloud', meta: 'inkandswitch.com · 24m ago' },
+      { id: 'b2', type: 'video', typeLabel: 'Video', cover: 'video', coverH: 140, title: 'Full-text search in Rust with Tantivy', meta: 'youtube.com · 2h ago' },
+      { id: 'b3', type: 'pdf', typeLabel: 'PDF', title: 'Hybrid retrieval: combining BM25 and dense embeddings', meta: 'arxiv.org · 14 pages · 3h ago' },
+      { id: 'b4', type: 'article', typeLabel: 'Article', cover: 'image', coverH: 120, title: 'The Grug Brained Developer', meta: 'grugbrain.dev · Yesterday' },
+      { id: 'b5', type: 'rss', typeLabel: 'Feed item', title: 'Notes on running SQLite in production', meta: 'fieldnotes.dev · Yesterday' },
+      { id: 'b6', type: 'video', typeLabel: 'Video', cover: 'video', coverH: 140, title: 'Home lab tour: Proxmox, ZFS and too many cables', meta: 'youtube.com · Mon' },
+      { id: 'b7', type: 'article', typeLabel: 'Article', cover: 'image', coverH: 132, title: 'Designing calm software', meta: 'fieldnotes.dev · Mon' },
+      { id: 'b8', type: 'pdf', typeLabel: 'PDF', title: 'In Search of an Understandable Consensus Algorithm', meta: 'raft.github.io · 18 pages · Mon' }
+    ];
+  }
+
+  kindOf(f) {
+    var n = (f.name || '').toLowerCase(); var t = f.type || '';
+    if (t === 'application/pdf' || n.endsWith('.pdf')) return 'pdf';
+    if (/^image\/(png|jpeg|webp|gif)$/.test(t)) return 'image';
+    if (n.endsWith('.md') || n.endsWith('.markdown')) return 'md';
+    if (t === 'text/plain' || n.endsWith('.txt')) return 'txt';
+    return null;
+  }
+
+  mb(b) { return b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB'; }
+
+  reduce() { return typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
+
+  pointer(e) {
+    var m = this.mainEl; if (!m) return null;
+    var r = m.getBoundingClientRect(); var s = r.width / (m.offsetWidth || 1);
+    return { x: (e.clientX - r.left) / s - 16, y: (e.clientY - r.top) / s - 16 };
+  }
+
+  capture() {
+    var g = this.gridEl; this.prev = {};
+    if (!g) return;
+    var els = g.querySelectorAll('[data-card]');
+    for (var i = 0; i < els.length; i++) this.prev[els[i].getAttribute('data-card')] = { x: els[i].offsetLeft, y: els[i].offsetTop };
+    this.flip = true;
+  }
+
+  componentDidUpdate() {
+    var self = this;
+    if (this.flip && this.gridEl) {
+      this.flip = false;
+      var d = this.reduce() ? 0 : 280;
+      var els = this.gridEl.querySelectorAll('[data-card]');
+      for (var i = 0; i < els.length; i++) {
+        var el = els[i]; var id = el.getAttribute('data-card'); var p = this.prev[id];
+        if (p) {
+          var dx = p.x - el.offsetLeft, dy = p.y - el.offsetTop;
+          if (!dx && !dy) continue;
+          el.style.transition = 'none'; el.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+        } else {
+          el.style.transition = 'none'; el.style.opacity = '0'; el.style.transform = 'translateY(4px)';
+        }
+      }
+      void this.gridEl.offsetWidth;
+      for (var j = 0; j < els.length; j++) {
+        els[j].style.transition = 'transform ' + d + 'ms cubic-bezier(0.16,1,0.3,1), opacity 180ms cubic-bezier(0.16,1,0.3,1)';
+        els[j].style.transform = ''; els[j].style.opacity = '';
+      }
+    }
+    this.state.uploads.forEach(function (u) { if (u.kind === 'image') self.paint(u); });
+  }
+
+  paint(u) {
+    var c = this.canvases[u.id]; var img = this.images[u.id];
+    if (!c || !img || !img.complete || !img.naturalWidth) return;
+    var mode = this.props.reveal ?? 'dither';
+    var ctx = c.getContext('2d');
+    var W = c.offsetWidth || 240, H = c.offsetHeight || 160;
+    if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+    if (u.phase === 'ok') return;
+    if (mode !== 'dither' || this.reduce()) { ctx.clearRect(0, 0, W, H); return; }
+    var p = u.progress / 100;
+    var block = Math.max(2, Math.round(12 - 10 * p));
+    var cw = Math.ceil(W / block), ch = Math.ceil(H / block);
+    var off = this.off || (this.off = document.createElement('canvas'));
+    off.width = cw; off.height = ch;
+    var o = off.getContext('2d', { willReadFrequently: true });
+    var ir = img.naturalWidth / img.naturalHeight, cr = cw / ch, sw, sh, sx, sy;
+    if (ir > cr) { sh = img.naturalHeight; sw = sh * cr; sx = (img.naturalWidth - sw) / 2; sy = 0; } else { sw = img.naturalWidth; sh = sw / cr; sx = 0; sy = (img.naturalHeight - sh) / 2; }
+    o.drawImage(img, sx, sy, sw, sh, 0, 0, cw, ch);
+    var data = o.getImageData(0, 0, cw, ch).data;
+    var cs = getComputedStyle(c);
+    var ink = cs.getPropertyValue('--text-primary').trim() || '#292929';
+    var paper = cs.getPropertyValue('--bg-hover').trim() || '#F2F2F2';
+    var B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+    var cover = Math.min(1, p * 1.25);
+    ctx.fillStyle = paper; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = ink;
+    for (var y = 0; y < ch; y++) {
+      for (var x = 0; x < cw; x++) {
+        if (((x * 7 + y * 13) % 17) / 17 > cover) continue;
+        var k = (y * cw + x) * 4;
+        var lum = (0.299 * data[k] + 0.587 * data[k + 1] + 0.114 * data[k + 2]) / 255;
+        var th = (B[(y % 4) * 4 + (x % 4)] + 0.5) / 16;
+        if (lum < th) ctx.fillRect(x * block, y * block, block, block);
+      }
+    }
+  }
+
+  addFiles(files) {
+    var self = this;
+    var ok = [], skipped = [];
+    files.forEach(function (f) { var k = self.kindOf(f); if (k) ok.push({ f: f, k: k }); else skipped.push(f.name || 'file'); });
+    if (skipped.length) {
+      this.setState({ toast: 'Skipped ' + skipped[0] + (skipped.length > 1 ? ' and ' + (skipped.length - 1) + ' more' : '') + ' · only PDF, images, Markdown or text' });
+      this.later(function () { self.setState({ toast: '' }); }, 4000);
+    }
+    if (!ok.length) return;
+    var add = ok.map(function (o) {
+      var id = 'u' + (++self.seq);
+      var u = { id: id, name: o.f.name, kind: o.k, size: o.f.size || 1, progress: 0, phase: 'uploading', src: '', dims: '', title: o.f.title || o.f.name.replace(/\.[^.]+$/, ''), extra: o.f.extra || '' };
+      if (o.k === 'image' && o.f instanceof Blob) {
+        u.src = URL.createObjectURL(o.f);
+        var img = new Image();
+        img.onload = function () { self.patch(id, { dims: img.naturalWidth + ' × ' + img.naturalHeight }); };
+        img.src = u.src; self.images[id] = img;
+      }
+      return u;
+    });
+    this.capture();
+    this.setState({ uploads: add.reverse().concat(this.state.uploads) });
+    add.forEach(function (u) { self.run(u.id, u.size); });
+  }
+
+  patch(id, ch) {
+    this.setState(function (s) { return { uploads: s.uploads.map(function (u) { return u.id === id ? Object.assign({}, u, ch) : u; }) }; });
+  }
+
+  later(fn, ms) { var t = setTimeout(fn, ms); this.timers.push(t); return t; }
+
+  run(id, size) {
+    var self = this;
+    var total = Math.min(3600, Math.max(1600, ((size || 1) / (3 * 1048576)) * 1000));
+    var start = Date.now();
+    var tick = function () {
+      var p = Math.min(100, Math.round(((Date.now() - start) / total) * 100));
+      self.patch(id, { progress: p });
+      if (p < 100) self.later(tick, 60);
+      else {
+        self.patch(id, { phase: 'extracting' });
+        self.later(function () { self.patch(id, { phase: 'ok' }); }, 1100);
+      }
+    };
+    this.later(tick, 120);
+  }
+
+  simulate() {
+    var self = this;
+    if (this.simulating) return;
+    this.simulating = true;
+    var m = this.mainEl; var W = m ? m.offsetWidth - 32 : 900, H = m ? Math.min(m.offsetHeight, 760) - 32 : 600;
+    var from = { x: W + 40, y: 40 }, to = { x: W * 0.5, y: H * 0.45 };
+    var t0 = Date.now(), dur = this.reduce() ? 0 : 1200;
+    this.setState({ drag: true, chip: true });
+    var step = function () {
+      var k = dur ? Math.min(1, (Date.now() - t0) / dur) : 1;
+      var e = 1 - Math.pow(1 - k, 3);
+      var x = from.x + (to.x - from.x) * e, y = from.y + (to.y - from.y) * e;
+      self.setState({ px: x, py: y, chipX: x + 240 + 16 + 14, chipY: y + 16 + 14 });
+      if (k < 1) requestAnimationFrame(step);
+      else self.later(function () {
+        self.setState({ drag: false, chip: false });
+        self.simulating = false;
+        var docs = [
+          { name: 'design-review.pdf', type: 'application/pdf', size: 2.4 * 1048576, title: 'Design review: Hako v1', extra: '12 pages' },
+          { name: 'meeting-notes.md', type: '', size: 18 * 1024, title: 'Meeting notes: sync and offline mode', extra: '1,240 words' }
+        ];
+        self.sampleImage(function (file) { self.addFiles(file ? [file].concat(docs) : docs); });
+      }, 260);
+    };
+    requestAnimationFrame(step);
+  }
+
+  sampleImage(done) {
+    try {
+      var c = document.createElement('canvas'); c.width = 960; c.height = 640;
+      var g = c.getContext('2d');
+      var bg = g.createLinearGradient(0, 0, 0, 640); bg.addColorStop(0, '#E9E6E1'); bg.addColorStop(1, '#C9C4BC');
+      g.fillStyle = bg; g.fillRect(0, 0, 960, 640);
+      g.fillStyle = '#B8B2A8'; g.fillRect(0, 430, 960, 210);
+      g.fillStyle = '#F4F2EE'; g.fillRect(300, 300, 220, 190);
+      g.fillStyle = '#DAD6CF'; g.fillRect(300, 300, 220, 22);
+      var v = g.createRadialGradient(390, 200, 10, 410, 230, 120); v.addColorStop(0, '#8A8278'); v.addColorStop(1, '#3F3A35');
+      g.fillStyle = v; g.beginPath(); g.ellipse(410, 225, 82, 90, 0, 0, Math.PI * 2); g.fill();
+      g.fillRect(392, 120, 36, 40);
+      var b = g.createRadialGradient(640, 430, 6, 655, 450, 70); b.addColorStop(0, '#6B6B6B'); b.addColorStop(1, '#1F1F1F');
+      g.fillStyle = b; g.beginPath(); g.arc(655, 450, 62, 0, Math.PI * 2); g.fill();
+      g.fillStyle = 'rgba(0,0,0,0.12)'; g.beginPath(); g.ellipse(700, 512, 90, 14, 0, 0, Math.PI * 2); g.fill();
+      c.toBlob(function (blob) { done(blob ? new File([blob], 'studio-shot.png', { type: 'image/png' }) : null); }, 'image/png');
+    } catch (e) { done(null); }
+  }
+
+  componentWillUnmount() {
+    this.timers.forEach(function (t) { clearTimeout(t); });
+    this.state.uploads.forEach(function (u) { if (u.src) URL.revokeObjectURL(u.src); });
+  }
+
+  renderVals() {
+    var self = this;
+    var theme = this.props.theme ?? 'light';
+    var mode = this.props.reveal ?? 'dither';
+    var I = {
+      inbox: 'M3 13h5l1.5 3h5l1.5-3h5 M3 13l2.5-8h13L21 13v6H3z',
+      all: 'M12 3l9 5-9 5-9-5z M3 12.5l9 5 9-5 M3 16.5l9 5 9-5',
+      archive: 'M3 4h18v4H3z M5 8v12h14V8 M10 12h4',
+      article: 'M6 3h9l4 4v14H6z M14 3v5h5 M9 12h7 M9 16h7',
+      video: 'M3 6h18v12H3z M10 9.5v5l4.5-2.5z',
+      pdf: 'M6 3h9l4 4v14H6z M14 3v5h5 M9 18v-5h2a1.5 1.5 0 0 1 0 3H9',
+      rss: 'M5 19h.01 M5 12a7 7 0 0 1 7 7 M5 5a14 14 0 0 1 14 14',
+      image: 'M4 5h16v14H4z M4 15l4-4 4 4 3-3 5 5 M15 9h.01',
+      play: 'M8 5v14l11-7z',
+      upload: 'M12 16V4 M7 9l5-5 5 5 M4 16v4h16v-4'
+    };
+    var P = { hako: 'var(--project-teal)', infra: 'var(--project-slate)', 'reading-group': 'var(--project-rose)', 'home-lab': 'var(--project-moss)' };
+    var st = this.state;
+    if (!this._h) {
+      this._h = {
+        setRoot: function (el) { self.rootEl = el; },
+        setMain: function (el) { self.mainEl = el; },
+        setGrid: function (el) { self.gridEl = el; },
+        simulate: function () { self.simulate(); },
+        dragEnter: function (e) {
+          var dt = e.dataTransfer; if (!dt || Array.prototype.indexOf.call(dt.types || [], 'Files') < 0) return;
+          e.preventDefault(); self.dc++; if (!self.state.drag) self.setState({ drag: true });
+        },
+        dragOver: function (e) {
+          var dt = e.dataTransfer; if (!dt || Array.prototype.indexOf.call(dt.types || [], 'Files') < 0) return;
+          e.preventDefault(); dt.dropEffect = 'copy';
+          var pt = self.pointer(e); if (!pt) return;
+          if (self.raf) return;
+          self.raf = requestAnimationFrame(function () { self.raf = 0; self.setState({ px: pt.x, py: pt.y }); });
+        },
+        dragLeave: function () { self.dc = Math.max(0, self.dc - 1); if (!self.dc) self.setState({ drag: false }); },
+        drop: function (e) {
+          e.preventDefault(); self.dc = 0; self.setState({ drag: false });
+          var fs = e.dataTransfer && e.dataTransfer.files ? Array.prototype.slice.call(e.dataTransfer.files) : [];
+          self.addFiles(fs);
+        }
+      };
+    }
+    var kindIcon = { pdf: I.pdf, image: I.image, md: I.article, txt: I.article };
+    var kindLabel = { pdf: 'PDF', image: 'Image', md: 'Markdown', txt: 'Text' };
+    var ups = st.uploads.map(function (u) {
+      var uploading = u.phase === 'uploading', extracting = u.phase === 'extracting', done = u.phase === 'ok';
+      var shown = done ? u.title : '';
+      return {
+        id: u.id, isImage: u.kind === 'image' && !!u.src, hasCover: false, coverH: 0, coverIcon: '',
+        setCanvas: function (el) { if (el) { self.canvases[u.id] = el; } },
+        src: u.src || '', imgOpacity: done ? 1 : (mode === 'fade' || self.reduce() ? Math.round(u.progress * 0.8) / 100 : 0),
+        icon: kindIcon[u.kind], typeLabel: kindLabel[u.kind],
+        extracting: extracting, extractLabel: u.kind === 'image' ? 'Reading image…' : 'Extracting text…',
+        showName: !done, fileName: u.name,
+        showTitle: done, title: shown, titleClass: 'hk-ctitle hk-fade', desc: '',
+        uploading: uploading, pct: u.progress,
+        progressText: 'Uploading · ' + self.mb(u.size * u.progress / 100) + ' of ' + self.mb(u.size),
+        showMeta: !uploading,
+        meta: extracting ? self.mb(u.size) : [kindLabel[u.kind], u.dims || u.extra || self.mb(u.size), 'Just now'].filter(Boolean).join(' · ')
+      };
+    });
+    var base = this.base().map(function (b) {
+      return {
+        id: b.id, isImage: false, hasCover: !!b.cover, coverH: b.coverH || 0, coverIcon: b.cover === 'video' ? I.play : I.image,
+        setCanvas: null, src: '', imgOpacity: 0,
+        icon: I[b.type], typeLabel: b.typeLabel, extracting: false, extractLabel: '',
+        showName: false, fileName: '', showTitle: true, title: b.title, titleClass: 'hk-ctitle', desc: '',
+        uploading: false, pct: 0, progressText: '', showMeta: true, meta: b.meta
+      };
+    });
+    return {
+      themeClass: theme === 'dark' ? 'hk-dark' : 'hk-light',
+      icons: I,
+      setRoot: this._h.setRoot, setMain: this._h.setMain, setGrid: this._h.setGrid, simulate: this._h.simulate,
+      dragEnter: this._h.dragEnter, dragOver: this._h.dragOver, dragLeave: this._h.dragLeave, drop: this._h.drop,
+      inboxCount: String(10 + st.uploads.length),
+      projects: [
+        { label: 'hako', count: '23', color: P.hako },
+        { label: 'infra', count: '41', color: P.infra },
+        { label: 'reading-group', count: '9', color: P['reading-group'] },
+        { label: 'home-lab', count: '12', color: P['home-lab'] }
+      ],
+      cards: ups.concat(base),
+      dropClass: st.drag ? 'hk-drop is-on' : 'hk-drop',
+      dropHidden: st.drag ? 'false' : 'true',
+      px: Math.round(st.px), py: Math.round(st.py),
+      chip: st.chip, chipX: Math.round(st.chipX), chipY: Math.round(st.chipY),
+      toastClass: st.toast ? 'hk-toast' : 'hk-toast is-hidden',
+      toastText: st.toast || ' '
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -10,6 +10,7 @@ description: How to build Hako's web and extension UI with @hako/ui and the desi
 1. `packages/ui/design/README.md`: the design system's usage guide (which token for what, states, content rules). The component guidelines are in `packages/ui/design/components/<Name>.md`.
 2. `packages/ui/README.md`: the Tailwind class names the tokens become, and the component list.
 3. The matching screen in `docs/design/screens/` when one exists (index in its `README.md`): look at the `-light`/`-dark` `.webp`, then read the `.html` mockup for exact spacing, copy, states and example data. Match its layout, spacing and type, but build it with `@hako/ui` and token classes; never copy the mockup's inline styles or `hk-*` classes.
+4. When the work involves an interaction (hover, selection, opening or closing something, reordering, archiving, uploading, loading, confirming, counts that change), read `docs/design/motion/README.md` and the matching pattern spec (`<nn>-<pattern>.md`). Build the shared blocks it lists once in `@hako/ui` and reuse them; open the `.html` prototype only when the spec leaves a question.
 
 ## Rules
 
@@ -25,3 +26,4 @@ description: How to build Hako's web and extension UI with @hako/ui and the desi
 - Both themes: switch with the palette (`⌘K` → "Dark theme") or open `/dev/ui` (dev builds only), which renders every component in light and dark side by side.
 - Keyboard: tab through the screen and see the focus ring on every control; Esc closes overlays.
 - Reduced motion: durations collapse to 0; spinners keep turning slowly.
+- Motion: timings use the duration tokens only (`duration-slow` only for moves across the screen, `duration-stagger` only as a delay step), and the result matches the spec in `docs/design/motion/`.

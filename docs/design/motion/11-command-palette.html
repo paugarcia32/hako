@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hako · Command palette</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400&amp;display=swap">
+<style>
+body{margin:0}
+.hk{font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:-0.15px;-webkit-font-smoothing:antialiased;transition:background-color 180ms cubic-bezier(0.16,1,0.3,1),color 180ms cubic-bezier(0.16,1,0.3,1)}
+.hk *{box-sizing:border-box}
+.hk-light{--bg-app:#FAFAFA;--bg-surface:#FFFFFF;--bg-hover:#F2F2F2;--border:#EBEBEB;--border-strong:#D9D9D9;--border-control:#8F8F8F;--text-primary:#292929;--text-secondary:#4F4F4F;--text-tertiary:#6E6E6E;--accent:#2F5D8A;--project-slate:#64748B;--project-teal:#0E9384;--project-rose:#E11D48;--project-moss:#4D7C0F;--overlay:rgba(0,0,0,0.24);--shadow-float:0 4px 16px rgba(0,0,0,0.08),0 1px 2px rgba(0,0,0,0.04);--shadow-dialog:0 16px 48px rgba(0,0,0,0.14),0 2px 6px rgba(0,0,0,0.04)}
+.hk-dark{--bg-app:#1C1C1C;--bg-surface:#232323;--bg-hover:#2A2A2A;--border:#2E2E2E;--border-strong:#3D3D3D;--border-control:#6E6E6E;--text-primary:#E8E8E8;--text-secondary:#B4B4B4;--text-tertiary:#919191;--accent:#8DB4DB;--project-slate:#94A3B8;--project-teal:#2DD4BF;--project-rose:#FB7185;--project-moss:#84CC16;--overlay:rgba(0,0,0,0.56);--shadow-float:0 4px 16px rgba(0,0,0,0.40),0 1px 2px rgba(0,0,0,0.30);--shadow-dialog:0 16px 48px rgba(0,0,0,0.60),0 2px 6px rgba(0,0,0,0.30)}
+.hk :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hk-label{font-size:12px;line-height:16px;font-weight:500;color:var(--text-tertiary)}
+.hk-meta{font-size:12px;line-height:16px;color:var(--text-tertiary);white-space:nowrap}
+.hk-kbd{display:inline-flex;align-items:center;height:18px;padding:0 4px;border:1px solid var(--border-strong);border-radius:6px;background:var(--bg-surface);color:var(--text-tertiary);font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;font-size:12px;line-height:18px;letter-spacing:0}
+.hk-btn{height:32px;padding:0 8px;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--border);background:var(--bg-surface);color:var(--text-tertiary);border-radius:8px;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+.hk-btn:hover{background:var(--bg-hover)}
+.hk-dot{width:8px;height:8px;border-radius:9999px;flex:0 0 auto}
+.hk .hk-nav{display:flex;align-items:center;gap:8px;height:32px;padding:0 8px;border-radius:8px;color:var(--text-secondary);text-decoration:none;font-size:13px;line-height:20px}
+.hk .hk-nav.is-active{background:var(--bg-hover);color:var(--text-primary);font-weight:500}
+.hk-nav-label{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hk-count{font-size:12px;line-height:16px;color:var(--text-tertiary)}
+.hk-row{display:flex;align-items:center;gap:12px;height:36px;padding:0 12px;border-radius:8px;font-size:13px;line-height:20px}
+.hk-page-title{animation:hk-in 180ms cubic-bezier(0.16,1,0.3,1)}
+@keyframes hk-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* palette */
+.pl-scrim{position:absolute;inset:0;z-index:20;display:flex;justify-content:center;align-items:flex-start;padding:120px 16px 48px;background:var(--overlay);opacity:0;pointer-events:none;transition:opacity 180ms cubic-bezier(0.16,1,0.3,1)}
+.pl-scrim.is-on{opacity:1;pointer-events:auto}
+.pl-scrim.is-closing{opacity:0;transition-duration:120ms}
+.pl{width:100%;max-width:640px;display:flex;flex-direction:column;background:var(--bg-surface);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow-dialog);overflow:hidden;transform:scale(0.98) translateY(-4px);transition:transform 180ms cubic-bezier(0.16,1,0.3,1)}
+.pl-scrim.is-on .pl{transform:none}
+.pl-scrim.is-closing .pl{transform:scale(0.98);transition-duration:120ms}
+.pl-input{flex:1 1 auto;min-width:0;height:48px;border:0;background:transparent;color:var(--text-primary);font:inherit;font-size:14px;outline:none}
+.pl-input::placeholder{color:var(--text-tertiary)}
+.pl-body{position:relative;overflow:hidden;transition:height 180ms cubic-bezier(0.16,1,0.3,1)}
+.pl-scroll{max-height:360px;overflow-y:auto}
+.pl-pill{position:absolute;left:8px;right:8px;top:0;height:36px;border-radius:8px;background:var(--bg-hover);pointer-events:none;transition:transform 180ms cubic-bezier(0.16,1,0.3,1),opacity 120ms cubic-bezier(0.16,1,0.3,1)}
+.pl-item{position:relative;display:flex;align-items:center;gap:12px;width:100%;height:36px;padding:0 12px;border:0;border-radius:8px;background:transparent;color:var(--text-secondary);font:inherit;font-size:13px;line-height:20px;text-align:left;cursor:pointer}
+.pl-item.is-active{color:var(--text-primary)}
+.pl-item mark{background:transparent;color:var(--text-primary);font-weight:600}
+.pl-icon{width:16px;height:16px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 16px;color:var(--text-tertiary)}
+.pl-item.is-active .pl-icon{color:var(--text-secondary)}
+.pl-group{position:relative;padding:12px 12px 4px}
+.hk-toast{position:absolute;left:50%;bottom:32px;z-index:30;display:flex;align-items:center;gap:8px;padding:8px 16px;background:var(--bg-surface);border:1px solid var(--border);border-radius:8px;box-shadow:var(--shadow-float);font-size:13px;line-height:20px;transform:translate(-50%,0);transition:opacity 180ms cubic-bezier(0.16,1,0.3,1),transform 180ms cubic-bezier(0.16,1,0.3,1)}
+.hk-toast.is-hidden{opacity:0;transform:translate(-50%,8px);pointer-events:none}
+@media (prefers-reduced-motion:reduce){
+.hk,.pl-scrim,.pl,.pl-body,.pl-pill,.hk-toast{transition-duration:0ms!important}
+.hk-page-title{animation:none}
+}
+</style>
+</helmet>
+<div class="hk {{themeClass}}" onKeyDown="{{rootKey}}" tabindex="-1" ref="{{setRoot}}" style="position: relative; display: flex; flex-wrap: wrap; min-height: 100vh; outline: none; background: var(--bg-app); color: var(--text-primary);">
+
+<nav aria-label="Main" style="flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 16px; padding: 16px 12px;">
+<div style="display: flex; align-items: center; height: 32px; padding: 0 8px;"><span style="font-size: 14px; line-height: 20px; font-weight: 600;">Hako</span></div>
+<button class="hk-btn" onClick="{{open}}" aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K">
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14z M20 20l-4-4"></path></svg>
+<span style="flex: 1 1 auto; text-align: left;">Search or jump to…</span><span class="hk-kbd">⌘K</span>
+</button>
+<div style="display: flex; flex-direction: column; gap: 2px;">
+<sc-for list="{{side}}" as="n" hint-placeholder-count="3">
+<a href="#" class="{{n.cls}}"><span style="width: 14px; height: 14px; display: inline-flex; align-items: center; justify-content: center;"><sc-if value="{{n.color}}" hint-placeholder-val="{{false}}"><span class="hk-dot" style="background: {{n.color}};"></span></sc-if><sc-if value="{{n.icon}}" hint-placeholder-val="{{true}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{n.icon}}"></path></svg></sc-if></span><span class="hk-nav-label">{{n.label}}</span><span class="hk-count">{{n.count}}</span></a>
+</sc-for>
+</div>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; background: var(--bg-surface); border-left: 1px solid var(--border);">
+<header style="padding: 48px 32px 0; display: flex; flex-direction: column; gap: 4px;">
+<sc-if value="{{titleA}}" hint-placeholder-val="{{true}}"><h1 class="hk-page-title" style="margin: 0; font-size: 24px; line-height: 32px; font-weight: 600; letter-spacing: -0.15px;">{{page}}</h1></sc-if>
+<sc-if value="{{titleB}}" hint-placeholder-val="{{false}}"><div><h1 class="hk-page-title" style="margin: 0; font-size: 24px; line-height: 32px; font-weight: 600; letter-spacing: -0.15px;">{{page}}</h1></div></sc-if>
+<span class="hk-meta" style="display: inline-flex; align-items: center; gap: 4px;">Press <span class="hk-kbd">⌘K</span> or <span class="hk-kbd">Ctrl K</span> after clicking the page, or use the search button. Try typing “ha”, “new” or “theme”.</span>
+</header>
+<section style="padding: 24px 20px 48px;">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
+<div class="hk-row"><span style="flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500;">{{r.t}}</span><span class="hk-meta">{{r.m}}</span></div>
+</sc-for>
+</section>
+</main>
+
+<div class="{{scrimCls}}" onMouseDown="{{scrimDown}}">
+<div class="pl" role="dialog" aria-modal="true" aria-label="Command palette" onMouseDown="{{stop}}">
+<div style="display: flex; align-items: center; gap: 12px; padding: 0 16px; border-bottom: 1px solid var(--border);">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-tertiary)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14z M20 20l-4-4"></path></svg>
+<input ref="{{setInput}}" class="pl-input" placeholder="Search or jump to…" value="{{q}}" onInput="{{onInput}}" onChange="{{onInput}}" onKeyDown="{{inputKey}}" role="combobox" aria-expanded="true" aria-controls="pl-list" aria-activedescendant="{{activeId}}" aria-label="Command">
+<span class="hk-kbd">Esc</span>
+</div>
+<div class="pl-body" style="height: {{bodyH}}px;">
+<div class="pl-scroll" ref="{{setScroll}}">
+<div ref="{{setList}}" id="pl-list" role="listbox" aria-label="Results" style="position: relative; padding: 0 0 8px;">
+<span class="pl-pill" style="transform: translateY({{pillY}}px); opacity: {{pillOp}};" aria-hidden="true"></span>
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
+<div class="pl-group hk-label">{{g.label}}</div>
+<div style="padding: 0 8px; display: flex; flex-direction: column;">
+<sc-for list="{{g.items}}" as="it" hint-placeholder-count="3">
+<button id="{{it.domId}}" role="option" aria-selected="{{it.sel}}" class="{{it.cls}}" data-idx="{{it.idx}}" onMouseMove="{{it.hov}}" onClick="{{it.run}}">
+<span class="pl-icon"><sc-if value="{{it.color}}" hint-placeholder-val="{{false}}"><span class="hk-dot" style="background: {{it.color}};"></span></sc-if><sc-if value="{{it.icon}}" hint-placeholder-val="{{true}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{it.icon}}"></path></svg></sc-if></span>
+<span style="flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{it.pre}}<mark>{{it.match}}</mark>{{it.post}}</span>
+<sc-if value="{{it.hint}}" hint-placeholder-val="{{false}}"><span class="hk-kbd">{{it.hint}}</span></sc-if>
+</button>
+</sc-for>
+</div>
+</sc-for>
+<sc-if value="{{empty}}" hint-placeholder-val="{{false}}">
+<div style="padding: 24px 20px; display: flex; flex-direction: column; gap: 4px;">
+<span style="font-size: 13px; line-height: 20px; color: var(--text-secondary);">No commands match “{{q}}”.</span>
+<span class="hk-meta" style="display: inline-flex; align-items: center; gap: 4px;">Press <span class="hk-kbd">↵</span> to search all items for it instead.</span>
+</div>
+</sc-if>
+</div>
+</div>
+</div>
+<div style="display: flex; align-items: center; gap: 16px; padding: 8px 16px; border-top: 1px solid var(--border);">
+<span class="hk-meta" style="display: inline-flex; align-items: center; gap: 4px;"><span class="hk-kbd">↑</span><span class="hk-kbd">↓</span> move</span>
+<span class="hk-meta" style="display: inline-flex; align-items: center; gap: 4px;"><span class="hk-kbd">↵</span> run</span>
+<span class="hk-meta" style="display: inline-flex; align-items: center; gap: 4px;"><span class="hk-kbd">Esc</span> close</span>
+</div>
+</div>
+</div>
+
+<div class="{{toastCls}}" role="status" aria-live="polite">{{toastText}}</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"startOpen":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  state = { open: null, closing: false, q: '', active: 0, pillY: 0, bodyH: 0, page: 'Inbox', dark: null, toast: '' };
+  timers = [];
+
+  later(fn, ms) { var t = setTimeout(fn, ms); this.timers.push(t); return t; }
+  componentWillUnmount() { this.timers.forEach(function (t) { clearTimeout(t); }); }
+  isOpen() { return this.state.open == null ? !!this.props.startOpen : this.state.open; }
+  isDark() { return this.state.dark == null ? (this.props.theme ?? 'light') === 'dark' : this.state.dark; }
+
+  commands() {
+    var I = {
+      inbox: 'M3 13h5l1.5 3h5l1.5-3h5 M3 13l2.5-8h13L21 13v6H3z',
+      all: 'M12 3l9 5-9 5-9-5z M3 12.5l9 5 9-5 M3 16.5l9 5 9-5',
+      archive: 'M3 4h18v4H3z M5 8v12h14V8 M10 12h4',
+      tag: 'M3 12V4h8l10 10-8 8z M8 7a1 1 0 1 0 0 2 1 1 0 1 0 0-2z',
+      plus: 'M12 5v14 M5 12h14',
+      folder: 'M3 6h6l2 2h10v11H3z',
+      theme: 'M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z',
+      sidebar: 'M4 5h16v14H4z M9 5v14',
+      settings: 'M4 7h10 M18 7h2 M16 5v4 M4 17h4 M12 17h8 M10 15v4',
+      article: 'M6 3h9l4 4v14H6z M14 3v5h5 M9 12h7 M9 16h7'
+    };
+    var self = this;
+    var go = function (p) { return function () { self.finish(function () { if (self.state.page !== p) self.setState({ page: p, pageN: (self.state.pageN || 0) + 1 }); }); }; };
+    var say = function (t) { return function () { self.finish(function () { self.showToast(t); }); }; };
+    return [
+      { g: 'Go to', label: 'Inbox', icon: I.inbox, run: go('Inbox') },
+      { g: 'Go to', label: 'All', icon: I.all, run: go('All') },
+      { g: 'Go to', label: 'Archive', icon: I.archive, run: go('Archive') },
+      { g: 'Go to', label: 'hako', color: 'var(--project-teal)', run: go('hako') },
+      { g: 'Go to', label: 'infra', color: 'var(--project-slate)', run: go('infra') },
+      { g: 'Go to', label: 'reading-group', color: 'var(--project-rose)', run: go('reading-group') },
+      { g: 'Go to', label: 'home-lab', color: 'var(--project-moss)', run: go('home-lab') },
+      { g: 'Go to', label: 'All tags', icon: I.tag, run: go('Tags') },
+      { g: 'Actions', label: 'Add item', icon: I.plus, hint: 'N', run: say('Add item would open here') },
+      { g: 'Actions', label: 'New project', icon: I.folder, run: say('New project would open here') },
+      { g: 'Actions', label: 'Switch theme', icon: I.theme, run: function () { self.finish(function () { self.setState({ dark: !self.isDark() }); }); } },
+      { g: 'Actions', label: 'Hide sidebar', icon: I.sidebar, hint: '⌘B', run: say('Sidebar hidden') },
+      { g: 'Actions', label: 'Settings', icon: I.settings, run: go('Settings') },
+      { g: 'Recent items', label: 'Local-first software: you own your data', icon: I.article, run: say('Opened “Local-first software”') },
+      { g: 'Recent items', label: 'Notes on running SQLite in production', icon: I.article, run: say('Opened “Notes on running SQLite in production”') }
+    ];
+  }
+
+  filtered() {
+    var q = this.state.q.trim().toLowerCase();
+    return this.commands().filter(function (c) { return !q || c.label.toLowerCase().indexOf(q) >= 0 || c.g.toLowerCase().indexOf(q) === 0; });
+  }
+
+  showToast(t) {
+    var self = this; clearTimeout(this.tt);
+    this.setState({ toast: t });
+    this.tt = this.later(function () { self.setState({ toast: '' }); }, 2400);
+  }
+
+  openPalette() {
+    var self = this;
+    this.setState({ open: true, closing: false, q: '', active: 0 });
+    this.later(function () { if (self.inputEl) self.inputEl.focus(); self.measure(); }, 20);
+  }
+
+  finish(after) {
+    var self = this;
+    this.setState({ closing: true });
+    this.later(function () { self.setState({ open: false, closing: false }); if (after) after(); if (self.rootEl) self.rootEl.focus({ preventScroll: true }); }, 120);
+  }
+
+  measure() {
+    var l = this.listEl; if (!l) return;
+    var h = Math.min(360, l.offsetHeight);
+    var ch = {};
+    if (h !== this.state.bodyH) ch.bodyH = h;
+    var a = l.querySelector('[data-idx="' + this.state.active + '"]');
+    if (a) {
+      var y = a.offsetTop + (a.offsetParent && a.offsetParent !== l ? a.offsetParent.offsetTop : 0);
+      if (y !== this.state.pillY) ch.pillY = y;
+      var sc = this.scrollEl;
+      if (sc) { if (y < sc.scrollTop) sc.scrollTop = y - 8; else if (y + 36 > sc.scrollTop + sc.clientHeight) sc.scrollTop = y + 44 - sc.clientHeight; }
+    }
+    if (Object.keys(ch).length) this.setState(ch);
+  }
+
+  componentDidMount() { var self = this; if (this.isOpen()) this.later(function () { self.measure(); }, 30); }
+  componentDidUpdate() { if (this.isOpen()) this.measure(); }
+
+  renderVals() {
+    var self = this; var st = this.state;
+    var open = this.isOpen();
+    if (!this._h) {
+      this._h = {
+        setRoot: function (el) { self.rootEl = el; },
+        setInput: function (el) { self.inputEl = el; },
+        setList: function (el) { self.listEl = el; },
+        setScroll: function (el) { self.scrollEl = el; },
+        open: function () { self.openPalette(); },
+        stop: function (e) { if (e && e.stopPropagation) e.stopPropagation(); },
+        scrimDown: function () { self.finish(); },
+        onInput: function (e) { var v = e.target.value; if (v !== self.state.q) self.setState({ q: v, active: 0 }); },
+        rootKey: function (e) {
+          if ((e.key === 'k' || e.key === 'K') && (e.metaKey || e.ctrlKey)) { e.preventDefault(); if (self.isOpen()) self.finish(); else self.openPalette(); }
+        },
+        inputKey: function (e) {
+          var list = self.filtered(); var n = list.length;
+          if (e.key === 'ArrowDown') { e.preventDefault(); if (n) self.setState({ active: (self.state.active + 1) % n }); }
+          else if (e.key === 'ArrowUp') { e.preventDefault(); if (n) self.setState({ active: (self.state.active - 1 + n) % n }); }
+          else if (e.key === 'Enter') { e.preventDefault(); if (n) list[self.state.active].run(); else { var q = self.state.q; self.finish(function () { self.showToast('Searching all items for “' + q + '”'); }); } }
+          else if (e.key === 'Escape') { e.preventDefault(); if (self.state.q) self.setState({ q: '', active: 0 }); else self.finish(); }
+          else if ((e.key === 'k' || e.key === 'K') && (e.metaKey || e.ctrlKey)) { e.preventDefault(); e.stopPropagation(); self.finish(); }
+        }
+      };
+    }
+    var q = st.q.trim().toLowerCase();
+    var list = this.filtered();
+    var groups = []; var idx = 0;
+    list.forEach(function (c) {
+      var g = groups.find(function (x) { return x.label === c.g; });
+      if (!g) { g = { label: c.g, items: [] }; groups.push(g); }
+      var i = idx++;
+      var pos = q ? c.label.toLowerCase().indexOf(q) : -1;
+      g.items.push({
+        idx: i, domId: 'pl-opt-' + i, sel: i === st.active ? 'true' : 'false',
+        cls: 'pl-item' + (i === st.active ? ' is-active' : ''),
+        icon: c.icon || '', color: c.color || '', hint: c.hint || '',
+        pre: pos >= 0 ? c.label.slice(0, pos) : c.label,
+        match: pos >= 0 ? c.label.slice(pos, pos + q.length) : '',
+        post: pos >= 0 ? c.label.slice(pos + q.length) : '',
+        hov: function () { if (self.state.active !== i) self.setState({ active: i }); },
+        run: function () { c.run(); }
+      });
+    });
+    var P = { hako: 'var(--project-teal)', infra: 'var(--project-slate)', 'reading-group': 'var(--project-rose)', 'home-lab': 'var(--project-moss)' };
+    var page = st.page;
+    var sideItems = [
+      { label: 'Inbox', count: '10', icon: 'M3 13h5l1.5 3h5l1.5-3h5 M3 13l2.5-8h13L21 13v6H3z' },
+      { label: 'All', count: '1,284', icon: 'M12 3l9 5-9 5-9-5z M3 12.5l9 5 9-5 M3 16.5l9 5 9-5' },
+      { label: 'Archive', count: '1,017', icon: 'M3 4h18v4H3z M5 8v12h14V8 M10 12h4' },
+      { label: 'hako', count: '23', color: P.hako },
+      { label: 'infra', count: '41', color: P.infra },
+      { label: 'reading-group', count: '9', color: P['reading-group'] },
+      { label: 'home-lab', count: '12', color: P['home-lab'] }
+    ].map(function (s) { return Object.assign({ icon: '', color: '' }, s, { cls: 'hk-nav' + (s.label === page ? ' is-active' : '') }); });
+    return {
+      themeClass: this.isDark() ? 'hk-dark' : 'hk-light',
+      setRoot: this._h.setRoot, setInput: this._h.setInput, setList: this._h.setList, setScroll: this._h.setScroll,
+      open: this._h.open, stop: this._h.stop, scrimDown: this._h.scrimDown, onInput: this._h.onInput,
+      rootKey: this._h.rootKey, inputKey: this._h.inputKey,
+      side: sideItems,
+      page: page,
+      titleA: (st.pageN || 0) % 2 === 0, titleB: (st.pageN || 0) % 2 === 1,
+      rows: [
+        { t: 'Local-first software: you own your data, in spite of the cloud', m: '24m ago' },
+        { t: 'Full-text search in Rust with Tantivy', m: '2h ago' },
+        { t: 'Hybrid retrieval: combining BM25 and dense embeddings', m: '3h ago' },
+        { t: 'Every self-hosted app eventually turns into a backup problem.', m: '5h ago' },
+        { t: 'Notes on running SQLite in production', m: 'Yesterday' },
+        { t: 'The Grug Brained Developer', m: 'Yesterday' }
+      ],
+      scrimCls: 'pl-scrim' + (open ? ' is-on' : '') + (st.closing ? ' is-closing' : ''),
+      q: st.q,
+      activeId: 'pl-opt-' + st.active,
+      groups: groups,
+      empty: list.length === 0,
+      bodyH: st.bodyH,
+      pillY: st.pillY, pillOp: list.length ? 1 : 0,
+      toastCls: 'hk-toast' + (st.toast ? '' : ' is-hidden'), toastText: st.toast || ' '
+    };
+  }
+}
+</script>
+</body>
+</html>

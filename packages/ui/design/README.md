@@ -65,6 +65,10 @@ An item has four independent properties and an origin. Each one has its own look
 ## Motion
 
 - Keep motion short and quiet: `duration-fast` (120ms) for hover and color changes, `duration-base` (180ms) for menus, panels, dialogs and in-place updates, always `ease-out`. No bounce, no big entrances.
+- `duration-slow` (280ms) is only for spatial moves across the screen: a board preview flying into the detail panel, the reader contents rail unfolding, cards sliding to new slots. `duration-stagger` (20ms) is a delay step between items that appear in sequence, never a transition length.
+- Leaving is faster than arriving: overlays open in `duration-base` and close in `duration-fast`.
+- One highlight per list: a single `bg-hover` element slides to the hovered or focused item, and a segmented control's thumb and the tabs' underline slide to the chosen option. Counts that change roll digit by digit. Removed rows fold so the rest close the gap.
+- Every interaction pattern has a spec and an interactive prototype in `docs/design/motion/` in the Hako repo.
 - When a fetch finishes, the row or card updates in place: title, favicon and image fade in over `duration-base`. Nothing moves or reorders.
 - Respect `prefers-reduced-motion`. Transitions collapse to instant, and spinners keep turning but slowly, because they carry state.
 

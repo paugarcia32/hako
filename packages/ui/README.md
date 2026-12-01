@@ -33,7 +33,8 @@ The `standalone:` variant applies in the installed app (`display-mode: standalon
 | `row-height`, `control-md`, `control-sm`, `sidebar-width`, `top-bar-height`, `panel-width`, `reader-measure`, `icon-nav`, `icon-button`, `icon-card` | `h-row-height`, `h-control-md`, `w-sidebar-width`, `w-panel-width`, `max-w-reader-measure`, `size-icon-nav`… |
 | `radius-sm`, `radius-md`, `radius-lg`, `radius-full` | `rounded-sm`, `rounded-md`, `rounded-lg`, `rounded-full` |
 | `shadow-float`, `shadow-dialog` | `shadow-float`, `shadow-dialog` |
-| `duration-fast`, `duration-base`, `ease-out` | `duration-fast`, `duration-base`, `ease-out` |
+| `duration-fast`, `duration-base`, `duration-slow`, `ease-out` | `duration-fast`, `duration-base`, `duration-slow`, `ease-out` |
+| `duration-stagger` | delay step only: `var(--duration-stagger)` × the item's index in a `transition-delay`; don't use the `duration-stagger` class |
 
 Every token is also a CSS variable (`var(--bg-surface)`, `var(--space-4)`…).
 

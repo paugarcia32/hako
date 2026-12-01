@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hako · Merge tags motion</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400&amp;display=swap">
+<style>
+body{margin:0}
+.hk{font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:-0.15px;-webkit-font-smoothing:antialiased;font-feature-settings:"tnum" 1}
+.hk *{box-sizing:border-box}
+.hk-light{--bg-app:#FAFAFA;--bg-surface:#FFFFFF;--bg-hover:#F2F2F2;--accent-soft:#EDF2F7;--border:#EBEBEB;--border-strong:#D9D9D9;--border-control:#8F8F8F;--text-primary:#292929;--text-secondary:#4F4F4F;--text-tertiary:#6E6E6E;--accent:#2F5D8A;--accent-hover:#244A6F;--on-accent:#FFFFFF;--danger:#B91C1C;--agent:#6E56CF;--project-slate:#64748B;--project-teal:#0E9384;--project-rose:#E11D48;--project-moss:#4D7C0F;--overlay:rgba(0,0,0,0.24);--shadow-float:0 4px 16px rgba(0,0,0,0.08),0 1px 2px rgba(0,0,0,0.04);--shadow-dialog:0 16px 48px rgba(0,0,0,0.14),0 2px 6px rgba(0,0,0,0.04)}
+.hk-dark{--bg-app:#1C1C1C;--bg-surface:#232323;--bg-hover:#2A2A2A;--accent-soft:#1E2833;--border:#2E2E2E;--border-strong:#3D3D3D;--border-control:#6E6E6E;--text-primary:#E8E8E8;--text-secondary:#B4B4B4;--text-tertiary:#919191;--accent:#8DB4DB;--accent-hover:#A9C7E5;--on-accent:#0F1115;--danger:#F87171;--agent:#A99BF0;--project-slate:#94A3B8;--project-teal:#2DD4BF;--project-rose:#FB7185;--project-moss:#84CC16;--overlay:rgba(0,0,0,0.56);--shadow-float:0 4px 16px rgba(0,0,0,0.40),0 1px 2px rgba(0,0,0,0.30);--shadow-dialog:0 16px 48px rgba(0,0,0,0.60),0 2px 6px rgba(0,0,0,0.30)}
+.hk :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hk-label{font-size:12px;line-height:16px;font-weight:500;color:var(--text-tertiary)}
+.hk-meta{font-size:12px;line-height:16px;color:var(--text-tertiary);white-space:nowrap}
+.hk-kbd{display:inline-flex;align-items:center;height:16px;padding:0 4px;border:1px solid var(--border-strong);border-radius:6px;background:var(--bg-surface);color:var(--text-tertiary);font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;font-size:12px;line-height:16px;letter-spacing:0}
+.hk-btn{height:32px;padding:0 12px;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--border-strong);background:var(--bg-surface);color:var(--text-secondary);border-radius:8px;font:inherit;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap}
+.hk-btn:hover{background:var(--bg-hover);color:var(--text-primary)}
+.hk-btn-sm{height:26px;padding:0 8px;gap:4px;border-radius:6px;font-size:12px}
+.hk-ghost{border-color:transparent;background:transparent}
+.hk-primary{height:32px;padding:0 16px 0 12px;display:inline-flex;align-items:center;gap:8px;border:0;background:var(--accent);color:var(--on-accent);border-radius:9999px;font:inherit;font-size:13px;font-weight:500;cursor:pointer}
+.hk-primary:hover{background:var(--accent-hover)}
+.hk-chip{display:inline-flex;align-items:center;height:20px;padding:0 8px;border:1px solid var(--border-strong);border-radius:6px;font-size:12px;line-height:16px;color:var(--text-secondary);white-space:nowrap}
+.hk .hk-nav{display:flex;align-items:center;gap:8px;height:32px;padding:0 8px;border-radius:8px;color:var(--text-secondary);text-decoration:none;font-size:13px;line-height:20px}
+.hk .hk-nav.is-active{background:var(--bg-hover);color:var(--text-primary);font-weight:500}
+.hk-nav-label{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hk-count{font-size:12px;line-height:16px;color:var(--text-tertiary)}
+.hk-dot{width:8px;height:8px;border-radius:9999px;flex:0 0 auto}
+
+.fold{overflow:hidden;transition:height 180ms cubic-bezier(0.16,1,0.3,1),opacity 120ms cubic-bezier(0.16,1,0.3,1),padding 180ms cubic-bezier(0.16,1,0.3,1),margin 180ms cubic-bezier(0.16,1,0.3,1)}
+.fold.is-gone{height:0!important;opacity:0;padding-top:0!important;padding-bottom:0!important;margin-top:0!important;margin-bottom:0!important;border-width:0!important}
+
+.hk-tgrid{display:grid;grid-template-columns:16px minmax(150px,200px) minmax(0,1fr) 56px 88px 96px;column-gap:16px;align-items:center}
+.hk-thead{padding:8px 12px;border-bottom:1px solid var(--border)}
+.hk-th{font-size:12px;line-height:16px;font-weight:500;color:var(--text-tertiary)}
+.hk-trow{height:40px;padding:0 12px;border-radius:8px;transition:height 180ms cubic-bezier(0.16,1,0.3,1),opacity 120ms cubic-bezier(0.16,1,0.3,1),background-color 120ms cubic-bezier(0.16,1,0.3,1)}
+.hk-trow:hover{background:var(--bg-hover)}
+.hk-trow.is-selected{background:var(--accent-soft)}
+.hk-trow.is-flash{animation:hk-flash 900ms cubic-bezier(0.16,1,0.3,1)}
+@keyframes hk-flash{0%{background-color:var(--bg-hover)}40%{background-color:var(--bg-hover)}100%{background-color:transparent}}
+.hk-trow.is-gone{height:0;opacity:0}
+.hk-desc{font-size:13px;line-height:20px;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.hk-num{font-size:13px;line-height:20px;color:var(--text-secondary);text-align:right}
+.hk-ract{display:flex;justify-content:flex-end;opacity:0;transition:opacity 120ms cubic-bezier(0.16,1,0.3,1)}
+.hk-trow:hover .hk-ract{opacity:1}
+.hk-cbw{position:relative;width:16px;height:16px;display:inline-flex}
+.hk-cb{appearance:none;-webkit-appearance:none;margin:0;width:16px;height:16px;border:1px solid var(--border-control);border-radius:6px;background:var(--bg-surface);cursor:pointer;transition:background-color 120ms cubic-bezier(0.16,1,0.3,1),border-color 120ms cubic-bezier(0.16,1,0.3,1)}
+.hk-cb:checked{background:var(--accent);border-color:var(--accent)}
+.hk-cbmark{position:absolute;inset:0;display:none;pointer-events:none;color:var(--on-accent)}
+.hk-cb:checked + .hk-cbmark{display:block}
+
+.odo{display:inline-flex;vertical-align:top;height:20px;line-height:20px;overflow:hidden}
+.odo-slot{display:inline-block;width:1ch;height:20px;overflow:hidden;transition:width 180ms cubic-bezier(0.16,1,0.3,1)}
+.odo-slot.is-blank{width:0}
+.odo-strip{display:flex;flex-direction:column;transition:transform 180ms cubic-bezier(0.16,1,0.3,1) 120ms}
+.odo-strip span{display:block;height:20px;text-align:center}
+
+.is-gone-pair{max-width:0!important;opacity:0;margin-right:-16px;overflow:hidden;pointer-events:none}
+.hk-swap{display:grid}
+.hk-swap > *{grid-area:1/1;transition:opacity 120ms cubic-bezier(0.16,1,0.3,1),transform 180ms cubic-bezier(0.16,1,0.3,1)}
+.hk-swap .is-hidden{opacity:0;transform:translateY(4px);pointer-events:none;visibility:hidden}
+
+.hk-scrim{position:absolute;inset:0;z-index:20;display:flex;justify-content:center;align-items:flex-start;padding:160px 16px 48px;background:var(--overlay);opacity:0;pointer-events:none;transition:opacity 180ms cubic-bezier(0.16,1,0.3,1)}
+.hk-scrim.is-on{opacity:1;pointer-events:auto}
+.hk-dialog{width:100%;max-width:480px;display:flex;flex-direction:column;background:var(--bg-surface);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow-dialog);transform:scale(0.98) translateY(4px);transition:transform 180ms cubic-bezier(0.16,1,0.3,1)}
+.hk-scrim.is-on .hk-dialog{transform:none}
+.hk-opt{display:flex;align-items:center;gap:8px;height:36px;padding:0 12px;border:0;border-radius:8px;background:transparent;font:inherit;font-size:13px;line-height:20px;color:var(--text-secondary);text-align:left;cursor:pointer;width:100%}
+.hk-opt:hover{background:var(--bg-hover)}
+.hk-opt.is-on{background:var(--bg-hover);color:var(--text-primary)}
+.hk-toast{position:absolute;left:50%;bottom:32px;z-index:30;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 16px;background:var(--bg-surface);border:1px solid var(--border);border-radius:8px;box-shadow:var(--shadow-float);font-size:13px;line-height:20px;transform:translate(-50%,0);transition:opacity 180ms cubic-bezier(0.16,1,0.3,1),transform 180ms cubic-bezier(0.16,1,0.3,1)}
+.hk-toast.is-hidden{opacity:0;transform:translate(-50%,8px);pointer-events:none}
+@media (prefers-reduced-motion:reduce){
+.fold,.hk-trow,.odo-slot,.odo-strip,.hk-swap > *,.hk-scrim,.hk-dialog,.hk-toast,.hk-ract,.hk-cb{transition-duration:0ms!important;transition-delay:0ms!important}
+.hk-trow.is-flash{animation:none}
+}
+</style>
+</helmet>
+<div class="hk {{themeClass}}" onKeyDown="{{onKey}}" style="position: relative; display: flex; flex-wrap: wrap; min-height: 100vh; background: var(--bg-app); color: var(--text-primary);">
+
+<nav aria-label="Main" style="flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 16px; padding: 16px 12px;">
+<div style="display: flex; align-items: center; height: 32px; padding: 0 8px;"><span style="font-size: 14px; line-height: 20px; font-weight: 600;">Hako</span></div>
+<div style="display: flex; flex-direction: column; gap: 2px;">
+<a href="#" class="hk-nav"><span class="hk-nav-label">Inbox</span><span class="hk-count">10</span></a>
+<a href="#" class="hk-nav"><span class="hk-nav-label">All</span><span class="hk-count">1,284</span></a>
+<a href="#" class="hk-nav"><span class="hk-nav-label">Archive</span><span class="hk-count">1,017</span></a>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px;">
+<div style="display: flex; align-items: center; height: 24px; padding: 0 8px;"><span class="hk-label">Tags</span></div>
+<a href="#" class="hk-nav is-active" aria-current="page"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z M8 7a1 1 0 1 0 0 2 1 1 0 1 0 0-2z"></path></svg><span class="hk-nav-label">All tags</span><span class="hk-count">{{totalText}}</span></a>
+</div>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; background: var(--bg-surface); border-left: 1px solid var(--border);">
+<header style="padding: 48px 32px 0; display: flex; flex-direction: column; gap: 16px;">
+<div style="display: flex; align-items: baseline; gap: 12px;">
+<h1 style="margin: 0; font-size: 24px; line-height: 32px; font-weight: 600; letter-spacing: -0.15px;">Tags</h1>
+<span style="font-size: 14px; line-height: 20px; color: var(--text-tertiary);"><span class="odo" aria-hidden="true"><sc-for list="{{totalOdo}}" as="d" hint-placeholder-count="3"><span class="{{d.cls}}"><span class="odo-strip" style="transform: translateY({{d.y}}px);"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span></span></span></span></sc-for></span> tags<span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0);">{{totalText}} tags</span></span>
+</div>
+
+<div class="{{bannerCls}}" style="height: {{bannerH}}px;">
+<div role="status" style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 8px 8px 12px; border: 1px solid var(--border-strong); border-radius: 8px;">
+<span style="font-size: 13px; line-height: 20px; color: var(--text-primary); font-weight: 500;">{{dupeText}}</span>
+<div style="flex: 1 1 320px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px;">
+<sc-for list="{{dupes}}" as="d" hint-placeholder-count="3">
+<span class="{{d.cls}}" style="display: inline-flex; align-items: center; gap: 4px; max-width: 280px; font-size: 12px; line-height: 16px; color: var(--text-tertiary); transition: max-width 180ms cubic-bezier(0.16,1,0.3,1), opacity 120ms cubic-bezier(0.16,1,0.3,1);"><span class="hk-chip">{{d.from}}</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14 M13 6l6 6-6 6"></path></svg><span class="hk-chip">{{d.to}}</span><button class="hk-btn hk-btn-sm hk-ghost" onClick="{{d.merge}}">Merge</button></span>
+</sc-for>
+</div>
+</div>
+</div>
+
+<div class="hk-swap" style="min-height: 42px;">
+<div class="{{hintCls}}" style="display: flex; align-items: center; padding: 4px 0;"><span class="hk-meta">Select tags and merge them, or use Merge in the duplicates banner.</span></div>
+<div class="{{selCls}}" role="toolbar" aria-label="Selection" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 4px 4px 12px; border-radius: 8px; background: var(--accent-soft);">
+<span style="font-size: 13px; line-height: 20px; font-weight: 500;">{{selText}}</span>
+<div style="display: flex; gap: 4px;">
+<button class="hk-btn hk-btn-sm" onClick="{{openMerge}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4v4a6 6 0 0 0 6 6h6 M6 20v-4 M15 11l3 3-3 3"></path></svg>Merge into…<span class="hk-kbd">m</span></button>
+<button class="hk-btn hk-btn-sm hk-ghost" onClick="{{clearSel}}">Clear</button>
+</div>
+</div>
+</div>
+</header>
+
+<section aria-label="Tags" style="padding: 8px 20px 96px;">
+<div role="table" aria-label="All tags" style="display: flex; flex-direction: column;">
+<div role="row" class="hk-tgrid hk-thead">
+<span role="columnheader"></span>
+<span role="columnheader" class="hk-th">Tag</span>
+<span role="columnheader" class="hk-th">Description</span>
+<span role="columnheader" class="hk-th" style="text-align: right;">Items</span>
+<span role="columnheader" class="hk-th">Last used</span>
+<span role="columnheader"></span>
+</div>
+<sc-for list="{{rows}}" as="t" hint-placeholder-count="10">
+<div role="row" class="{{t.cls}}" style="overflow: hidden;">
+<span role="cell" class="hk-cbw">
+<sc-if value="{{t.selected}}" hint-placeholder-val="{{false}}"><input type="checkbox" class="hk-cb" aria-label="Select {{t.name}}" checked="{{true}}" onChange="{{t.toggle}}"></sc-if>
+<sc-if value="{{t.unselected}}" hint-placeholder-val="{{true}}"><input type="checkbox" class="hk-cb" aria-label="Select {{t.name}}" onChange="{{t.toggle}}"></sc-if>
+<svg class="hk-cbmark" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 12.5l3.5 3.5 7.5-8"></path></svg>
+</span>
+<div role="cell" style="display: flex; align-items: center; gap: 8px; min-width: 0;"><span class="hk-chip">{{t.name}}</span>
+<sc-if value="{{t.agent}}" hint-placeholder-val="{{false}}"><span title="Created by research-bot" style="display: inline-flex; color: var(--agent);"><svg role="img" aria-label="Created by research-bot" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9h14v10H5z M12 5v4 M9 13.5h.01 M15 13.5h.01 M3 13v3 M21 13v3"></path></svg></span></sc-if>
+</div>
+<span role="cell" class="hk-desc">{{t.desc}}</span>
+<span role="cell" class="hk-num"><span class="odo" aria-hidden="true"><sc-for list="{{t.odo}}" as="d" hint-placeholder-count="2"><span class="{{d.cls}}"><span class="odo-strip" style="transform: translateY({{d.y}}px);"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span></span></span></span></sc-for></span><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0);">{{t.count}} items</span></span>
+<span role="cell" class="hk-meta">{{t.used}}</span>
+<div role="cell" class="hk-ract"><button class="hk-btn hk-btn-sm hk-ghost" onClick="{{t.mergeOne}}">Merge…</button></div>
+</div>
+</sc-for>
+</div>
+</section>
+</main>
+
+<div class="{{scrimCls}}" onClick="{{scrimClick}}">
+<div class="hk-dialog" role="dialog" aria-modal="true" aria-labelledby="mm-title" onClick="{{stop}}">
+<div style="padding: 16px 24px 0;"><h2 id="mm-title" style="margin: 0; font-size: 14px; line-height: 20px; font-weight: 500;">{{dlgTitle}}</h2></div>
+<div style="display: flex; flex-direction: column; gap: 12px; padding: 16px 24px 24px;">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; line-height: 20px; color: var(--text-secondary);"><sc-for list="{{dlgSources}}" as="s" hint-placeholder-count="2"><span class="hk-chip">{{s}}</span></sc-for><span>will become</span></div>
+<div role="listbox" aria-label="Target tag" style="display: flex; flex-direction: column; gap: 2px;">
+<sc-for list="{{targets}}" as="o" hint-placeholder-count="3">
+<button role="option" aria-selected="{{o.sel}}" class="{{o.cls}}" onClick="{{o.pick}}"><span class="hk-chip">{{o.name}}</span><span class="hk-meta" style="margin-left: auto;">{{o.count}} items</span></button>
+</sc-for>
+</div>
+<div style="padding: 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; line-height: 20px; color: var(--text-secondary);">{{dlgSummary}}</div>
+</div>
+<div style="display: flex; justify-content: flex-end; gap: 8px; padding: 16px 24px; border-top: 1px solid var(--border);">
+<button class="hk-btn" onClick="{{closeDlg}}">Cancel</button>
+<button class="hk-primary" onClick="{{confirm}}">{{dlgCta}}</button>
+</div>
+</div>
+</div>
+
+<div class="{{toastCls}}" role="status" aria-live="polite"><span>{{toastText}}</span><button class="hk-btn hk-btn-sm" onClick="{{undo}}">Undo<span class="hk-kbd">z</span></button></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  state = { tags: null, total: 148, sel: {}, dlg: null, flash: null, toast: '', snap: null, dupes: null };
+  timers = [];
+
+  start() {
+    return [
+      { name: 'rust', desc: 'Rust language, crates and tooling.', count: 87, used: 'Today' },
+      { name: 'docker', desc: 'Containers, images and Compose files.', count: 41, used: 'Yesterday' },
+      { name: 'sqlite', desc: 'SQLite internals, pragmas and running it in production.', count: 34, used: 'Today' },
+      { name: 'networking', desc: 'Home and lab networking: VLANs, 10GbE, DNS.', count: 29, used: 'Nov 17' },
+      { name: 'kubernetes', desc: 'Kubernetes at work: operators, upgrades, incidents.', count: 15, used: 'Nov 10' },
+      { name: 'docker2', desc: '', count: 6, used: 'Oct 2', agent: true },
+      { name: 'k8s', desc: '', count: 4, used: 'Sep 28', agent: true },
+      { name: 'containers', desc: '', count: 3, used: 'Sep 21', agent: true },
+      { name: 'Rust', desc: '', count: 2, used: 'Aug 30', agent: true }
+    ].map(function (t) { return Object.assign({ gone: false, removed: false, agent: false }, t); });
+  }
+  startDupes() { return [{ from: 'docker2', to: 'docker', gone: false }, { from: 'k8s', to: 'kubernetes', gone: false }, { from: 'Rust', to: 'rust', gone: false }]; }
+  overlap(src, tgt) { return { 'docker2>docker': 2, 'containers>docker': 0, 'k8s>kubernetes': 1, 'Rust>rust': 0 }[src + '>' + tgt] || 0; }
+
+  later(fn, ms) { var t = setTimeout(fn, ms); this.timers.push(t); return t; }
+  componentWillUnmount() { this.timers.forEach(function (t) { clearTimeout(t); }); }
+
+  odo(n, width) {
+    var s = String(n); var out = []; var pad = Math.max(0, width - s.length);
+    for (var p = 0; p < pad; p++) out.push({ cls: 'odo-slot is-blank', y: -200 });
+    for (var i = 0; i < s.length; i++) out.push({ cls: 'odo-slot', y: -Number(s[i]) * 20 });
+    return out;
+  }
+
+  tags() { return this.state.tags || this.start(); }
+  dupes() { return this.state.dupes || this.startDupes(); }
+
+  merge(sources, target) {
+    var self = this;
+    var tags = this.tags(); var dupes = this.dupes();
+    var snap = { tags: tags, total: this.state.total, dupes: dupes };
+    var add = 0;
+    tags.forEach(function (t) { if (sources.indexOf(t.name) >= 0) add += t.count - self.overlap(t.name, target); });
+    var next = tags.map(function (t) {
+      if (sources.indexOf(t.name) >= 0) return Object.assign({}, t, { gone: true });
+      if (t.name === target) return Object.assign({}, t, { count: t.count + add });
+      return t;
+    });
+    var nd = dupes.map(function (d) { return sources.indexOf(d.from) >= 0 ? Object.assign({}, d, { gone: true }) : d; });
+    clearTimeout(this.tt); clearTimeout(this.rt); clearTimeout(this.ft);
+    this.setState({ tags: next, dupes: nd, total: this.state.total - sources.length, sel: {}, dlg: null, flash: null, snap: snap,
+      toast: 'Merged ' + (sources.length === 1 ? '“' + sources[0] + '”' : sources.length + ' tags') + ' into “' + target + '” · ' + add + ' items updated' });
+    this.later(function () { self.setState({ flash: target }); }, 120);
+    this.ft = this.later(function () { self.setState({ flash: null }); }, 1100);
+    this.rt = this.later(function () {
+      self.setState(function (s) { return { tags: s.tags.map(function (t) { return t.gone ? Object.assign({}, t, { removed: true }) : t; }) }; });
+    }, 220);
+    this.tt = this.later(function () { self.setState({ toast: '' }); }, 6000);
+  }
+
+  undo() {
+    var self = this; var snap = this.state.snap; if (!snap) return;
+    clearTimeout(this.tt); clearTimeout(this.rt);
+    var restoring = snap.tags.map(function (t) {
+      var now = self.tags().find(function (x) { return x.name === t.name; });
+      return now && now.gone ? Object.assign({}, t, { gone: true, removed: false }) : t;
+    });
+    this.setState({ tags: restoring, total: snap.total, dupes: snap.dupes, toast: '', snap: null, flash: null });
+    this.later(function () { self.setState({ tags: snap.tags }); }, 30);
+  }
+
+  renderVals() {
+    var self = this; var st = this.state;
+    var theme = this.props.theme ?? 'light';
+    var tags = this.tags(); var dupes = this.dupes();
+    var selNames = Object.keys(st.sel).filter(function (k) { return st.sel[k]; });
+    var liveDupes = dupes.filter(function (d) { return !d.gone; });
+    if (!this._h) {
+      this._h = {
+        clearSel: function () { self.setState({ sel: {} }); },
+        openMerge: function () {
+          var s = Object.keys(self.state.sel).filter(function (k) { return self.state.sel[k]; });
+          if (!s.length) return;
+          var guess = self.dupes().find(function (d) { return s.indexOf(d.from) >= 0; });
+          self.setState({ dlg: { sources: s, target: guess ? guess.to : null } });
+        },
+        closeDlg: function () { self.setState({ dlg: null }); },
+        scrimClick: function () { self.setState({ dlg: null }); },
+        stop: function (e) { if (e && e.stopPropagation) e.stopPropagation(); },
+        confirm: function () { var d = self.state.dlg; if (d && d.target) self.merge(d.sources, d.target); },
+        undo: function () { self.undo(); },
+        onKey: function (e) {
+          if (e.key === 'Escape' && self.state.dlg) { self.setState({ dlg: null }); }
+          else if (e.key === 'z' && self.state.snap && !self.state.dlg) { self.undo(); }
+          else if (e.key === 'm' && !self.state.dlg) { self._h.openMerge(); }
+        }
+      };
+    }
+    var dlg = st.dlg;
+    var targets = [];
+    if (dlg) {
+      var cands = tags.filter(function (t) { return !t.gone && dlg.sources.indexOf(t.name) < 0 && !t.agent; }).slice(0, 4);
+      targets = cands.map(function (t) {
+        var on = dlg.target === t.name;
+        return { name: t.name, count: t.count, sel: on ? 'true' : 'false', cls: 'hk-opt' + (on ? ' is-on' : ''), pick: function () { self.setState({ dlg: Object.assign({}, self.state.dlg, { target: t.name }) }); } };
+      });
+    }
+    var srcCount = 0, ov = 0;
+    if (dlg) tags.forEach(function (t) { if (dlg.sources.indexOf(t.name) >= 0) { srcCount += t.count; ov += self.overlap(t.name, dlg.target); } });
+    return {
+      themeClass: theme === 'dark' ? 'hk-dark' : 'hk-light',
+      totalOdo: this.odo(st.total, 3), totalText: String(st.total),
+      bannerCls: 'fold' + (liveDupes.length ? '' : ' is-gone'),
+      bannerH: liveDupes.length ? 44 : 0,
+      dupeText: liveDupes.length + (liveDupes.length === 1 ? ' possible duplicate' : ' possible duplicates'),
+      dupes: dupes.map(function (d) {
+        return { from: d.from, to: d.to, cls: d.gone ? 'is-gone-pair' : '', merge: function () { self.merge([d.from], d.to); } };
+      }),
+      hintCls: selNames.length ? 'is-hidden' : '',
+      selCls: selNames.length ? '' : 'is-hidden',
+      selText: selNames.length + ' selected',
+      clearSel: this._h.clearSel, openMerge: this._h.openMerge,
+      rows: tags.filter(function (t) { return !t.removed; }).map(function (t) {
+        var sel = !!st.sel[t.name];
+        return {
+          name: t.name, desc: t.desc || '—', count: t.count, used: t.used, agent: !!t.agent,
+          odo: self.odo(t.count, 2),
+          cls: 'hk-tgrid hk-trow' + (sel ? ' is-selected' : '') + (t.gone ? ' is-gone' : '') + (st.flash === t.name ? ' is-flash' : ''),
+          selected: sel, unselected: !sel,
+          toggle: function () { var s = Object.assign({}, self.state.sel); s[t.name] = !s[t.name]; self.setState({ sel: s }); },
+          mergeOne: function () { var g = self.dupes().find(function (d) { return d.from === t.name; }); self.setState({ dlg: { sources: [t.name], target: g ? g.to : null } }); }
+        };
+      }),
+      scrimCls: 'hk-scrim' + (dlg ? ' is-on' : ''),
+      scrimClick: this._h.scrimClick, stop: this._h.stop, closeDlg: this._h.closeDlg, confirm: this._h.confirm,
+      dlgTitle: dlg ? (dlg.sources.length === 1 ? 'Merge “' + dlg.sources[0] + '”' : 'Merge ' + dlg.sources.length + ' tags') : 'Merge tags',
+      dlgSources: dlg ? dlg.sources : [],
+      targets: targets,
+      dlgSummary: dlg && dlg.target ? (srcCount - ov) + ' items get “' + dlg.target + '”' + (ov ? ' (' + ov + ' already had it)' : '') + '. ' + dlg.sources.map(function (s) { return '“' + s + '”'; }).join(' and ') + (dlg.sources.length > 1 ? ' are' : ' is') + ' deleted.' : 'Choose the tag to keep.',
+      dlgCta: dlg && dlg.target ? 'Merge into ' + dlg.target : 'Merge',
+      toastCls: 'hk-toast' + (st.toast ? '' : ' is-hidden'), toastText: st.toast || ' ', undo: this._h.undo,
+      onKey: this._h.onKey
+    };
+  }
+}
+</script>
+</body>
+</html>

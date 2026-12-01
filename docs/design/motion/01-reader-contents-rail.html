@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hako · Reader with contents rail</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+.hk{font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:-0.15px;-webkit-font-smoothing:antialiased}
+.hk *{box-sizing:border-box}
+.hk-light{--bg-app:#FAFAFA;--bg-surface:#FFFFFF;--bg-hover:#F2F2F2;--border:#EBEBEB;--border-strong:#D9D9D9;--text-primary:#292929;--text-secondary:#4F4F4F;--text-tertiary:#6E6E6E;--text-faint:#A8A8A8;--accent:#2F5D8A}
+.hk-dark{--bg-app:#1C1C1C;--bg-surface:#232323;--bg-hover:#2A2A2A;--border:#2E2E2E;--border-strong:#3D3D3D;--text-primary:#E8E8E8;--text-secondary:#B4B4B4;--text-tertiary:#919191;--text-faint:#5C5C5C;--accent:#8DB4DB}
+.hk a{color:var(--accent)}
+.hk :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hk-iconbtn{width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;border:0;padding:0;background:transparent;color:var(--text-secondary);border-radius:8px;cursor:pointer;text-decoration:none}
+.hk-iconbtn:hover{background:var(--bg-hover);color:var(--text-primary)}
+.hk-back{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px 0 8px;border-radius:8px;font-size:13px;line-height:20px;font-weight:500;text-decoration:none}
+.hk .hk-back{color:var(--text-secondary)}
+.hk-back:hover{background:var(--bg-hover)}
+.hk .hk-back:hover{color:var(--text-primary)}
+.hk-meta{font-size:12px;line-height:16px;color:var(--text-tertiary)}
+.hk-reader{font-size:16px;line-height:1.65;letter-spacing:0;color:var(--text-primary)}
+.hk-reader p{margin:0 0 16px}
+.hk-reader h2{margin:40px 0 8px;font-size:20px;line-height:28px;font-weight:600;letter-spacing:-0.2px}
+.hk-reader h3{margin:24px 0 4px;font-size:18px;line-height:26px;font-weight:600;letter-spacing:0}
+
+.toc{position:relative;display:flex;flex-direction:column;width:240px;padding:8px 0}
+.toc-pill{position:absolute;left:0;right:0;top:8px;height:32px;border-radius:8px;background:var(--bg-hover);opacity:0;pointer-events:none;transition-property:transform,opacity;transition-duration:180ms;transition-timing-function:cubic-bezier(0.16,1,0.3,1)}
+.toc.is-open .toc-pill.is-on{opacity:1}
+.hk .toc-row{position:relative;display:flex;align-items:center;height:8px;padding:0 8px;border-radius:8px;text-decoration:none;color:var(--text-secondary);font-size:13px;line-height:20px;transition-property:height;transition-timing-function:cubic-bezier(0.16,1,0.3,1)}
+.toc.is-open .toc-row{height:32px}
+.toc-dash{position:absolute;left:8px;top:50%;height:2px;margin-top:-1px;border-radius:9999px;background:var(--text-faint);transition:opacity 120ms cubic-bezier(0.16,1,0.3,1),background-color 120ms cubic-bezier(0.16,1,0.3,1)}
+.toc-row.is-active .toc-dash{background:var(--text-primary)}
+.toc.is-open .toc-dash{opacity:0}
+.toc-label{position:relative;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;transform:translateX(-4px);transition-property:opacity,transform;transition-timing-function:cubic-bezier(0.16,1,0.3,1)}
+.toc.is-open .toc-label{opacity:1;transform:none}
+.toc-row.is-sub .toc-label{padding-left:12px}
+.hk .toc-row.is-active{color:var(--text-primary);font-weight:500}
+@media (prefers-reduced-motion:reduce){
+.toc-pill,.toc-row,.toc-label,.toc-dash{transition-duration:0ms!important;transition-delay:0ms!important}
+}
+</style>
+</helmet>
+<div class="hk {{themeClass}}" style="height: 100vh; display: flex; flex-direction: column; background: var(--bg-surface); color: var(--text-primary);">
+
+<header style="flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 24px; border-bottom: 1px solid var(--border);">
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0;">
+<a href="#" class="hk-back"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>Inbox</a>
+<span class="hk-meta">2 of 10</span>
+</div>
+<div style="display: flex; align-items: center; gap: 4px;">
+<a href="#" class="hk-iconbtn" aria-label="Open original" title="Open original"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6 M20 4l-9 9 M18 14v6H4V6h6"></path></svg></a>
+<button class="hk-iconbtn" aria-label="Back to panel view" title="Back to panel view"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4v6H4 M14 20v-6h6 M4 10l6-6 M20 14l-6 6"></path></svg></button>
+<button class="hk-iconbtn" aria-label="More actions" title="More"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12h.01 M12 12h.01 M18 12h.01"></path></svg></button>
+</div>
+</header>
+
+<div ref="{{setScroll}}" onScroll="{{onScroll}}" style="position: relative; flex: 1 1 auto; overflow-y: auto;">
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 680px) minmax(0, 1fr); column-gap: 48px; padding: 48px 32px 120px;">
+
+<div style="min-width: 0;">
+<nav aria-label="Contents" class="{{tocClass}}" onMouseEnter="{{enter}}" onMouseLeave="{{leave}}" onFocus="{{focusIn}}" onBlur="{{leave}}" style="position: sticky; top: 24px;">
+<span class="{{pillClass}}" style="transform: translateY({{pillY}}px);" aria-hidden="true"></span>
+<sc-for list="{{sections}}" as="s" hint-placeholder-count="12">
+<a href="#sec-{{s.id}}" class="{{s.cls}}" aria-current="{{s.current}}" onClick="{{s.go}}" onMouseEnter="{{s.hov}}" style="transition-duration: {{dur}}ms; transition-delay: {{s.delay}}ms;">
+<span class="toc-dash" style="width: {{s.dash}}px;" aria-hidden="true"></span>
+<span class="toc-label" style="transition-duration: {{dur}}ms; transition-delay: {{s.delay}}ms;">{{s.label}}</span>
+</a>
+</sc-for>
+</nav>
+</div>
+
+<article class="hk-reader" aria-label="Reader" style="min-width: 0;">
+<div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 32px;">
+<span style="display: inline-flex; align-items: center; gap: 4px; font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-tertiary);"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z M9 11h7 M9 15h7"></path></svg>Article</span>
+<h1 style="margin: 0; font-size: 24px; line-height: 32px; font-weight: 600; letter-spacing: -0.15px;">Local-first software: you own your data, in spite of the cloud</h1>
+<span class="hk-meta">inkandswitch.com · Published Apr 2019 · Saved today, 11:36 · 28 min read</span>
+</div>
+
+<p>Cloud apps made working together easy: open a link and everyone sees the same document. The cost is that the data lives on someone else’s servers, and when the service changes or shuts down, the work goes with it.</p>
+
+<h2 id="sec-owner" data-sec="owner">Who owns the data</h2>
+<p>The essay starts from a simple question: if the company behind an app disappeared tomorrow, what would you still have? For most cloud tools the honest answer is an export file, if you are lucky.</p>
+<p>Local-first flips the default. The copy on your device is the real one, and servers help you sync and back up instead of deciding what you can open.</p>
+
+<h2 id="sec-ideals" data-sec="ideals">Seven ideals</h2>
+<p>The authors list seven properties they want from software. None is new on its own; the point is having all of them at once.</p>
+<h3 id="sec-fast" data-sec="fast">No spinners</h3>
+<p>Reads and writes hit local storage, so the interface answers immediately. Sync happens in the background and never blocks typing.</p>
+<h3 id="sec-devices" data-sec="devices">Your work on every device</h3>
+<p>Data follows you between laptop, phone and tablet without you thinking about which one holds the latest version.</p>
+<h3 id="sec-offline" data-sec="offline">The network is optional</h3>
+<p>A plane, a tunnel or a bad hotel connection should not change what you can do. Changes queue up and merge when you are back.</p>
+<h3 id="sec-collab" data-sec="collab">Collaboration</h3>
+<p>Real-time editing with others stays possible, without giving up the other six properties to get it.</p>
+<h3 id="sec-long" data-sec="long">The long now</h3>
+<p>Files you make today should still open in twenty years, even if the app that made them is long gone.</p>
+<h3 id="sec-privacy" data-sec="privacy">Security and privacy</h3>
+<p>If servers only relay encrypted changes, there is much less to leak and much less to trust.</p>
+<h3 id="sec-control" data-sec="control">You keep control</h3>
+<p>Nobody can lock you out of your own work, change the terms on it, or delete it on your behalf.</p>
+
+<h2 id="sec-tools" data-sec="tools">Where today’s tools fall short</h2>
+<p>The essay walks through files, email attachments, web apps, and sync services, scoring each against the seven ideals. Each one does well on some and badly on others.</p>
+<p>Plain files score well on ownership and longevity but poorly on collaboration. Web apps are the reverse.</p>
+
+<h2 id="sec-crdt" data-sec="crdt">CRDTs as a foundation</h2>
+<p>Conflict-free replicated data types let several copies change independently and still converge to the same result. They are the most promising building block the authors found.</p>
+<p>They also describe the rough edges: memory use, history that grows forever, and the work still needed to make them pleasant for everyday developers.</p>
+
+<h2 id="sec-learned" data-sec="learned">What they learned</h2>
+<p>Prototypes built this way felt fast and calm to use. The hard parts were less about the algorithm and more about everything around it: storage, sync, and showing people what changed.</p>
+<p>The closing argument is that this is a direction worth taking even before every piece is solved, because the cost of the current default keeps growing.</p>
+</article>
+
+<div></div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"duration":{"editor":"range","min":120,"max":400,"step":20,"unit":"ms","default":280,"section":"Motion"},"stagger":{"editor":"range","min":0,"max":60,"step":5,"unit":"ms","default":20,"section":"Motion"},"pinOpen":{"editor":"boolean","default":false,"section":"Motion"},"$preview":{"width":1440,"height":1080}}'>
+class Component extends DCLogic {
+  state = { open: false, hover: -1, active: 'owner' };
+
+  sectionList() {
+    return [
+      { id: 'owner', label: 'Who owns the data', sub: false },
+      { id: 'ideals', label: 'Seven ideals', sub: false },
+      { id: 'fast', label: 'No spinners', sub: true },
+      { id: 'devices', label: 'Your work on every device', sub: true },
+      { id: 'offline', label: 'The network is optional', sub: true },
+      { id: 'collab', label: 'Collaboration', sub: true },
+      { id: 'long', label: 'The long now', sub: true },
+      { id: 'privacy', label: 'Security and privacy', sub: true },
+      { id: 'control', label: 'You keep control', sub: true },
+      { id: 'tools', label: 'Where today’s tools fall short', sub: false },
+      { id: 'crdt', label: 'CRDTs as a foundation', sub: false },
+      { id: 'learned', label: 'What they learned', sub: false }
+    ];
+  }
+
+  componentWillUnmount() { clearTimeout(this.ot); clearTimeout(this.ct); }
+
+  renderVals() {
+    var self = this;
+    var theme = this.props.theme ?? 'light';
+    var dur = this.props.duration ?? 280;
+    var stagger = this.props.stagger ?? 20;
+    var open = !!(this.props.pinOpen || this.state.open);
+    var reduce = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var list = this.sectionList();
+    var hover = this.state.hover;
+    var activeIdx = list.findIndex(function (s) { return s.id === self.state.active; });
+    var pillIdx = hover >= 0 ? hover : activeIdx;
+
+    if (!this._h) {
+      this._h = {
+        setScroll: function (el) { self.scrollEl = el; },
+        onScroll: function () {
+          var c = self.scrollEl; if (!c) return;
+          var hs = c.querySelectorAll('[data-sec]'); var cur = self.state.active;
+          for (var i = 0; i < hs.length; i++) { if (hs[i].offsetTop - c.scrollTop <= 140) cur = hs[i].getAttribute('data-sec'); }
+          if (c.scrollTop < 40 && hs.length) cur = hs[0].getAttribute('data-sec');
+          if (cur !== self.state.active) self.setState({ active: cur });
+        },
+        enter: function () { clearTimeout(self.ct); clearTimeout(self.ot); self.ot = setTimeout(function () { self.setState({ open: true }); }, 120); },
+        focusIn: function () { clearTimeout(self.ct); clearTimeout(self.ot); self.setState({ open: true }); },
+        leave: function () { clearTimeout(self.ot); clearTimeout(self.ct); self.ct = setTimeout(function () { self.setState({ open: false, hover: -1 }); }, 180); }
+      };
+    }
+
+    return {
+      themeClass: theme === 'dark' ? 'hk-dark' : 'hk-light',
+      dur: reduce ? 0 : dur,
+      tocClass: open ? 'toc is-open' : 'toc',
+      pillClass: open && pillIdx >= 0 ? 'toc-pill is-on' : 'toc-pill',
+      pillY: Math.max(0, pillIdx) * 32,
+      setScroll: this._h.setScroll,
+      onScroll: this._h.onScroll,
+      enter: this._h.enter,
+      focusIn: this._h.focusIn,
+      leave: this._h.leave,
+      sections: list.map(function (s, i) {
+        var active = s.id === self.state.active;
+        return {
+          id: s.id, label: s.label,
+          cls: 'toc-row' + (s.sub ? ' is-sub' : '') + (active ? ' is-active' : ''),
+          current: active ? 'location' : 'false',
+          dash: s.sub ? 8 : 16,
+          delay: open && !reduce ? i * stagger : 0,
+          hov: function () { if (self.state.hover !== i) self.setState({ hover: i }); },
+          go: function (e) {
+            if (e && e.preventDefault) e.preventDefault();
+            var c = self.scrollEl; if (!c) return;
+            var el = c.querySelector('#sec-' + s.id); if (!el) return;
+            c.scrollTo({ top: el.offsetTop - 24, behavior: reduce ? 'auto' : 'smooth' });
+            self.setState({ active: s.id });
+          }
+        };
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>

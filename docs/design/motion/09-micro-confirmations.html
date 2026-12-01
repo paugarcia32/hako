@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hako · Micro-confirmations</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400&amp;display=swap">
+<style>
+body{margin:0}
+.hk{font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:-0.15px;-webkit-font-smoothing:antialiased;font-feature-settings:"tnum" 1}
+.hk *{box-sizing:border-box}
+.hk-light{--bg-app:#FAFAFA;--bg-surface:#FFFFFF;--bg-hover:#F2F2F2;--border:#EBEBEB;--border-strong:#D9D9D9;--border-control:#8F8F8F;--text-primary:#292929;--text-secondary:#4F4F4F;--text-tertiary:#6E6E6E;--accent:#2F5D8A;--success:#15803D;--agent:#6E56CF}
+.hk-dark{--bg-app:#1C1C1C;--bg-surface:#232323;--bg-hover:#2A2A2A;--border:#2E2E2E;--border-strong:#3D3D3D;--border-control:#6E6E6E;--text-primary:#E8E8E8;--text-secondary:#B4B4B4;--text-tertiary:#919191;--accent:#8DB4DB;--success:#4ADE80;--agent:#A99BF0}
+.hk :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hk-meta{font-size:12px;line-height:16px;color:var(--text-tertiary)}
+.hk-mono{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;letter-spacing:0;font-size:12px;line-height:18px}
+.hk-kbd{display:inline-flex;align-items:center;height:16px;padding:0 4px;border:1px solid var(--border-strong);border-radius:6px;background:var(--bg-surface);color:var(--text-tertiary);font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;font-size:12px;line-height:16px;letter-spacing:0}
+.hk-card{display:flex;flex-direction:column;gap:12px;padding:16px;border:1px solid var(--border);border-radius:12px;background:var(--bg-surface)}
+.hk-again{height:26px;padding:0 8px;border:0;background:transparent;border-radius:6px;color:var(--text-tertiary);font:inherit;font-size:12px;cursor:pointer}
+.hk-again:hover{background:var(--bg-hover);color:var(--text-primary)}
+.hk-btn{position:relative;height:32px;padding:0 12px;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--border-strong);background:var(--bg-surface);color:var(--text-secondary);border-radius:8px;font:inherit;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap}
+.hk-btn:hover{background:var(--bg-hover);color:var(--text-primary)}
+.hk-btn-sm{height:26px;padding:0 8px;gap:4px;border-radius:6px;font-size:12px}
+
+/* swap: two layers in one grid cell, one fades/scales out while the other comes in */
+.sw{display:inline-grid;align-items:center;justify-items:start}
+.sw > *{grid-area:1/1;display:inline-flex;align-items:center;gap:inherit;transition:opacity 120ms cubic-bezier(0.16,1,0.3,1),transform 180ms cubic-bezier(0.16,1,0.3,1)}
+.sw .off{opacity:0;transform:scale(0.8);pointer-events:none}
+.sw-row{gap:8px}
+.draw path{stroke-dasharray:24;stroke-dashoffset:24}
+.draw.is-on path{stroke-dashoffset:0;transition:stroke-dashoffset 180ms cubic-bezier(0.16,1,0.3,1) 60ms}
+
+/* suggested tag chips */
+.chips{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.chip{position:relative;display:inline-flex;align-items:center;gap:4px;height:24px;max-width:200px;padding:0 8px;border-radius:6px;font-size:12px;line-height:16px;color:var(--text-secondary);white-space:nowrap;overflow:hidden;transition:max-width 180ms cubic-bezier(0.16,1,0.3,1),padding 180ms cubic-bezier(0.16,1,0.3,1),margin 180ms cubic-bezier(0.16,1,0.3,1),opacity 120ms cubic-bezier(0.16,1,0.3,1),color 120ms cubic-bezier(0.16,1,0.3,1)}
+.chip::before,.chip::after{content:"";position:absolute;inset:0;border-radius:6px;pointer-events:none;transition:opacity 120ms cubic-bezier(0.16,1,0.3,1)}
+.chip::before{border:1px solid var(--border-strong)}
+.chip::after{border:1px dashed var(--border-control);opacity:0}
+.chip.is-sug::before{opacity:0}
+.chip.is-sug::after{opacity:1}
+.chip.is-sug{color:var(--text-tertiary)}
+.chip.is-gone{max-width:0;padding:0;margin-right:-4px;opacity:0}
+.chip-extra{display:inline-flex;align-items:center;gap:2px;max-width:64px;overflow:hidden;transition:max-width 180ms cubic-bezier(0.16,1,0.3,1),opacity 120ms cubic-bezier(0.16,1,0.3,1)}
+.chip-extra.is-hidden{max-width:0;opacity:0}
+.chip-x{width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center;border:0;padding:0;border-radius:4px;background:transparent;color:var(--text-tertiary);cursor:pointer}
+.chip-x:hover{background:var(--bg-hover);color:var(--text-primary)}
+
+/* odometer */
+.odo{display:inline-flex;vertical-align:top;height:16px;line-height:16px;overflow:hidden}
+.odo-slot{display:inline-block;width:1ch;height:16px;overflow:hidden;transition:width 180ms cubic-bezier(0.16,1,0.3,1)}
+.odo-slot.is-blank{width:0}
+.odo-strip{display:flex;flex-direction:column;transition:transform 180ms cubic-bezier(0.16,1,0.3,1)}
+.odo-strip span{display:block;height:16px;text-align:center}
+.hk-nav{display:flex;align-items:center;gap:8px;height:32px;padding:0 8px;border-radius:8px;background:var(--bg-hover);color:var(--text-primary);font-size:13px;line-height:20px;font-weight:500}
+.hk-entry-title{font-size:13px;line-height:20px;transition:color 180ms cubic-bezier(0.16,1,0.3,1)}
+@media (prefers-reduced-motion:reduce){
+.sw > *,.draw.is-on path,.chip,.chip::before,.chip::after,.chip-extra,.odo-slot,.odo-strip,.hk-entry-title{transition-duration:0ms!important;transition-delay:0ms!important}
+}
+</style>
+</helmet>
+<div class="hk {{themeClass}}" style="width: 960px; min-height: 820px; box-sizing: border-box; padding: 48px; display: flex; flex-direction: column; gap: 24px; background: var(--bg-app); color: var(--text-primary);">
+<div style="display: flex; flex-direction: column; gap: 4px;">
+<h1 style="margin: 0; font-size: 24px; line-height: 32px; font-weight: 600; letter-spacing: -0.15px;">Micro-confirmations</h1>
+<p style="margin: 0; font-size: 14px; line-height: 20px; color: var(--text-secondary);">Small, quick answers to “did that work?”, right where you clicked. Try each one; Again resets it.</p>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px;">
+
+<div class="hk-card">
+<div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;">
+<div style="display: flex; flex-direction: column; gap: 2px;"><span style="font-size: 13px; line-height: 20px; font-weight: 500;">Copy</span><span class="hk-meta">Settings · API keys, and anywhere something is copied</span></div>
+</div>
+<div style="display: flex; align-items: center; gap: 8px;">
+<label for="cm-key" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0);">New API key</label>
+<input id="cm-key" class="hk-mono" readonly="" value="hk_live_7f3a9c21e04b8d56a1f0c9e2b47d83aa" style="flex: 1 1 auto; min-width: 0; height: 32px; padding: 0 12px; border: 1px solid var(--border-control); border-radius: 6px; background: var(--bg-app); color: var(--text-primary);">
+<button class="hk-btn" onClick="{{copy}}" style="min-width: 92px;" aria-live="polite">
+<span class="sw sw-row">
+<span class="{{copyIdle}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 9h11v11H9z M5 15H4V4h11v1"></path></svg>Copy</span>
+<span class="{{copyDone}}"><svg class="{{copyDraw}}" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg>Copied</span>
+</span>
+</button>
+</div>
+<span class="hk-meta">The icon turns into a check that draws itself (180ms), the label swaps, and after 1.5s it quietly goes back. The button keeps its width, so nothing around it moves.</span>
+</div>
+
+<div class="hk-card">
+<div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;">
+<div style="display: flex; flex-direction: column; gap: 2px;"><span style="font-size: 13px; line-height: 20px; font-weight: 500;">Suggested tags</span><span class="hk-meta">Item detail · tags suggested by research-bot</span></div>
+<button class="hk-again" onClick="{{resetTags}}">Again</button>
+</div>
+<div class="chips" aria-label="Tags">
+<sc-for list="{{chips}}" as="c" hint-placeholder-count="4">
+<span class="{{c.cls}}" title="{{c.title}}">
+<span class="{{c.sparkCls}}" style="color: var(--agent);"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"></path></svg></span>
+<span>{{c.name}}</span>
+<span class="{{c.btnCls}}">
+<button class="chip-x" aria-label="Accept tag {{c.name}}" onClick="{{c.accept}}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></button>
+<button class="chip-x" aria-label="Reject tag {{c.name}}" onClick="{{c.reject}}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12 M18 6L6 18"></path></svg></button>
+</span>
+</span>
+</sc-for>
+</div>
+<span class="hk-meta">Accept: the dashed outline becomes a solid one, and the sparkle and buttons fold away (120 to 180ms). It is now an ordinary tag. Reject: the chip narrows to nothing and the others close the gap.</span>
+</div>
+
+<div class="hk-card">
+<div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;">
+<div style="display: flex; flex-direction: column; gap: 2px;"><span style="font-size: 13px; line-height: 20px; font-weight: 500;">Save a feed entry</span><span class="hk-meta">Feeds · the Inbox count in the sidebar answers</span></div>
+<button class="hk-again" onClick="{{resetFeed}}">Again</button>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px;">
+<div style="width: 216px;" class="hk-nav"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13h5l1.5 3h5l1.5-3h5 M3 13l2.5-8h13L21 13v6H3z"></path></svg><span style="flex: 1 1 auto;">Inbox</span><span style="font-size: 12px; font-weight: 400; color: var(--text-tertiary);"><span class="odo" aria-hidden="true"><sc-for list="{{inboxOdo}}" as="d" hint-placeholder-count="2"><span class="{{d.cls}}"><span class="odo-strip" style="transform: translateY({{d.y}}px);"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span></span></span></span></sc-for></span></span></div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; border-radius: 8px; background: var(--bg-hover); box-shadow: inset 0 0 0 1px var(--border-strong);">
+<div style="min-width: 0; display: flex; flex-direction: column;">
+<span class="hk-entry-title" style="font-weight: {{feedWeight}}; color: {{feedColor}};">Backups you have actually restored</span>
+<span class="hk-meta">Fieldnotes · 10:12</span>
+</div>
+<button class="hk-btn hk-btn-sm" onClick="{{saveFeed}}" style="min-width: 116px;" aria-live="polite">
+<span class="sw sw-row" style="gap: 4px;">
+<span class="{{feedIdle}}" style="gap: 4px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13h5l1.5 3h5l1.5-3h5 M3 13l2.5-8h13L21 13v6H3z"></path></svg>Save<span class="hk-kbd">s</span></span>
+<span class="{{feedDone}}" style="gap: 4px; color: var(--text-tertiary); font-weight: 400;"><svg class="{{feedDraw}}" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg>Saved to Inbox</span>
+</span>
+</button>
+</div>
+</div>
+<span class="hk-meta">The button becomes “Saved to Inbox” with a drawn check, the entry turns to read, and the Inbox count rolls 10 → 11 in the sidebar, so you see where it went without a toast.</span>
+</div>
+
+<div class="hk-card">
+<div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;">
+<div style="display: flex; flex-direction: column; gap: 2px;"><span style="font-size: 13px; line-height: 20px; font-weight: 500;">Mark read</span><span class="hk-meta">Lists · r, or the check in a row’s quick actions</span></div>
+<button class="hk-again" onClick="{{resetRead}}">Again</button>
+</div>
+<div style="display: flex; align-items: center; gap: 12px; height: 36px; padding: 0 12px; border-radius: 8px; background: var(--bg-hover);">
+<span style="flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" class="hk-entry-title"><span style="font-weight: {{readWeight}}; color: {{readColor}};">Local-first software: you own your data</span></span>
+<button class="hk-btn hk-btn-sm" onClick="{{markRead}}" style="min-width: 98px;" aria-live="polite">
+<span class="sw sw-row" style="gap: 4px;">
+<span class="{{readIdle}}" style="gap: 4px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg>Mark read<span class="hk-kbd">r</span></span>
+<span class="{{readDone}}" style="gap: 4px; color: var(--text-tertiary); font-weight: 400;"><svg class="{{readDraw}}" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg>Read</span>
+</span>
+</button>
+</div>
+<span class="hk-meta">The title eases from text-primary to text-secondary (180ms). The weight change from 500 to 400 is instant, since Inter loads as fixed weights. The button answers with the same drawn check.</span>
+</div>
+
+</div>
+<p class="hk-meta" style="margin: 0;">One vocabulary everywhere: the check draws in 180ms (60ms after the swap starts), swaps use a 120ms fade plus a 0.8 → 1 scale, and widths are reserved so nothing shifts. All existing tokens. Reduced motion: instant.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":960,"height":820}}'>
+class Component extends DCLogic {
+  state = { copied: false, tags: null, saved: false, read: false };
+  timers = [];
+
+  startTags() {
+    return [
+      { name: 'local-first', sug: false, st: 'idle' },
+      { name: 'sync', sug: false, st: 'idle' },
+      { name: 'crdt', sug: true, st: 'idle' },
+      { name: 'databases', sug: true, st: 'idle' },
+      { name: 'offline', sug: true, st: 'idle' }
+    ];
+  }
+
+  later(fn, ms) { var t = setTimeout(fn, ms); this.timers.push(t); return t; }
+  componentWillUnmount() { this.timers.forEach(function (t) { clearTimeout(t); }); }
+
+  odo(n, width) {
+    var s = String(n); var out = []; var pad = Math.max(0, width - s.length);
+    for (var p = 0; p < pad; p++) out.push({ cls: 'odo-slot is-blank', y: -160 });
+    for (var i = 0; i < s.length; i++) out.push({ cls: 'odo-slot', y: -Number(s[i]) * 16 });
+    return out;
+  }
+
+  setTag(name, ch) {
+    this.setState(function (s) { return { tags: (s.tags || []).map(function (t) { return t.name === name ? Object.assign({}, t, ch) : t; }) }; });
+  }
+
+  renderVals() {
+    var self = this;
+    var st = this.state;
+    var theme = this.props.theme ?? 'light';
+    var tags = st.tags || this.startTags();
+    if (!this._h) {
+      this._h = {
+        copy: function () {
+          try { if (navigator.clipboard) navigator.clipboard.writeText('hk_live_7f3a9c21e04b8d56a1f0c9e2b47d83aa'); } catch (e) {}
+          clearTimeout(self.ct);
+          self.setState({ copied: true });
+          self.ct = self.later(function () { self.setState({ copied: false }); }, 1500);
+        },
+        resetTags: function () { self.setState({ tags: self.startTags() }); },
+        saveFeed: function () { if (!self.state.saved) self.setState({ saved: true }); },
+        resetFeed: function () { self.setState({ saved: false }); },
+        markRead: function () { self.setState({ read: !self.state.read }); },
+        resetRead: function () { self.setState({ read: false }); }
+      };
+    }
+    var on = 'off', vis = '';
+    return {
+      themeClass: theme === 'dark' ? 'hk-dark' : 'hk-light',
+      copy: this._h.copy,
+      copyIdle: st.copied ? on : vis, copyDone: st.copied ? vis : on, copyDraw: 'draw' + (st.copied ? ' is-on' : ''),
+      resetTags: this._h.resetTags,
+      chips: tags.map(function (t) {
+        var accepted = t.st === 'accepted';
+        return {
+          name: t.name,
+          cls: 'chip' + (t.sug && !accepted ? ' is-sug' : '') + (t.st === 'gone' ? ' is-gone' : ''),
+          title: t.sug && !accepted ? 'Suggested by research-bot' : (accepted ? 'Accepted · suggested by research-bot' : ''),
+          sparkCls: 'chip-extra' + (t.sug && !accepted && t.st !== 'gone' ? '' : ' is-hidden'),
+          btnCls: 'chip-extra' + (t.sug && !accepted && t.st !== 'gone' ? '' : ' is-hidden'),
+          accept: function () { self.setTag(t.name, { st: 'accepted' }); },
+          reject: function () { self.setTag(t.name, { st: 'gone' }); }
+        };
+      }),
+      saveFeed: this._h.saveFeed, resetFeed: this._h.resetFeed,
+      feedIdle: st.saved ? on : vis, feedDone: st.saved ? vis : on, feedDraw: 'draw' + (st.saved ? ' is-on' : ''),
+      feedWeight: st.saved ? 400 : 500, feedColor: st.saved ? 'var(--text-secondary)' : 'var(--text-primary)',
+      inboxOdo: this.odo(st.saved ? 11 : 10, 2),
+      markRead: this._h.markRead, resetRead: this._h.resetRead,
+      readIdle: st.read ? on : vis, readDone: st.read ? vis : on, readDraw: 'draw' + (st.read ? ' is-on' : ''),
+      readWeight: st.read ? 400 : 500, readColor: st.read ? 'var(--text-secondary)' : 'var(--text-primary)'
+    };
+  }
+}
+</script>
+</body>
+</html>

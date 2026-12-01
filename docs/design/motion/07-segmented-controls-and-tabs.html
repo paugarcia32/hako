@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hako · Sliding segmented controls and tabs</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+.hk{font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:-0.15px;-webkit-font-smoothing:antialiased;font-feature-settings:"tnum" 1}
+.hk *{box-sizing:border-box}
+.hk-light{--bg-app:#FAFAFA;--bg-surface:#FFFFFF;--bg-hover:#F2F2F2;--bg-raised:#FFFFFF;--border:#EBEBEB;--border-strong:#D9D9D9;--text-primary:#292929;--text-secondary:#4F4F4F;--text-tertiary:#6E6E6E;--accent:#2F5D8A}
+.hk-dark{--bg-app:#1C1C1C;--bg-surface:#232323;--bg-hover:#2A2A2A;--bg-raised:#363636;--border:#2E2E2E;--border-strong:#3D3D3D;--text-primary:#E8E8E8;--text-secondary:#B4B4B4;--text-tertiary:#919191;--accent:#8DB4DB}
+.hk :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hk-label{font-size:12px;line-height:16px;font-weight:500;color:var(--text-tertiary)}
+.hk-meta{font-size:12px;line-height:16px;color:var(--text-tertiary)}
+
+.hk-seg{position:relative;display:inline-flex;padding:2px;gap:2px;background:var(--bg-hover);border-radius:9999px}
+.hk-thumb{position:absolute;top:2px;left:0;height:28px;border-radius:9999px;background:var(--bg-raised);pointer-events:none;transition-property:transform,width;transition-timing-function:cubic-bezier(0.16,1,0.3,1)}
+.hk-seg-opt{position:relative;z-index:1;height:28px;padding:0 12px;display:inline-flex;align-items:center;gap:8px;border:0;background:transparent;border-radius:9999px;color:var(--text-secondary);font:inherit;font-size:13px;font-weight:500;cursor:pointer;transition:color 120ms cubic-bezier(0.16,1,0.3,1)}
+.hk-seg-opt:hover{color:var(--text-primary)}
+.hk-seg-opt.is-on{color:var(--text-primary)}
+.hk-seg.is-jump .hk-seg-opt.is-on{background:var(--bg-raised)}
+.hk-seg-n{font-weight:400;color:var(--text-tertiary)}
+
+.hk-tabs{position:relative;display:flex;gap:24px;border-bottom:1px solid var(--border)}
+.hk-tab{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0;border:0;background:transparent;font:inherit;font-size:13px;line-height:20px;font-weight:500;color:var(--text-tertiary);cursor:pointer;transition:color 120ms cubic-bezier(0.16,1,0.3,1)}
+.hk-tab:hover{color:var(--text-secondary)}
+.hk-tab.is-on{color:var(--text-primary)}
+.hk-tabs.is-jump .hk-tab.is-on{box-shadow:inset 0 -2px 0 var(--text-primary)}
+.hk-underline{position:absolute;left:0;bottom:-1px;height:2px;background:var(--text-primary);pointer-events:none;transition-property:transform,width;transition-timing-function:cubic-bezier(0.16,1,0.3,1)}
+.hk-card{display:flex;flex-direction:column;gap:12px;padding:16px;border:1px solid var(--border);border-radius:12px;background:var(--bg-surface)}
+@media (prefers-reduced-motion:reduce){
+.hk-thumb,.hk-underline,.hk-seg-opt,.hk-tab{transition-duration:0ms!important}
+}
+</style>
+</helmet>
+<div ref="{{setRoot}}" class="hk {{themeClass}}" style="width: 960px; min-height: 760px; box-sizing: border-box; padding: 48px; display: flex; flex-direction: column; gap: 24px; background: var(--bg-app); color: var(--text-primary);">
+<div style="display: flex; flex-direction: column; gap: 4px;">
+<h1 style="margin: 0; font-size: 24px; line-height: 32px; font-weight: 600; letter-spacing: -0.15px;">Segmented controls and tabs</h1>
+<p style="margin: 0; font-size: 14px; line-height: 20px; color: var(--text-secondary);">One raised thumb slides to the chosen option instead of jumping. Click, or focus a control and use the arrow keys.</p>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px;">
+<sc-for list="{{segs}}" as="s" hint-placeholder-count="4">
+<div class="hk-card">
+<div style="display: flex; flex-direction: column; gap: 2px;">
+<span style="font-size: 13px; line-height: 20px; font-weight: 500;">{{s.title}}</span>
+<span class="hk-meta">{{s.where}}</span>
+</div>
+<div>
+<div class="{{s.cls}}" role="radiogroup" aria-label="{{s.title}}" data-seg="{{s.key}}" onKeyDown="{{s.key_}}">
+<span class="hk-thumb" style="width: {{s.w}}px; transform: translateX({{s.x}}px); transition-duration: {{dur}}ms; opacity: {{s.thumbOpacity}};" aria-hidden="true"></span>
+<sc-for list="{{s.opts}}" as="o" hint-placeholder-count="3">
+<button class="{{o.cls}}" role="radio" aria-checked="{{o.checked}}" tabindex="{{o.tab}}" data-opt="{{o.i}}" onClick="{{o.pick}}">
+<sc-if value="{{o.icon}}" hint-placeholder-val="{{false}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{o.icon}}"></path></svg></sc-if>
+{{o.label}}
+<sc-if value="{{o.n}}" hint-placeholder-val="{{false}}"><span class="hk-seg-n">{{o.n}}</span></sc-if>
+</button>
+</sc-for>
+</div>
+</div>
+</div>
+</sc-for>
+</div>
+
+<div class="hk-card">
+<div style="display: flex; flex-direction: column; gap: 2px;">
+<span style="font-size: 13px; line-height: 20px; font-weight: 500;">Tabs</span>
+<span class="hk-meta">Settings · API keys. The underline slides and stretches to the new tab's width.</span>
+</div>
+<div class="{{tabsCls}}" role="tablist" aria-label="API keys" data-seg="tabs" onKeyDown="{{tabsKey}}">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="3">
+<button class="{{t.cls}}" role="tab" aria-selected="{{t.checked}}" tabindex="{{t.tab}}" data-opt="{{t.i}}" onClick="{{t.pick}}">{{t.label}}<span style="font-weight: 400; color: var(--text-tertiary);">{{t.n}}</span></button>
+</sc-for>
+<span class="hk-underline" style="width: {{tabW}}px; transform: translateX({{tabX}}px); transition-duration: {{dur}}ms; opacity: {{tabOpacity}};" aria-hidden="true"></span>
+</div>
+</div>
+
+<p class="hk-meta" style="margin: 0;">Thumb and underline: transform and width, 180ms (duration-base), ease-out. Labels change color in 120ms. Reduced motion: instant. Switch to Jump in Tweaks to compare with today's behaviour.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"motion":{"editor":"enum","options":["slide","jump"],"default":"slide","section":"Motion"},"$preview":{"width":960,"height":760}}'>
+class Component extends DCLogic {
+  state = { sel: { view: 0, status: 0, tags: 0, feeds: 1, tabs: 0 }, pos: {} };
+
+  config() {
+    var I = {
+      list: 'M9 6h11 M9 12h11 M9 18h11 M4.5 6h.01 M4.5 12h.01 M4.5 18h.01',
+      board: 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z',
+      inbox: 'M3 13h5l1.5 3h5l1.5-3h5 M3 13l2.5-8h13L21 13v6H3z',
+      check: 'M5 12.5l4.5 4.5L19 7',
+      archive: 'M3 4h18v4H3z M5 8v12h14V8 M10 12h4'
+    };
+    return [
+      { key: 'view', title: 'View', where: 'Inbox, projects, tags and smart views', opts: [{ label: 'List', icon: I.list }, { label: 'Board', icon: I.board }] },
+      { key: 'status', title: 'Status', where: 'Item detail panel', opts: [{ label: 'Inbox', icon: I.inbox }, { label: 'Read', icon: I.check }, { label: 'Archived', icon: I.archive }] },
+      { key: 'tags', title: 'Show', where: 'Tags page filter', opts: [{ label: 'All', n: '148' }, { label: 'Unused', n: '9' }, { label: 'Added by agents', n: '14' }] },
+      { key: 'feeds', title: 'Show', where: 'Feeds page', opts: [{ label: 'Unread' }, { label: 'All' }] }
+    ];
+  }
+
+  measure() {
+    var root = this.rootEl; if (!root) return;
+    var pos = {}; var self = this;
+    var groups = root.querySelectorAll('[data-seg]');
+    for (var i = 0; i < groups.length; i++) {
+      var g = groups[i]; var key = g.getAttribute('data-seg');
+      var b = g.querySelector('[data-opt="' + self.state.sel[key] + '"]');
+      if (b) pos[key] = { x: b.offsetLeft, w: b.offsetWidth };
+    }
+    var same = JSON.stringify(pos) === JSON.stringify(this.state.pos);
+    if (!same) this.setState({ pos: pos });
+    if (!this.armed && Object.keys(pos).length) {
+      this.armed = true;
+      setTimeout(function () { self.setState({ ready: true }); }, 60);
+    }
+  }
+
+  componentDidMount() { var self = this; setTimeout(function () { self.measure(); }, 0); if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { self.measure(); }); }
+  componentDidUpdate() { this.measure(); }
+
+  pick(key, i, focus) {
+    var sel = Object.assign({}, this.state.sel); sel[key] = i;
+    this.setState({ sel: sel });
+    if (focus && this.rootEl) {
+      var self = this;
+      setTimeout(function () { var b = self.rootEl.querySelector('[data-seg="' + key + '"] [data-opt="' + i + '"]'); if (b) b.focus(); }, 0);
+    }
+  }
+
+  keyFor(key, count) {
+    var self = this;
+    return function (e) {
+      var cur = self.state.sel[key];
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); self.pick(key, (cur + 1) % count, true); }
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); self.pick(key, (cur - 1 + count) % count, true); }
+      else if (e.key === 'Home') { e.preventDefault(); self.pick(key, 0, true); }
+      else if (e.key === 'End') { e.preventDefault(); self.pick(key, count - 1, true); }
+    };
+  }
+
+  renderVals() {
+    var self = this;
+    var theme = this.props.theme ?? 'light';
+    var jump = (this.props.motion ?? 'slide') === 'jump';
+    var reduce = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var st = this.state;
+    if (!this._root) this._root = function (el) { self.rootEl = el; };
+    var segs = this.config().map(function (c) {
+      var p = st.pos[c.key] || { x: 0, w: 0 };
+      return {
+        key: c.key, title: c.title, where: c.where,
+        cls: 'hk-seg' + (jump ? ' is-jump' : ''),
+        x: p.x, w: p.w, thumbOpacity: jump || !p.w ? 0 : 1,
+        key_: self.keyFor(c.key, c.opts.length),
+        opts: c.opts.map(function (o, i) {
+          var on = st.sel[c.key] === i;
+          return { i: i, label: o.label, icon: o.icon || '', n: o.n || '', cls: 'hk-seg-opt' + (on ? ' is-on' : ''), checked: on ? 'true' : 'false', tab: on ? '0' : '-1', pick: function () { self.pick(c.key, i); } };
+        })
+      };
+    });
+    var tabsList = [{ label: 'Active', n: '4' }, { label: 'Revoked', n: '2' }];
+    var tp = st.pos.tabs || { x: 0, w: 0 };
+    return {
+      themeClass: theme === 'dark' ? 'hk-dark' : 'hk-light',
+      setRoot: this._root,
+      dur: reduce || !st.ready ? 0 : 180,
+      segs: segs,
+      tabsCls: 'hk-tabs' + (jump ? ' is-jump' : ''),
+      tabsKey: this.keyFor('tabs', tabsList.length),
+      tabs: tabsList.map(function (t, i) {
+        var on = st.sel.tabs === i;
+        return { i: i, label: t.label, n: t.n, cls: 'hk-tab' + (on ? ' is-on' : ''), checked: on ? 'true' : 'false', tab: on ? '0' : '-1', pick: function () { self.pick('tabs', i); } };
+      }),
+      tabX: tp.x, tabW: tp.w, tabOpacity: jump || !tp.w ? 0 : 1
+    };
+  }
+}
+</script>
+</body>
+</html>
