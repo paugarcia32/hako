@@ -4,14 +4,14 @@ Hako is calm, monochrome and dense: one accent (`--accent`, a muted ink blue), h
 
 ## Setup
 
-- Link `styles.css` once. It carries the tokens, Inter and JetBrains Mono, and the compiled component CSS. No provider is needed, except `ToastProvider` around anything that calls `useToast()`.
+- Link `components/bundle.css` once. It carries the tokens, Inter and JetBrains Mono, and the compiled component CSS. No provider is needed, except `ToastProvider` around anything that calls `useToast()`.
 - Theme: light by default. Put `data-theme="dark"` on `<html>` (or on any wrapper) to switch every token below it; give that wrapper `className="bg-app"` or `bg-surface` so the ground switches too.
 - Overlays (`Dialog`, `CommandPalette`, `Menu`, `Popover`, `Tooltip`) portal to `<body>`; `Dialog` and `CommandPalette` are controlled with `open` / `onOpenChange`.
-- `Button`, `IconButton`, `SidebarItem`, `Input`, `SearchInput` and `Textarea` also accept every native prop of their element (`onClick`, `disabled`, `type`, `placeholder`, `value`, `defaultValue`, `onChange`, `aria-*`), even where `<Name>.d.ts` doesn't list them.
+- `Button`, `IconButton`, `SidebarItem`, `Input`, `SearchInput` and `Textarea` also accept every native prop of their element (`onClick`, `disabled`, `type`, `placeholder`, `value`, `defaultValue`, `onChange`, `aria-*`), even where `components/index.d.ts` doesn't list them.
 
 ## Styling your own layout
 
-There is no Tailwind compiler in designs: only class names already in `_ds_bundle.css` work. Use these, or inline `style` with `var(--token)`:
+There is no Tailwind compiler in designs: only class names already in `components/bundle.css` work. Use these, or inline `style` with `var(--token)`:
 
 | Need | Classes | Variables |
 | --- | --- | --- |

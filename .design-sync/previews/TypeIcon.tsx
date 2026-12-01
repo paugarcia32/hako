@@ -1,6 +1,6 @@
 import { TypeIcon } from "@hako/ui";
 
-const types = ["article", "link", "video", "pdf", "tweet", "feed"] as const;
+const types = ["link", "article", "video", "pdf", "post", "file"] as const;
 
 export const WithLabels = () => (
   <div style={{ display: "flex", gap: 20, alignItems: "center", flexWrap: "wrap" }}>

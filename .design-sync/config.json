@@ -49,6 +49,31 @@
     },
     "Icon": {
       "cardMode": "column"
+    },
+    "Drawer": {
+      "cardMode": "single",
+      "viewport": "420x520"
+    },
+    "FeedEntryRow": {
+      "cardMode": "column"
+    },
+    "TagTableRow": {
+      "cardMode": "column"
+    },
+    "TagTableHeader": {
+      "cardMode": "column"
+    },
+    "TrashEntryRow": {
+      "cardMode": "column"
+    },
+    "JobRow": {
+      "cardMode": "column"
+    },
+    "FeedFailingBanner": {
+      "cardMode": "column"
+    },
+    "FetchErrorCard": {
+      "cardMode": "column"
     }
   },
   "readmeHeader": ".design-sync/conventions.md"
