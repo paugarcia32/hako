@@ -7,6 +7,7 @@ import type { PendingImportFile } from "../models/pending-import-file.js";
 import type { ShortcutRegistry } from "../models/shortcut-registry.js";
 import type { SignedInSession } from "../models/signed-in-session.js";
 import type { ThemeState } from "../models/theme-state.js";
+import type { UploadsApi } from "../models/uploads-api.js";
 
 export const ShortcutsContext = createContext<ShortcutRegistry | undefined>(undefined);
 export const CommandsContext = createContext<CommandRegistry | undefined>(undefined);
@@ -16,6 +17,8 @@ export const OperationsContext = createContext<OperationStack | undefined>(undef
 export const SessionContext = createContext<SignedInSession | undefined>(undefined);
 export const ImportIntakeContext = createContext<PendingImportFile | undefined>(undefined);
 export const PanelSlotContext = createContext<HTMLElement | undefined>(undefined);
+const noUploads: UploadsApi = { uploads: [], retry() {}, dismiss() {}, settle() {} };
+export const UploadsContext = createContext<UploadsApi>(noUploads);
 
 function required<T>(value: T | undefined, name: string): T {
   if (value === undefined) throw new Error(`${name} is missing from the component tree`);
@@ -32,6 +35,10 @@ export function useOperationStack(): OperationStack {
 
 export function useImportIntake(): PendingImportFile {
   return required(useContext(ImportIntakeContext), "ImportIntakeContext");
+}
+
+export function useUploads(): UploadsApi {
+  return useContext(UploadsContext);
 }
 
 export function useOverlays(): OverlayState {

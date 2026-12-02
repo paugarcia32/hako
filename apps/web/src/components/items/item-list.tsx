@@ -7,12 +7,15 @@ import {
   Icon,
   RollingNumber,
   Skeleton,
+  useFlip,
   useFoldingItems,
   useHoverHighlight,
   useToast,
 } from "@hako/ui";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { type ReactNode, useRef, useState } from "react";
+import { useLocation } from "@tanstack/react-router";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { useUploads } from "../../lib/app-context.js";
 import { errorMessage } from "../../lib/error-message.js";
 import { fetchingAgainMessage } from "../../lib/fetching-again-message.js";
 import { groupByDay } from "../../lib/group-by-day.js";
@@ -22,6 +25,8 @@ import { useItemPanel } from "../../lib/use-item-panel.js";
 import { useMediaQuery } from "../../lib/use-media-query.js";
 import { itemsQuery } from "../../queries/library-queries.js";
 import { useLibraryMutation } from "../../queries/use-library-mutation.js";
+import { UploadCard } from "../files/upload-card.js";
+import { UploadRow } from "../files/upload-row.js";
 import { ItemCard } from "./item-card.js";
 import { ItemPanel } from "./item-panel.js";
 import { ItemRow } from "./item-row.js";
@@ -79,6 +84,23 @@ function ItemListBody({
   const selectedIds = items.filter((item) => selected.has(item.id)).map((item) => item.id);
   const selecting = selectedIds.length > 0;
   const touch = useMediaQuery("(pointer: coarse)");
+  const uploads = useUploads();
+  const pathname = useLocation({ select: (location) => location.pathname });
+  const itemIds = new Set(items.map((item) => item.id));
+  const pageUploads = uploads.uploads.filter(
+    (upload) => upload.path === pathname && !(upload.itemId && itemIds.has(upload.itemId)),
+  );
+  const arrived = uploads.uploads.flatMap((upload) =>
+    upload.itemId && itemIds.has(upload.itemId) ? [upload.itemId] : [],
+  );
+  const flip = useFlip<HTMLDivElement>(
+    [...pageUploads.map((upload) => upload.id), ...shown.map((item) => item.id)].join(" "),
+    layout === "board" ? "slow" : "base",
+  );
+
+  useEffect(() => {
+    if (arrived.length > 0) uploads.settle(arrived);
+  }, [arrived.join(" ")]);
 
   function select(id: string, on: boolean) {
     setSelected((current) => {
@@ -126,7 +148,7 @@ function ItemListBody({
       />
     );
   }
-  if (shown.length === 0) {
+  if (shown.length === 0 && pageUploads.length === 0) {
     return (
       <EmptyState
         celebrate={hadItems.current === listKey}
@@ -137,10 +159,19 @@ function ItemListBody({
     );
   }
 
-  function render(list: ItemSummary[]): ReactNode {
+  function render(list: ItemSummary[], withUploads = false): ReactNode {
+    const uploading = withUploads ? pageUploads : [];
     if (layout === "board") {
       return (
         <ul className="columns-3xs gap-4">
+          {uploading.map((upload) => (
+            <UploadCard
+              key={upload.id}
+              upload={upload}
+              onRetry={() => uploads.retry(upload.id)}
+              onDismiss={() => uploads.dismiss(upload.id)}
+            />
+          ))}
           {list.map((item) => (
             <ItemCard
               key={item.id}
@@ -155,6 +186,15 @@ function ItemListBody({
     }
     return (
       <RowList>
+        {uploading.map((upload, index) => (
+          <UploadRow
+            key={upload.id}
+            upload={upload}
+            index={index}
+            onRetry={() => uploads.retry(upload.id)}
+            onDismiss={() => uploads.dismiss(upload.id)}
+          />
+        ))}
         {list.map((item) => (
           <ItemRow
             key={item.id}
@@ -184,9 +224,14 @@ function ItemListBody({
   const grouped = filter.groupBy && filter.groupBy !== "none";
   const byDay =
     layout === "list" && !grouped && (filter.sort === undefined || filter.sort === "newest");
+  const days = byDay
+    ? groupByDay(shown, (item) => item.createdAt, new Date(), { withWeek: true })
+    : [];
+  // Uploads go at the top of "Today", which may not exist yet.
+  const uploadsNeedToday = byDay && pageUploads.length > 0 && days[0]?.key !== "today";
 
   return (
-    <div className="flex flex-col gap-4">
+    <div ref={flip.containerRef} className="flex flex-col gap-4">
       {selecting && layout === "list" && (
         <div className="fixed inset-x-2 bottom-2 z-30 mb-safe flex animate-rise flex-wrap items-center gap-2 rounded-md border bg-raised px-3 py-2 shadow-float md:sticky md:top-2 md:bottom-auto md:z-10">
           <span className="flex-1 text-secondary text-sm">
@@ -217,6 +262,13 @@ function ItemListBody({
           </Button>
         </div>
       )}
+      {grouped && pageUploads.length > 0 && render([], true)}
+      {uploadsNeedToday && (
+        <section aria-label="Today">
+          <h2 className="px-3 pt-4 pb-2 text-tertiary text-xs-medium">Today</h2>
+          {render([], true)}
+        </section>
+      )}
       {grouped
         ? groupItems(shown, totals).map((group) => {
             const open = !collapsed.has(group.key);
@@ -239,15 +291,13 @@ function ItemListBody({
             );
           })
         : byDay
-          ? groupByDay(shown, (item) => item.createdAt, new Date(), { withWeek: true }).map(
-              (group) => (
-                <section key={group.key} aria-label={group.label}>
-                  <h2 className="px-3 pt-4 pb-2 text-tertiary text-xs-medium">{group.label}</h2>
-                  {render(group.items)}
-                </section>
-              ),
-            )
-          : render(shown)}
+          ? days.map((group, index) => (
+              <section key={group.key} aria-label={group.label}>
+                <h2 className="px-3 pt-4 pb-2 text-tertiary text-xs-medium">{group.label}</h2>
+                {render(group.items, index === 0 && !uploadsNeedToday)}
+              </section>
+            ))
+          : render(shown, true)}
       {query.hasNextPage && (
         <div>
           <Button loading={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>

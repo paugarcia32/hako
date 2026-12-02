@@ -92,6 +92,7 @@
   --animate-slide-in-left: slide-in-left var(--duration-base) var(--ease-out);
   --animate-shimmer: shimmer 1.8s linear infinite;
   --animate-settle: settle var(--duration-base) var(--ease-out);
+  --animate-reveal: fade-in var(--duration-slow) var(--ease-out);
   --animate-fade-out: fade-out var(--duration-fast) var(--ease-out) forwards;
   /* The one timing outside the tokens: a fading highlight needs time to be seen. */
   --animate-glow: glow 900ms var(--ease-out);

@@ -5,4 +5,5 @@ export type RequestOptions = MutationOptions & {
   body?: unknown;
   form?: FormData;
   signal?: AbortSignal | undefined;
+  onUploadProgress?(loaded: number, total: number): void;
 };

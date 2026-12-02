@@ -5,7 +5,7 @@ import { HakoApiError } from "./hako-api-error.js";
 import { HakoNetworkError } from "./hako-network-error.js";
 import { fakeFetch, jsonResponse } from "./testing/fake-fetch.js";
 
-const health = { status: "ok", version: "1.2.3" };
+const health = { status: "ok", version: "1.2.3", maxFileMb: 50 };
 const bearer = { kind: "bearer", apiKey: "hako_secret" } as const;
 
 const item: ItemSummary = {
@@ -419,6 +419,38 @@ describe("createHakoClient", () => {
       ]);
       expect(file instanceof Blob && file.size).toBe(2);
       expect(await requests[1]?.json()).toEqual({ url: "https://img.example/a.png" });
+    });
+
+    it("uploads a file through sendUpload and reports the bytes sent", async () => {
+      const { fetch, requests } = fakeFetch(() => jsonResponse(detail));
+      const sent: string[] = [];
+      const hako = createHakoClient({
+        baseUrl: "http://h",
+        auth: bearer,
+        fetch,
+        sendUpload: async (url, init, onProgress) => {
+          sent.push(`${init.method} ${url} ${init.headers.Authorization}`);
+          onProgress(1, 2);
+          onProgress(2, 2);
+          return jsonResponse(detail, 201);
+        },
+      });
+      const progress: number[][] = [];
+
+      const saved = await hako.files.upload(
+        new Blob([new Uint8Array([1, 2])]),
+        { name: "a.pdf" },
+        { onProgress: (loaded, total) => progress.push([loaded, total]) },
+      );
+      await hako.files.upload(new Blob([new Uint8Array([1])]), { name: "b.pdf" });
+
+      expect(saved.id).toBe(detail.id);
+      expect(sent).toEqual([`POST http://h/api/files Bearer ${bearer.apiKey}`]);
+      expect(progress).toEqual([
+        [1, 2],
+        [2, 2],
+      ]);
+      expect(requests.map((r) => r.url)).toEqual(["http://h/api/files"]);
     });
 
     it("builds the URL of a stored image", () => {

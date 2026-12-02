@@ -1,28 +1,34 @@
 import type { ProjectSummary } from "@hako/schemas";
 import { Drawer, IconButton, useToast } from "@hako/ui";
-import { useMatches, useNavigate } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { useLocation, useMatches, useNavigate, useParams } from "@tanstack/react-router";
 import { type MouseEvent, type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import {
   ImportIntakeContext,
   OverlayContext,
   PanelSlotContext,
   SessionContext,
+  UploadsContext,
   useCommand,
   useShortcut,
 } from "../../lib/app-context.js";
+import { planDrop, skippedMessage } from "../../lib/drop-plan.js";
 import { errorMessage } from "../../lib/error-message.js";
 import { formatKeys } from "../../lib/format-keys.js";
 import { readSidebarHidden, storeSidebarHidden } from "../../lib/sidebar-preference.js";
+import { uploadTarget } from "../../lib/upload-target.js";
 import { useMediaQuery } from "../../lib/use-media-query.js";
 import type { ExportDialogState } from "../../models/export-dialog-state.js";
 import type { FeedDialogState } from "../../models/feed-dialog-state.js";
 import type { ProjectDialogState } from "../../models/project-dialog-state.js";
 import type { SignedInSession } from "../../models/signed-in-session.js";
 import type { SmartViewDialogState } from "../../models/smart-view-dialog-state.js";
+import { healthQuery, projectsQuery } from "../../queries/library-queries.js";
 import { useSaveLink } from "../../queries/use-save-link.js";
 import { ExportDialog } from "../exports/export-dialog.js";
 import { AddFeedDialog } from "../feeds/add-feed-dialog.js";
 import { FeedDialogs } from "../feeds/feed-dialogs.js";
+import { DropOverlay } from "../files/drop-overlay.js";
 import { AddItemDialog } from "../items/add-item-dialog.js";
 import { DeleteProjectDialog } from "../projects/delete-project-dialog.js";
 import { ProjectDialog } from "../projects/project-dialog.js";
@@ -33,6 +39,7 @@ import { MobileTopBar } from "./mobile-top-bar.js";
 import { ShortcutsDialog } from "./shortcuts-dialog.js";
 import { Sidebar } from "./sidebar.js";
 import { useFileIntake } from "./use-file-intake.js";
+import { useUploadQueue } from "./use-upload-queue.js";
 
 type Props = {
   session: SignedInSession;
@@ -145,7 +152,23 @@ export function AppShell({ session, children }: Props) {
       ),
     [saveLink, toast],
   );
+  const params = useParams({ strict: false });
+  const pathname = useLocation({ select: (location) => location.pathname });
+  const projects = useQuery(projectsQuery);
+  const health = useQuery(healthQuery);
+  const maxFileMb = health.data?.maxFileMb ?? 50;
+  const target = uploadTarget(params, projects.data);
+  const uploads = useUploadQueue();
+  const handleDropFiles = (files: File[]) => {
+    const plan = planDrop(files, maxFileMb);
+    if (plan.importFile) handleImportFile(plan.importFile);
+    if (plan.uploads.length > 0) uploads.start(plan.uploads, target, pathname);
+    if (plan.skipped.length > 0) {
+      toast.show({ message: skippedMessage(plan.skipped, maxFileMb), tone: "danger" });
+    }
+  };
   useFileIntake({
+    onDropFiles: handleDropFiles,
     onFile: handleFile,
     onImportFile: handleImportFile,
     onUnsupported: handleUnsupported,
@@ -157,89 +180,96 @@ export function AppShell({ session, children }: Props) {
       <PanelSlotContext.Provider value={panelSlot}>
         <OverlayContext.Provider value={overlays}>
           <ImportIntakeContext.Provider value={importIntake}>
-            <div className="flex min-h-screen flex-col bg-app text-primary md:flex-row">
-              {wide ? (
-                <>
-                  <Sidebar
-                    session={session}
-                    placement="column"
-                    hidden={sidebarHidden}
-                    onHide={toggleSidebar}
-                    onSearch={() => setPaletteOpen(true)}
-                    onAddItem={overlays.openAddItem}
-                    onNewProject={handleNewProject}
-                  />
-                  {sidebarHidden && (
-                    <div className="fixed top-3 left-3 z-10 animate-fade-in">
-                      <IconButton
-                        icon="sidebar"
-                        label="Show sidebar"
-                        aria-controls="sidebar"
-                        aria-expanded={false}
-                        kbd={formatKeys("mod+b")}
-                        onClick={toggleSidebar}
-                      />
-                    </div>
-                  )}
-                </>
-              ) : (
-                <>
-                  <MobileTopBar
-                    onMenu={() => setMenuOpen(true)}
-                    onSearch={() => setPaletteOpen(true)}
-                    onAddItem={overlays.openAddItem}
-                  />
-                  <Drawer open={menuOpen} onOpenChange={setMenuOpen} title="Menu">
-                    <div className="contents" onClickCapture={closeMenuOnLink}>
-                      {menuOpen && menuSidebar}
-                    </div>
-                  </Drawer>
-                  {!menuOpen && <div hidden>{menuSidebar}</div>}
-                </>
-              )}
-              {fullBleed ? (
-                <main className="flex min-w-0 flex-1 flex-col md:flex-row">{children}</main>
-              ) : (
-                <main className="min-w-0 flex-1 border-l bg-surface px-4 py-6 md:px-8 md:pt-12">
-                  <div className="mx-auto max-w-5xl">{children}</div>
-                </main>
-              )}
-              <div
-                ref={panelSlotRef}
-                className="empty:hidden lg:sticky lg:top-0 lg:h-screen lg:self-start"
+            <UploadsContext.Provider value={uploads.api}>
+              <div className="flex min-h-screen flex-col bg-app text-primary md:flex-row">
+                {wide ? (
+                  <>
+                    <Sidebar
+                      session={session}
+                      placement="column"
+                      hidden={sidebarHidden}
+                      onHide={toggleSidebar}
+                      onSearch={() => setPaletteOpen(true)}
+                      onAddItem={overlays.openAddItem}
+                      onNewProject={handleNewProject}
+                    />
+                    <DropOverlay
+                      target={target.label}
+                      maxFileMb={maxFileMb}
+                      sidebarShown={!sidebarHidden}
+                    />
+                    {sidebarHidden && (
+                      <div className="fixed top-3 left-3 z-10 animate-fade-in">
+                        <IconButton
+                          icon="sidebar"
+                          label="Show sidebar"
+                          aria-controls="sidebar"
+                          aria-expanded={false}
+                          kbd={formatKeys("mod+b")}
+                          onClick={toggleSidebar}
+                        />
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <MobileTopBar
+                      onMenu={() => setMenuOpen(true)}
+                      onSearch={() => setPaletteOpen(true)}
+                      onAddItem={overlays.openAddItem}
+                    />
+                    <Drawer open={menuOpen} onOpenChange={setMenuOpen} title="Menu">
+                      <div className="contents" onClickCapture={closeMenuOnLink}>
+                        {menuOpen && menuSidebar}
+                      </div>
+                    </Drawer>
+                    {!menuOpen && <div hidden>{menuSidebar}</div>}
+                  </>
+                )}
+                {fullBleed ? (
+                  <main className="flex min-w-0 flex-1 flex-col md:flex-row">{children}</main>
+                ) : (
+                  <main className="min-w-0 flex-1 border-l bg-surface px-4 py-6 md:px-8 md:pt-12">
+                    <div className="mx-auto max-w-5xl">{children}</div>
+                  </main>
+                )}
+                <div
+                  ref={panelSlotRef}
+                  className="empty:hidden lg:sticky lg:top-0 lg:h-screen lg:self-start"
+                />
+              </div>
+              <AppCommands onNewProject={handleNewProject} />
+              <AppCommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
+              <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
+              <AddItemDialog
+                open={adding}
+                file={addingFile}
+                onClose={() => {
+                  setAdding(false);
+                  setAddingFile(undefined);
+                }}
               />
-            </div>
-            <AppCommands onNewProject={handleNewProject} />
-            <AppCommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
-            <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
-            <AddItemDialog
-              open={adding}
-              file={addingFile}
-              onClose={() => {
-                setAdding(false);
-                setAddingFile(undefined);
-              }}
-            />
-            <ExportDialog
-              open={exportDialog !== undefined}
-              query={exportDialog?.query}
-              onClose={() => setExportDialog(undefined)}
-            />
-            <SmartViewDialog
-              state={smartViewDialog}
-              onClose={() => setSmartViewDialog(undefined)}
-            />
-            <ProjectDialog state={projectDialog} onClose={() => setProjectDialog(undefined)} />
-            <AddFeedDialog
-              open={addingFeed !== undefined}
-              initialUrl={addingFeed?.url}
-              onClose={() => setAddingFeed(undefined)}
-            />
-            <FeedDialogs state={feedDialog} onClose={() => setFeedDialog(undefined)} />
-            <DeleteProjectDialog
-              project={deletingProject}
-              onClose={() => setDeletingProject(undefined)}
-            />
+              <ExportDialog
+                open={exportDialog !== undefined}
+                query={exportDialog?.query}
+                onClose={() => setExportDialog(undefined)}
+              />
+              <SmartViewDialog
+                state={smartViewDialog}
+                onClose={() => setSmartViewDialog(undefined)}
+              />
+              <ProjectDialog state={projectDialog} onClose={() => setProjectDialog(undefined)} />
+              <AddFeedDialog
+                open={addingFeed !== undefined}
+                initialUrl={addingFeed?.url}
+                onClose={() => setAddingFeed(undefined)}
+              />
+              <FeedDialogs state={feedDialog} onClose={() => setFeedDialog(undefined)} />
+              <DeleteProjectDialog
+                project={deletingProject}
+                onClose={() => setDeletingProject(undefined)}
+              />
+            </UploadsContext.Provider>
           </ImportIntakeContext.Provider>
         </OverlayContext.Provider>
       </PanelSlotContext.Provider>

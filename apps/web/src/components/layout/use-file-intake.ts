@@ -9,7 +9,13 @@ function isInsideDialog(target: EventTarget | null): boolean {
 }
 
 // Drops another area already took (defaultPrevented) are left alone; other file drops are stopped so the browser stays here.
-export function useFileIntake({ onFile, onImportFile, onUnsupported, onLink }: FileIntakeOptions) {
+export function useFileIntake({
+  onDropFiles,
+  onFile,
+  onImportFile,
+  onUnsupported,
+  onLink,
+}: FileIntakeOptions) {
   useEffect(() => {
     const take = (files: File[]) => {
       const route = routeFileIntake(files);
@@ -25,7 +31,7 @@ export function useFileIntake({ onFile, onImportFile, onUnsupported, onLink }: F
       const files = [...(event.dataTransfer?.files ?? [])];
       if (files.length === 0) return;
       event.preventDefault();
-      take(files);
+      onDropFiles(files);
     };
     const onPaste = (event: ClipboardEvent) => {
       if (event.defaultPrevented || isTypingTarget(event.target)) return;
@@ -49,5 +55,5 @@ export function useFileIntake({ onFile, onImportFile, onUnsupported, onLink }: F
       window.removeEventListener("drop", onDrop);
       window.removeEventListener("paste", onPaste);
     };
-  }, [onFile, onImportFile, onUnsupported, onLink]);
+  }, [onDropFiles, onFile, onImportFile, onUnsupported, onLink]);
 }

@@ -6,3 +6,5 @@ export type { HakoClient } from "./models/hako-client.js";
 export type { HakoClientOptions } from "./models/hako-client-options.js";
 export type { MutationOptions } from "./models/mutation-options.js";
 export type { SaveItemResult } from "./models/save-item-result.js";
+export type { UploadOptions } from "./models/upload-options.js";
+export type { SendUpload, UploadInit } from "./models/upload-request.js";

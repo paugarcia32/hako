@@ -111,6 +111,7 @@ import { joinUrl } from "./join-url.js";
 import type { HakoClientOptions } from "./models/hako-client-options.js";
 import type { MutationOptions } from "./models/mutation-options.js";
 import type { SaveItemResult } from "./models/save-item-result.js";
+import type { UploadOptions } from "./models/upload-options.js";
 
 const Ignored = z.unknown();
 const resource = (base: string) => (id: string) => `${base}/${encodeURIComponent(id)}`;
@@ -148,14 +149,19 @@ export function createHakoClient(options: HakoClientOptions) {
       upload(
         file: Blob,
         options: { name?: string; projectId?: string; tags?: string[]; note?: string } = {},
-        mutation?: MutationOptions,
+        { onProgress, ...mutation }: UploadOptions = {},
       ) {
         const form = new FormData();
         form.set("file", file, options.name ?? (file instanceof File ? file.name : "file"));
         if (options.projectId) form.set("projectId", options.projectId);
         for (const tag of options.tags ?? []) form.append("tags", tag);
         if (options.note) form.set("note", options.note);
-        return http.json("/api/files", ItemDetail, { method: "POST", form, ...mutation });
+        return http.json("/api/files", ItemDetail, {
+          method: "POST",
+          form,
+          ...mutation,
+          ...(onProgress && { onUploadProgress: onProgress }),
+        });
       },
     },
     me: (signal?: AbortSignal) => http.json("/api/me", MeResponse, { signal }),

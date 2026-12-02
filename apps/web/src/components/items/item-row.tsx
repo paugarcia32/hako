@@ -82,6 +82,7 @@ export function ItemRow({
       {...longPress}
       ref={row.ref}
       data-item-row
+      data-flip-id={item.id}
       inert={row.inert}
       className={cx(
         "group/row @container/row relative flex [--shimmer-delay:calc((sibling-index()-1)*var(--duration-stagger)*12)] flex-col justify-center gap-1 rounded-md border border-transparent px-3 fold-motion focus-within:border-strong",
