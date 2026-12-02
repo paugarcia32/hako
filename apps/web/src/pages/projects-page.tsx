@@ -1,18 +1,32 @@
-import { Button, cx, EmptyState, Icon, IconButton, Menu, ProjectIcon, Skeleton } from "@hako/ui";
+import type { ProjectSummary } from "@hako/schemas";
+import {
+  Button,
+  cx,
+  EmptyState,
+  Icon,
+  IconButton,
+  Menu,
+  ProjectIcon,
+  Skeleton,
+  useFlip,
+} from "@hako/ui";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { type DragEvent, useState } from "react";
+import { type KeyboardEvent, type PointerEvent, useLayoutEffect, useRef, useState } from "react";
 import { useOverlays } from "../lib/app-context.js";
 import { dayLabel } from "../lib/day-label.js";
+import { dropIndex, shiftFor } from "../lib/drag-reorder.js";
 import { errorMessage } from "../lib/error-message.js";
 import { formatCount } from "../lib/format.js";
+import { moveId } from "../lib/move-id.js";
 import { projectsSummary, trashNote } from "../lib/project-labels.js";
 import { colorToken } from "../lib/smart-view-color.js";
+import type { ProjectDrag } from "../models/project-drag.js";
+import type { ProjectPick } from "../models/project-pick.js";
 import type { ProjectRowProps } from "../models/project-row-props.js";
 import { projectsQuery, settingsQuery } from "../queries/library-queries.js";
 import { useProjectOrder } from "../queries/use-project-order.js";
 
-const dragType = "application/x-hako-project";
 const grid =
   "grid items-center gap-x-4 grid-cols-[16px_minmax(0,1fr)_56px_96px] @xl:grid-cols-[16px_minmax(140px,180px)_minmax(0,1fr)_56px_88px_96px] @3xl:grid-cols-[16px_minmax(140px,180px)_minmax(0,1fr)_56px_56px_64px_88px_96px]";
 const number = "text-right text-secondary text-sm tabular-nums";
@@ -23,39 +37,52 @@ function ProjectRow({
   project,
   index,
   last,
-  dropTarget,
+  lifted,
+  offset,
+  dragging,
   onMove,
-  onDragTarget,
-  onDropOn,
+  onHandlePointerDown,
+  onHandlePointerMove,
+  onHandlePointerUp,
+  onHandleKeyDown,
 }: ProjectRowProps) {
   const overlays = useOverlays();
   const edit = () => overlays.openProjectDialog({ mode: "edit", project });
   return (
     <tr
-      draggable
-      onDragStart={(event) => {
-        event.dataTransfer.setData(dragType, project.id);
-        event.dataTransfer.effectAllowed = "move";
-      }}
-      onDragOver={(event) => {
-        if (!event.dataTransfer.types.includes(dragType)) return;
-        event.preventDefault();
-        onDragTarget(true);
-      }}
-      onDragLeave={() => onDragTarget(false)}
-      onDrop={onDropOn}
+      data-flip-id={project.id}
+      style={offset ? { transform: `translateY(${offset}px)` } : undefined}
       className={cx(
         grid,
-        "group/row min-h-row-height rounded-md px-3 py-2 transition-colors duration-fast ease-out hover:bg-hover",
-        dropTarget && "bg-hover",
+        "group/row relative min-h-row-height rounded-md px-3 py-2 hover:bg-hover",
+        dragging && !lifted
+          ? "transition-transform duration-base ease-out"
+          : "transition-[background-color,box-shadow] duration-fast ease-out",
+        lifted &&
+          "z-10 bg-surface shadow-float inset-ring inset-ring-(--border-strong) hover:bg-surface",
       )}
     >
       <td
-        aria-hidden
-        title="Drag to reorder"
-        className={cx("inline-flex cursor-grab text-tertiary", reveal)}
+        className={cx(
+          "inline-flex transition-opacity duration-fast ease-out",
+          !lifted &&
+            "opacity-0 focus-within:opacity-100 group-hover/row:opacity-100 touch:opacity-100",
+        )}
       >
-        <Icon name="drag" size="button" />
+        <button
+          type="button"
+          data-reorder-handle
+          aria-label={`Reorder ${project.name}`}
+          title="Drag to reorder"
+          className="inline-flex cursor-grab touch-none rounded-sm text-tertiary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus-ring active:cursor-grabbing"
+          onPointerDown={onHandlePointerDown}
+          onPointerMove={onHandlePointerMove}
+          onPointerUp={onHandlePointerUp}
+          onPointerCancel={onHandlePointerUp}
+          onKeyDown={onHandleKeyDown}
+        >
+          <Icon name="drag" size="button" />
+        </button>
       </td>
       <td className="min-w-0">
         <Link
@@ -134,14 +161,112 @@ export function ProjectsPage() {
   const settings = useQuery(settingsQuery);
   const overlays = useOverlays();
   const { ids, move } = useProjectOrder();
-  const [dropTarget, setDropTarget] = useState<string>();
+  const [drag, setDrag] = useState<ProjectDrag>();
+  const [pick, setPick] = useState<ProjectPick>();
+  const [announcement, setAnnouncement] = useState("");
+  const [drops, setDrops] = useState(0);
+  const focusAfterMove = useRef<string>(undefined);
   const newProject = () => overlays.openProjectDialog({ mode: "create" });
+  const order = pick ? moveId(ids, pick.id, pick.at) : ids;
+  const byId = new Map(projects.data?.map((project) => [project.id, project]));
+  const rows = order.flatMap((id) => byId.get(id) ?? []);
+  const flip = useFlip<HTMLTableSectionElement>(`${order.join()} ${drops}`);
 
-  function dropOn(event: DragEvent, targetId: string) {
-    event.preventDefault();
-    setDropTarget(undefined);
-    const id = event.dataTransfer.getData(dragType);
-    if (id) move(id, ids.indexOf(targetId));
+  useLayoutEffect(() => {
+    const id = focusAfterMove.current;
+    if (!id) return;
+    focusAfterMove.current = undefined;
+    flip.containerRef.current
+      ?.querySelector<HTMLElement>(`[data-flip-id="${id}"] [data-reorder-handle]`)
+      ?.focus();
+  });
+
+  function moveTo(project: ProjectSummary, to: number) {
+    focusAfterMove.current = project.id;
+    move(project.id, to);
+  }
+
+  function startDrag(
+    event: PointerEvent<HTMLButtonElement>,
+    project: ProjectSummary,
+    index: number,
+  ) {
+    if (event.button !== 0 || pick) return;
+    const rects = [
+      ...(flip.containerRef.current?.querySelectorAll<HTMLElement>("[data-flip-id]") ?? []),
+    ].map((row) => row.getBoundingClientRect());
+    const rect = rects[index];
+    const first = rects[0];
+    const last = rects.at(-1);
+    if (!rect || !first || !last) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setDrag({
+      id: project.id,
+      from: index,
+      to: index,
+      startY: event.clientY,
+      dy: 0,
+      height: rect.height,
+      min: first.top - rect.top,
+      max: last.bottom - rect.bottom,
+      midpoints: rects.map((r) => r.top + r.height / 2),
+      centre: rect.top + rect.height / 2,
+    });
+    setAnnouncement(`${project.name} picked up.`);
+  }
+
+  function followPointer(event: PointerEvent<HTMLButtonElement>) {
+    if (!drag) return;
+    const dy = Math.min(Math.max(event.clientY - drag.startY, drag.min), drag.max);
+    setDrag({ ...drag, dy, to: dropIndex(drag.midpoints, drag.from, drag.centre + dy) });
+  }
+
+  function drop() {
+    if (!drag) return;
+    const name = byId.get(drag.id)?.name ?? "Project";
+    flip.snapshot();
+    setDrag(undefined);
+    setDrops((count) => count + 1);
+    if (drag.to !== drag.from) move(drag.id, drag.to);
+    setAnnouncement(`${name} moved to position ${drag.to + 1} of ${ids.length}.`);
+  }
+
+  function reorderByKey(
+    event: KeyboardEvent<HTMLButtonElement>,
+    project: ProjectSummary,
+    index: number,
+  ) {
+    const step = event.key === "ArrowUp" ? -1 : event.key === "ArrowDown" ? 1 : 0;
+    const name = project.name;
+    if (pick) {
+      event.preventDefault();
+      event.stopPropagation();
+      if (step !== 0) {
+        const at = Math.min(Math.max(pick.at + step, 0), ids.length - 1);
+        focusAfterMove.current = pick.id;
+        setPick({ ...pick, at });
+        setAnnouncement(`${name} moved to position ${at + 1} of ${ids.length}.`);
+      } else if (event.key === " " || event.key === "Enter") {
+        setPick(undefined);
+        if (pick.at !== pick.from) move(pick.id, pick.at);
+        setAnnouncement(`${name} dropped at position ${pick.at + 1} of ${ids.length}.`);
+      } else if (event.key === "Escape") {
+        focusAfterMove.current = pick.id;
+        setPick(undefined);
+        setAnnouncement("Reorder cancelled.");
+      }
+      return;
+    }
+    if (event.key === " ") {
+      event.preventDefault();
+      setPick({ id: project.id, from: index, at: index });
+      setAnnouncement(
+        `${name} picked up. Use the arrow keys to move it, Space to drop it, Escape to cancel.`,
+      );
+    } else if (event.altKey && step !== 0) {
+      event.preventDefault();
+      moveTo(project, index + step);
+    }
   }
 
   return (
@@ -215,23 +340,36 @@ export function ProjectsPage() {
                 </th>
               </tr>
             </thead>
-            <tbody className="block">
-              {projects.data.map((project, index) => (
+            <tbody ref={flip.containerRef} className="block">
+              {rows.map((project, index) => (
                 <ProjectRow
                   key={project.id}
                   project={project}
                   index={index}
-                  last={index === projects.data.length - 1}
-                  dropTarget={dropTarget === project.id}
-                  onMove={(to) => move(project.id, to)}
-                  onDragTarget={(over) => setDropTarget(over ? project.id : undefined)}
-                  onDropOn={(event) => dropOn(event, project.id)}
+                  last={index === rows.length - 1}
+                  lifted={drag?.id === project.id || pick?.id === project.id}
+                  offset={
+                    !drag
+                      ? 0
+                      : drag.id === project.id
+                        ? drag.dy
+                        : shiftFor(index, drag.from, drag.to) * drag.height
+                  }
+                  dragging={drag !== undefined}
+                  onMove={(to) => moveTo(project, to)}
+                  onHandlePointerDown={(event) => startDrag(event, project, index)}
+                  onHandlePointerMove={followPointer}
+                  onHandlePointerUp={drop}
+                  onHandleKeyDown={(event) => reorderByKey(event, project, index)}
                 />
               ))}
             </tbody>
           </table>
           <div className="mx-3 mt-4 flex flex-wrap justify-between gap-x-4 gap-y-2 text-tertiary text-xs">
             <span>Drag to reorder. The sidebar uses the same order.</span>
+            <span role="status" className="sr-only">
+              {announcement}
+            </span>
             <span>{trashNote(settings.data?.trashRetentionDays)}</span>
           </div>
         </div>

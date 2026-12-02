@@ -52,6 +52,7 @@ export { VisuallyHidden } from "./components/visually-hidden.js";
 export { iconGlyphs } from "./icons/icon-glyphs.js";
 export { cx } from "./lib/cx.js";
 export { useToast } from "./lib/toast-context.js";
+export { useFlip } from "./lib/use-flip.js";
 export { useFoldingItems } from "./lib/use-folding-items.js";
 export { useHoverHighlight } from "./lib/use-hover-highlight.js";
 export { useRowFold } from "./lib/use-row-fold.js";
