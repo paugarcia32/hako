@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { HoverBox } from "../models/hover-box.js";
+import { measureBox } from "./measure-box.js";
 
 // One highlight per container that follows the hovered or focused item; with `restSelector`
 // it rests on that item (the active page) when the pointer leaves, otherwise it hides.
@@ -22,13 +23,8 @@ export function useHoverHighlight<T extends HTMLElement>(
         setBox((previous) => previous && { ...previous, visible: false });
         return;
       }
-      const outer = container.getBoundingClientRect();
-      const inner = next.getBoundingClientRect();
       setBox((previous) => ({
-        x: inner.left - outer.left + container.scrollLeft,
-        y: inner.top - outer.top + container.scrollTop,
-        width: inner.width,
-        height: inner.height,
+        ...measureBox(container, next),
         visible: true,
         animate: Boolean(previous?.visible),
       }));

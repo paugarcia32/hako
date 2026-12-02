@@ -57,6 +57,7 @@ export function ItemCard({ item, open = false, touch = false, onOpen }: Props) {
               src={hako.assetUrl(item.image.id, "card")}
               alt=""
               loading="lazy"
+              data-card-cover
               className="absolute inset-0 size-full object-cover"
             />
           )}
@@ -75,6 +76,7 @@ export function ItemCard({ item, open = false, touch = false, onOpen }: Props) {
             src={hako.assetUrl(item.image.id, "card")}
             alt=""
             loading="lazy"
+            data-card-cover
             width={item.image.width}
             height={item.image.height}
             className="max-h-48 w-full border-b bg-hover object-cover"

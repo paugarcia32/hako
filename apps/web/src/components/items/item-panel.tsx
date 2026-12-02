@@ -60,7 +60,10 @@ export function ItemPanel({ itemId, ids, hasMore, loadMore, onOpen, onClose }: P
   return createPortal(
     <>
       <div className="fixed inset-0 z-30 bg-overlay lg:hidden" aria-hidden onClick={onClose} />
-      <div className="fixed inset-y-0 right-0 z-40 flex max-w-full shadow-dialog lg:static lg:h-full lg:shadow-none">
+      <div
+        data-item-panel
+        className="fixed inset-y-0 right-0 z-40 flex max-w-full animate-panel-in shadow-dialog lg:static lg:h-full lg:shadow-none [&_article>*:nth-child(2)]:[animation-delay:calc(var(--duration-stagger)*2)] [&_article>*:nth-child(3)]:[animation-delay:calc(var(--duration-stagger)*3)] [&_article>*:nth-child(n+4)]:[animation-delay:calc(var(--duration-stagger)*4)] [&_article>*]:animate-rise [&_article>*]:[animation-fill-mode:backwards]"
+      >
         <SidePanel
           key={itemId}
           label="Item detail"

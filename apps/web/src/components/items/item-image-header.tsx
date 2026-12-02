@@ -23,6 +23,7 @@ export function ItemImageHeader({ image, edited, onChange, onRemove, onUseFetche
       <img
         src={hako.assetUrl(image.id, "original")}
         alt=""
+        data-cover
         width={image.width}
         height={image.height}
         className="aspect-video w-full rounded-lg border bg-surface object-cover"

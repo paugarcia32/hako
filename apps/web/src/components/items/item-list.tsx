@@ -16,6 +16,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { useLocation } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useUploads } from "../../lib/app-context.js";
+import { flyCardToPanel, flyPanelToCard } from "../../lib/cover-flight.js";
 import { errorMessage } from "../../lib/error-message.js";
 import { fetchingAgainMessage } from "../../lib/fetching-again-message.js";
 import { groupByDay } from "../../lib/group-by-day.js";
@@ -178,7 +179,10 @@ function ItemListBody({
               item={item}
               open={item.id === openId}
               touch={touch}
-              onOpen={onOpen}
+              onOpen={(id) => {
+                flyCardToPanel(id);
+                onOpen(id);
+              }}
             />
           ))}
         </ul>
@@ -348,7 +352,10 @@ export function ItemList(props: Props) {
           filter={props.filter}
           itemId={panel.itemId}
           onOpen={panel.open}
-          onClose={panel.close}
+          onClose={() => {
+            if (props.layout === "board" && panel.itemId) flyPanelToCard(panel.itemId);
+            panel.close();
+          }}
         />
       )}
     </>
