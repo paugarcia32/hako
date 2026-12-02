@@ -1,4 +1,5 @@
 import type { TagSummary } from "@hako/schemas";
+import type { FoldState } from "@hako/ui";
 
 export type TagRowProps = {
   tag: TagSummary;
@@ -15,4 +16,8 @@ export type TagRowProps = {
   onDelete(): void;
   onAccept(): void;
   onReject(): void;
+  fold?: FoldState | undefined;
+  // Shows where a merge went: the row lights up once and fades.
+  glow?: boolean;
+  onGlowEnd?(): void;
 };

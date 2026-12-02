@@ -1,4 +1,4 @@
-import { Button, Checkbox, cx, IconButton, Menu } from "@hako/ui";
+import { Button, Checkbox, cx, IconButton, Menu, RollingNumber, useRowFold } from "@hako/ui";
 import { Link } from "@tanstack/react-router";
 import { dayLabel } from "../../lib/day-label.js";
 import { tagRowGridClassName } from "../../lib/tag-row-grid.js";
@@ -23,7 +23,11 @@ export function TagRow({
   onDelete,
   onAccept,
   onReject,
+  fold,
+  glow,
+  onGlowEnd,
 }: TagRowProps) {
+  const row = useRowFold<HTMLLIElement>(fold);
   const rename = useTagRename({
     tag,
     editing: renaming,
@@ -32,10 +36,17 @@ export function TagRow({
   });
   return (
     <li
+      ref={row.ref}
+      inert={row.inert}
       onFocus={onFocus}
+      onAnimationEnd={(event) => {
+        if (event.animationName === "glow") onGlowEnd?.();
+      }}
       className={cx(
         tagRowGridClassName,
-        "group/tag min-h-row-height rounded-md px-3 py-1 transition-colors duration-fast ease-out hover:bg-hover",
+        "group/tag rounded-md px-3 fold-motion hover:bg-hover",
+        row.folded ? "h-0 min-h-0 overflow-hidden py-0 opacity-0" : "min-h-row-height py-1",
+        glow && "animate-glow",
         selected && "bg-accent-soft hover:bg-accent-soft",
         active && "bg-hover inset-ring inset-ring-(--border-strong)",
       )}
@@ -70,7 +81,7 @@ export function TagRow({
           params={{ tagName: tag.name }}
           className="text-secondary no-underline hover:underline"
         >
-          {tag.itemCount}
+          <RollingNumber value={tag.itemCount} />
         </Link>
       </span>
       <span className="hidden truncate text-tertiary text-xs @2xl:block">

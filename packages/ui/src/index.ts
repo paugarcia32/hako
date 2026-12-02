@@ -54,6 +54,7 @@ export { cx } from "./lib/cx.js";
 export { useToast } from "./lib/toast-context.js";
 export { useFoldingItems } from "./lib/use-folding-items.js";
 export { useHoverHighlight } from "./lib/use-hover-highlight.js";
+export { useRowFold } from "./lib/use-row-fold.js";
 export type { ButtonVariant } from "./models/button-variant.js";
 export type { ColorOption } from "./models/color-option.js";
 export type { ControlSize } from "./models/control-size.js";

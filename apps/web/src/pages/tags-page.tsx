@@ -11,9 +11,11 @@ import {
   EmptyState,
   Input,
   Menu,
+  RollingNumber,
   SegmentedControl,
   type SegmentOption,
   Skeleton,
+  useFoldingItems,
   useToast,
 } from "@hako/ui";
 import { useQuery } from "@tanstack/react-query";
@@ -134,6 +136,8 @@ export function TagsPage() {
 
   const loaded = tags.data ?? [];
   const list = filterTagsByText(loaded, text);
+  const entries = useFoldingItems(list, `${filter} ${sort} ${text}`);
+  const [glowing, setGlowing] = useState<string>();
   const selection = loaded.filter((t) => selected.has(t.id));
   const suggestedSelection = selection.filter((t) => t.status === "suggested");
   const allListed = list.length > 0 && list.every((t) => selected.has(t.id));
@@ -195,9 +199,10 @@ export function TagsPage() {
           <div className="flex items-baseline gap-3">
             <h1 className="truncate text-primary text-xl">Tags</h1>
             {allTags.isSuccess && (
-              <span className="shrink-0 text-base text-tertiary">
-                {plural(allTags.data.length, "tag")}
-              </span>
+              <RollingNumber
+                value={plural(allTags.data.length, "tag")}
+                className="shrink-0 text-base text-tertiary"
+              />
             )}
           </div>
           <p className="max-w-2xl text-base text-secondary">
@@ -345,10 +350,13 @@ export function TagsPage() {
           />
           <TagTableHead />
           <ul aria-label="Tags" className="flex flex-col gap-px pt-1">
-            {list.map((tag, index) => (
+            {entries.map(({ item: tag, fold }, index) => (
               <TagRow
                 key={`${tag.id}-${tag.name}`}
                 tag={tag}
+                fold={fold}
+                glow={glowing === tag.id}
+                onGlowEnd={() => setGlowing(undefined)}
                 selected={selected.has(tag.id)}
                 active={index === active}
                 renaming={renaming === tag.id}
@@ -379,7 +387,10 @@ export function TagsPage() {
         onOpenChange={(open) => {
           if (!open) setMerging(undefined);
         }}
-        onMerged={clearSelection}
+        onMerged={(target) => {
+          clearSelection();
+          setGlowing(target.id);
+        }}
       />
       <ConfirmDialog
         open={deleting !== undefined}

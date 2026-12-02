@@ -9,9 +9,10 @@ import {
   ProjectBadge,
   StatusPill,
   TagChip,
+  useRowFold,
 } from "@hako/ui";
 import { Link } from "@tanstack/react-router";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { appendFilter } from "../../lib/append-filter.js";
 import { fetchReason, fetchShortReason } from "../../lib/fetch-error-message.js";
 import { fetchIndicatorState, fetchProgressText } from "../../lib/fetch-progress-text.js";
@@ -56,17 +57,8 @@ export function ItemRow({
   fold,
 }: Props) {
   const [active, setActive] = useState(false);
-  const [opened, setOpened] = useState(fold !== "entering");
-  const folded = fold === "leaving" || !opened;
+  const row = useRowFold<HTMLLIElement>(fold);
 
-  const rowRef = useRef<HTMLLIElement>(null);
-
-  useLayoutEffect(() => {
-    if (opened) return;
-    // Reading the height commits the folded style, so opening transitions from it.
-    rowRef.current?.getBoundingClientRect();
-    setOpened(true);
-  }, [opened]);
   // TODO(swipe-actions): swipe a row to archive it or mark it read.
   const longPress = useLongPress(
     touch && onSelectedChange ? () => onSelectedChange(!selected) : undefined,
@@ -88,12 +80,12 @@ export function ItemRow({
   return (
     <li
       {...longPress}
-      ref={rowRef}
+      ref={row.ref}
       data-item-row
-      inert={fold === "leaving"}
+      inert={row.inert}
       className={cx(
         "group/row @container/row relative flex [--shimmer-delay:calc((sibling-index()-1)*var(--duration-stagger)*12)] flex-col justify-center gap-1 rounded-md border border-transparent px-3 fold-motion focus-within:border-strong",
-        folded
+        row.folded
           ? "h-0 min-h-0 overflow-hidden py-0 opacity-0"
           : hasSnippets
             ? "min-h-row-height py-1"

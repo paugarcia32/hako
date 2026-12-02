@@ -91,6 +91,41 @@
   --animate-rise: rise var(--duration-base) var(--ease-out);
   --animate-slide-in-left: slide-in-left var(--duration-base) var(--ease-out);
   --animate-shimmer: shimmer 1.8s linear infinite;
+  --animate-settle: settle var(--duration-base) var(--ease-out);
+  --animate-fade-out: fade-out var(--duration-fast) var(--ease-out) forwards;
+  /* The one timing outside the tokens: a fading highlight needs time to be seen. */
+  --animate-glow: glow 900ms var(--ease-out);
+  --animate-draw-ring: draw-stroke var(--duration-slow) var(--ease-out) backwards;
+  --animate-draw-tick: draw-stroke var(--duration-base) var(--ease-out) var(--duration-slow)
+    backwards;
+
+  @keyframes settle {
+    from {
+      opacity: 0;
+      transform: translateY(var(--space-1)) scale(0.98);
+    }
+  }
+  @keyframes fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes glow {
+    from {
+      background-color: var(--bg-hover);
+    }
+  }
+  /* For strokes with pathLength="1". */
+  @keyframes draw-stroke {
+    from {
+      stroke-dasharray: 1;
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dasharray: 1;
+      stroke-dashoffset: 0;
+    }
+  }
   --animate-draw-check: draw-check var(--duration-base) var(--ease-out)
     calc(var(--duration-stagger) * 3) backwards;
 
@@ -250,6 +285,7 @@
     --duration-slow: 0ms;
     --duration-stagger: 0ms;
     --animate-shimmer: none;
+    --animate-glow: none;
     --animate-spin: spin 1.8s linear infinite;
     --animate-pulse: none;
   }

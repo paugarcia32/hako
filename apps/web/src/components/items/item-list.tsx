@@ -12,7 +12,7 @@ import {
   useToast,
 } from "@hako/ui";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { errorMessage } from "../../lib/error-message.js";
 import { fetchingAgainMessage } from "../../lib/fetching-again-message.js";
 import { groupByDay } from "../../lib/group-by-day.js";
@@ -69,7 +69,11 @@ function ItemListBody({
   const trash = useLibraryMutation(hako.items.trash, { openTrash: true });
   const refetch = useLibraryMutation(hako.items.refetchMany);
   const items = query.data?.pages.flatMap((page) => page.items) ?? [];
-  const entries = useFoldingItems(items, JSON.stringify(filter));
+  const listKey = JSON.stringify(filter);
+  const entries = useFoldingItems(items, listKey);
+  // The list this view last showed with items in it, so emptying it here can celebrate.
+  const hadItems = useRef<string>(undefined);
+  if (items.length > 0) hadItems.current = listKey;
   const shown = entries.map((entry) => entry.item);
   const folds = new Map(entries.map((entry) => [entry.item.id, entry.fold]));
   const selectedIds = items.filter((item) => selected.has(item.id)).map((item) => item.id);
@@ -122,9 +126,10 @@ function ItemListBody({
       />
     );
   }
-  if (items.length === 0) {
+  if (shown.length === 0) {
     return (
       <EmptyState
+        celebrate={hadItems.current === listKey}
         title={emptyTitle}
         {...(emptyDescription && { description: emptyDescription })}
         {...(emptyTone && { tone: emptyTone })}

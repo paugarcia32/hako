@@ -14,7 +14,7 @@ type Props = {
 };
 
 export const overlayClassName =
-  "fixed inset-0 z-50 flex items-center justify-center overflow-auto bg-overlay p-6 data-[state=open]:animate-fade-in";
+  "fixed inset-0 z-50 flex items-center justify-center overflow-auto bg-overlay p-6 data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in";
 
 export function Dialog({
   open,
@@ -32,7 +32,7 @@ export function Dialog({
           <DialogPrimitive.Content
             {...(description ? {} : { "aria-describedby": undefined })}
             className={cx(
-              "flex w-full max-w-md animate-rise flex-col gap-4 rounded-lg border bg-surface p-6 shadow-dialog outline-none",
+              "flex w-full max-w-md flex-col data-[state=closed]:animate-fade-out data-[state=open]:animate-settle gap-4 rounded-lg border bg-surface p-6 shadow-dialog outline-none",
               className,
             )}
           >
