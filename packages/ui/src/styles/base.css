@@ -169,6 +169,7 @@
   :root {
     --duration-fast: 0ms;
     --duration-base: 0ms;
+    --duration-slow: 0ms;
     --animate-spin: spin 1.8s linear infinite;
     --animate-pulse: none;
   }

@@ -1,6 +1,7 @@
 import { Tabs as TabsPrimitive } from "radix-ui";
 import type { ReactNode } from "react";
 import { cx } from "../lib/cx.js";
+import { useSlidingHighlight } from "../lib/use-sliding-highlight.js";
 import type { TabOption } from "../models/tab-option.js";
 
 type Props = {
@@ -15,19 +16,30 @@ type Props = {
 type PanelProps = { value: string; children: ReactNode; className?: string };
 
 export function Tabs({ tabs, value, onValueChange, label, children, className }: Props) {
+  const { listRef, box } = useSlidingHighlight<HTMLDivElement>("[data-state=active]", value);
   return (
     <TabsPrimitive.Root value={value} onValueChange={onValueChange} className={className}>
-      <TabsPrimitive.List aria-label={label} className="flex gap-6 border-b">
+      <TabsPrimitive.List ref={listRef} aria-label={label} className="relative flex gap-6 border-b">
         {tabs.map((tab) => (
           <TabsPrimitive.Trigger
             key={tab.value}
             value={tab.value}
-            className="relative inline-flex h-9 cursor-pointer items-center gap-1.5 text-sm-medium text-tertiary transition-colors duration-fast ease-out after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:rounded-full hover:text-secondary data-[state=active]:text-primary data-[state=active]:after:bg-(--text-primary)"
+            className="inline-flex h-9 cursor-pointer items-center gap-1.5 text-sm-medium text-tertiary transition-colors duration-fast ease-out hover:text-secondary data-[state=active]:text-primary"
           >
             {tab.label}
             {tab.count !== undefined && <span className="text-tertiary text-xs">{tab.count}</span>}
           </TabsPrimitive.Trigger>
         ))}
+        {box && (
+          <span
+            aria-hidden
+            className={cx(
+              "pointer-events-none absolute -bottom-px left-0 h-0.5 rounded-full bg-(--text-primary)",
+              box.animate && "transition-[transform,width] duration-base ease-out",
+            )}
+            style={{ width: box.width, transform: `translateX(${box.x}px)` }}
+          />
+        )}
       </TabsPrimitive.List>
       {children}
     </TabsPrimitive.Root>
