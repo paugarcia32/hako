@@ -1,4 +1,13 @@
-import { cx, IconButton, Kbd, Menu, SidebarItem, SidebarSection } from "@hako/ui";
+import {
+  cx,
+  HoverHighlight,
+  IconButton,
+  Kbd,
+  Menu,
+  SidebarItem,
+  SidebarSection,
+  useHoverHighlight,
+} from "@hako/ui";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate, useParams } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
@@ -73,6 +82,12 @@ export function Sidebar({
     select: (location) => location.pathname.startsWith("/settings"),
   });
   const params = useParams({ strict: false });
+  const pathname = useLocation({ select: (location) => location.pathname });
+  const highlight = useHoverHighlight<HTMLDivElement>(
+    "[data-sidebar-item]",
+    "[data-sidebar-item][aria-current=page]",
+    pathname,
+  );
 
   const renameTagMutation = useLibraryMutation(
     ({ id, name }: { id: string; name: string }, mutation) =>
@@ -113,17 +128,20 @@ export function Sidebar({
       }
     >
       <div
+        ref={highlight.containerRef}
+        data-highlight
         className={
           placement === "drawer"
-            ? "flex flex-1 flex-col gap-4 p-3"
+            ? "relative flex flex-1 flex-col gap-4 p-3"
             : cx(
-                "flex h-full w-sidebar-width flex-col gap-4 overflow-y-auto p-3 transition-[translate,opacity] ease-out",
+                "relative flex h-full w-sidebar-width flex-col gap-4 overflow-y-auto p-3 transition-[translate,opacity] ease-out",
                 hidden
                   ? "-translate-x-6 opacity-0 duration-fast"
                   : "delay-[calc(var(--duration-stagger)*3)] duration-base",
               )
         }
       >
+        <HoverHighlight box={highlight.box} />
         <div className="flex items-center gap-1 pl-2">
           <Link to="/" className="flex-1 text-base-medium text-primary no-underline">
             Hako

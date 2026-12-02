@@ -1,3 +1,4 @@
+import { RollingNumber } from "@hako/ui";
 import type { ReactNode } from "react";
 import { SearchBar } from "../search/search-bar.js";
 
@@ -36,7 +37,7 @@ export function PageHeader({
             {count ? (
               <div className="flex items-baseline gap-3">
                 <h1 className="truncate text-primary text-xl">{title}</h1>
-                <span className="shrink-0 text-base text-tertiary">{count}</span>
+                <RollingNumber value={count} className="shrink-0 text-base text-tertiary" />
               </div>
             ) : (
               <h1 className="truncate text-primary text-xl">{title}</h1>

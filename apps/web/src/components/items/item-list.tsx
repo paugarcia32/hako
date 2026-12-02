@@ -1,5 +1,16 @@
 import type { ItemListQuery, ItemSummary, SmartViewLayout } from "@hako/schemas";
-import { Button, EmptyState, type EmptyStateTone, Icon, Skeleton, useToast } from "@hako/ui";
+import {
+  Button,
+  EmptyState,
+  type EmptyStateTone,
+  HoverHighlight,
+  Icon,
+  RollingNumber,
+  Skeleton,
+  useFoldingItems,
+  useHoverHighlight,
+  useToast,
+} from "@hako/ui";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { errorMessage } from "../../lib/error-message.js";
@@ -31,6 +42,16 @@ type BodyProps = Props & {
 
 const skeletonCards = ["a", "b", "c", "d", "e", "f"];
 
+function RowList({ children }: { children: ReactNode }) {
+  const { containerRef, box } = useHoverHighlight<HTMLDivElement>("[data-item-row]");
+  return (
+    <div ref={containerRef} className="relative -mx-3">
+      <HoverHighlight box={box} />
+      <ul className="flex flex-col">{children}</ul>
+    </div>
+  );
+}
+
 function ItemListBody({
   filter,
   emptyTitle,
@@ -48,6 +69,9 @@ function ItemListBody({
   const trash = useLibraryMutation(hako.items.trash, { openTrash: true });
   const refetch = useLibraryMutation(hako.items.refetchMany);
   const items = query.data?.pages.flatMap((page) => page.items) ?? [];
+  const entries = useFoldingItems(items, JSON.stringify(filter));
+  const shown = entries.map((entry) => entry.item);
+  const folds = new Map(entries.map((entry) => [entry.item.id, entry.fold]));
   const selectedIds = items.filter((item) => selected.has(item.id)).map((item) => item.id);
   const selecting = selectedIds.length > 0;
   const touch = useMediaQuery("(pointer: coarse)");
@@ -125,7 +149,7 @@ function ItemListBody({
       );
     }
     return (
-      <ul className="-mx-3 flex flex-col">
+      <RowList>
         {list.map((item) => (
           <ItemRow
             key={item.id}
@@ -138,9 +162,10 @@ function ItemListBody({
             selected={selected.has(item.id)}
             selecting={selecting}
             onSelectedChange={(on) => select(item.id, on)}
+            fold={folds.get(item.id)}
           />
         ))}
-      </ul>
+      </RowList>
     );
   }
 
@@ -158,9 +183,10 @@ function ItemListBody({
   return (
     <div className="flex flex-col gap-4">
       {selecting && layout === "list" && (
-        <div className="fixed inset-x-2 bottom-2 z-30 mb-safe flex flex-wrap items-center gap-2 rounded-md border bg-raised px-3 py-2 shadow-float md:sticky md:top-2 md:bottom-auto md:z-10">
+        <div className="fixed inset-x-2 bottom-2 z-30 mb-safe flex animate-rise flex-wrap items-center gap-2 rounded-md border bg-raised px-3 py-2 shadow-float md:sticky md:top-2 md:bottom-auto md:z-10">
           <span className="flex-1 text-secondary text-sm">
-            {selectedIds.length} item{selectedIds.length === 1 ? "" : "s"} selected
+            <RollingNumber value={selectedIds.length} /> item
+            {selectedIds.length === 1 ? "" : "s"} selected
           </span>
           <Button
             size="sm"
@@ -187,7 +213,7 @@ function ItemListBody({
         </div>
       )}
       {grouped
-        ? groupItems(items, totals).map((group) => {
+        ? groupItems(shown, totals).map((group) => {
             const open = !collapsed.has(group.key);
             return (
               <section key={group.key} aria-label={group.label} className="flex flex-col gap-2">
@@ -208,7 +234,7 @@ function ItemListBody({
             );
           })
         : byDay
-          ? groupByDay(items, (item) => item.createdAt, new Date(), { withWeek: true }).map(
+          ? groupByDay(shown, (item) => item.createdAt, new Date(), { withWeek: true }).map(
               (group) => (
                 <section key={group.key} aria-label={group.label}>
                   <h2 className="px-3 pt-4 pb-2 text-tertiary text-xs-medium">{group.label}</h2>
@@ -216,7 +242,7 @@ function ItemListBody({
                 </section>
               ),
             )
-          : render(items)}
+          : render(shown)}
       {query.hasNextPage && (
         <div>
           <Button loading={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>

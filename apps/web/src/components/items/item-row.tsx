@@ -3,6 +3,7 @@ import {
   Checkbox,
   cx,
   FetchIndicator,
+  type FoldState,
   Kbd,
   OriginMarker,
   ProjectBadge,
@@ -10,7 +11,7 @@ import {
   TagChip,
 } from "@hako/ui";
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { appendFilter } from "../../lib/append-filter.js";
 import { fetchReason, fetchShortReason } from "../../lib/fetch-error-message.js";
 import { fetchIndicatorState, fetchProgressText } from "../../lib/fetch-progress-text.js";
@@ -36,6 +37,7 @@ type Props = {
   open?: boolean;
   touch?: boolean;
   onOpen(id: string): void;
+  fold?: FoldState | undefined;
 };
 
 const maxTags = 2;
@@ -51,8 +53,20 @@ export function ItemRow({
   open = false,
   touch = false,
   onOpen,
+  fold,
 }: Props) {
   const [active, setActive] = useState(false);
+  const [opened, setOpened] = useState(fold !== "entering");
+  const folded = fold === "leaving" || !opened;
+
+  const rowRef = useRef<HTMLLIElement>(null);
+
+  useLayoutEffect(() => {
+    if (opened) return;
+    // Reading the height commits the folded style, so opening transitions from it.
+    rowRef.current?.getBoundingClientRect();
+    setOpened(true);
+  }, [opened]);
   // TODO(swipe-actions): swipe a row to archive it or mark it read.
   const longPress = useLongPress(
     touch && onSelectedChange ? () => onSelectedChange(!selected) : undefined,
@@ -74,9 +88,18 @@ export function ItemRow({
   return (
     <li
       {...longPress}
+      ref={rowRef}
+      data-item-row
+      inert={fold === "leaving"}
       className={cx(
-        "group/row @container/row relative flex [--shimmer-delay:calc((sibling-index()-1)*var(--duration-stagger)*12)] flex-col justify-center gap-1 rounded-md border border-transparent px-3 transition-colors duration-fast ease-out focus-within:border-strong focus-within:bg-hover hover:bg-hover",
-        hasSnippets ? "min-h-row-height py-1" : touch ? "h-11 select-none" : "h-row-height",
+        "group/row @container/row relative flex [--shimmer-delay:calc((sibling-index()-1)*var(--duration-stagger)*12)] flex-col justify-center gap-1 rounded-md border border-transparent px-3 fold-motion focus-within:border-strong",
+        folded
+          ? "h-0 min-h-0 overflow-hidden py-0 opacity-0"
+          : hasSnippets
+            ? "min-h-row-height py-1"
+            : touch
+              ? "h-11 select-none"
+              : "h-row-height",
         selected && "bg-accent-soft",
         active && !selected && "bg-hover",
         open && "border-strong bg-hover",
@@ -91,7 +114,7 @@ export function ItemRow({
               label={`Select ${item.title}`}
               hideLabel
               className={cx(
-                "col-start-1 row-start-1",
+                "col-start-1 row-start-1 transition-opacity duration-fast ease-out",
                 !selecting &&
                   (touch
                     ? "invisible"

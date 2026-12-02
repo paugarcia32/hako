@@ -3,6 +3,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { cx } from "../lib/cx.js";
 import type { IconName } from "../models/icon-name.js";
 import { Icon } from "./icon.js";
+import { RollingNumber } from "./rolling-number.js";
 
 type Props = Omit<ComponentProps<"button">, "children"> & {
   label: ReactNode;
@@ -42,8 +43,9 @@ export function SidebarItem({
     <Root
       type={asChild ? undefined : type}
       aria-current={active ? "page" : undefined}
+      data-sidebar-item
       className={cx(
-        "flex h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 touch:h-10 text-left text-secondary text-sm no-underline transition-colors duration-fast ease-out hover:bg-hover hover:text-primary aria-[current=page]:bg-hover aria-[current=page]:text-sm-medium aria-[current=page]:text-primary",
+        "relative flex h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 touch:h-10 text-left text-secondary text-sm no-underline transition-colors duration-fast ease-out not-in-data-highlight:hover:bg-hover hover:text-primary not-in-data-highlight:aria-[current=page]:bg-hover aria-[current=page]:text-sm-medium aria-[current=page]:text-primary",
         className,
       )}
       {...rest}
@@ -65,14 +67,10 @@ export function SidebarItem({
       )}
       <span className="min-w-0 flex-1 truncate">{label}</span>
       {count !== undefined && (
-        <span
-          className={cx(
-            "tabular-nums",
-            unread ? "text-primary text-xs-medium" : "text-tertiary text-xs",
-          )}
-        >
-          {count}
-        </span>
+        <RollingNumber
+          value={count}
+          className={unread ? "text-primary text-xs-medium" : "text-tertiary text-xs"}
+        />
       )}
       {trailing}
     </Root>
