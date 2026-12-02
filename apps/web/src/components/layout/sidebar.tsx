@@ -1,4 +1,4 @@
-import { IconButton, Kbd, Menu, SidebarItem, SidebarSection } from "@hako/ui";
+import { cx, IconButton, Kbd, Menu, SidebarItem, SidebarSection } from "@hako/ui";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate, useParams } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
@@ -101,171 +101,190 @@ export function Sidebar({
 
   return (
     <aside
+      id={placement === "column" ? "sidebar" : undefined}
+      inert={hidden}
       className={
         placement === "drawer"
-          ? "flex min-h-full flex-col gap-4 bg-app p-3"
-          : `${hidden ? "hidden" : "flex"} sticky top-0 h-screen w-sidebar-width shrink-0 flex-col gap-4 overflow-y-auto bg-app p-3`
+          ? "flex min-h-full flex-col bg-app"
+          : cx(
+              "sticky top-0 h-screen shrink-0 overflow-hidden bg-app transition-[width] duration-base ease-out",
+              hidden ? "w-0" : "w-sidebar-width",
+            )
       }
     >
-      <div className="flex items-center gap-1 pl-2">
-        <Link to="/" className="flex-1 text-base-medium text-primary no-underline">
-          Hako
-        </Link>
-        {placement === "drawer" ? (
-          <IconButton icon="x" label="Close menu" onClick={onHide} />
-        ) : (
-          <IconButton
-            icon="sidebar"
-            label="Hide sidebar"
-            kbd={formatKeys("mod+b")}
-            onClick={onHide}
-          />
-        )}
-        <IconButton icon="plus" label="Add item" kbd="A" onClick={onAddItem} />
-      </div>
-
-      <SidebarItem
-        icon="search"
-        label="Search or jump to…"
-        className="border border-strong text-tertiary"
-        trailing={<Kbd>{formatKeys("mod+k")}</Kbd>}
-        onClick={onSearch}
-      />
-
-      <nav aria-label="Views" className="flex flex-col gap-0.5">
-        <SidebarItem asChild icon="inbox" label="Inbox" {...countProps(statusCounts.data?.inbox)}>
-          <Link to="/" activeOptions={{ exact: true }} />
-        </SidebarItem>
-        <SidebarItem asChild icon="layers" label="All" {...countProps(statusCounts.data?.all)}>
-          <Link to="/all" />
-        </SidebarItem>
-        <SidebarItem
-          asChild
-          icon="archive"
-          label="Archive"
-          {...countProps(statusCounts.data?.archived)}
-        >
-          <Link to="/archived" />
-        </SidebarItem>
-        <SidebarItem
-          asChild
-          icon="trash"
-          label="Trash"
-          {...(trashCount.data ? { count: trashCount.data } : {})}
-        >
-          <Link to="/trash" />
-        </SidebarItem>
-      </nav>
-
-      <SmartViewsSection />
-
-      <ProjectsSection onNewProject={onNewProject} />
-
-      <FeedsSection />
-
-      <SidebarSection
-        label="Tags"
-        collapsible
-        action={
-          <span className="inline-flex gap-0.5">
-            <IconButton
-              icon="settings"
-              label="Manage tags"
-              size="sm"
-              onClick={() => void navigate({ to: "/tags", search: {} })}
-            />
-            <IconButton
-              icon="plus"
-              label="New tag"
-              size="sm"
-              onClick={() => setCreatingTag(true)}
-            />
-          </span>
+      <div
+        className={
+          placement === "drawer"
+            ? "flex flex-1 flex-col gap-4 p-3"
+            : cx(
+                "flex h-full w-sidebar-width flex-col gap-4 overflow-y-auto p-3 transition-[translate,opacity] ease-out",
+                hidden
+                  ? "-translate-x-6 opacity-0 duration-fast"
+                  : "delay-[calc(var(--duration-stagger)*3)] duration-base",
+              )
         }
       >
-        <SidebarItem asChild icon="tag" label="All tags" count={tags.data?.length ?? 0}>
-          <Link to="/tags" activeOptions={{ exact: true }} />
-        </SidebarItem>
-        {tags.isError && <p className="px-2 text-danger text-xs">{tags.error.message}</p>}
-        {tags.data?.length === 0 && <p className="px-2 text-tertiary text-xs">No tags yet</p>}
-        {tags.data?.map((tag) => (
-          <EditableRow
-            key={tag.id}
-            label={`Tag ${tag.name}`}
-            onRename={() => setRenaming({ kind: "tag", id: tag.id, name: tag.name })}
-            onDelete={() => setDeleting({ kind: "tag", id: tag.id, name: tag.name })}
-          >
-            <SidebarItem
-              asChild
-              icon={tag.status === "suggested" ? "sparkle" : "tag"}
-              label={
-                tag.status === "suggested" ? (
-                  <span className="text-tertiary">{tag.name}</span>
-                ) : (
-                  tag.name
-                )
-              }
-              count={tag.itemCount}
-            >
-              <Link to="/tags/$tagName" params={{ tagName: tag.name }} />
-            </SidebarItem>
-          </EditableRow>
-        ))}
-      </SidebarSection>
+        <div className="flex items-center gap-1 pl-2">
+          <Link to="/" className="flex-1 text-base-medium text-primary no-underline">
+            Hako
+          </Link>
+          {placement === "drawer" ? (
+            <IconButton icon="x" label="Close menu" onClick={onHide} />
+          ) : (
+            <IconButton
+              icon="sidebar"
+              label="Hide sidebar"
+              aria-controls="sidebar"
+              kbd={formatKeys("mod+b")}
+              onClick={onHide}
+            />
+          )}
+          <IconButton icon="plus" label="Add item" kbd="A" onClick={onAddItem} />
+        </div>
 
-      <div className="mt-auto flex flex-col gap-0.5 border-t pt-2">
-        <BackgroundActivity />
-        <SidebarItem asChild icon="settings" label="Settings" active={onSettings}>
-          <Link to="/settings/profile" />
-        </SidebarItem>
-        <Menu
-          align="start"
-          trigger={<SidebarItem icon="user" label={session.email} />}
-          items={[
-            {
-              label: "Account settings",
-              onSelect: () => void navigate({ to: "/settings/profile" }),
-            },
-            { label: "Log out", onSelect: () => void session.signOut() },
-          ]}
+        <SidebarItem
+          icon="search"
+          label="Search or jump to…"
+          className="border border-strong text-tertiary"
+          trailing={<Kbd>{formatKeys("mod+k")}</Kbd>}
+          onClick={onSearch}
         />
-        {health.data && (
-          <p className="px-2 pt-2 text-tertiary text-xs">Hako v{health.data.version}</p>
-        )}
-      </div>
 
-      <NewTagDialog
-        open={creatingTag}
-        onOpenChange={setCreatingTag}
-        onUseExisting={(tag) =>
-          void navigate({ to: "/tags/$tagName", params: { tagName: tag.name }, search: {} })
-        }
-      />
-      <NameDialog
-        open={renaming !== undefined}
-        onOpenChange={(open) => {
-          if (!open) setRenaming(undefined);
-        }}
-        title={`Rename ${renaming?.kind ?? ""}`}
-        label="Name"
-        initialName={renaming?.name ?? ""}
-        submitLabel="Rename"
-        onSubmit={async (name) => {
-          if (renaming) await rename(renaming, name);
-        }}
-      />
-      <ConfirmDialog
-        open={deleting !== undefined}
-        onOpenChange={(open) => {
-          if (!open) setDeleting(undefined);
-        }}
-        title={`Delete ${deleting?.kind ?? ""} "${deleting?.name ?? ""}"?`}
-        description="The tag is removed from its items. You can undo this for a while."
-        confirmLabel={`Delete ${deleting?.kind ?? ""}`}
-        onConfirm={async () => {
-          if (deleting) await remove(deleting);
-        }}
-      />
+        <nav aria-label="Views" className="flex flex-col gap-0.5">
+          <SidebarItem asChild icon="inbox" label="Inbox" {...countProps(statusCounts.data?.inbox)}>
+            <Link to="/" activeOptions={{ exact: true }} />
+          </SidebarItem>
+          <SidebarItem asChild icon="layers" label="All" {...countProps(statusCounts.data?.all)}>
+            <Link to="/all" />
+          </SidebarItem>
+          <SidebarItem
+            asChild
+            icon="archive"
+            label="Archive"
+            {...countProps(statusCounts.data?.archived)}
+          >
+            <Link to="/archived" />
+          </SidebarItem>
+          <SidebarItem
+            asChild
+            icon="trash"
+            label="Trash"
+            {...(trashCount.data ? { count: trashCount.data } : {})}
+          >
+            <Link to="/trash" />
+          </SidebarItem>
+        </nav>
+
+        <SmartViewsSection />
+
+        <ProjectsSection onNewProject={onNewProject} />
+
+        <FeedsSection />
+
+        <SidebarSection
+          label="Tags"
+          collapsible
+          action={
+            <span className="inline-flex gap-0.5">
+              <IconButton
+                icon="settings"
+                label="Manage tags"
+                size="sm"
+                onClick={() => void navigate({ to: "/tags", search: {} })}
+              />
+              <IconButton
+                icon="plus"
+                label="New tag"
+                size="sm"
+                onClick={() => setCreatingTag(true)}
+              />
+            </span>
+          }
+        >
+          <SidebarItem asChild icon="tag" label="All tags" count={tags.data?.length ?? 0}>
+            <Link to="/tags" activeOptions={{ exact: true }} />
+          </SidebarItem>
+          {tags.isError && <p className="px-2 text-danger text-xs">{tags.error.message}</p>}
+          {tags.data?.length === 0 && <p className="px-2 text-tertiary text-xs">No tags yet</p>}
+          {tags.data?.map((tag) => (
+            <EditableRow
+              key={tag.id}
+              label={`Tag ${tag.name}`}
+              onRename={() => setRenaming({ kind: "tag", id: tag.id, name: tag.name })}
+              onDelete={() => setDeleting({ kind: "tag", id: tag.id, name: tag.name })}
+            >
+              <SidebarItem
+                asChild
+                icon={tag.status === "suggested" ? "sparkle" : "tag"}
+                label={
+                  tag.status === "suggested" ? (
+                    <span className="text-tertiary">{tag.name}</span>
+                  ) : (
+                    tag.name
+                  )
+                }
+                count={tag.itemCount}
+              >
+                <Link to="/tags/$tagName" params={{ tagName: tag.name }} />
+              </SidebarItem>
+            </EditableRow>
+          ))}
+        </SidebarSection>
+
+        <div className="mt-auto flex flex-col gap-0.5 border-t pt-2">
+          <BackgroundActivity />
+          <SidebarItem asChild icon="settings" label="Settings" active={onSettings}>
+            <Link to="/settings/profile" />
+          </SidebarItem>
+          <Menu
+            align="start"
+            trigger={<SidebarItem icon="user" label={session.email} />}
+            items={[
+              {
+                label: "Account settings",
+                onSelect: () => void navigate({ to: "/settings/profile" }),
+              },
+              { label: "Log out", onSelect: () => void session.signOut() },
+            ]}
+          />
+          {health.data && (
+            <p className="px-2 pt-2 text-tertiary text-xs">Hako v{health.data.version}</p>
+          )}
+        </div>
+
+        <NewTagDialog
+          open={creatingTag}
+          onOpenChange={setCreatingTag}
+          onUseExisting={(tag) =>
+            void navigate({ to: "/tags/$tagName", params: { tagName: tag.name }, search: {} })
+          }
+        />
+        <NameDialog
+          open={renaming !== undefined}
+          onOpenChange={(open) => {
+            if (!open) setRenaming(undefined);
+          }}
+          title={`Rename ${renaming?.kind ?? ""}`}
+          label="Name"
+          initialName={renaming?.name ?? ""}
+          submitLabel="Rename"
+          onSubmit={async (name) => {
+            if (renaming) await rename(renaming, name);
+          }}
+        />
+        <ConfirmDialog
+          open={deleting !== undefined}
+          onOpenChange={(open) => {
+            if (!open) setDeleting(undefined);
+          }}
+          title={`Delete ${deleting?.kind ?? ""} "${deleting?.name ?? ""}"?`}
+          description="The tag is removed from its items. You can undo this for a while."
+          confirmLabel={`Delete ${deleting?.kind ?? ""}`}
+          onConfirm={async () => {
+            if (deleting) await remove(deleting);
+          }}
+        />
+      </div>
     </aside>
   );
 }

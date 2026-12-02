@@ -75,9 +75,10 @@ export function ItemRow({
     <li
       {...longPress}
       className={cx(
-        "group/row @container/row relative flex flex-col justify-center gap-1 rounded-md border border-transparent px-3 transition-colors duration-fast ease-out focus-within:border-strong focus-within:bg-hover hover:bg-hover",
+        "group/row @container/row relative flex [--shimmer-delay:calc((sibling-index()-1)*var(--duration-stagger)*12)] flex-col justify-center gap-1 rounded-md border border-transparent px-3 transition-colors duration-fast ease-out focus-within:border-strong focus-within:bg-hover hover:bg-hover",
         hasSnippets ? "min-h-row-height py-1" : touch ? "h-11 select-none" : "h-row-height",
         selected && "bg-accent-soft",
+        active && !selected && "bg-hover",
         open && "border-strong bg-hover",
       )}
     >
@@ -125,14 +126,17 @@ export function ItemRow({
             }}
             className={
               showUrl
-                ? "min-w-0 truncate font-mono text-mono-xs text-tertiary no-underline"
-                : `min-w-0 animate-fade-in truncate no-underline ${unread ? "text-primary text-sm-medium" : "text-secondary text-sm"}`
+                ? cx(
+                    "min-w-0 truncate font-mono text-mono-xs text-tertiary no-underline",
+                    indicatorState === "pending" && "shimmer",
+                  )
+                : `min-w-0 animate-fade-in truncate no-underline transition-colors duration-base ease-out ${unread ? "text-primary text-sm-medium" : "text-secondary text-sm"}`
             }
           >
             {showUrl ? item.url : item.title}
           </Link>
           {!showUrl && (
-            <span className="hidden shrink-0 whitespace-nowrap text-tertiary text-xs @xl/row:inline">
+            <span className="hidden shrink-0 animate-fade-in whitespace-nowrap text-tertiary text-xs @xl/row:inline">
               {item.siteName ?? (item.url ? domainOf(item.url) : fileDetails(item))}
               {item.durationSeconds !== undefined && ` · ${formatDuration(item.durationSeconds)}`}
               {readingTime && ` · ${readingTime}`}
@@ -185,7 +189,7 @@ export function ItemRow({
             </Link>
           )}
           {item.tags.length > 0 && (
-            <span className="hidden items-center gap-1 @3xl/row:flex">
+            <span className="hidden animate-fade-in items-center gap-1 @3xl/row:flex">
               {item.tags.slice(0, maxTags).map((tag) => (
                 <Link
                   key={tag}
@@ -213,6 +217,7 @@ export function ItemRow({
                   : indicatorState === "retrying"
                     ? "text-warning"
                     : "text-tertiary",
+                indicatorState === "pending" && "shimmer",
               )}
             >
               {stateText}

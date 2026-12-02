@@ -1,16 +1,45 @@
-import { Button, useToast, VisuallyHidden } from "@hako/ui";
-import { useId } from "react";
+import { Button, Icon, type IconSize, Swap, VisuallyHidden } from "@hako/ui";
+import { useEffect, useId, useState } from "react";
 
 type Props = { label: string; value: string; hideLabel?: boolean };
 
 export function CopyField({ label, value, hideLabel }: Props) {
-  const toast = useToast();
   const inputId = useId();
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 1500);
+    return () => clearTimeout(timer);
+  }, [copied]);
 
   async function copy() {
     await navigator.clipboard.writeText(value);
-    toast.show({ message: `Copied ${label.toLowerCase()}`, tone: "success" });
+    setCopied(true);
   }
+
+  const copyLabel = (iconSize: IconSize) => (
+    <Swap
+      swapped={copied}
+      from={
+        <>
+          <Icon name="copy" size={iconSize} />
+          Copy
+        </>
+      }
+      to={
+        <>
+          <Icon name="check" size={iconSize} className="drawn-check text-success" />
+          Copied
+        </>
+      }
+    />
+  );
+  const status = (
+    <span role="status" className="sr-only">
+      {copied ? `Copied ${label.toLowerCase()}` : ""}
+    </span>
+  );
 
   if (hideLabel) {
     return (
@@ -25,9 +54,10 @@ export function CopyField({ label, value, hideLabel }: Props) {
           onFocus={(event) => event.currentTarget.select()}
           className="h-8 min-w-0 flex-1 rounded-sm border border-control bg-app px-3 font-mono text-mono-xs text-primary"
         />
-        <Button icon="copy" aria-label={`Copy ${label.toLowerCase()}`} onClick={() => void copy()}>
-          Copy
+        <Button aria-label={`Copy ${label.toLowerCase()}`} onClick={() => void copy()}>
+          {copyLabel("button")}
         </Button>
+        {status}
       </div>
     );
   }
@@ -39,14 +69,10 @@ export function CopyField({ label, value, hideLabel }: Props) {
         <code className="min-w-0 flex-1 break-all rounded-sm border bg-app px-2 py-1 font-mono text-mono-xs text-primary">
           {value}
         </code>
-        <Button
-          size="sm"
-          icon="copy"
-          aria-label={`Copy ${label.toLowerCase()}`}
-          onClick={() => void copy()}
-        >
-          Copy
+        <Button size="sm" aria-label={`Copy ${label.toLowerCase()}`} onClick={() => void copy()}>
+          {copyLabel("nav")}
         </Button>
+        {status}
       </div>
     </div>
   );

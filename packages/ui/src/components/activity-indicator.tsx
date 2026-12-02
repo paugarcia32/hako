@@ -24,7 +24,7 @@ export function ActivityIndicator({ activeLabel, failed, className, ...rest }: P
       {!activeLabel && failed === 0 && (
         <Icon name="checkCircle" size="nav" className="text-success" />
       )}
-      {activeLabel && <span className="min-w-0 flex-1 truncate">{activeLabel}</span>}
+      {activeLabel && <span className="shimmer min-w-0 flex-1 truncate">{activeLabel}</span>}
       {!activeLabel && failed > 0 && (
         <span className="min-w-0 flex-1 truncate">{failed} failed</span>
       )}

@@ -170,10 +170,12 @@ export function AppShell({ session, children }: Props) {
                     onNewProject={handleNewProject}
                   />
                   {sidebarHidden && (
-                    <div className="fixed top-3 left-3 z-10">
+                    <div className="fixed top-3 left-3 z-10 animate-fade-in">
                       <IconButton
                         icon="sidebar"
                         label="Show sidebar"
+                        aria-controls="sidebar"
+                        aria-expanded={false}
                         kbd={formatKeys("mod+b")}
                         onClick={toggleSidebar}
                       />

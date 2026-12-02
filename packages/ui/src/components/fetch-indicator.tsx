@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { cx } from "../lib/cx.js";
 import type { FetchState } from "../models/fetch-state.js";
 import { Button } from "./button.js";
@@ -42,10 +43,13 @@ export function FetchIndicator({
   className,
 }: Props) {
   if (state === "skipped" || (state === "ok" && !showOk)) return null;
+  // While pending the shimmering text is the indicator, so rows show nothing.
+  if (compact && state === "pending") return null;
   const text = describe(state, attempt);
   const busy = state === "pending" || state === "retrying";
-  let icon = <Icon name="checkCircle" size="nav" className="text-success" />;
-  if (busy) icon = <Icon name="loader" size="nav" spin className="text-warning" />;
+  let icon: ReactNode = <Icon name="checkCircle" size="nav" className="text-success" />;
+  if (state === "pending") icon = null;
+  else if (busy) icon = <Icon name="loader" size="nav" spin className="text-warning" />;
   if (state === "queued") icon = <Icon name="clock" size="nav" className="text-tertiary" />;
   if (state === "failed") icon = <Icon name="alert" size="nav" className="text-danger" />;
   if (state === "limited") icon = <Icon name="link" size="nav" className="text-tertiary" />;
@@ -78,7 +82,7 @@ export function FetchIndicator({
       )}
     >
       {icon}
-      {text}
+      <span className={cx(state === "pending" && "shimmer")}>{text}</span>
       {reason && <span className="text-tertiary">· {reason}</span>}
       {state === "failed" && onRetry && (
         <Button variant="ghost" size="sm" icon="refresh" onClick={onRetry} className="ml-1">

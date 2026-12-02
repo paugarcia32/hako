@@ -24,10 +24,67 @@
   margin-bottom: env(safe-area-inset-bottom);
 }
 
+/* A band of text-primary sweeps across text-tertiary text; rows offset it with --shimmer-delay. */
+@utility shimmer {
+  background:
+    linear-gradient(
+      90deg,
+      var(--text-tertiary) 35%,
+      var(--text-primary) 50%,
+      var(--text-tertiary) 65%
+    )
+    100% 0 / 300% 100% no-repeat;
+  background-clip: text;
+  color: transparent;
+  animation: var(--animate-shimmer);
+  animation-delay: var(--shimmer-delay, 0s);
+}
+
+/* Registered so a row computes sibling-index() for itself before its text inherits the delay. */
+@property --shimmer-delay {
+  syntax: "<time>";
+  inherits: true;
+  initial-value: 0s;
+}
+
+@utility swap-layer {
+  grid-area: 1 / 1;
+  transition:
+    opacity var(--duration-fast) var(--ease-out),
+    scale var(--duration-base) var(--ease-out);
+}
+
+/* Draws on mount, and again each time a Swap layer that holds it is shown. */
+@utility drawn-check {
+  & path {
+    stroke-dasharray: 24;
+    animation: var(--animate-draw-check);
+  }
+  [aria-hidden="true"] > & path {
+    animation: none;
+  }
+}
+
 @theme {
   --animate-fade-in: fade-in var(--duration-base) var(--ease-out);
   --animate-rise: rise var(--duration-base) var(--ease-out);
   --animate-slide-in-left: slide-in-left var(--duration-base) var(--ease-out);
+  --animate-shimmer: shimmer 1.8s linear infinite;
+  --animate-draw-check: draw-check var(--duration-base) var(--ease-out)
+    calc(var(--duration-stagger) * 3) backwards;
+
+  @keyframes draw-check {
+    from {
+      stroke-dashoffset: 24;
+    }
+  }
+
+  @keyframes shimmer {
+    70%,
+    100% {
+      background-position: 0 0;
+    }
+  }
 
   @keyframes slide-in-left {
     from {
@@ -170,6 +227,8 @@
     --duration-fast: 0ms;
     --duration-base: 0ms;
     --duration-slow: 0ms;
+    --duration-stagger: 0ms;
+    --animate-shimmer: none;
     --animate-spin: spin 1.8s linear infinite;
     --animate-pulse: none;
   }

@@ -1,4 +1,4 @@
-import type { MouseEvent, ReactNode } from "react";
+import { type MouseEvent, type ReactNode, useState } from "react";
 import { cx } from "../lib/cx.js";
 import type { IconName } from "../models/icon-name.js";
 import { Button } from "./button.js";
@@ -43,8 +43,9 @@ export function FeedEntryRow({
   className,
 }: Props) {
   const hasActions = Boolean(onSave || onToProject || onDismiss);
+  const [savedOnMount] = useState(Boolean(saved));
   const titleClass = cx(
-    "min-w-0 truncate no-underline",
+    "min-w-0 truncate no-underline transition-colors duration-base ease-out",
     unread ? "text-primary text-sm-medium" : "text-secondary text-sm",
   );
 
@@ -117,8 +118,17 @@ export function FeedEntryRow({
           )}
         >
           {saved && (
-            <span className="inline-flex items-center gap-1 text-secondary">
-              <Icon name="check" size="nav" className="text-success" />
+            <span
+              className={cx(
+                "inline-flex items-center gap-1 text-secondary",
+                !savedOnMount && "animate-fade-in",
+              )}
+            >
+              <Icon
+                name="check"
+                size="nav"
+                className={cx("text-success", !savedOnMount && "drawn-check")}
+              />
               {saved}
             </span>
           )}

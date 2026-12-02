@@ -35,6 +35,7 @@ export { SidebarSection } from "./components/sidebar-section.js";
 export { Skeleton } from "./components/skeleton.js";
 export { Spinner } from "./components/spinner.js";
 export { StatusPill } from "./components/status-pill.js";
+export { Swap } from "./components/swap.js";
 export { Switch } from "./components/switch.js";
 export { Tabs, TabsPanel } from "./components/tabs.js";
 export { TagChip } from "./components/tag-chip.js";
