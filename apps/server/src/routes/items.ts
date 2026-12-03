@@ -6,6 +6,8 @@ import {
   ItemListQuery,
   type ItemListResponse,
   type ItemStatusCounts,
+  OrganizeItemsInput,
+  type OrganizeItemsResponse,
   RefetchItemsInput,
   type RefetchItemsResponse,
   RelatedItemsQuery,
@@ -31,7 +33,7 @@ import { uploadLimit } from "../http/upload-limit.js";
 import type { AppEnv } from "../models/app-env.js";
 import { toItemDetail, toItemSummary, toListedItem } from "../presenters/item-summary.js";
 import { toItemNotes, toNote } from "../presenters/note.js";
-import { toItemChanges, toItemListFilter } from "./item-filters.js";
+import { toItemChanges, toItemListFilter, toOrganizeChanges } from "./item-filters.js";
 
 export const items = new Hono<AppEnv>()
   .post("/", requireLevel("add"), async (c) => {
@@ -63,6 +65,19 @@ export const items = new Hono<AppEnv>()
       "items refetch requested",
     );
     return c.json(body, 202);
+  })
+  .post("/organize", requireLevel("reorganize"), async (c) => {
+    const input = await parseJson(c, OrganizeItemsInput);
+    const body: OrganizeItemsResponse = currentServices(c).items.organizeMany(
+      currentActor(c),
+      input.ids,
+      toOrganizeChanges(input),
+    );
+    c.var.log.info(
+      { updated: body.updated.length, ignored: body.ignored.length },
+      "items organized",
+    );
+    return c.json(body);
   })
   .get("/", requireLevel("read"), (c) => {
     const filter = toItemListFilter(parseQuery(c, ItemListQuery));

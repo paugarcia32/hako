@@ -7,6 +7,7 @@ import {
   ItemListResponse,
   ItemStatusCounts,
   ItemSummary,
+  OrganizeItemsResponse,
   ProjectSummary,
   RefetchItemsResponse,
   RelatedItemsResponse,
@@ -439,6 +440,42 @@ describe("POST /api/items/refetch", () => {
 
     expect((await add.post("/api/items/refetch", { ids: [item.id] })).status).toBe(403);
     expect((await api.post("/api/items/refetch", { ids: [] })).status).toBe(400);
+  });
+});
+
+describe("POST /api/items/organize", () => {
+  it("moves several items out of their project and adds tags", async () => {
+    const { api } = await setUp();
+    const { item: a } = await saveItem(api, { url: "https://a.example/x" });
+    const { item: b } = await saveItem(api, { url: "https://b.example/y" });
+
+    const res = await api.post("/api/items/organize", {
+      ids: [a.id, b.id, "missing"],
+      projectId: null,
+      addTags: ["read-later"],
+    });
+
+    expect(res.status).toBe(200);
+    expect(OrganizeItemsResponse.parse(await res.json())).toEqual({
+      updated: [a.id, b.id],
+      ignored: ["missing"],
+    });
+    const detail = ItemDetail.parse(await (await api.get(`/api/items/${a.id}`)).json());
+    expect(detail.tags).toEqual(["read-later"]);
+  });
+
+  it("needs the reorganize level and something to change", async () => {
+    const { app, cookie, api } = await setUp();
+    const { item } = await saveItem(api, { url: "https://a.example/x" });
+    const add = apiClient(app, (await createTestApiKey(app, cookie, "add")).key);
+
+    expect((await add.post("/api/items/organize", { ids: [item.id], addTags: ["t"] })).status).toBe(
+      403,
+    );
+    expect((await api.post("/api/items/organize", { ids: [item.id] })).status).toBe(400);
+    expect(
+      (await api.post("/api/items/organize", { ids: [item.id], projectId: "nope" })).status,
+    ).toBe(404);
   });
 });
 

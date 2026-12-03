@@ -15,7 +15,7 @@ import { normalizeTagNames } from "../tags/normalize-tag-names.js";
 import type { ItemContentSetData } from "../undo/models/item-content-set-data.js";
 import { decodeCursor, encodeCursor } from "./item-cursor.js";
 import { groupOf, toGroupCount } from "./item-groups.js";
-import { itemUpdateLabel } from "./item-labels.js";
+import { itemUpdateLabel, organizeLabel } from "./item-labels.js";
 import { countWords, dropItemText, storeItemText, typeForWords } from "./item-text.js";
 import type { ItemListFilter } from "./models/item-list-filter.js";
 import type { ItemPage } from "./models/item-page.js";
@@ -317,6 +317,35 @@ export function createItemService(deps: ItemServiceDeps): ItemService {
         }
         op.setLabel(`Fetching ${countLabel(refetched.length, "item")} again`);
         return { refetched, ignored };
+      });
+    },
+
+    organizeMany(actor, ids, changes) {
+      assertLevel(actor, "reorganize");
+      return withOperation(deps, actor, "Organized items", (op) => {
+        const { repos } = op;
+        const project =
+          changes.project?.kind === "set" ? repos.projects.findById(changes.project.id) : undefined;
+        if (changes.project?.kind === "set" && !project)
+          throw notFound("project", changes.project.id);
+        const revision: ItemRevision = {};
+        if (changes.project) revision.project = changes.project;
+        if (changes.addTags) revision.addTags = changes.addTags;
+        const updated: string[] = [];
+        const ignored: string[] = [];
+        const unique = [...new Set(ids)];
+        const found = new Map(repos.items.findByIds(unique).map((item) => [item.id, item]));
+        for (const id of unique) {
+          const item = found.get(id);
+          if (!item) {
+            ignored.push(id);
+            continue;
+          }
+          const { data } = reviseItem(op, item, revision, deps.enqueue);
+          if (Object.keys(data).length > 0) updated.push(id);
+        }
+        op.setLabel(organizeLabel(updated.length, changes, project?.name));
+        return { updated, ignored };
       });
     },
   };

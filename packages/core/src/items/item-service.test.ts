@@ -245,6 +245,57 @@ describe("itemService.refetchMany", () => {
   });
 });
 
+describe("itemService.organizeMany", () => {
+  it("moves items and adds tags in one operation, keeping their tags and ignoring the rest", () => {
+    const { items, projects, store } = setUp();
+    const project = projects.create(user, { name: "Work" });
+    const a = items.create(user, { url: "https://a.example/x", tags: ["old"] }).item;
+    const b = items.create(user, { url: "https://b.example/y" }).item;
+
+    const result = items.organizeMany(user, [a.id, b.id, a.id, "missing"], {
+      project: { kind: "set", id: project.id },
+      addTags: ["new"],
+    });
+
+    expect(result).toEqual({ updated: [a.id, b.id], ignored: ["missing"] });
+    expect(items.get(a.id)).toMatchObject({ project: { id: project.id }, tags: ["new", "old"] });
+    expect(items.get(b.id)).toMatchObject({ project: { id: project.id }, tags: ["new"] });
+    const rows = store.activity.list().filter((r) => r.action === "item.updated");
+    expect(new Set(rows.slice(-2).map((r) => r.operationId)).size).toBe(1);
+  });
+
+  it("leaves out items that already had the change and takes items out of their project", () => {
+    const { items, projects } = setUp();
+    const project = projects.create(user, { name: "Work" });
+    const a = items.create(user, { url: "https://a.example/x", projectId: project.id }).item;
+    const b = items.create(user, { url: "https://b.example/y" }).item;
+
+    const result = items.organizeMany(user, [a.id, b.id], { project: { kind: "clear" } });
+
+    expect(result).toEqual({ updated: [a.id], ignored: [] });
+    expect(items.get(a.id).project).toBeUndefined();
+  });
+
+  it("throws NotFoundError for an unknown project and changes nothing", () => {
+    const { items } = setUp();
+    const { item } = items.create(user, { url: "https://example.com" });
+
+    expect(() =>
+      items.organizeMany(user, [item.id], { project: { kind: "set", id: "nope" }, addTags: ["t"] }),
+    ).toThrow(NotFoundError);
+    expect(items.get(item.id).tags).toEqual([]);
+  });
+
+  it("needs the reorganize level", () => {
+    const { items } = setUp();
+    const { item } = items.create(user, { url: "https://example.com" });
+
+    expect(() => items.organizeMany(keyActor("add"), [item.id], { addTags: ["t"] })).toThrow(
+      ForbiddenError,
+    );
+  });
+});
+
 describe("itemService.update title source", () => {
   it("marks an edited title as set by the user", () => {
     const { items } = setUp();

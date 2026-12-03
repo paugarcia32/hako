@@ -1,4 +1,9 @@
-import type { ItemListQuery, ItemSummary, SmartViewLayout } from "@hako/schemas";
+import type {
+  ItemListQuery,
+  ItemSummary,
+  OrganizeItemsInput,
+  SmartViewLayout,
+} from "@hako/schemas";
 import {
   Button,
   EmptyState,
@@ -28,8 +33,10 @@ import { itemsQuery } from "../../queries/library-queries.js";
 import { useLibraryMutation } from "../../queries/use-library-mutation.js";
 import { UploadCard } from "../files/upload-card.js";
 import { UploadRow } from "../files/upload-row.js";
+import { ProjectPickerDialog } from "../projects/project-picker-dialog.js";
+import { AddTagsDialog } from "../tags/add-tags-dialog.js";
 import { ItemCard } from "./item-card.js";
-import { ItemListShortcuts } from "./item-list-shortcuts.js";
+import { ItemListShortcuts, SelectionShortcuts } from "./item-list-shortcuts.js";
 import { ItemPanel } from "./item-panel.js";
 import { ItemRow } from "./item-row.js";
 
@@ -78,6 +85,8 @@ function ItemListBody({
   const toast = useToast();
   const trash = useLibraryMutation(hako.items.trash, { openTrash: true });
   const refetch = useLibraryMutation(hako.items.refetchMany);
+  const organize = useLibraryMutation(hako.items.organizeMany, {});
+  const [organizing, setOrganizing] = useState<"move" | "tag">();
   const items = query.data?.pages.flatMap((page) => page.items) ?? [];
   const listKey = JSON.stringify(filter);
   const entries = useFoldingItems(items, listKey);
@@ -88,6 +97,7 @@ function ItemListBody({
   const folds = new Map(entries.map((entry) => [entry.item.id, entry.fold]));
   const selectedIds = items.filter((item) => selected.has(item.id)).map((item) => item.id);
   const selecting = selectedIds.length > 0;
+  const selectedLabel = `${selectedIds.length} item${selectedIds.length === 1 ? "" : "s"}`;
   const touch = useMediaQuery("(pointer: coarse)");
   const uploads = useUploads();
   const pathname = useLocation({ select: (location) => location.pathname });
@@ -124,6 +134,17 @@ function ItemListBody({
       },
       onError: (err) => toast.show({ message: errorMessage(err), tone: "danger" }),
     });
+  }
+
+  function organizeSelected(changes: Omit<OrganizeItemsInput, "ids">) {
+    setOrganizing(undefined);
+    organize.mutate(
+      { ids: selectedIds, ...changes },
+      {
+        onSuccess: () => setSelected(new Set()),
+        onError: (err) => toast.show({ message: errorMessage(err), tone: "danger" }),
+      },
+    );
   }
 
   function trashSelected() {
@@ -265,6 +286,24 @@ function ItemListBody({
           <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>
             Clear
           </Button>
+          <Button
+            size="sm"
+            icon="move"
+            kbd="M"
+            loading={organize.isPending && organize.variables?.projectId !== undefined}
+            onClick={() => setOrganizing("move")}
+          >
+            Move…
+          </Button>
+          <Button
+            size="sm"
+            icon="tag"
+            kbd="T"
+            loading={organize.isPending && organize.variables?.addTags !== undefined}
+            onClick={() => setOrganizing("tag")}
+          >
+            Tag…
+          </Button>
           <Button size="sm" icon="refresh" loading={refetch.isPending} onClick={refetchSelected}>
             Fetch again
           </Button>
@@ -277,8 +316,26 @@ function ItemListBody({
           >
             Delete
           </Button>
+          <SelectionShortcuts
+            onMove={() => setOrganizing("move")}
+            onTag={() => setOrganizing("tag")}
+          />
         </div>
       )}
+      <ProjectPickerDialog
+        open={organizing === "move"}
+        title="Move to project"
+        description={selectedLabel}
+        submitLabel="Move"
+        onClose={() => setOrganizing(undefined)}
+        onPick={(projectId) => organizeSelected({ projectId })}
+      />
+      <AddTagsDialog
+        open={organizing === "tag"}
+        description={selectedLabel}
+        onClose={() => setOrganizing(undefined)}
+        onAdd={(addTags) => organizeSelected({ addTags })}
+      />
       {grouped && pageUploads.length > 0 && render([], true)}
       {uploadsNeedToday && (
         <section aria-label="Today">

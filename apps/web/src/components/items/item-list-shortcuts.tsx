@@ -97,3 +97,9 @@ export function ItemListShortcuts({
 
   return openId ? null : <CursorKeys root={root} onClearSelection={onClearSelection} />;
 }
+
+export function SelectionShortcuts({ onMove, onTag }: { onMove(): void; onTag(): void }) {
+  useShortcut("m", "Move selected items to a project", onMove);
+  useShortcut("t", "Tag selected items", onTag);
+  return null;
+}

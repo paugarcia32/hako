@@ -61,6 +61,8 @@ import {
   Note,
   OperationDetail,
   OpmlImportResult,
+  type OrganizeItemsInput,
+  OrganizeItemsResponse,
   type ProjectDeleteMode,
   ProjectDetail,
   ProjectListResponse,
@@ -226,6 +228,12 @@ export function createHakoClient(options: HakoClientOptions) {
         http.json("/api/items/refetch", RefetchItemsResponse, {
           method: "POST",
           body: { ids },
+          ...mutation,
+        }),
+      organizeMany: (input: OrganizeItemsInput, mutation?: MutationOptions) =>
+        http.json("/api/items/organize", OrganizeItemsResponse, {
+          method: "POST",
+          body: input,
           ...mutation,
         }),
       delete: (id: string, mutation?: MutationOptions) =>

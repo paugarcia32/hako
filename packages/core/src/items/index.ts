@@ -10,6 +10,8 @@ export type { ItemRevision } from "./models/item-revision.js";
 export type { ItemService } from "./models/item-service.js";
 export type { ItemServiceDeps } from "./models/item-service-deps.js";
 export type { ItemWithContent } from "./models/item-with-content.js";
+export type { OrganizeChanges } from "./models/organize-changes.js";
+export type { OrganizeResult } from "./models/organize-result.js";
 export type { ProjectChange } from "./models/project-change.js";
 export type { ProjectFilter } from "./models/project-filter.js";
 export type { RefetchResult } from "./models/refetch-result.js";

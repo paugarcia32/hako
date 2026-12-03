@@ -145,6 +145,8 @@ export { ItemTitle } from "./items/item-title.js";
 export { ItemTranscript } from "./items/item-transcript.js";
 export { ItemType } from "./items/item-type.js";
 export { ItemUrl } from "./items/item-url.js";
+export { OrganizeItemsInput } from "./items/organize-items-input.js";
+export { OrganizeItemsResponse } from "./items/organize-items-response.js";
 export { RefetchItemsInput } from "./items/refetch-items-input.js";
 export { RefetchItemsResponse } from "./items/refetch-items-response.js";
 export {

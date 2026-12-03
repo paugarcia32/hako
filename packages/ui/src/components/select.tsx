@@ -19,6 +19,7 @@ type Props = {
   iconClassName?: string;
   size?: ControlSize;
   disabled?: boolean;
+  autoFocus?: boolean;
   name?: string;
   "aria-label"?: string;
   className?: string;
@@ -36,6 +37,7 @@ export function Select({
   iconClassName,
   size = "md",
   disabled,
+  autoFocus,
   name,
   "aria-label": ariaLabel,
   className,
@@ -51,6 +53,7 @@ export function Select({
       >
         <SelectPrimitive.Trigger
           id={id}
+          autoFocus={autoFocus}
           aria-label={ariaLabel}
           aria-invalid={error ? true : undefined}
           aria-describedby={(error ?? hint) ? fieldMessageId(id) : undefined}

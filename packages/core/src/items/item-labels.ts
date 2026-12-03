@@ -1,5 +1,18 @@
 import type { ActivityData, ItemRecord } from "@hako/db";
 import { countLabel, quote } from "../operations/quote.js";
+import type { OrganizeChanges } from "./models/organize-changes.js";
+
+export function organizeLabel(
+  count: number,
+  { project, addTags }: OrganizeChanges,
+  projectName: string | undefined,
+): string {
+  const items = countLabel(count, "item");
+  if (project && addTags) return `Organized ${items}`;
+  if (project?.kind === "set") return `Moved ${items} to ${projectName}`;
+  if (project) return `Removed ${items} from their project`;
+  return `Tagged ${items}`;
+}
 
 export function itemsLabel(verb: string, items: Pick<ItemRecord, "title">[]): string {
   const [only] = items;

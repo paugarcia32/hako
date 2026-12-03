@@ -5,6 +5,8 @@ import type { ItemChanges } from "./item-changes.js";
 import type { ItemListFilter } from "./item-list-filter.js";
 import type { ItemPage } from "./item-page.js";
 import type { ItemWithContent } from "./item-with-content.js";
+import type { OrganizeChanges } from "./organize-changes.js";
+import type { OrganizeResult } from "./organize-result.js";
 import type { RefetchResult } from "./refetch-result.js";
 import type { SavedItem } from "./saved-item.js";
 
@@ -19,6 +21,8 @@ export type ItemService = {
   update(actor: Actor, id: string, changes: ItemChanges): ItemRecord;
   refetch(actor: Actor, id: string): ItemRecord;
   refetchMany(actor: Actor, ids: string[]): RefetchResult;
+  // One undoable operation; ids that aren't live items are ignored.
+  organizeMany(actor: Actor, ids: string[], changes: OrganizeChanges): OrganizeResult;
   setContent(actor: Actor, id: string, markdown: string): ItemRecord;
   // "Use the fetched value": the fields stop being edited and the item is fetched again.
   resetFields(actor: Actor, id: string, fields: EditableField[]): ItemRecord;

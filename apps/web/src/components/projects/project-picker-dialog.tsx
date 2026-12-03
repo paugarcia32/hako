@@ -52,8 +52,12 @@ export function ProjectPickerDialog({
         ) : (
           <Select
             label="Project"
+            autoFocus
             value={projectId}
-            onValueChange={setProjectId}
+            onValueChange={(picked) => {
+              setProjectId(picked);
+              onPick(picked);
+            }}
             options={projects.data?.map((p) => ({ value: p.id, label: p.name })) ?? []}
           />
         )}
