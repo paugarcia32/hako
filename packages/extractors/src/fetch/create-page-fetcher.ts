@@ -8,8 +8,10 @@ import type { FetchImage } from "../models/fetch-image.js";
 import type { FetchJson } from "../models/fetch-json.js";
 import type { FetchPage } from "../models/fetch-page.js";
 import type { FetchedFeed } from "../models/fetched-feed.js";
+import type { HttpRequest } from "../models/http-request.js";
 import type { HttpResponse } from "../models/http-response.js";
 import type { PageFetcherOptions } from "../models/page-fetcher-options.js";
+import type { SentResponse } from "../models/sent-response.js";
 import type { ServedBytes } from "../models/served-bytes.js";
 import type { ServedResponse } from "../models/served-response.js";
 import { assertHostAllowed } from "./assert-host-allowed.js";
@@ -113,24 +115,19 @@ function toFetchError(err: unknown, signal: AbortSignal, url: string, timeoutMs:
   return fetchError("fetch_network", "The site could not be reached", { url, host, code }, err);
 }
 
-function createFetcher(options: PageFetcherOptions) {
+const defaultTimeoutMs = 15_000;
+const defaultMaxBytes = 5 * 1024 * 1024;
+
+// Every hop of every fetch goes through here: each one is checked for its scheme and a private host.
+function createSender(options: PageFetcherOptions) {
   const resolveHost = options.resolveHost ?? resolveWithDns;
   const transport =
     options.transport ??
     createNodeHttpTransport(options.allowPrivate ? undefined : guardedLookup(resolveHost));
-  const timeoutMs = options.timeoutMs ?? 15_000;
-  const maxBytes = options.maxBytes ?? 5 * 1024 * 1024;
   const maxRedirects = options.maxRedirects ?? 5;
 
-  async function follow(
-    start: URL,
-    signal: AbortSignal,
-    headers: Record<string, string>,
-    accepts: AcceptsType,
-    limit: number,
-    fileLimit?: number,
-  ): Promise<ServedBytes> {
-    let url = start;
+  return async (request: HttpRequest): Promise<SentResponse> => {
+    let url = request.url;
     let permanent = true;
     for (let redirects = 0; ; redirects++) {
       if (url.protocol !== "http:" && url.protocol !== "https:") {
@@ -140,50 +137,74 @@ function createFetcher(options: PageFetcherOptions) {
       }
       if (!options.allowPrivate) await assertHostAllowed(url.hostname, resolveHost);
 
-      const res = await transport({ url, method: "GET", headers, signal });
-      const location = redirectStatuses.has(res.status) ? res.header("location") : undefined;
-      if (location !== undefined) {
-        res.discard();
-        if (redirects >= maxRedirects) {
-          throw fetchError("fetch_too_many_redirects", "The page redirects too many times", {
-            maxRedirects,
-          });
-        }
-        permanent &&= permanentRedirectStatuses.has(res.status);
-        url = new URL(location, url);
-        continue;
-      }
-      if (res.status === 304) {
-        res.discard();
-        return { kind: "not_modified" };
-      }
-
-      assertOk(res, url);
-      const mime = mimeOf(res);
-      if (fileLimit !== undefined && !accepts(mime) && isSavableFile(mime)) {
-        throw new ServedFileError({
-          url: url.toString(),
-          bytes: await readLimited(res, fileLimit),
+      const res = await transport({ ...request, url });
+      // A POST's redirect goes back to the caller instead of being followed.
+      const location =
+        request.method === "GET" && redirectStatuses.has(res.status)
+          ? res.header("location")
+          : undefined;
+      if (location === undefined) return { res, url, redirects, permanent };
+      res.discard();
+      if (redirects >= maxRedirects) {
+        throw fetchError("fetch_too_many_redirects", "The page redirects too many times", {
+          maxRedirects,
         });
       }
-      assertType(res, accepts);
-      const bytes = await readLimited(res, limit);
-      const served: ServedBytes = {
-        kind: "body",
-        url: url.toString(),
-        redirectedPermanently: redirects > 0 && permanent,
-        bytes,
-      };
-      const contentTypeHeader = res.header("content-type");
-      if (contentTypeHeader) served.contentTypeHeader = contentTypeHeader;
-      const contentType = mime;
-      const etag = res.header("etag");
-      const lastModified = res.header("last-modified");
-      if (contentType) served.contentType = contentType;
-      if (etag) served.etag = etag;
-      if (lastModified) served.lastModified = lastModified;
-      return served;
+      permanent &&= permanentRedirectStatuses.has(res.status);
+      url = new URL(location, url);
     }
+  };
+}
+
+function createFetcher(options: PageFetcherOptions) {
+  const send = createSender(options);
+  const timeoutMs = options.timeoutMs ?? defaultTimeoutMs;
+  const maxBytes = options.maxBytes ?? defaultMaxBytes;
+
+  async function follow(
+    start: URL,
+    signal: AbortSignal,
+    headers: Record<string, string>,
+    accepts: AcceptsType,
+    limit: number,
+    fileLimit?: number,
+  ): Promise<ServedBytes> {
+    const { res, url, redirects, permanent } = await send({
+      url: start,
+      method: "GET",
+      headers,
+      signal,
+    });
+    if (res.status === 304) {
+      res.discard();
+      return { kind: "not_modified" };
+    }
+
+    assertOk(res, url);
+    const mime = mimeOf(res);
+    if (fileLimit !== undefined && !accepts(mime) && isSavableFile(mime)) {
+      throw new ServedFileError({
+        url: url.toString(),
+        bytes: await readLimited(res, fileLimit),
+      });
+    }
+    assertType(res, accepts);
+    const bytes = await readLimited(res, limit);
+    const served: ServedBytes = {
+      kind: "body",
+      url: url.toString(),
+      redirectedPermanently: redirects > 0 && permanent,
+      bytes,
+    };
+    const contentTypeHeader = res.header("content-type");
+    if (contentTypeHeader) served.contentTypeHeader = contentTypeHeader;
+    const contentType = mime;
+    const etag = res.header("etag");
+    const lastModified = res.header("last-modified");
+    if (contentType) served.contentType = contentType;
+    if (etag) served.etag = etag;
+    if (lastModified) served.lastModified = lastModified;
+    return served;
   }
 
   async function fetchBytes(
@@ -289,13 +310,9 @@ export function createImageFetcher(options: PageFetcherOptions): FetchImage {
 const echoedHeaders = ["content-type", "location"];
 
 export function createGuardedFetch(options: PageFetcherOptions): FetchApi {
-  const resolveHost = options.resolveHost ?? resolveWithDns;
-  const transport =
-    options.transport ??
-    createNodeHttpTransport(options.allowPrivate ? undefined : guardedLookup(resolveHost));
-  const timeoutMs = options.timeoutMs ?? 15_000;
-  const maxBytes = options.maxBytes ?? 5 * 1024 * 1024;
-  const maxRedirects = options.maxRedirects ?? 5;
+  const send = createSender(options);
+  const timeoutMs = options.timeoutMs ?? defaultTimeoutMs;
+  const maxBytes = options.maxBytes ?? defaultMaxBytes;
 
   return async (input, init) => {
     const request = new Request(input, init);
@@ -306,49 +323,27 @@ export function createGuardedFetch(options: PageFetcherOptions): FetchApi {
     const body = method === "POST" ? await request.text() : undefined;
     const headers = Object.fromEntries(request.headers);
     const signal = AbortSignal.any([request.signal, AbortSignal.timeout(timeoutMs)]);
-    let url = new URL(request.url);
     try {
-      for (let redirects = 0; ; redirects++) {
-        if (url.protocol !== "http:" && url.protocol !== "https:") {
-          throw fetchError("fetch_blocked", "Only http and https pages can be fetched", {
-            url: url.toString(),
-          });
-        }
-        if (!options.allowPrivate) await assertHostAllowed(url.hostname, resolveHost);
-
-        const res = await transport({
-          url,
-          method,
-          headers,
-          signal,
-          ...(body !== undefined && { body }),
-        });
-        const location = redirectStatuses.has(res.status) ? res.header("location") : undefined;
-        if (location !== undefined && method === "GET") {
-          res.discard();
-          if (redirects >= maxRedirects) {
-            throw fetchError("fetch_too_many_redirects", "The page redirects too many times", {
-              maxRedirects,
-            });
-          }
-          url = new URL(location, url);
-          continue;
-        }
-
-        const responseHeaders = new Headers();
-        for (const name of echoedHeaders) {
-          const value = res.header(name);
-          if (value !== undefined) responseHeaders.set(name, value);
-        }
-        const responseInit = { status: res.status, headers: responseHeaders };
-        if (res.status === 204 || res.status === 205 || res.status === 304) {
-          res.discard();
-          return new Response(null, responseInit);
-        }
-        return new Response(await readLimited(res, maxBytes), responseInit);
+      const { res } = await send({
+        url: new URL(request.url),
+        method,
+        headers,
+        signal,
+        ...(body !== undefined && { body }),
+      });
+      const responseHeaders = new Headers();
+      for (const name of echoedHeaders) {
+        const value = res.header(name);
+        if (value !== undefined) responseHeaders.set(name, value);
       }
+      const responseInit = { status: res.status, headers: responseHeaders };
+      if (res.status === 204 || res.status === 205 || res.status === 304) {
+        res.discard();
+        return new Response(null, responseInit);
+      }
+      return new Response(await readLimited(res, maxBytes), responseInit);
     } catch (err) {
-      throw toFetchError(err, signal, url.toString(), timeoutMs);
+      throw toFetchError(err, signal, request.url, timeoutMs);
     }
   };
 }
