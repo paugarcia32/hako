@@ -1,12 +1,12 @@
 import type { ItemStatus } from "@hako/schemas";
-import { SmartViewLayout } from "@hako/schemas";
-import { Button, type EmptyStateTone, Kbd, Menu, SegmentedControl } from "@hako/ui";
+import { Button, type EmptyStateTone, Kbd, Menu } from "@hako/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { ItemList } from "../components/items/item-list.js";
+import { LayoutSwitcher } from "../components/items/layout-switcher.js";
 import { PageHeader } from "../components/layout/page-header.js";
 import { SearchHelp } from "../components/search/search-help.js";
-import { useOverlays, useShortcut } from "../lib/app-context.js";
+import { useOverlays } from "../lib/app-context.js";
 import { formatItemCount } from "../lib/format.js";
 import { formatKeys } from "../lib/format-keys.js";
 import { statusSortLabels } from "../lib/status-sort-labels.js";
@@ -22,11 +22,6 @@ type Props = {
   emptyDescription?: string;
   emptyTone?: EmptyStateTone;
 };
-
-const layoutOptions = [
-  { value: "list", icon: "list", label: "List" },
-  { value: "board", icon: "board", label: "Board" },
-] as const;
 
 export function StatusPage({
   title,
@@ -46,10 +41,6 @@ export function StatusPage({
   const navigate = useNavigate();
   const overlays = useOverlays();
 
-  useShortcut("v", "Switch list or board", () =>
-    setSearch({ layout: layout === "list" ? "board" : "list" }),
-  );
-
   function setSearch(changes: StatusPageSearch) {
     void navigate({ to: ".", search: { layout, sort, ...(item && { item }), ...changes } });
   }
@@ -62,15 +53,7 @@ export function StatusPage({
         searchPlaceholder={searchPlaceholder}
         searchHelp={false}
         viewSwitcher={
-          <SegmentedControl
-            label="View"
-            options={[...layoutOptions]}
-            value={layout}
-            onValueChange={(value) => {
-              const next = SmartViewLayout.safeParse(value);
-              if (next.success) setSearch({ layout: next.data });
-            }}
-          />
+          <LayoutSwitcher value={layout} onChange={(next) => setSearch({ layout: next })} />
         }
         sort={
           <Menu

@@ -2,6 +2,7 @@ import { Button, EmptyState, ProjectIcon } from "@hako/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { ItemList } from "../components/items/item-list.js";
+import { LayoutSwitcher } from "../components/items/layout-switcher.js";
 import { SearchBar } from "../components/search/search-bar.js";
 import { StatusFilter } from "../components/search/status-filter.js";
 import { useCommand, useOverlays } from "../lib/app-context.js";
@@ -10,7 +11,8 @@ import { projectsQuery } from "../queries/library-queries.js";
 
 export function ProjectPage() {
   const { projectId } = useParams({ from: "/projects/$projectId" });
-  const { status } = useSearch({ from: "/projects/$projectId" });
+  const search = useSearch({ from: "/projects/$projectId" });
+  const { status, layout = "list" } = search;
   const navigate = useNavigate({ from: "/projects/$projectId" });
   const overlays = useOverlays();
   const projects = useQuery(projectsQuery);
@@ -74,26 +76,32 @@ export function ProjectPage() {
               )
             )}
           </div>
-          {project && (
-            <Button
-              icon="settings"
-              size="sm"
-              onClick={() => overlays.openProjectDialog({ mode: "edit", project })}
-            >
-              Edit
-            </Button>
-          )}
+          <div className="flex items-center gap-2">
+            {project && (
+              <Button
+                icon="settings"
+                onClick={() => overlays.openProjectDialog({ mode: "edit", project })}
+              >
+                Edit
+              </Button>
+            )}
+            <LayoutSwitcher
+              value={layout}
+              onChange={(next) => void navigate({ search: { ...search, layout: next } })}
+            />
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <SearchBar />
           <StatusFilter
             value={status}
-            onChange={(next) => void navigate({ search: { status: next } })}
+            onChange={(next) => void navigate({ search: { ...search, status: next } })}
           />
         </div>
       </header>
       <ItemList
         filter={{ project: projectId, ...(status && { status }) }}
+        layout={layout}
         emptyTitle="No items in this project"
         emptyDescription="Pick this project when you save an item, or from an item's detail page."
       />
