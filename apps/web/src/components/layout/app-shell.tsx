@@ -145,13 +145,6 @@ export function AppShell({ session, children }: Props) {
     [toast],
   );
   const saveLink = useSaveLink();
-  const handleLink = useCallback(
-    (url: string) =>
-      void saveLink(url).catch((err: unknown) =>
-        toast.show({ message: errorMessage(err), tone: "danger" }),
-      ),
-    [saveLink, toast],
-  );
   const params = useParams({ strict: false });
   const pathname = useLocation({ select: (location) => location.pathname });
   const projects = useQuery(projectsQuery);
@@ -159,6 +152,12 @@ export function AppShell({ session, children }: Props) {
   const maxFileMb = health.data?.maxFileMb ?? 50;
   const target = uploadTarget(params, projects.data);
   const uploads = useUploadQueue();
+  const handleLink = (url: string) =>
+    void saveLink({
+      url,
+      ...(target.projectId && { projectId: target.projectId }),
+      ...(target.tags && { tags: target.tags }),
+    }).catch((err: unknown) => toast.show({ message: errorMessage(err), tone: "danger" }));
   const handleDropFiles = (files: File[]) => {
     const plan = planDrop(files, maxFileMb);
     if (plan.importFile) handleImportFile(plan.importFile);
@@ -244,6 +243,7 @@ export function AppShell({ session, children }: Props) {
               <AddItemDialog
                 open={adding}
                 file={addingFile}
+                target={target}
                 onClose={() => {
                   setAdding(false);
                   setAddingFile(undefined);

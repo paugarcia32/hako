@@ -53,7 +53,7 @@ export function SharePage() {
       }
       const url = sharedUrl(shared);
       if (!url) return setState({ kind: "noLink", text: shared.text });
-      return save(url, () => saveLink(url, { replaceRoute: true }));
+      return save(url, () => saveLink({ url }, { replaceRoute: true }));
     }
 
     handle().catch((err: unknown) =>

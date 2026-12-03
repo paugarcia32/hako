@@ -7,6 +7,7 @@ import { hako } from "../../lib/hako-client.js";
 import { parseTags } from "../../lib/parse-tags.js";
 import { isSupportedFile, supportedFilesAccept } from "../../lib/supported-files.js";
 import type { FileUploadOptions } from "../../models/file-upload-options.js";
+import type { UploadTarget } from "../../models/upload-target.js";
 import { projectsQuery } from "../../queries/library-queries.js";
 import { useLibraryMutation } from "../../queries/use-library-mutation.js";
 import { useSavedItemFeedback } from "../../queries/use-saved-item-feedback.js";
@@ -16,11 +17,12 @@ type Props = {
   open: boolean;
   onClose(): void;
   file?: File | undefined;
+  target: UploadTarget;
 };
 
 const noProject = "none";
 
-export function AddItemDialog({ open, onClose, file: initialFile }: Props) {
+export function AddItemDialog({ open, onClose, file: initialFile, target }: Props) {
   const projects = useQuery(projectsQuery);
   const { onOperation, afterSave } = useSavedItemFeedback();
   const saveLink = useLibraryMutation((input: CreateItemInput) =>
@@ -38,9 +40,14 @@ export function AddItemDialog({ open, onClose, file: initialFile }: Props) {
   const failed = saveLink.isError || saveFile.isError;
   const failure = saveLink.error ?? saveFile.error;
 
+  const targetProjectId = target.projectId ?? noProject;
+  const targetTags = target.tags?.join(", ") ?? "";
   useEffect(() => {
-    if (open) setFile(initialFile);
-  }, [open, initialFile]);
+    if (!open) return;
+    setFile(initialFile);
+    setProjectId(targetProjectId);
+    setTags(targetTags);
+  }, [open, initialFile, targetProjectId, targetTags]);
 
   function close() {
     setUrl("");
