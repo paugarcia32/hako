@@ -75,7 +75,9 @@ export function createItemFetcher(deps: ItemFetcherDeps): FetchItem {
     const site = sites.find((adapter) => adapter.matches(parsed));
     if (site) {
       progress("trying_site");
-      const result = await attempt(site.name, () => site.run(parsed, deps.fetchJson));
+      const result = await attempt(site.name, () =>
+        site.run(parsed, deps.fetchJson, deps.fetchPage),
+      );
       if (isUseful(result, url)) return ok(result);
     }
 

@@ -84,6 +84,18 @@ describe("fetchPage", () => {
     expect((await localFetcher()(`${base}/gzip`)).html).toBe("<p>zipped é</p>");
   });
 
+  it("asks for compressed pages, as browsers do", async () => {
+    let accepted: string | undefined;
+    const base = await localServer((req, res) => {
+      accepted = req.headers["accept-encoding"];
+      res.writeHead(200, { "Content-Type": "text/html" }).end("<p>ok</p>");
+    });
+
+    await localFetcher()(`${base}/`);
+
+    expect(accepted).toBe("gzip, deflate, br");
+  });
+
   it.each([
     [404, "fetch_http_4xx", false],
     [410, "fetch_http_4xx", false],

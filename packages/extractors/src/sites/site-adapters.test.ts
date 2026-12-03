@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { FetchJson } from "../models/fetch-json.js";
+import type { FetchPage } from "../models/fetch-page.js";
 import { githubAdapter } from "./github.js";
 import { hackerNewsAdapter } from "./hacker-news.js";
 import { redditAdapter } from "./reddit.js";
@@ -20,6 +21,10 @@ function fakeJson(routes: Record<string, string>) {
   };
   return { fetchJson, requested };
 }
+
+const noPage: FetchPage = async (url) => {
+  throw new Error(`no page for ${url}`);
+};
 
 describe("site adapters", () => {
   it.each([
@@ -53,7 +58,7 @@ describe("site adapters", () => {
       "https://www.reddit.com/r/ErgoMechKeyboards/comments/1y12qwm/transparent_corne/",
     );
 
-    const result = await redditAdapter.run(url, fetchJson);
+    const result = await redditAdapter.run(url, fetchJson, noPage);
 
     expect(requested[0]).toBe(
       `https://www.reddit.com/oembed?url=${encodeURIComponent(url.toString())}`,
@@ -75,6 +80,7 @@ describe("site adapters", () => {
     const result = await hackerNewsAdapter.run(
       new URL("https://news.ycombinator.com/item?id=121003"),
       fetchJson,
+      noPage,
     );
 
     expect(result).toMatchObject({
@@ -94,10 +100,15 @@ describe("site adapters", () => {
       "https://api.github.com/repos/kepano/defuddle": "github-repo.json",
     });
 
-    const repo = await githubAdapter.run(new URL("https://github.com/kepano/defuddle"), fetchJson);
+    const repo = await githubAdapter.run(
+      new URL("https://github.com/kepano/defuddle"),
+      fetchJson,
+      noPage,
+    );
     const pull = await githubAdapter.run(
       new URL("https://github.com/kepano/defuddle/pull/1"),
       fetchJson,
+      noPage,
     );
 
     expect(repo).toMatchObject({
@@ -118,15 +129,19 @@ describe("site adapters", () => {
       return fixture("github-repo.json");
     };
 
-    const repo = await githubAdapter.run(new URL("https://github.com/kepano/defuddle"), fetchJson);
+    const repo = await githubAdapter.run(
+      new URL("https://github.com/kepano/defuddle"),
+      fetchJson,
+      noPage,
+    );
 
     expect(repo).toMatchObject({ title: "kepano/defuddle", contentMd: "" });
   });
 
-  it("reads a post on X with its text", async () => {
+  it("reads a post on X with its text from its oEmbed when the full post is unavailable", async () => {
     const { fetchJson } = fakeJson({ "https://publish.twitter.com/oembed": "x-oembed.json" });
 
-    const result = await xAdapter.run(new URL("https://x.com/jack/status/20"), fetchJson);
+    const result = await xAdapter.run(new URL("https://x.com/jack/status/20"), fetchJson, noPage);
 
     expect(result).toMatchObject({
       via: "x",
@@ -134,6 +149,88 @@ describe("site adapters", () => {
       contentMd: "just setting up my twttr",
       siteName: "X",
       kind: "post",
+    });
+  });
+
+  it("reads a post on X with its expanded links, video and date", async () => {
+    const { fetchJson, requested } = fakeJson({
+      "https://cdn.syndication.twimg.com/tweet-result": "x-syndication.json",
+    });
+
+    const result = await xAdapter.run(
+      new URL("https://x.com/mitchellh/status/2128542537535365125"),
+      fetchJson,
+      noPage,
+    );
+
+    expect(requested[0]).toMatch(
+      /^https:\/\/cdn\.syndication\.twimg\.com\/tweet-result\?id=2128542537535365125&token=\w+$/,
+    );
+    expect(result).toMatchObject({
+      via: "x",
+      siteName: "X",
+      description: "Post by Mitchell Hashimoto (@mitchellh)",
+      kind: "video",
+      durationSeconds: 32,
+      author: "Mitchell Hashimoto",
+      publishedAt: "2026-12-03T17:31:02.000Z",
+      imageUrl:
+        "https://pbs.twimg.com/amplify_video_thumb/2128541293550993408/img/fsDnA03bDbq0zqkb.jpg",
+    });
+    expect(result?.title).toMatch(/^Mitchell Hashimoto on X: “Meet Rex, now publicly available\./);
+    expect(result?.contentMd).toContain("Windows. https://www.superlogical.com/rex");
+    expect(result?.contentMd).not.toContain("t.co");
+    expect(result?.contentMd).toContain(
+      "![Video](https://pbs.twimg.com/amplify_video_thumb/2128541293550993408/img/fsDnA03bDbq0zqkb.jpg)",
+    );
+  });
+
+  it("adds a Reddit post's gallery from its embed page, with captions", async () => {
+    const { fetchJson } = fakeJson({
+      "https://www.reddit.com/oembed": "reddit-gallery-oembed.json",
+    });
+    const pages: string[] = [];
+    const fetchPage: FetchPage = async (url) => {
+      pages.push(url);
+      const html = readFileSync(
+        new URL("./__fixtures__/reddit-embed.html", import.meta.url),
+        "utf8",
+      );
+      return { url, html };
+    };
+
+    const result = await redditAdapter.run(
+      new URL("https://www.reddit.com/r/homeoffice/comments/1ybn40w/"),
+      fetchJson,
+      fetchPage,
+    );
+
+    expect(pages).toEqual([
+      "https://embed.reddit.com/r/homeoffice/comments/1ybn40w/i_took_yalls_advice_rearranged_my_home_office/",
+    ]);
+    const images = result?.contentMd.split("\n\n");
+    expect(images).toHaveLength(8);
+    expect(images?.every((md) => md.includes("](https://preview.redd.it/"))).toBe(true);
+    expect(images?.[0]).toMatch(/^!\[After\]/);
+    expect(images?.[1]).toMatch(/^!\[Before\]/);
+    expect(images?.[2]).toMatch(/^!\[\]/);
+    expect(result?.imageUrl).toContain("151mcvfffa5i1.jpeg?width=640&crop=smart");
+  });
+
+  it("keeps a Reddit post without images when its embed page fails", async () => {
+    const { fetchJson } = fakeJson({
+      "https://www.reddit.com/oembed": "reddit-gallery-oembed.json",
+    });
+
+    const result = await redditAdapter.run(
+      new URL("https://www.reddit.com/r/homeoffice/comments/1ybn40w/"),
+      fetchJson,
+      noPage,
+    );
+
+    expect(result).toMatchObject({
+      title: "I took y'all's advice! Rearranged my home office.",
+      contentMd: "",
     });
   });
 });
