@@ -134,7 +134,7 @@ export function Sidebar({
           placement === "drawer"
             ? "relative flex flex-1 flex-col gap-4 p-3"
             : cx(
-                "relative flex h-full w-sidebar-width flex-col gap-4 overflow-y-auto p-3 transition-[translate,opacity] ease-out",
+                "relative flex h-full w-sidebar-width flex-col gap-4 overflow-y-auto p-3 transition-[translate,opacity] ease-out *:shrink-0",
                 hidden
                   ? "-translate-x-6 opacity-0 duration-fast"
                   : "delay-[calc(var(--duration-stagger)*3)] duration-base",

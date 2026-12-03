@@ -52,6 +52,8 @@ export function useHoverHighlight<T extends HTMLElement>(
 
     rest();
     observer.observe(container);
+    // A fixed-size container doesn't resize when content above an item loads or a scrollbar appears.
+    for (const child of container.children) observer.observe(child);
     container.addEventListener("pointerover", onPointerOver);
     container.addEventListener("pointerleave", rest);
     container.addEventListener("focusin", onFocusIn);
