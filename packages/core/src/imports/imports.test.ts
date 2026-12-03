@@ -69,7 +69,8 @@ function setUp() {
     maxFileBytes: 1024 * 1024,
   };
   runner.register("read_import", createReadImportHandler(deps));
-  runner.register("run_import", createRunImportHandler(deps));
+  const runImport = createRunImportHandler(deps);
+  runner.register("run_import", runImport);
   const cleanup = createCleanupImportsHandler(deps);
   const trash = createTrashService({ ...runtime, enqueue: runner.enqueueFor(runtime.userId) });
   const imports = createImportService({ ...deps, trash });
@@ -101,6 +102,7 @@ function setUp() {
   return {
     ...runtime,
     runner,
+    runImport,
     files,
     imports,
     items,
@@ -359,6 +361,21 @@ describe("cancelling and taking back an import", () => {
     expect(cancelled.record.status).toBe("cancelled");
     expect(files.files.size).toBe(0);
     await expect(imports.cancel(user, id)).rejects.toMatchObject({ code: "import_finished" });
+  });
+
+  it("stops a running import between chunks when it is cancelled", async () => {
+    const { imports, readFile, runImport, store } = setUp();
+    const urls = Array.from({ length: 250 }, (_, i) => `https://example.com/many-${i}`);
+    const id = await readFile(urls.join("\n"), "links.txt");
+    imports.start(user, id, defaults);
+
+    const running = runImport.run({ importId: id }, testJobContext().ctx);
+    await new Promise((resolve) => setImmediate(resolve));
+    await imports.cancel(user, id);
+    await running;
+
+    expect(store.imports.countOutcomes(id).pending).toBe(50);
+    expect(imports.get(id).record.status).toBe("cancelled");
   });
 
   it("moves only the items it created, and still live, to the trash", async () => {

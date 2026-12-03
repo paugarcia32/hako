@@ -45,6 +45,8 @@ export function createRunImportHandler(deps: ImportRuntime): JobHandler<ImportJo
         });
         const pending = store.imports.countOutcomes(importId).pending;
         progress({ step: "import.items", done: total - pending, total });
+        // Lets requests, other jobs and a cancel run between chunks.
+        await new Promise((resolve) => setImmediate(resolve));
       }
 
       const results = store.imports.countOutcomes(importId);
