@@ -31,10 +31,7 @@ export function ItemDetailPage() {
     );
   }
   return (
-    <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(0,var(--reader-measure))_minmax(0,1fr)] xl:gap-x-6">
-      <div className="hidden xl:block">
-        <ReaderContentsRail contentRef={reader} contentKey={item.data.contentMd ?? ""} />
-      </div>
+    <div className="lg:grid lg:grid-cols-[minmax(0,var(--reader-measure))_minmax(0,1fr)] lg:gap-x-8">
       <div ref={reader} className="flex max-w-reader-measure flex-col gap-4">
         {existing === true && (
           <p className="mx-6 flex items-center gap-2 rounded-md border px-4 py-3 text-secondary text-sm">
@@ -43,6 +40,9 @@ export function ItemDetailPage() {
           </p>
         )}
         <ItemDetailContent key={item.data.id} item={item.data} />
+      </div>
+      <div className="hidden pt-6.5 lg:block">
+        <ReaderContentsRail contentRef={reader} contentKey={item.data.contentMd ?? ""} />
       </div>
     </div>
   );

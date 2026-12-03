@@ -4,9 +4,9 @@ Prototype: `01-reader-contents-rail.html`. Where: the item page in full-page rea
 
 ## At rest
 
-- A column of dashes in the left gutter, one per heading: 16 px wide for sections (h2), 8 px for subsections (h3), 2 px tall, `rounded-full`, `text-faint` colour (it's a non-text mark).
-- The dash of the section being read is `text-primary`. It follows the scroll (scroll spy: the last heading whose top is within 140 px of the top of the reader).
-- The rail is `position: sticky` inside the gutter. Rows are 8 px tall at rest.
+- A column of dashes in the right gutter (the reader stays left-aligned, so the free space is on its right from `lg` up), one per heading: 16 px wide for sections (h2), 8 px for subsections (h3), 2 px tall, `rounded-full`, `text-faint` colour (it's a non-text mark).
+- The dash of the section being read is `text-primary`. It follows the scroll (scroll spy: the last heading whose top is within 140 px of the top of the reader). At the end of the page, where the last headings can't scroll up to that line, the last section is current. A section clicked in the rail stays current until the user scrolls again (wheel, touch, keys, scrollbar).
+- The rail is `position: sticky` inside the gutter. Rows are 8 px tall at rest. It only shows when the text has at least two headings.
 
 ## Open
 

@@ -209,6 +209,10 @@
 }
 
 @layer components {
+  /* Long URLs and raw markup break inside the text column instead of running under the contents rail. */
+  .reader {
+    overflow-wrap: break-word;
+  }
   .reader a {
     color: var(--accent);
     text-decoration: underline;

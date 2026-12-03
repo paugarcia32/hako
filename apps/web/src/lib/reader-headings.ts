@@ -15,7 +15,9 @@ export function headingIds(texts: string[]): string[] {
 }
 
 // The section being read: the last heading whose top is within `offset` px of the top of the view.
-export function currentHeading(tops: number[], offset: number): number {
+// At the end of the page the last sections can't scroll that far, so the last one counts as read.
+export function currentHeading(tops: number[], offset: number, atEnd = false): number {
+  if (atEnd && tops.length > 0) return tops.length - 1;
   let current = 0;
   tops.forEach((top, index) => {
     if (top <= offset) current = index;

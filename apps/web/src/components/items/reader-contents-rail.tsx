@@ -20,6 +20,9 @@ export function ReaderContentsRail({ contentRef, contentKey }: Props) {
   const [current, setCurrent] = useState(0);
   const [open, setOpen] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // A section picked in the rail stays current until the user scrolls on their own, even when
+  // the page ends before its heading can reach the top.
+  const picked = useRef<number | null>(null);
   const highlight = useHoverHighlight<HTMLElement>(
     "[data-rail-row]",
     "[data-rail-row][aria-current=location]",
@@ -44,20 +47,32 @@ export function ReaderContentsRail({ contentRef, contentKey }: Props) {
     let frame = 0;
     const spy = () => {
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() =>
+      frame = requestAnimationFrame(() => {
+        if (picked.current !== null) return;
+        const atEnd =
+          window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
         setCurrent(
           currentHeading(
             elements.map((el) => el.getBoundingClientRect().top),
             spyOffset,
+            atEnd,
           ),
-        ),
-      );
+        );
+      });
     };
+    const release = () => {
+      if (picked.current === null) return;
+      picked.current = null;
+      spy();
+    };
+    const userScrolls = ["wheel", "touchstart", "keydown", "pointerdown"] as const;
     spy();
     window.addEventListener("scroll", spy, { passive: true });
+    for (const type of userScrolls) window.addEventListener(type, release, { passive: true });
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", spy);
+      for (const type of userScrolls) window.removeEventListener(type, release);
     };
   }, [contentKey]);
 
@@ -68,10 +83,12 @@ export function ReaderContentsRail({ contentRef, contentKey }: Props) {
     timer.current = setTimeout(() => setOpen(next), delay);
   }
 
-  function jump(event: MouseEvent<HTMLAnchorElement>, id: string) {
+  function jump(event: MouseEvent<HTMLAnchorElement>, id: string, index: number) {
     const target = document.getElementById(id);
     if (!target) return;
     event.preventDefault();
+    picked.current = index;
+    setCurrent(index);
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     window.scrollTo({
       top: target.getBoundingClientRect().top + window.scrollY - landingOffset,
@@ -79,7 +96,7 @@ export function ReaderContentsRail({ contentRef, contentKey }: Props) {
     });
   }
 
-  if (headings.length === 0) return null;
+  if (headings.length < 2) return null;
 
   return (
     <nav
@@ -94,16 +111,17 @@ export function ReaderContentsRail({ contentRef, contentKey }: Props) {
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) later(false, closeDelay);
       }}
-      className="sticky top-6 flex w-full max-w-60 flex-col py-2"
+      className="sticky top-6 ml-auto flex w-full max-w-60 flex-col py-2"
     >
       {open && <HoverHighlight box={highlight.box} />}
       {headings.map((heading, index) => (
         <a
           key={heading.id}
           href={`#${heading.id}`}
+          title={heading.text}
           data-rail-row
           aria-current={index === current ? "location" : undefined}
-          onClick={(event) => jump(event, heading.id)}
+          onClick={(event) => jump(event, heading.id, index)}
           style={open ? { transitionDelay: `calc(var(--duration-stagger) * ${index})` } : undefined}
           className={cx(
             "relative flex items-center overflow-hidden rounded-md px-2 text-secondary text-sm no-underline transition-[height] duration-slow ease-out focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus-ring",

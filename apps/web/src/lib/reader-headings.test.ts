@@ -19,4 +19,9 @@ describe("currentHeading", () => {
     expect(currentHeading([-500, 120, 600], 140)).toBe(1);
     expect(currentHeading([-900, -400, 140], 140)).toBe(2);
   });
+
+  it("is the last heading once the page can't scroll further", () => {
+    expect(currentHeading([-900, 300, 500, 700], 140, true)).toBe(3);
+    expect(currentHeading([-900, 300, 500, 700], 140, false)).toBe(0);
+  });
 });
