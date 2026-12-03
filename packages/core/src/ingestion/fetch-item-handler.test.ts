@@ -194,6 +194,35 @@ describe("fetch_item handler", () => {
     expect(items.get(item.id)).toMatchObject({ title: "My own title", titleSource: "user" });
   });
 
+  it("fetches the new URL when the URL changes while the old one is being fetched", async () => {
+    const runtime = createTestRuntime();
+    const items = createItemService(runtime);
+    const { item } = items.create(user, { url: "https://old.example/page" });
+    const fetched: string[] = [];
+    const fetchPage: FetchPage = async (url) => {
+      fetched.push(url);
+      if (fetched.length === 1) items.update(user, item.id, { url: "https://new.example/page" });
+      return { url, html: url };
+    };
+    const handler = createFetchItemHandler({
+      store: runtime.store,
+      now: runtime.now,
+      enqueue: runtime.enqueue,
+      fetchItem: pageItemFetcher(fetchPage, async (html) => ({
+        ...longArticle,
+        title: `Read from ${html}`,
+      })),
+    });
+
+    await handler.run({ itemId: item.id }, ctx);
+
+    expect(fetched).toEqual(["https://old.example/page", "https://new.example/page"]);
+    expect(items.get(item.id)).toMatchObject({
+      url: "https://new.example/page",
+      title: "Read from https://new.example/page",
+    });
+  });
+
   it("keeps the default title when the page has none", async () => {
     const { items, handler } = setUp({ contentMd: "", wordCount: 0, description: "No title" });
     const { item } = items.create(user, { url: "https://notes.example/untitled" });

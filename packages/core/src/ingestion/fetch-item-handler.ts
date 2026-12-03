@@ -14,7 +14,7 @@ export const minArticleWords = 100;
 export function createFetchItemHandler(deps: FetchItemHandlerDeps): JobHandler<FetchItemPayload> {
   const { store } = deps;
 
-  return {
+  const handler: JobHandler<FetchItemPayload> = {
     payload: FetchItemPayload,
     visibility: "user",
 
@@ -30,7 +30,9 @@ export function createFetchItemHandler(deps: FetchItemHandlerDeps): JobHandler<F
       },
     },
 
-    async run({ itemId }, { log, progress }) {
+    async run(payload, context) {
+      const { itemId } = payload;
+      const { log, progress } = context;
       const item = store.items.findById(itemId);
       if (!item?.url) {
         log.debug({ itemId }, "item deleted, in the trash or a file, not fetched");
@@ -60,6 +62,8 @@ export function createFetchItemHandler(deps: FetchItemHandlerDeps): JobHandler<F
       const saved = store.transaction((repos) => {
         const current = repos.items.findById(itemId);
         if (!current) return false;
+        // Its own refetch was deduplicated against this running job, so this job fetches it.
+        if (current.url !== item.url) return "url_changed";
         const now = deps.now();
         const {
           contentMd,
@@ -136,6 +140,7 @@ export function createFetchItemHandler(deps: FetchItemHandlerDeps): JobHandler<F
         return true;
       });
 
+      if (saved === "url_changed") return handler.run(payload, context);
       if (saved) {
         log.info(
           {
@@ -157,6 +162,7 @@ export function createFetchItemHandler(deps: FetchItemHandlerDeps): JobHandler<F
       log.warn({ itemId, code: failure.code }, "item fetch failed");
     },
   };
+  return handler;
 }
 
 function fetchUnsupported(): ExternalError {
