@@ -6,7 +6,7 @@ import { useNavigate, useSearch } from "@tanstack/react-router";
 import { ItemList } from "../components/items/item-list.js";
 import { PageHeader } from "../components/layout/page-header.js";
 import { SearchHelp } from "../components/search/search-help.js";
-import { useOverlays } from "../lib/app-context.js";
+import { useOverlays, useShortcut } from "../lib/app-context.js";
 import { formatItemCount } from "../lib/format.js";
 import { formatKeys } from "../lib/format-keys.js";
 import { statusSortLabels } from "../lib/status-sort-labels.js";
@@ -45,6 +45,10 @@ export function StatusPage({
   const counts = useQuery(itemStatusCountsQuery);
   const navigate = useNavigate();
   const overlays = useOverlays();
+
+  useShortcut("v", "Switch list or board", () =>
+    setSearch({ layout: layout === "list" ? "board" : "list" }),
+  );
 
   function setSearch(changes: StatusPageSearch) {
     void navigate({ to: ".", search: { layout, sort, ...(item && { item }), ...changes } });

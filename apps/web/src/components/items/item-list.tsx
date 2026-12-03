@@ -29,6 +29,7 @@ import { useLibraryMutation } from "../../queries/use-library-mutation.js";
 import { UploadCard } from "../files/upload-card.js";
 import { UploadRow } from "../files/upload-row.js";
 import { ItemCard } from "./item-card.js";
+import { ItemListShortcuts } from "./item-list-shortcuts.js";
 import { ItemPanel } from "./item-panel.js";
 import { ItemRow } from "./item-row.js";
 
@@ -49,7 +50,10 @@ type BodyProps = Props & {
 const skeletonCards = ["a", "b", "c", "d", "e", "f"];
 
 function RowList({ children }: { children: ReactNode }) {
-  const { containerRef, box } = useHoverHighlight<HTMLDivElement>("[data-item-row]");
+  const { containerRef, box } = useHoverHighlight<HTMLDivElement>(
+    "[data-item-row]",
+    "[data-item-row]:focus-within",
+  );
   return (
     <div ref={containerRef} className="relative -mx-3">
       <HoverHighlight box={box} />
@@ -236,6 +240,15 @@ function ItemListBody({
 
   return (
     <div ref={flip.containerRef} className="flex flex-col gap-4">
+      <ItemListShortcuts
+        root={flip.containerRef}
+        items={items}
+        openId={openId}
+        archiveRemovesRow={filter.status !== undefined}
+        selected={selected}
+        onSelect={select}
+        onClearSelection={() => setSelected(new Set())}
+      />
       {selecting && layout === "list" && (
         <div className="fixed inset-x-2 bottom-2 z-30 mb-safe flex animate-rise flex-wrap items-center gap-2 rounded-md border bg-raised px-3 py-2 shadow-float md:sticky md:top-2 md:bottom-auto md:z-10">
           <span className="flex-1 text-secondary text-sm">

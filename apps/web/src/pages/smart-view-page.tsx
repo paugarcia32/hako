@@ -9,7 +9,7 @@ import { ViewOptions } from "../components/items/view-options.js";
 import { PageHeader } from "../components/layout/page-header.js";
 import { FilterBuilder } from "../components/search/filter-builder.js";
 import { ConfirmDialog } from "../components/shared/confirm-dialog.js";
-import { useOverlays } from "../lib/app-context.js";
+import { useOverlays, useShortcut } from "../lib/app-context.js";
 import { errorMessage } from "../lib/error-message.js";
 import { hako } from "../lib/hako-client.js";
 import { colorToken } from "../lib/smart-view-color.js";
@@ -53,6 +53,10 @@ function SmartViewScreen({ view }: Props) {
       onError: (err) => toast.show({ message: errorMessage(err), tone: "danger" }),
     });
   }
+
+  useShortcut("v", "Switch list or board", () =>
+    save({ layout: view.layout === "list" ? "board" : "list" }),
+  );
 
   const token = colorToken(view.color);
 

@@ -6,4 +6,5 @@ export type ItemActionEntry = {
   id: ItemActionId;
   label: string;
   icon: IconName;
+  kbd?: string;
 };

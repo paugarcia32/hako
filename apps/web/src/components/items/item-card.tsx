@@ -44,6 +44,7 @@ export function ItemCard({ item, open = false, touch = false, onOpen }: Props) {
 
   return (
     <li
+      data-item-id={item.id}
       data-flip-id={item.id}
       className={cx(
         "group/card relative mb-4 break-inside-avoid [--shimmer-delay:calc((sibling-index()-1)*var(--duration-stagger)*12)] overflow-hidden rounded-lg border bg-surface transition-colors duration-fast ease-out focus-within:border-strong hover:border-strong",
@@ -106,6 +107,7 @@ export function ItemCard({ item, open = false, touch = false, onOpen }: Props) {
           )}
         </div>
         <Link
+          data-item-link
           to="/items/$itemId"
           params={{ itemId: item.id }}
           search={{}}

@@ -51,6 +51,11 @@ export function ItemPanel({ itemId, ids, hasMore, loadMore, onOpen, onClose }: P
 
   useShortcut("j", "Next item", () => void goNext());
   useShortcut("k", "Previous item", goPrevious);
+  useShortcut(
+    "f",
+    "Open as full page",
+    () => void navigate({ to: "/items/$itemId", params: { itemId }, search: {} }),
+  );
 
   if (!slot) return null;
 
@@ -110,6 +115,7 @@ export function ItemPanel({ itemId, ids, hasMore, loadMore, onOpen, onClose }: P
               <IconButton
                 icon="expand"
                 label="Open as full page"
+                kbd="F"
                 onClick={() =>
                   void navigate({ to: "/items/$itemId", params: { itemId }, search: {} })
                 }

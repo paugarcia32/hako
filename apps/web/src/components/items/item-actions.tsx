@@ -100,6 +100,7 @@ export function ItemActions({ item, variant = "buttons", onActiveChange, classNa
                 key={entry.id}
                 icon={entry.icon}
                 label={entry.label}
+                {...(entry.kbd && { kbd: entry.kbd })}
                 disabled={busy}
                 onClick={() => run(entry.id)}
               />

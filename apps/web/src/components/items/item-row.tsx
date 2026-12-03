@@ -82,6 +82,7 @@ export function ItemRow({
       {...longPress}
       ref={row.ref}
       data-item-row
+      data-item-id={item.id}
       data-flip-id={item.id}
       inert={row.inert}
       className={cx(
@@ -129,6 +130,7 @@ export function ItemRow({
         </span>
         <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
           <Link
+            data-item-link
             to="/items/$itemId"
             params={{ itemId: item.id }}
             search={{}}
