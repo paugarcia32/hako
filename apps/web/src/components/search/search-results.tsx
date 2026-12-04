@@ -20,6 +20,10 @@ import { errorMessage } from "../../lib/error-message.js";
 import { fileDetails } from "../../lib/file-details.js";
 import { domainOf, formatDuration, formatRowDate } from "../../lib/format.js";
 import { onPlainClick } from "../../lib/on-plain-click.js";
+import {
+  showsOriginMarker,
+  useOriginMarkerPreference,
+} from "../../lib/origin-marker-preference.js";
 import { passageRef } from "../../lib/passage-ref.js";
 import { passageTarget } from "../../lib/passage-target.js";
 import { searchSortLabels, searchSorts } from "../../lib/search-sort-labels.js";
@@ -66,6 +70,7 @@ function ResultBlock({
   cursorSnippet: SearchSnippet | undefined;
   openAt: OpenAt;
 }) {
+  const originMarkers = useOriginMarkerPreference();
   return (
     <li className="flex flex-col gap-2 border-b py-4">
       <div className="flex min-w-0 items-center gap-2">
@@ -92,7 +97,9 @@ function ResultBlock({
         {item.tags.map((tag) => (
           <TagChip key={tag} label={tag} />
         ))}
-        {item.agentName && <OriginMarker origin="agent" agent={item.agentName} />}
+        {showsOriginMarker(originMarkers, item.agentName) && (
+          <OriginMarker origin="agent" agent={item.agentName} />
+        )}
       </div>
       {item.snippets && item.snippets.length > 0 && (
         <div className="flex flex-col pl-5.5">

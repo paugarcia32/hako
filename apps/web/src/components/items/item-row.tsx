@@ -19,6 +19,10 @@ import { fetchIndicatorState, fetchProgressText } from "../../lib/fetch-progress
 import { fileDetails } from "../../lib/file-details.js";
 import { domainOf, formatDuration, formatRowDate } from "../../lib/format.js";
 import { onPlainClick } from "../../lib/on-plain-click.js";
+import {
+  showsOriginMarker,
+  useOriginMarkerPreference,
+} from "../../lib/origin-marker-preference.js";
 import { itemReadingTime } from "../../lib/reading-time.js";
 import { showsUrl } from "../../lib/shows-url.js";
 import { colorToken } from "../../lib/smart-view-color.js";
@@ -57,6 +61,7 @@ export function ItemRow({
   fold,
 }: Props) {
   const [active, setActive] = useState(false);
+  const originMarkers = useOriginMarkerPreference();
   const row = useRowFold<HTMLLIElement>(fold);
 
   // TODO(swipe-actions): swipe a row to archive it or mark it read.
@@ -160,7 +165,7 @@ export function ItemRow({
               {readingTime && ` · ${readingTime}`}
             </span>
           )}
-          {item.agentName && (
+          {showsOriginMarker(originMarkers, item.agentName) && (
             <>
               <span className="hidden shrink-0 @xl/row:inline-flex">
                 <OriginMarker origin="agent" agent={item.agentName} />

@@ -5,6 +5,7 @@ import { describeError } from "../lib/describe-error.js";
 import { hostPermissionPattern, parseServerUrl } from "../lib/server-url.js";
 import type { ConnectionSettings } from "../models/connection-settings.js";
 import type { ConnectionStatus } from "../models/connection-status.js";
+import { ShortcutSetting } from "./shortcut-setting.js";
 import {
   buttonClass,
   errorTextClass,
@@ -138,6 +139,8 @@ export function Options() {
           <p>{levelNotes[status.level]}</p>
         </div>
       )}
+
+      <ShortcutSetting />
     </main>
   );
 }

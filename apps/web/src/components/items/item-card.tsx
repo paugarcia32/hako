@@ -20,6 +20,10 @@ import { fileDetails } from "../../lib/file-details.js";
 import { domainOf, formatDuration, formatRowDate } from "../../lib/format.js";
 import { hako } from "../../lib/hako-client.js";
 import { onPlainClick } from "../../lib/on-plain-click.js";
+import {
+  showsOriginMarker,
+  useOriginMarkerPreference,
+} from "../../lib/origin-marker-preference.js";
 import { itemReadingTime } from "../../lib/reading-time.js";
 import { showsUrl } from "../../lib/shows-url.js";
 import { colorToken } from "../../lib/smart-view-color.js";
@@ -32,6 +36,7 @@ type Props = { item: ItemSummary; open?: boolean; touch?: boolean; onOpen(id: st
 export function ItemCard({ item, open = false, touch = false, onOpen }: Props) {
   const toast = useToast();
   const [active, setActive] = useState(false);
+  const originMarkers = useOriginMarkerPreference();
   const retry = useLibraryMutation((_: undefined, mutation) =>
     hako.items.refetch(item.id, mutation),
   );
@@ -87,7 +92,7 @@ export function ItemCard({ item, open = false, touch = false, onOpen }: Props) {
       <div className="flex flex-col gap-2 p-4">
         <div className="relative flex min-h-4 items-center justify-between gap-2">
           <TypeIcon type={item.type} size="nav" showLabel />
-          {item.agentName && (
+          {showsOriginMarker(originMarkers, item.agentName) && (
             <OriginMarker origin="agent" agent={item.agentName} label={item.agentName} />
           )}
           {pending && (
