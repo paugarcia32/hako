@@ -49,6 +49,7 @@ export function createTestContainer(options: TestContainerOptions = {}): TestCon
     ocrLangs: ["eng"],
     ocrMaxPages: 5,
     signups: options.signups ?? "closed",
+    oidc: options.oidc,
     trustedProxies: options.trustedProxies ?? [],
   };
 

@@ -67,6 +67,31 @@ describe("loadConfig", () => {
     expect(config.trustedProxies).toEqual(["172.16.0.0/12", "10.0.0.5", "fd00::/8"]);
   });
 
+  it("reads the OpenID Connect provider", () => {
+    const required = {
+      HAKO_OIDC_ISSUER: "https://id.example.com",
+      HAKO_OIDC_CLIENT_ID: "hako",
+      HAKO_OIDC_CLIENT_SECRET: "secret",
+    };
+
+    expect(loadConfig(required).oidc).toEqual({
+      issuer: "https://id.example.com",
+      clientId: "hako",
+      clientSecret: "secret",
+      name: "single sign-on",
+      signups: "closed",
+    });
+    expect(
+      loadConfig({ ...required, HAKO_OIDC_NAME: "Pocket ID", HAKO_OIDC_SIGNUPS: "open" }).oidc,
+    ).toMatchObject({ name: "Pocket ID", signups: "open" });
+  });
+
+  it("names the OpenID Connect variables that are missing", () => {
+    expect(() => loadConfig({ HAKO_OIDC_ISSUER: "https://id.example.com" })).toThrow(
+      /HAKO_OIDC_CLIENT_ID[\s\S]*HAKO_OIDC_CLIENT_SECRET/,
+    );
+  });
+
   it("fails fast on invalid values", () => {
     expect(() => loadConfig({ HAKO_PORT: "nope", HAKO_LOG_LEVEL: "loud" })).toThrow(ConfigError);
   });
@@ -78,6 +103,8 @@ describe("loadConfig", () => {
     ["HAKO_JOB_CONCURRENCY", "0"],
     ["HAKO_FETCH_ALLOW_PRIVATE", "maybe"],
     ["HAKO_SIGNUPS", "invite-only"],
+    ["HAKO_OIDC_ISSUER", "id.example.com"],
+    ["HAKO_OIDC_SIGNUPS", "maybe"],
     ["HAKO_TRUSTED_PROXIES", "proxy.local"],
     ["HAKO_TRUSTED_PROXIES", "10.0.0.0/33"],
   ])("rejects an invalid %s", (key, value) => {

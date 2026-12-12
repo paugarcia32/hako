@@ -1,3 +1,5 @@
+import type { OidcConfig } from "./oidc-config.js";
+
 export const logLevels = ["fatal", "error", "warn", "info", "debug", "trace", "silent"] as const;
 export type LogLevel = (typeof logLevels)[number];
 
@@ -23,6 +25,7 @@ export type Config = {
   ocrLangs: string[];
   ocrMaxPages: number;
   signups: SignupMode;
+  oidc?: OidcConfig | undefined;
   // Proxies whose X-Forwarded-For names the client: addresses and CIDR ranges.
   trustedProxies: string[];
 };

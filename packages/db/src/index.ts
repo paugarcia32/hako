@@ -184,6 +184,7 @@ export {
   runMigrations,
 } from "./open-db.js";
 export { createLibraryStores, createStore } from "./repositories/create-store.js";
+export { credentialProvider } from "./repositories/insert-user-rows.js";
 export { createInvitesRepository } from "./repositories/invites-repository.js";
 export { itemCursorLength } from "./repositories/item-order.js";
 export { createUsersRepository } from "./repositories/users-repository.js";

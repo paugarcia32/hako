@@ -22,6 +22,7 @@ export type UsersRepository = {
   setBanned(id: string, banned: boolean, now: Date): void;
   // Bans the user for good, until `purgeUser`; ends every session too.
   markDeleting(id: string, now: Date): void;
+  // Also gives a password to a user who only had single sign-on.
   replacePassword(userId: string, passwordHash: string, now: Date): void;
   // Deletes up to `limit` of the user's items (with everything they own); returns how many.
   purgeItems(userId: string, limit: number): number;

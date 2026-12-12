@@ -1,4 +1,9 @@
-import type { SessionListResponse } from "@hako/schemas";
+import { credentialProvider } from "@hako/db";
+import {
+  oidcProviderId,
+  type SessionListResponse,
+  type SignInMethodsResponse,
+} from "@hako/schemas";
 import { Hono } from "hono";
 import { requireSession } from "../http/require-session.js";
 import type { AppEnv } from "../models/app-env.js";
@@ -8,6 +13,16 @@ export const account = new Hono<AppEnv>()
   .get("/sessions", async (c) => {
     const body: SessionListResponse = {
       sessions: await c.var.container.sessions.list(c.req.raw.headers),
+    };
+    return c.json(body);
+  })
+  .get("/sign-in-methods", async (c) => {
+    const accounts = await c.var.container.auth.api.listUserAccounts({
+      headers: c.req.raw.headers,
+    });
+    const body: SignInMethodsResponse = {
+      password: accounts.some(({ providerId }) => providerId === credentialProvider),
+      oidc: accounts.some(({ providerId }) => providerId === oidcProviderId),
     };
     return c.json(body);
   })

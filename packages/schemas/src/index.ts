@@ -4,6 +4,7 @@ export { maxPasswordLength, minPasswordLength, Password } from "./account/passwo
 export { SessionDevice } from "./account/session-device.js";
 export { SessionListResponse } from "./account/session-list-response.js";
 export { SessionSummary } from "./account/session-summary.js";
+export { SignInMethodsResponse } from "./account/sign-in-methods-response.js";
 export { AcceptInviteInput } from "./admin/accept-invite-input.js";
 export { AdminUser } from "./admin/admin-user.js";
 export { AdminUserListResponse } from "./admin/admin-user-list-response.js";
@@ -47,7 +48,9 @@ export { CreateApiKeyInput } from "./api-keys/create-api-key-input.js";
 export { CreatedApiKey } from "./api-keys/created-api-key.js";
 export { UpdateApiKeyInput } from "./api-keys/update-api-key-input.js";
 export { AccessLevel, accessLevels } from "./auth/access-level.js";
+export { AuthorizationUrlResponse } from "./auth/authorization-url-response.js";
 export { MeResponse } from "./auth/me-response.js";
+export { oidcProviderId } from "./auth/oidc-provider-id.js";
 export { SessionResponse } from "./auth/session-response.js";
 export { SetupInput } from "./auth/setup-input.js";
 export { SignInInput } from "./auth/sign-in-input.js";

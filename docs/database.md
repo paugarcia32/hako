@@ -115,7 +115,7 @@ The TypeScript type of each JSON column lives in `packages/db/src/models/`.
   - Indexes: `<table>_<columns>_idx`, or `_unique` for a unique index.
   - Checks: `<table>_<rule>_check`.
   - `items_file_has_no_url` predates this rule.
-- **Exceptions**: Better Auth generates its own tables (`user`, `session`, `account`, `verification`, `apikey`, `rate_limit`), so they follow its names. Don't rename them.
+- **Exceptions**: Better Auth generates its own tables (`user`, `session`, `account`, `verification`, `apikey`, `rate_limit`), so they follow its names. Don't rename them. The unique index `account_provider_id_account_id_unique` is Hako's: `auth:schema` writes `auth.ts` without it, so put it back.
 
 ## Soft delete
 

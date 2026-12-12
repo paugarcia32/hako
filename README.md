@@ -99,6 +99,10 @@ The container runs as uid 1000: on Linux, make sure `./data` is writable by that
 | `HAKO_FETCH_ALLOW_PRIVATE` | `false` | `true` lets Hako fetch private/LAN addresses (homelab pages); off by default to block SSRF |
 | `HAKO_DB_CACHE_MB` | `256` | Most memory SQLite keeps for pages; raise it past ~140k articles, lower it on a very small server (saves get slower once the search index outgrows it) |
 | `HAKO_SIGNUPS` | `closed` | `open` lets anyone who reaches Hako create an account; `closed` leaves it to admins and invites |
+| `HAKO_OIDC_ISSUER` | (none) | Address of your OpenID Connect provider; turns on [single sign-on](#single-sign-on-openid-connect) |
+| `HAKO_OIDC_CLIENT_ID`, `HAKO_OIDC_CLIENT_SECRET` | (none) | The client you created for Hako in the provider; both are required with the issuer |
+| `HAKO_OIDC_NAME` | `single sign-on` | Your provider's name, shown on the sign-in button ("Continue with …") |
+| `HAKO_OIDC_SIGNUPS` | `closed` | `open` gives an account to anyone the provider lets in; `closed` only lets in accounts that are already linked |
 | `HAKO_TRUSTED_PROXIES` | (none) | Reverse proxies, as IPs or CIDR ranges separated by commas (e.g. `172.16.0.0/12`); behind them, sign-in limits count each client from `X-Forwarded-For` instead of the proxy as one |
 
 ### Users
@@ -109,6 +113,32 @@ The first account created in the browser is the admin. Everyone else gets a priv
 - **Invite…** makes a link that creates one account and works for 7 days. Hako has no mail server, so send it however you like.
 - With `HAKO_SIGNUPS=open`, the sign-in page also offers to create an account. Only do this on an instance that strangers can't reach, or that you mean to share.
 - From the same page an admin changes roles, resets passwords, bans someone (signed out, and their API keys stop working until the ban is lifted) or deletes them with their whole library. Hako always keeps one admin who can sign in.
+
+### Single sign-on (OpenID Connect)
+
+Next to the email and password, people can sign in with the account they already have in your OpenID Connect (OIDC) provider: Authentik, Authelia, Keycloak, Pocket ID or any other. Hako uses one provider at a time.
+
+1. In your provider, create a client (confidential, not public) with the callback URL `<HAKO_BASE_URL>/api/auth/callback/oidc`, and choose who may sign in.
+2. Set these in Hako's `.env` and recreate the container:
+
+   ```bash
+   HAKO_OIDC_ISSUER=https://id.example.com
+   HAKO_OIDC_CLIENT_ID=...
+   HAKO_OIDC_CLIENT_SECRET=...
+   ```
+
+   The button says "Continue with single sign-on"; set `HAKO_OIDC_NAME` to show your provider's name instead.
+
+3. If you already have an account, sign in with your password and link it in **Settings → Profile**. Hako never links accounts because their emails match.
+
+- With `HAKO_OIDC_SIGNUPS=open`, anyone the provider lets in gets an account as a plain user. Only use it with a provider whose users you control, never with a public one such as Google.
+- Hako sends the client secret in the request body (`client_secret_post`). Providers that fix the method for each client need that one: in Authelia, set `token_endpoint_auth_method: client_secret_post`.
+- Pocket ID only accepts `https` callback URLs (except localhost) unless it runs with `ALLOW_INSECURE_CALLBACK_URLS=true`.
+- GitHub, LDAP and SAML don't speak OpenID Connect. Connect them to a provider that does, such as Authentik or Keycloak, and point Hako at it.
+- If you replace or reinstall the provider, everyone gets a new identity there: sign in with your password and use **Link again** in **Settings → Profile**.
+- The first account is always created with a password, and passwords keep working: they are the way in when the provider is down.
+- Someone who joined through single sign-on has no password until an admin sets one in **Settings → Users**.
+- Removing someone's access in the provider stops new sign-ins, but not the sessions and API keys they already have. Ban them in Hako for that.
 
 ### Locked out?
 

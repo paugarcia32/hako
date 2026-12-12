@@ -9,6 +9,7 @@ import {
   ApiKeyListResponse,
   ApiKeySummary,
   AppSettings,
+  AuthorizationUrlResponse,
   type ChangeEmailInput,
   type ChangePasswordInput,
   type CreateApiKeyInput,
@@ -63,6 +64,7 @@ import {
   OpmlImportResult,
   type OrganizeItemsInput,
   OrganizeItemsResponse,
+  oidcProviderId,
   type ProjectDeleteMode,
   ProjectDetail,
   ProjectListResponse,
@@ -85,6 +87,7 @@ import {
   type SetupInput,
   SetupStatusResponse,
   type SignInInput,
+  SignInMethodsResponse,
   SmartView,
   SmartViewCounts,
   SmartViewListResponse,
@@ -179,6 +182,20 @@ export function createHakoClient(options: HakoClientOptions) {
       },
       async signIn(input: SignInInput): Promise<void> {
         await http.json("/api/auth/sign-in/email", Ignored, { method: "POST", body: input });
+      },
+      // A failure adds `?error=<code>` to `errorReturnTo`.
+      async oidcSignInUrl(returnTo: string, errorReturnTo: string): Promise<string> {
+        const body = {
+          provider: oidcProviderId,
+          callbackURL: returnTo,
+          errorCallbackURL: errorReturnTo,
+          disableRedirect: true,
+        };
+        const { url } = await http.json("/api/auth/sign-in/social", AuthorizationUrlResponse, {
+          method: "POST",
+          body,
+        });
+        return url;
       },
       async signOut(): Promise<void> {
         await http.json("/api/auth/sign-out", Ignored, { method: "POST", body: {} });
@@ -617,6 +634,23 @@ export function createHakoClient(options: HakoClientOptions) {
       },
       async changeEmail(input: ChangeEmailInput): Promise<void> {
         await http.json("/api/auth/change-email", Ignored, { method: "POST", body: input });
+      },
+      signInMethods: (signal?: AbortSignal) =>
+        http.json("/api/account/sign-in-methods", SignInMethodsResponse, { signal }),
+      // A failure adds `?error=<code>` to `returnTo`.
+      async oidcLinkUrl(currentPassword: string, returnTo: string): Promise<string> {
+        const body = {
+          provider: oidcProviderId,
+          currentPassword,
+          callbackURL: returnTo,
+          errorCallbackURL: returnTo,
+          disableRedirect: true,
+        };
+        const { url } = await http.json("/api/auth/link-social", AuthorizationUrlResponse, {
+          method: "POST",
+          body,
+        });
+        return url;
       },
       sessions: {
         async list(signal?: AbortSignal) {

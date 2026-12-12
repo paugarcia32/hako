@@ -223,6 +223,27 @@ describe("createHakoClient", () => {
       current: false,
     };
 
+    it("asks for the single sign-on address without following it", async () => {
+      const url = "https://id.example.com/authorize?state=1";
+      const { fetch, requests } = fakeFetch(() => jsonResponse({ url, redirect: false }));
+      const hako = createHakoClient({ baseUrl: "http://h", auth: cookie, fetch });
+
+      expect(await hako.auth.oidcSignInUrl("http://h/all", "http://h/")).toBe(url);
+      expect(await hako.account.oidcLinkUrl("secret", "http://h/settings/profile")).toBe(url);
+
+      expect(requests.map((r) => r.url)).toEqual([
+        "http://h/api/auth/sign-in/social",
+        "http://h/api/auth/link-social",
+      ]);
+      expect(await requests[0]?.json()).toEqual({
+        provider: "oidc",
+        callbackURL: "http://h/all",
+        errorCallbackURL: "http://h/",
+        disableRedirect: true,
+      });
+      expect(await requests[1]?.json()).toMatchObject({ currentPassword: "secret" });
+    });
+
     it("changes the password and the email through Better Auth's endpoints", async () => {
       const { fetch, requests } = fakeFetch(() => jsonResponse({ status: true }));
       const hako = createHakoClient({ baseUrl: "http://h", auth: cookie, fetch });

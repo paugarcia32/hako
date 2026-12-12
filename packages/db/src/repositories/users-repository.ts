@@ -7,7 +7,7 @@ import type { UserWithStats } from "../models/user-with-stats.js";
 import type { UsersRepository } from "../models/users-repository.js";
 import { account, apikey, session, user } from "../schema/auth.js";
 import { activityLog, deletions, items, operations, projects } from "../schema/items.js";
-import { credentialProvider, insertUserRows } from "./insert-user-rows.js";
+import { credentialProvider, insertPasswordAccount, insertUserRows } from "./insert-user-rows.js";
 
 // Stored as Better Auth's ban reason, which Hako doesn't otherwise use.
 const deletingReason = "deleting";
@@ -169,10 +169,12 @@ export function createUsersRepository(db: Db): UsersRepository {
 
     replacePassword(userId, passwordHash, now) {
       inTransaction((tx) => {
-        tx.update(account)
+        const { changes } = tx
+          .update(account)
           .set({ password: passwordHash, updatedAt: now })
           .where(and(eq(account.userId, userId), eq(account.providerId, credentialProvider)))
           .run();
+        if (changes === 0) insertPasswordAccount(tx, userId, passwordHash, now);
         tx.delete(session).where(eq(session.userId, userId)).run();
       });
     },

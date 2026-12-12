@@ -7,8 +7,11 @@ function invalidPassword() {
   return new APIError("BAD_REQUEST", { code: "INVALID_PASSWORD", message: "Invalid password" });
 }
 
-export const requirePasswordForEmailChange = createAuthMiddleware(async (ctx) => {
-  if (ctx.path !== "/change-email") return;
+// Better Auth asks for nothing but a session on these.
+const protectedPaths: ReadonlySet<string> = new Set(["/change-email", "/link-social"]);
+
+export const requireCurrentPassword = createAuthMiddleware(async (ctx) => {
+  if (!protectedPaths.has(ctx.path)) return;
   const body = CurrentPassword.safeParse(ctx.body);
   if (!body.success) throw invalidPassword();
 

@@ -1,8 +1,8 @@
 import { APIError, createAuthMiddleware } from "better-auth/api";
-import { requirePasswordForEmailChange } from "./require-password-for-email-change.js";
+import { requireCurrentPassword } from "./require-current-password.js";
 
-// The Better Auth endpoints the web and the SDK call. The others (the admin plugin's, account
-// linking, list-sessions…) skip Hako's own rules, so HTTP can't reach them; Hako calls what it
+// The Better Auth endpoints the web and the SDK call. The others (the admin plugin's,
+// unlink-account, list-sessions…) skip Hako's own rules, so HTTP can't reach them; Hako calls what it
 // needs through `auth.api`, which carries no request.
 export const httpAuthPaths: ReadonlySet<string> = new Set([
   "/ok",
@@ -10,6 +10,9 @@ export const httpAuthPaths: ReadonlySet<string> = new Set([
   "/get-session",
   "/sign-up/email",
   "/sign-in/email",
+  "/sign-in/social",
+  "/callback/:id",
+  "/link-social",
   "/sign-out",
   "/change-password",
   "/change-email",
@@ -19,5 +22,12 @@ export const beforeAuthEndpoint = createAuthMiddleware(async (ctx) => {
   if (ctx.request && !httpAuthPaths.has(ctx.path)) {
     throw new APIError("NOT_FOUND", { code: "NOT_FOUND", message: "Not found" });
   }
-  await requirePasswordForEmailChange(ctx);
+  // Only the redirect binds the ID token to a sign-in: a leaked one must not open a session.
+  if (ctx.request && ctx.body?.idToken) {
+    throw new APIError("BAD_REQUEST", {
+      code: "ID_TOKEN_NOT_SUPPORTED",
+      message: "Sign in through the provider's page",
+    });
+  }
+  await requireCurrentPassword(ctx);
 });

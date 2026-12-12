@@ -1,16 +1,32 @@
 import { apiKey } from "@better-auth/api-key";
 import { authSchema } from "@hako/db";
-import { adminRole, maxPasswordLength, minPasswordLength, userRole } from "@hako/schemas";
+import {
+  adminRole,
+  maxPasswordLength,
+  minPasswordLength,
+  oidcProviderId,
+  userRole,
+} from "@hako/schemas";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError } from "better-auth/api";
 import { admin } from "better-auth/plugins";
 import type { AuthDeps } from "../models/auth-deps.js";
 import { beforeAuthEndpoint } from "./auth-paths.js";
+import { oidcPlugin } from "./oidc-provider.js";
 
 export const authBasePath = "/api/auth";
 export const clientIpHeader = "x-hako-client-ip";
 export const apiKeyPrefix = "hako_";
+
+// Hako never calls the provider's API, so a copy of the database must not carry its tokens.
+const noProviderTokens = {
+  accessToken: null,
+  refreshToken: null,
+  idToken: null,
+  accessTokenExpiresAt: null,
+  refreshTokenExpiresAt: null,
+};
 
 export function createAuth({ config, db, log, secret, setup, onUserCreated }: AuthDeps) {
   const authLog = log.child({ component: "better-auth" });
@@ -29,12 +45,29 @@ export function createAuth({ config, db, log, secret, setup, onUserCreated }: Au
     },
     // No mail server: the setup account is never verified, so the email changes right away.
     user: { changeEmail: { enabled: true, updateEmailWithoutVerification: true } },
+    account: {
+      accountLinking: {
+        // A matching email is no proof of identity: only a signed-in user links their account.
+        disableImplicitLinking: true,
+        allowDifferentEmails: true,
+        trustedProviders: [oidcProviderId],
+      },
+    },
+    onAPIError: { errorURL: config.baseUrl },
     hooks: { before: beforeAuthEndpoint },
     databaseHooks: {
       user: {
         create: {
           // The first account administers the instance; later ones need sign-up to be open.
-          async before(created) {
+          async before(created, ctx) {
+            // Single sign-on: the provider's `disableSignUp` has already been checked.
+            if (ctx?.path === "/callback/:id") {
+              if (!setup.needsSetup()) return { data: { ...created, role: userRole } };
+              throw new APIError("FORBIDDEN", {
+                code: "SETUP_REQUIRED",
+                message: "Create the first account of this Hako with a password.",
+              });
+            }
             if (setup.needsSetup()) return { data: { ...created, role: adminRole } };
             if (config.signups !== "open") {
               throw new APIError("FORBIDDEN", {
@@ -49,8 +82,17 @@ export function createAuth({ config, db, log, secret, setup, onUserCreated }: Au
           },
         },
       },
+      account: {
+        create: { before: async (created) => ({ data: { ...created, ...noProviderTokens } }) },
+        update: { before: async (changes) => ({ data: { ...changes, ...noProviderTokens } }) },
+      },
     },
-    rateLimit: { enabled: true, storage: "database" },
+    rateLimit: {
+      enabled: true,
+      storage: "database",
+      // It checks the password, so it gets the limit Better Auth gives /change-email.
+      customRules: { "/link-social": { window: 10, max: 3 } },
+    },
     advanced: {
       ipAddress: { ipAddressHeaders: [clientIpHeader] },
       useSecureCookies: config.baseUrl.startsWith("https://"),
@@ -65,6 +107,7 @@ export function createAuth({ config, db, log, secret, setup, onUserCreated }: Au
     },
     plugins: [
       admin({ defaultRole: userRole, adminRoles: [adminRole] }),
+      oidcPlugin(config.oidc),
       apiKey({
         defaultPrefix: apiKeyPrefix,
         requireName: true,

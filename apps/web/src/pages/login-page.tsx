@@ -3,11 +3,12 @@ import { Button } from "@hako/ui";
 import { useState } from "react";
 import { CenteredCard } from "../components/layout/centered-card.js";
 import { CredentialsForm } from "../components/settings/credentials-form.js";
+import { OidcSignInButton } from "../components/settings/oidc-sign-in-button.js";
 import { hako } from "../lib/hako-client.js";
 import type { CredentialsFormValues } from "../models/credentials-form-values.js";
 import type { LoginPageProps } from "../models/login-page-props.js";
 
-export function LoginPage({ signupOpen, onDone }: LoginPageProps) {
+export function LoginPage({ signupOpen, oidcName, onDone }: LoginPageProps) {
   const [signingUp, setSigningUp] = useState(false);
 
   async function signIn(values: CredentialsFormValues) {
@@ -42,6 +43,7 @@ export function LoginPage({ signupOpen, onDone }: LoginPageProps) {
     </CenteredCard>
   ) : (
     <CenteredCard title="Hako" subtitle="Sign in to continue.">
+      {oidcName && <OidcSignInButton name={oidcName} />}
       <CredentialsForm
         key="sign-in"
         submitLabel="Sign in"

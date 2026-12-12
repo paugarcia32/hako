@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { defaultCacheMb } from "@hako/db";
 import { z } from "zod";
 import { type Config, logLevels, runtimeEnvs, signupModes } from "./models/config.js";
+import type { OidcConfig } from "./models/oidc-config.js";
 
 const ProxyList = z
   .string()
@@ -25,6 +26,12 @@ const ProxyList = z
     "Use IP addresses or CIDR ranges separated by commas, e.g. 172.16.0.0/12,10.0.0.1",
   );
 
+const requiredOidcKeys = [
+  "HAKO_OIDC_ISSUER",
+  "HAKO_OIDC_CLIENT_ID",
+  "HAKO_OIDC_CLIENT_SECRET",
+] as const;
+
 const EnvSchema = z.object({
   HAKO_DATA_DIR: z.string().min(1).default("/data"),
   HAKO_PORT: z.coerce.number().int().min(1).max(65535).default(3000),
@@ -41,6 +48,11 @@ const EnvSchema = z.object({
   HAKO_OCR_MAX_PAGES: z.coerce.number().int().min(0).max(500).default(50),
   HAKO_DB_CACHE_MB: z.coerce.number().int().min(16).max(16_384).default(defaultCacheMb),
   HAKO_SIGNUPS: z.enum(signupModes).default("closed"),
+  HAKO_OIDC_ISSUER: z.url({ protocol: /^https?$/ }).optional(),
+  HAKO_OIDC_CLIENT_ID: z.string().min(1).optional(),
+  HAKO_OIDC_CLIENT_SECRET: z.string().min(1).optional(),
+  HAKO_OIDC_NAME: z.string().trim().min(1).max(40).default("single sign-on"),
+  HAKO_OIDC_SIGNUPS: z.enum(signupModes).default("closed"),
   HAKO_TRUSTED_PROXIES: ProxyList.default([]),
   NODE_ENV: z.enum(runtimeEnvs).default("development"),
 });
@@ -50,6 +62,28 @@ export class ConfigError extends Error {
     super(`Invalid configuration:\n  ${issues.join("\n  ")}`);
     this.name = "ConfigError";
   }
+}
+
+function oidcFrom(env: z.infer<typeof EnvSchema>): OidcConfig | undefined {
+  const missing = requiredOidcKeys.filter((key) => !env[key]);
+  if (missing.length === requiredOidcKeys.length) return undefined;
+  const {
+    HAKO_OIDC_ISSUER: issuer,
+    HAKO_OIDC_CLIENT_ID: clientId,
+    HAKO_OIDC_CLIENT_SECRET: clientSecret,
+  } = env;
+  if (!issuer || !clientId || !clientSecret) {
+    throw new ConfigError(
+      missing.map((key) => `${key}: Required when another HAKO_OIDC_* variable is set`),
+    );
+  }
+  return {
+    issuer,
+    clientId,
+    clientSecret,
+    name: env.HAKO_OIDC_NAME,
+    signups: env.HAKO_OIDC_SIGNUPS,
+  };
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -76,6 +110,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     ocrLangs: parsed.data.HAKO_OCR_LANGS.split("+"),
     ocrMaxPages: parsed.data.HAKO_OCR_MAX_PAGES,
     signups: parsed.data.HAKO_SIGNUPS,
+    oidc: oidcFrom(parsed.data),
     trustedProxies: parsed.data.HAKO_TRUSTED_PROXIES,
   };
 }

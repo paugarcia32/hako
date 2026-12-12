@@ -10,4 +10,5 @@ export {
   testBaseUrl,
 } from "./auth-helpers.js";
 export { createTestContainer } from "./create-test-container.js";
+export { startFakeOidcProvider, testOidcClient } from "./fake-oidc-provider.js";
 export { signInAnotherUser } from "./sign-in-another-user.js";

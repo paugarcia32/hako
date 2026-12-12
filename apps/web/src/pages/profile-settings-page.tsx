@@ -1,10 +1,9 @@
 import { Button, SettingsRow, useToast } from "@hako/ui";
 import { useCallback, useEffect, useState } from "react";
-import { ChangeEmailDialog } from "../components/settings/change-email-dialog.js";
-import { ChangePasswordDialog } from "../components/settings/change-password-dialog.js";
 import { SessionList } from "../components/settings/session-list.js";
 import { SettingsGroup } from "../components/settings/settings-group.js";
 import { SettingsPageHeader } from "../components/settings/settings-page-header.js";
+import { SignInSettings } from "../components/settings/sign-in-settings.js";
 import { useSession } from "../lib/app-context.js";
 import { errorMessage } from "../lib/error-message.js";
 import { hako } from "../lib/hako-client.js";
@@ -14,8 +13,6 @@ export function ProfileSettingsPage() {
   const session = useSession();
   const toast = useToast();
   const [state, setState] = useState<AccountSessionsState>({ kind: "loading" });
-  const [changingEmail, setChangingEmail] = useState(false);
-  const [changingPassword, setChangingPassword] = useState(false);
 
   const reload = useCallback(async (signal?: AbortSignal) => {
     try {
@@ -43,18 +40,7 @@ export function ProfileSettingsPage() {
         title="Profile"
         description="Your sign-in and the devices signed in to Hako."
       />
-      <SettingsGroup title="Sign-in">
-        <SettingsRow label="Email" description={session.email}>
-          <Button size="sm" onClick={() => setChangingEmail(true)}>
-            Change
-          </Button>
-        </SettingsRow>
-        <SettingsRow label="Password">
-          <Button size="sm" onClick={() => setChangingPassword(true)}>
-            Change password
-          </Button>
-        </SettingsRow>
-      </SettingsGroup>
+      <SignInSettings onPasswordChanged={() => reload()} />
       <SettingsGroup title="Active sessions">
         <SessionList state={state} onChanged={() => reload()} />
       </SettingsGroup>
@@ -65,16 +51,6 @@ export function ProfileSettingsPage() {
           </Button>
         </SettingsRow>
       </SettingsGroup>
-      <ChangeEmailDialog
-        open={changingEmail}
-        onOpenChange={setChangingEmail}
-        onChanged={() => session.refresh()}
-      />
-      <ChangePasswordDialog
-        open={changingPassword}
-        onOpenChange={setChangingPassword}
-        onChanged={() => reload()}
-      />
     </div>
   );
 }

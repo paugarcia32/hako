@@ -13,12 +13,17 @@ import { CenteredCard } from "./centered-card.js";
 type Props = { children(session: SignedInSession): ReactNode };
 
 async function loadSessionState(signal: AbortSignal): Promise<SessionState> {
-  const { needsSetup, signupOpen } = await hako.auth.setupStatus(signal);
+  const { needsSetup, signupOpen, oidcName } = await hako.auth.setupStatus(signal);
   if (needsSetup) return { kind: "needsSetup" };
   const session = await hako.auth.session(signal);
   return session
-    ? { kind: "signedIn", email: session.user.email, isAdmin: session.user.role === "admin" }
-    : { kind: "signedOut", signupOpen };
+    ? {
+        kind: "signedIn",
+        email: session.user.email,
+        isAdmin: session.user.role === "admin",
+        oidcName,
+      }
+    : { kind: "signedOut", signupOpen, oidcName };
 }
 
 export function RequireSession({ children }: Props) {
@@ -58,11 +63,14 @@ export function RequireSession({ children }: Props) {
       return <SetupPage onDone={signedIn} />;
     case "signedOut":
       if (inviteToken) return <InvitePage token={inviteToken} onDone={joined} />;
-      return <LoginPage signupOpen={state.signupOpen} onDone={signedIn} />;
+      return (
+        <LoginPage signupOpen={state.signupOpen} oidcName={state.oidcName} onDone={signedIn} />
+      );
     case "signedIn":
       return children({
         email: state.email,
         isAdmin: state.isAdmin,
+        oidcName: state.oidcName,
         signOut: handleSignOut,
         refresh,
       });

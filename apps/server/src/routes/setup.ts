@@ -6,6 +6,7 @@ export const setup = new Hono<AppEnv>().get("/status", (c) => {
   const body: SetupStatusResponse = {
     needsSetup: c.var.container.setup.needsSetup(),
     signupOpen: c.var.container.config.signups === "open",
+    oidcName: c.var.container.config.oidc?.name,
   };
   return c.json(body);
 });
