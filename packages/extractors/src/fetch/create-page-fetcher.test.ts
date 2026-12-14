@@ -96,6 +96,20 @@ describe("fetchPage", () => {
     expect(accepted).toBe("gzip, deflate, br");
   });
 
+  it("sends a browser User-Agent, or the one the caller asks for", async () => {
+    const agents: (string | undefined)[] = [];
+    const base = await localServer((req, res) => {
+      agents.push(req.headers["user-agent"]);
+      res.writeHead(200, { "Content-Type": "text/html" }).end("<p>ok</p>");
+    });
+
+    await localFetcher()(`${base}/`);
+    await localFetcher()(`${base}/`, { userAgent: "Hako/1.0" });
+
+    expect(agents[0]).toMatch(/^Mozilla\/5\.0 .* Chrome\//);
+    expect(agents[1]).toBe("Hako/1.0");
+  });
+
   it.each([
     [404, "fetch_http_4xx", false],
     [410, "fetch_http_4xx", false],

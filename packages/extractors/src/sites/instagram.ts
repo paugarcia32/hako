@@ -4,6 +4,8 @@ import { postTitle } from "./post-title.js";
 import { toResult } from "./to-result.js";
 
 const hosts = new Set(["instagram.com", "www.instagram.com"]);
+// Instagram serves the embed's markup to programs; a browser User-Agent gets a page without the post.
+const userAgent = "Hako/1.0";
 // `/p/<code>`, `/reel/<code>`, `/reels/<code>`, `/tv/<code>`, also after a profile name: `/nasa/p/<code>`.
 const postPath = /^\/(?:[\w.]+\/)?(p|reels?|tv)\/([\w-]+)/;
 
@@ -36,7 +38,7 @@ export const instagramAdapter: SiteAdapter = {
   async run(url, _fetchJson, fetchPage) {
     const embed = embedUrl(url);
     if (!embed) return undefined;
-    const { document } = parseHTML((await fetchPage(embed)).html);
+    const { document } = parseHTML((await fetchPage(embed, { userAgent })).html);
     const username = document.querySelector(".Header .UsernameText")?.textContent?.trim();
     const image = document.querySelector("img.EmbeddedMediaImage")?.getAttribute("src");
     const caption = captionText(document);

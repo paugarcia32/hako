@@ -245,21 +245,23 @@ describe("site adapters", () => {
   describe("instagram", () => {
     const embedPage = (name: string) => {
       const pages: string[] = [];
-      const fetchPage: FetchPage = async (url) => {
+      const agents: (string | undefined)[] = [];
+      const fetchPage: FetchPage = async (url, options) => {
         pages.push(url);
+        agents.push(options?.userAgent);
         return {
           url,
           html: readFileSync(new URL(`./__fixtures__/${name}`, import.meta.url), "utf8"),
         };
       };
-      return { fetchPage, pages };
+      return { fetchPage, pages, agents };
     };
     const noJson: FetchJson = async (url) => {
       throw new Error(`no JSON for ${url}`);
     };
 
     it("reads a post's author, caption and image from its embed page", async () => {
-      const { fetchPage, pages } = embedPage("instagram-embed-post.html");
+      const { fetchPage, pages, agents } = embedPage("instagram-embed-post.html");
 
       const result = await instagramAdapter.run(
         new URL("https://www.instagram.com/nasa/p/DgqSvVqn29N/?igsh=abc"),
@@ -268,6 +270,7 @@ describe("site adapters", () => {
       );
 
       expect(pages).toEqual(["https://www.instagram.com/p/DgqSvVqn29N/embed/captioned/"]);
+      expect(agents).toEqual(["Hako/1.0"]);
       expect(result).toMatchObject({
         via: "instagram",
         title:
