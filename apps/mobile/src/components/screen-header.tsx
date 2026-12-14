@@ -19,7 +19,7 @@ export function ScreenHeader({ title, subtitle, searchLabel, actions }: Props) {
       <View style={{ paddingTop: top + 8 }}>
         <View style={styles.androidBarRow}>
           <Pressable
-            onPress={() => router.push("/search")}
+            onPress={() => router.push("/find")}
             accessibilityRole="search"
             style={[styles.searchBar, { backgroundColor: colors["bg-hover"] }]}
           >

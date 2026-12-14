@@ -44,6 +44,7 @@ function RootStack() {
         <Stack.Screen name="project/[id]" options={{ title: "" }} />
         <Stack.Screen name="library/[status]" options={{ title: "" }} />
         <Stack.Screen name="settings" options={{ title: "Settings" }} />
+        <Stack.Screen name="find" options={{ headerShown: false, animation: "fade" }} />
         <Stack.Screen
           name="move/[id]"
           options={{

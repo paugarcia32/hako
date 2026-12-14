@@ -1,6 +1,6 @@
-import { Tabs, useRouter } from "expo-router";
-import type { BottomTabBarProps } from "expo-router/tabs";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useRouter } from "expo-router";
+import { type MaterialTopTabBarProps, TopTabs } from "expo-router/js-top-tabs";
+import { Animated, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { TabEntry } from "../models/tab-entry.js";
 import { useColors } from "../theme/use-colors.js";
@@ -14,29 +14,48 @@ const tabs: TabEntry[] = [
   { name: "browse", label: "Browse", icon: "list" },
 ];
 
+const toolbarPadding = 8;
+const slotWidth = 56;
+
+// The tabs are pages of a pager: a horizontal swipe moves to the next or previous one, and the
+// bar follows the swipe as it happens.
 export function AndroidTabs() {
   const colors = useColors();
   return (
-    <Tabs
+    <TopTabs
+      tabBarPosition="bottom"
+      overScrollMode="never"
       tabBar={(props) => <FloatingTabBar {...props} />}
-      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors["bg-surface"] } }}
+      screenOptions={{ sceneStyle: { backgroundColor: colors["bg-surface"] } }}
     >
-      <Tabs.Screen name="index" />
-      <Tabs.Screen name="projects" />
-      <Tabs.Screen name="views" />
-      <Tabs.Screen name="browse" />
-      <Tabs.Screen name="search" />
-    </Tabs>
+      <TopTabs.Screen name="index" />
+      <TopTabs.Screen name="projects" />
+      <TopTabs.Screen name="views" />
+      <TopTabs.Screen name="browse" />
+      {/* Android opens Search over the tabs (`find`), so it isn't a page here. */}
+      <TopTabs.Protected guard={false}>
+        <TopTabs.Screen name="search" />
+      </TopTabs.Protected>
+    </TopTabs>
   );
 }
 
-// Material 3 Expressive floating toolbar: the current tab shows its label, the others only their
-// icon, and the FAB beside it adds an item.
-function FloatingTabBar({ state, navigateToTab, emitter }: BottomTabBarProps) {
+// Material 3 Expressive floating toolbar with the FAB beside it. The pill under the current tab
+// slides with the pager's position, and each icon fades to the accent color as its page arrives.
+function FloatingTabBar({ state, navigateToTab, emitter, position }: MaterialTopTabBarProps) {
   const colors = useColors();
   const router = useRouter();
   const { bottom } = useSafeAreaInsets();
-  const current = state.routes[state.index]?.name;
+  const routes = tabs.flatMap((tab) => {
+    const route = state.routes.find((r) => r.name === tab.name);
+    return route ? [{ tab, route }] : [];
+  });
+  const last = Math.max(routes.length - 1, 1);
+  const pillX = position.interpolate({
+    inputRange: [0, last],
+    outputRange: [0, last * slotWidth],
+    extrapolate: "clamp",
+  });
 
   return (
     <View style={[styles.bar, { bottom: bottom + floatingBarGap }]} pointerEvents="box-none">
@@ -47,14 +66,22 @@ function FloatingTabBar({ state, navigateToTab, emitter }: BottomTabBarProps) {
         ]}
         accessibilityRole="tablist"
       >
-        {tabs.map((tab) => {
-          const route = state.routes.find((r) => r.name === tab.name);
-          if (!route) return null;
-          const focused = current === tab.name;
-          const color = focused ? colors.accent : colors["text-secondary"];
+        <Animated.View
+          style={[
+            styles.pill,
+            { backgroundColor: colors["accent-soft"], transform: [{ translateX: pillX }] },
+          ]}
+        />
+        {routes.map(({ tab, route }, index) => {
+          const focused = state.index === state.routes.indexOf(route);
+          const arrival = position.interpolate({
+            inputRange: [index - 1, index, index + 1],
+            outputRange: [0, 1, 0],
+            extrapolate: "clamp",
+          });
           return (
             <Pressable
-              key={tab.name}
+              key={route.key}
               accessibilityRole="tab"
               accessibilityLabel={tab.label}
               accessibilityState={{ selected: focused }}
@@ -67,21 +94,12 @@ function FloatingTabBar({ state, navigateToTab, emitter }: BottomTabBarProps) {
                 });
                 if (!focused && !event.defaultPrevented) navigateToTab(route.key);
               }}
-              style={[
-                styles.tab,
-                focused && [styles.tabFocused, { backgroundColor: colors["accent-soft"] }],
-              ]}
+              style={styles.tab}
             >
-              <Icon name={tab.icon} size={22} color={color} />
-              {focused && (
-                <Text
-                  style={[styles.label, { color }]}
-                  numberOfLines={1}
-                  maxFontSizeMultiplier={1.3}
-                >
-                  {tab.label}
-                </Text>
-              )}
+              <Icon name={tab.icon} size={22} color={colors["text-secondary"]} />
+              <Animated.View style={[styles.activeIcon, { opacity: arrival }]}>
+                <Icon name={tab.icon} size={22} color={colors.accent} />
+              </Animated.View>
             </Pressable>
           );
         })}
@@ -110,26 +128,29 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   toolbar: {
-    flexShrink: 1,
     height: floatingBarHeight,
     borderRadius: floatingBarHeight / 2,
-    padding: 8,
+    padding: toolbarPadding,
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
     borderWidth: StyleSheet.hairlineWidth,
     elevation: 6,
   },
+  pill: {
+    position: "absolute",
+    left: toolbarPadding,
+    top: toolbarPadding,
+    width: slotWidth,
+    height: floatingBarHeight - toolbarPadding * 2,
+    borderRadius: (floatingBarHeight - toolbarPadding * 2) / 2,
+  },
   tab: {
-    minWidth: 48,
-    height: 48,
-    borderRadius: 24,
+    width: slotWidth,
+    height: floatingBarHeight - toolbarPadding * 2,
     alignItems: "center",
     justifyContent: "center",
-    flexDirection: "row",
   },
-  tabFocused: { paddingHorizontal: 16, gap: 8 },
-  label: { fontSize: 14, fontWeight: "600" },
+  activeIcon: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center" },
   fab: {
     width: floatingBarHeight,
     height: floatingBarHeight,
