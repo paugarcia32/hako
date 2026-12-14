@@ -1,7 +1,7 @@
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { requireCurrentPassword } from "./require-current-password.js";
 
-// The Better Auth endpoints the web and the SDK call. The others (the admin plugin's,
+// The Better Auth endpoints the web, the mobile app and the SDK call. The others (the admin plugin's,
 // unlink-account, list-sessions…) skip Hako's own rules, so HTTP can't reach them; Hako calls what it
 // needs through `auth.api`, which carries no request.
 export const httpAuthPaths: ReadonlySet<string> = new Set([
@@ -16,6 +16,7 @@ export const httpAuthPaths: ReadonlySet<string> = new Set([
   "/sign-out",
   "/change-password",
   "/change-email",
+  "/expo-authorization-proxy",
 ]);
 
 export const beforeAuthEndpoint = createAuthMiddleware(async (ctx) => {

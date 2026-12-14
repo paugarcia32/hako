@@ -1,9 +1,11 @@
 import { apiKey } from "@better-auth/api-key";
+import { expo } from "@better-auth/expo";
 import { authSchema } from "@hako/db";
 import {
   adminRole,
   maxPasswordLength,
   minPasswordLength,
+  mobileAppOrigin,
   oidcProviderId,
   userRole,
 } from "@hako/schemas";
@@ -35,6 +37,8 @@ export function createAuth({ config, db, log, secret, setup, onUserCreated }: Au
     baseURL: config.baseUrl,
     basePath: authBasePath,
     secret,
+    // The mobile app sends it as `expo-origin`, and single sign-on hands it the session there.
+    trustedOrigins: [mobileAppOrigin],
     database: drizzleAdapter(db, { provider: "sqlite", schema: authSchema }),
     emailAndPassword: {
       enabled: true,
@@ -108,6 +112,7 @@ export function createAuth({ config, db, log, secret, setup, onUserCreated }: Au
     plugins: [
       admin({ defaultRole: userRole, adminRoles: [adminRole] }),
       oidcPlugin(config.oidc),
+      expo(),
       apiKey({
         defaultPrefix: apiKeyPrefix,
         requireName: true,

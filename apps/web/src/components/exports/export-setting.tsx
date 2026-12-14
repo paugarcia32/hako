@@ -1,4 +1,5 @@
 import { Button, buttonClassName, ProgressBar, SettingsRow } from "@hako/ui";
+import { formatDateTime } from "@hako/ui/format";
 import { useQuery } from "@tanstack/react-query";
 import { useOverlays } from "../../lib/app-context.js";
 import { isExportBusy } from "../../lib/export-poll.js";
@@ -8,7 +9,6 @@ import {
   exportProgress,
   exportStatusLine,
 } from "../../lib/export-text.js";
-import { formatDateTime } from "../../lib/format.js";
 import { hako } from "../../lib/hako-client.js";
 import { exportsQuery } from "../../queries/export-queries.js";
 import { useExportActions } from "../../queries/use-export-actions.js";

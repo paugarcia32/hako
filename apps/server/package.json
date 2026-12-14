@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@better-auth/api-key": "catalog:",
+    "@better-auth/expo": "catalog:",
     "@hako/core": "workspace:*",
     "@hako/db": "workspace:*",
     "@hako/extractors": "workspace:*",

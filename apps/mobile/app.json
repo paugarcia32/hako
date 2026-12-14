@@ -1,0 +1,19 @@
+{
+  "expo": {
+    "name": "Hako",
+    "slug": "hako",
+    "scheme": "hako",
+    "version": "0.4.1",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "io.github.paugarcia32.hako",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "io.github.paugarcia32.hako",
+      "predictiveBackGestureEnabled": true
+    },
+    "plugins": ["expo-router", "expo-secure-store", "expo-web-browser"]
+  }
+}

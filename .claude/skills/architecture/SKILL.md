@@ -8,7 +8,7 @@ description: Hako's code layers and where each kind of code goes. Use before add
 ## The layers
 
 ```
-apps/web, apps/extension, apps/cli          clients: UI and commands only
+apps/web, apps/extension, apps/mobile, cli  clients: UI and commands only
         │  HTTP, through packages/sdk
 apps/server                                 transport: HTTP routes, MCP, auth, job runner wiring
         │
@@ -17,13 +17,13 @@ packages/core                               business rules: services, permission
 packages/db                                 persistence: Drizzle schema, migrations, repositories
 ```
 
-Support packages that any server-side layer may use: `schemas` (zod contract), `query` (filter parser), `extractors`, `search`, `jobs`. Clients share `ui`: design tokens and presentational components (plain props, no data fetching). `bench` is a dev-only tool (benchmark library and suites) that may import any server-side package; nothing imports it.
+Support packages that any server-side layer may use: `schemas` (zod contract), `query` (filter parser), `extractors`, `search`, `jobs`. Clients share `ui`: design tokens and presentational components (plain props, no data fetching). The mobile app uses only its DOM-free entry points: `@hako/ui/native` (tokens as numbers and colors, icon glyphs) and `@hako/ui/format` (dates, counts, reading time and other display text). `bench` is a dev-only tool (benchmark library and suites) that may import any server-side package; nothing imports it.
 
 ## Import rules
 
 | Package                        | May import                                       | Must never import               |
 | ------------------------------ | ------------------------------------------------ | ------------------------------- |
-| `apps/web`, `extension`, `cli` | `sdk`, `schemas`, `query`, `ui`                  | `core`, `db`, server code       |
+| `apps/web`, `extension`, `mobile`, `cli` | `sdk`, `schemas`, `query`, `ui` | `core`, `db`, server code |
 | `apps/server`                  | anything in `packages/`                          | —                               |
 | `core`                         | `db`, `schemas`, `query`, `extractors`, `search` | `hono`, anything HTTP, `apps/*` |
 | `db`                           | `drizzle-orm`, `better-sqlite3`                  | `core`, `apps/*`                |

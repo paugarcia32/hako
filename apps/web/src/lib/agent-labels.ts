@@ -1,8 +1,8 @@
 import type { AgentSummary, OperationChange, OperationDetail, TargetRef } from "@hako/schemas";
+import { formatDateTime } from "@hako/ui/format";
 import type { LabelPart } from "../models/label-part.js";
 import type { SimpleChange } from "../models/simple-change.js";
 import { timeAgo } from "./feed-labels.js";
-import { formatDateTime } from "./format.js";
 
 const timeOfDay = new Intl.DateTimeFormat(undefined, { timeStyle: "short" });
 

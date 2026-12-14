@@ -1,5 +1,5 @@
 import { Button, Icon } from "@hako/ui";
-import { formatShortDate } from "../../lib/format.js";
+import { formatShortDate } from "@hako/ui/format";
 import { inviteStatusText } from "../../lib/invite-labels.js";
 import { roleNames } from "../../lib/user-labels.js";
 import type { InviteTableProps } from "../../models/invite-table-props.js";

@@ -10,6 +10,7 @@ import {
   Skeleton,
   useFlip,
 } from "@hako/ui";
+import { formatCount } from "@hako/ui/format";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { type KeyboardEvent, type PointerEvent, useLayoutEffect, useRef, useState } from "react";
@@ -17,7 +18,6 @@ import { useOverlays } from "../lib/app-context.js";
 import { dayLabel } from "../lib/day-label.js";
 import { dropIndex, shiftFor } from "../lib/drag-reorder.js";
 import { errorMessage } from "../lib/error-message.js";
-import { formatCount } from "../lib/format.js";
 import { moveId } from "../lib/move-id.js";
 import { projectsSummary, trashNote } from "../lib/project-labels.js";
 import { colorToken } from "../lib/smart-view-color.js";

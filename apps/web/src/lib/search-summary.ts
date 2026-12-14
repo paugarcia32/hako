@@ -1,4 +1,4 @@
-import { formatCount } from "./format.js";
+import { formatCount } from "@hako/ui/format";
 
 export function searchSummary(
   items: number,

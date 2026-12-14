@@ -1,4 +1,5 @@
 import { Button, Kbd, Skeleton, useToast } from "@hako/ui";
+import { formatDateTime } from "@hako/ui/format";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { useState } from "react";
@@ -6,7 +7,6 @@ import { OperationChangeGroup } from "../components/agents/operation-change-grou
 import { undoBlockedText } from "../lib/agent-labels.js";
 import { useShortcut } from "../lib/app-context.js";
 import { errorMessage } from "../lib/error-message.js";
-import { formatDateTime } from "../lib/format.js";
 import { groupChangesByTarget } from "../lib/group-changes.js";
 import { hako } from "../lib/hako-client.js";
 import { invalidateAgents, operationDetailQuery } from "../queries/agent-queries.js";

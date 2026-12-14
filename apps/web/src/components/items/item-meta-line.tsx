@@ -1,11 +1,16 @@
 import type { ItemDetail } from "@hako/schemas";
 import { Icon } from "@hako/ui";
+import {
+  domainOf,
+  formatDuration,
+  formatMonthYear,
+  formatSavedAt,
+  itemReadingTime,
+} from "@hako/ui/format";
 import { Link } from "@tanstack/react-router";
 import { Fragment, type ReactNode } from "react";
 import { fileDetails } from "../../lib/file-details.js";
-import { domainOf, formatDuration, formatMonthYear, formatSavedAt } from "../../lib/format.js";
 import { strategyLabel } from "../../lib/job-messages.js";
-import { itemReadingTime } from "../../lib/reading-time.js";
 
 type Props = { item: ItemDetail };
 

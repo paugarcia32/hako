@@ -8,10 +8,10 @@ import {
   SidebarSection,
   useHoverHighlight,
 } from "@hako/ui";
+import { formatCount } from "@hako/ui/format";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate, useParams } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
-import { formatCount } from "../../lib/format.js";
 import { formatKeys } from "../../lib/format-keys.js";
 import { hako } from "../../lib/hako-client.js";
 import type { LibraryTarget } from "../../models/library-target.js";

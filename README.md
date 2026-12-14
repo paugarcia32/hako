@@ -79,6 +79,16 @@ pnpm --filter @hako/extension build     # zips for manual install in apps/extens
 
 In Hako, open Settings → _Connect browser extension_ and paste the server URL and key in the extension's settings. To install a build by hand: Chrome → `chrome://extensions` → Developer mode → _Load unpacked_ (`apps/extension/.output/chrome-mv3`); Firefox → `about:debugging` → _Load Temporary Add-on_ (`apps/extension/.output/firefox-mv3/manifest.json`).
 
+### Mobile app
+
+```bash
+pnpm --filter @hako/mobile android      # development build on an Android device or emulator
+pnpm --filter @hako/mobile ios          # same on iOS (macOS with Xcode)
+pnpm --filter @hako/mobile start        # dev server for a development build already installed
+```
+
+React Native with Expo (`apps/mobile`). Single sign-on returns to the app through its own `hako://` scheme, so it needs a development or release build; in Expo Go only email and password work. See `apps/mobile/README.md`.
+
 ## Docker
 
 To build the image from source instead:
@@ -164,6 +174,7 @@ The same tool lists the users (`hako-admin list-users`), makes someone an admin 
 apps/server      Hono API, config, logging, error handling; serves the web build in production
 apps/web         Vite + React + Tailwind SPA
 apps/extension   WXT + React browser extension (Chrome and Firefox, MV3)
+apps/mobile      Expo + React Native app (Android and iOS)
 packages/config  shared tsconfig + Biome config
 packages/core        business rules: services, permissions, activity log, job handlers
 packages/db          SQLite connection, Drizzle schema, migrations, repositories
@@ -171,7 +182,7 @@ packages/errors      AppError classes shared by every server-side package
 packages/extractors  safe page fetching (SSRF guard) and article extraction (Defuddle)
 packages/jobs        SQLite-backed background job runner
 packages/schemas     zod API contract shared by server and clients
-packages/sdk         typed API client used by the web and the extension
+packages/sdk         typed API client used by the web, the extension and the mobile app
 packages/bench       pnpm bench: query benchmarks
 packages/release     pnpm release
 docker/          Dockerfile, compose.yaml (builds from source)

@@ -1,5 +1,5 @@
 import type { ProjectSummary } from "@hako/schemas";
-import { formatItemCount } from "./format.js";
+import { formatItemCount } from "@hako/ui/format";
 import { plural } from "./tag-labels.js";
 
 // "4 projects · 85 items".
