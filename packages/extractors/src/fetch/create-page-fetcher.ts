@@ -241,8 +241,9 @@ function createFetcher(options: PageFetcherOptions) {
 
 export function createPageFetcher(options: PageFetcherOptions): FetchPage {
   const { fetchText } = createFetcher(options);
-  return async (input) => {
-    const res = await fetchText(input, pageHeaders, oneOf(htmlTypes), options.maxFileBytes);
+  return async (input, { userAgent } = {}) => {
+    const headers = userAgent ? { ...pageHeaders, "User-Agent": userAgent } : pageHeaders;
+    const res = await fetchText(input, headers, oneOf(htmlTypes), options.maxFileBytes);
     // Page requests are never conditional, so a 304 here is a broken site.
     if (res.kind === "not_modified") {
       throw fetchError("fetch_http_4xx", "The site refused the page", {

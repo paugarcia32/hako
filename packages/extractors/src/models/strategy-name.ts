@@ -4,6 +4,7 @@ export const strategyNames = [
   "hacker_news",
   "github",
   "x",
+  "instagram",
   "oembed",
   "metadata",
   "archive",

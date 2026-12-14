@@ -4,6 +4,7 @@ import type { FetchJson } from "../models/fetch-json.js";
 import type { FetchPage } from "../models/fetch-page.js";
 import { githubAdapter } from "./github.js";
 import { hackerNewsAdapter } from "./hacker-news.js";
+import { instagramAdapter } from "./instagram.js";
 import { redditAdapter } from "./reddit.js";
 import { siteAdapters } from "./site-adapters.js";
 import { xAdapter } from "./x.js";
@@ -35,6 +36,10 @@ describe("site adapters", () => {
     ["https://github.com/kepano/defuddle/pull/1", "github"],
     ["https://x.com/jack/status/20", "x"],
     ["https://twitter.com/jack/status/20", "x"],
+    ["https://www.instagram.com/p/DgqSvVqn29N/", "instagram"],
+    ["https://www.instagram.com/reel/DgA982WhzxH/", "instagram"],
+    ["https://www.instagram.com/reels/DgA982WhzxH/", "instagram"],
+    ["https://www.instagram.com/nasa/p/DgqSvVqn29N/", "instagram"],
   ])("routes %s to %s", (url, name) => {
     expect(siteAdapters.find((a) => a.matches(new URL(url)))?.name).toBe(name);
   });
@@ -45,6 +50,9 @@ describe("site adapters", () => {
     "https://github.com/settings/profile",
     "https://news.ycombinator.com/news",
     "https://x.com/jack",
+    "https://www.instagram.com/nasa/",
+    "https://www.instagram.com/reels/",
+    "https://www.instagram.com/explore/tags/diy/",
     "https://example.com/comments/1",
   ])("leaves %s to the page", (url) => {
     expect(siteAdapters.find((a) => a.matches(new URL(url)))).toBeUndefined();
@@ -231,6 +239,84 @@ describe("site adapters", () => {
     expect(result).toMatchObject({
       title: "I took y'all's advice! Rearranged my home office.",
       contentMd: "",
+    });
+  });
+
+  describe("instagram", () => {
+    const embedPage = (name: string) => {
+      const pages: string[] = [];
+      const agents: (string | undefined)[] = [];
+      const fetchPage: FetchPage = async (url, options) => {
+        pages.push(url);
+        agents.push(options?.userAgent);
+        return {
+          url,
+          html: readFileSync(new URL(`./__fixtures__/${name}`, import.meta.url), "utf8"),
+        };
+      };
+      return { fetchPage, pages, agents };
+    };
+    const noJson: FetchJson = async (url) => {
+      throw new Error(`no JSON for ${url}`);
+    };
+
+    it("reads a post's author, caption and image from its embed page", async () => {
+      const { fetchPage, pages, agents } = embedPage("instagram-embed-post.html");
+
+      const result = await instagramAdapter.run(
+        new URL("https://www.instagram.com/nasa/p/DgqSvVqn29N/?igsh=abc"),
+        noJson,
+        fetchPage,
+      );
+
+      expect(pages).toEqual(["https://www.instagram.com/p/DgqSvVqn29N/embed/captioned/"]);
+      expect(agents).toEqual(["Hako/1.0"]);
+      expect(result).toMatchObject({
+        via: "instagram",
+        title:
+          "@hako.example on Instagram: “Finally finished the walnut bookshelf. Three weekends & one very patient neighb…”",
+        siteName: "Instagram",
+        description: "Post by @hako.example",
+        author: "@hako.example",
+        kind: "post",
+        imageUrl:
+          "https://instagram.fbcn15-1.fna.fbcdn.net/v/t51.82787-15/shelf.jpg?stp=dst-jpg_e35_tt6&_nc_cat=104&oe=6B25D1B8",
+        contentMd: [
+          "Finally finished the walnut bookshelf. Three weekends & one very patient neighbour.",
+          "Plans are at hako.example/shelf, thanks @woodshop.example!",
+          "#woodworking #diy",
+        ].join("\n\n"),
+      });
+    });
+
+    it("reads a reel from the singular embed path, as a video", async () => {
+      const { fetchPage, pages } = embedPage("instagram-embed-reel.html");
+
+      const result = await instagramAdapter.run(
+        new URL("https://www.instagram.com/reels/DgA982WhzxH/"),
+        noJson,
+        fetchPage,
+      );
+
+      expect(pages).toEqual(["https://www.instagram.com/reel/DgA982WhzxH/embed/captioned/"]);
+      expect(result).toMatchObject({
+        title: "@datos.example on Instagram: “#fintech #ia #tech”",
+        description: "Reel by @datos.example",
+        kind: "video",
+        contentMd: "#fintech #ia #tech",
+      });
+    });
+
+    it("leaves a post whose embed is unavailable to the page", async () => {
+      const { fetchPage } = embedPage("instagram-embed-unavailable.html");
+
+      const result = await instagramAdapter.run(
+        new URL("https://www.instagram.com/p/private1/"),
+        noJson,
+        fetchPage,
+      );
+
+      expect(result).toBeUndefined();
     });
   });
 });
