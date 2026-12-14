@@ -21,6 +21,10 @@ concurrency:
 jobs:
   android:
     runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        # release carries its JavaScript and runs on its own; debug loads it from `pnpm --filter @hako/mobile start`.
+        variant: [release, debug]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -35,12 +39,11 @@ jobs:
       # The runner image ships the Android SDK; prebuild writes the Gradle project from app.json.
       - run: pnpm exec expo prebuild --platform android --no-install
         working-directory: apps/mobile
-      # A release build carries its JavaScript, so it runs without the dev server. It is signed with
-      # Expo's debug key: fine to install by hand, not for the Play Store.
-      - run: ./gradlew assembleRelease --no-daemon
+      # Both variants are signed with Expo's debug key: fine to install by hand, not for the Play Store.
+      - run: ./gradlew assemble${{ matrix.variant == 'release' && 'Release' || 'Debug' }} --no-daemon
         working-directory: apps/mobile/android
       - uses: actions/upload-artifact@v7
         with:
-          name: hako-android-apk
-          path: apps/mobile/android/app/build/outputs/apk/release/app-release.apk
+          name: ${{ matrix.variant == 'release' && 'hako-android-apk' || 'hako-android-debug-apk' }}
+          path: apps/mobile/android/app/build/outputs/apk/${{ matrix.variant }}/app-${{ matrix.variant }}.apk
           retention-days: 14

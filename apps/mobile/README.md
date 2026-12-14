@@ -6,7 +6,9 @@ React Native app for Android and iOS, built with Expo (SDK 58) and Expo Router. 
 
 The quickest way onto an Android phone, with nothing installed: GitHub Actions builds an APK for every pull request that touches the app (workflow "Mobile APK", or run it by hand from the Actions tab). Download the `hako-android-apk` artifact from the run, unzip it on the phone and open `app-release.apk` (allow installing from that app when Android asks). It is signed with Expo's debug key, so it installs by hand but isn't for the Play Store.
 
-To build it yourself:
+For development, the same run also uploads `hako-android-debug-apk`. Install it once, connect the phone by USB, run `adb reverse tcp:8081 tcp:8081` and `pnpm --filter @hako/mobile start`, and the app loads its JavaScript from your computer with fast refresh.
+
+To build it yourself (on Windows the native build fails while the repo path makes object files pass 260 characters: enable long paths and use a newer ninja, or use the CI APKs):
 
 Needs a development build: single sign-on returns to the app through the `hako://` scheme, which Expo Go doesn't register.
 
