@@ -6,6 +6,7 @@
   "main": "expo-router/entry",
   "scripts": {
     "start": "expo start",
+    "phone": "adb reverse tcp:8081 tcp:8081 && adb reverse tcp:3000 tcp:3000 && expo start",
     "android": "expo run:android",
     "ios": "expo run:ios",
     "bundle": "expo export --platform android --platform ios --output-dir dist",
