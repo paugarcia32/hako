@@ -1,5 +1,10 @@
 import type { ItemFetchResult } from "@hako/db";
-import { chunkerVersion, type ItemFetchOutcome, ServedFileError } from "@hako/extractors";
+import {
+  chunkerVersion,
+  type ItemFetchOutcome,
+  isSiteResult,
+  ServedFileError,
+} from "@hako/extractors";
 import type { JobHandler } from "@hako/jobs";
 import { FetchItemPayload } from "@hako/schemas";
 import { ExternalError } from "../errors.js";
@@ -54,8 +59,9 @@ export function createFetchItemHandler(deps: FetchItemHandlerDeps): JobHandler<F
         return;
       }
       const article = outcome.result;
-      const hasText = article.wordCount >= minArticleWords;
-      const type = article.kind ?? (hasText ? "article" : "link");
+      const isArticle = article.wordCount >= minArticleWords;
+      const hasText = isArticle || (article.wordCount > 0 && isSiteResult(article));
+      const type = article.kind ?? (isArticle ? "article" : "link");
       const { transcript } = article;
       const chunks = itemChunks(hasText ? article.contentMd : undefined, transcript);
 

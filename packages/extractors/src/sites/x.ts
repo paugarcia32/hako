@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { FetchJson } from "../models/fetch-json.js";
 import type { SiteAdapter } from "../models/site-adapter.js";
 import type { StrategyResult } from "../models/strategy-result.js";
+import { postTitle } from "./post-title.js";
 import { toResult } from "./to-result.js";
 
 const XOembed = z.object({ author_name: z.string().optional(), html: z.string().optional() });
@@ -36,19 +37,12 @@ const hosts = new Set([
   "www.twitter.com",
   "mobile.twitter.com",
 ]);
-const titleLength = 80;
 
 function postText(html: string | undefined): string | undefined {
   if (!html) return undefined;
   const { document } = parseHTML(`<!doctype html><html><body>${html}</body></html>`);
   const text = document.querySelector("blockquote p")?.textContent?.replace(/\s+/g, " ").trim();
   return text || undefined;
-}
-
-function toTitle(text: string, author: string | undefined): string {
-  const flat = text.replace(/\s+/g, " ").trim();
-  const short = flat.length > titleLength ? `${flat.slice(0, titleLength - 1)}…` : flat;
-  return author ? `${author} on X: “${short}”` : short;
 }
 
 // X sends `&`, `<` and `>` as entities and links as t.co: expand them, and drop media links, which become images.
@@ -87,7 +81,7 @@ async function fromSyndication(
   const author = tweet.user?.name;
   const durationMs = video?.video_info?.duration_millis;
   const result = toResult("x", {
-    title: toTitle(text || quoted?.text || "", author),
+    title: postTitle(text || quoted?.text || "", author, "X"),
     siteName: "X",
     description: tweet.user ? `Post by ${tweet.user.name} (@${tweet.user.screen_name})` : undefined,
     imageUrl: media[0]?.media_url_https,
@@ -109,7 +103,7 @@ async function fromOembed(url: URL, fetchJson: FetchJson): Promise<StrategyResul
   if (!text) return undefined;
   const author = oembed.author_name;
   return toResult("x", {
-    title: toTitle(text, author),
+    title: postTitle(text, author, "X"),
     siteName: "X",
     description: author ? `Post by ${author}` : undefined,
     contentMd: text,

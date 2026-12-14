@@ -90,6 +90,7 @@ export type { ZipFileOptions } from "./models/zip-file-options.js";
 export type { ZipWriter } from "./models/zip-writer.js";
 export { createOcrEngine } from "./ocr/create-ocr-engine.js";
 export { imageToPng } from "./ocr/image-to-png.js";
+export { isSiteResult } from "./sites/site-adapters.js";
 export { parseIsoDuration } from "./strategies/parse-iso-duration.js";
 export { readPageByline } from "./strategies/read-byline.js";
 export { readPageMedia } from "./strategies/read-media.js";

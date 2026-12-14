@@ -6,6 +6,7 @@ import {
   type FetchPage,
   type HttpTransport,
   type ResolveHost,
+  type StrategyResult,
 } from "@hako/extractors";
 import { createJobRunner } from "@hako/jobs";
 import { pino } from "pino";
@@ -118,6 +119,35 @@ describe("fetch_item handler", () => {
     const { item: fetched, content } = items.getWithContent(item.id);
     expect(fetched.type).toBe("post");
     expect(content).toBeUndefined();
+  });
+
+  it("keeps the short text a site's API returned and makes it searchable", async () => {
+    const runtime = createTestRuntime();
+    const post: StrategyResult = {
+      via: "x",
+      title: "Shellie Hu on X: “portfolio in progress”",
+      contentMd: "portfolio in progress milestone 2!",
+      wordCount: 5,
+      kind: "video",
+    };
+    const handler = createFetchItemHandler({
+      store: runtime.store,
+      now: runtime.now,
+      enqueue: runtime.enqueue,
+      fetchItem: async () => ({ status: "ok", result: post, tried: ["x"], imageCandidates: [] }),
+    });
+    const items = createItemService(runtime);
+    const { item } = items.create(user, { url: "https://x.com/shellwetwit1/status/1" });
+
+    await handler.run({ itemId: item.id }, ctx);
+
+    const { item: fetched, content } = items.getWithContent(item.id);
+    expect(fetched.type).toBe("video");
+    expect(content).toMatchObject({
+      contentMd: "portfolio in progress milestone 2!",
+      wordCount: 5,
+    });
+    expect(runtime.store.chunks.listForItem(item.id).length).toBeGreaterThan(0);
   });
 
   it("clears the duration when a refetch no longer finds it", async () => {

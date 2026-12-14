@@ -39,6 +39,7 @@ const strategyLabels: Record<string, string> = {
   hacker_news: "the Hacker News API",
   github: "GitHub's API",
   x: "X's embed",
+  instagram: "Instagram's embed",
   oembed: "oEmbed",
   metadata: "the page's metadata",
   archive: "the Wayback Machine",
