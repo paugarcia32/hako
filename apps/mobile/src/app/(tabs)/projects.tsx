@@ -1,6 +1,6 @@
 import { formatCount } from "@hako/ui/format";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "expo-router";
+import { useRouter } from "expo-router";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import { EmptyState } from "../../components/empty-state.js";
 import { Icon } from "../../components/icon.js";
@@ -17,6 +17,7 @@ export default function ProjectsScreen() {
   const colors = useColors();
   const projects = useQuery(projectsQuery(hako));
   const bottomInset = useTabBarSpace();
+  const router = useRouter();
 
   return (
     <FlatList
@@ -42,25 +43,21 @@ export default function ProjectsScreen() {
         )
       }
       renderItem={({ item: project }) => (
-        <Link href={{ pathname: "/project/[id]", params: { id: project.id } }} asChild>
-          <Pressable
-            android_ripple={{ color: colors["bg-hover"] }}
-            style={({ pressed }) => [
-              styles.row,
-              pressed && { backgroundColor: colors["bg-hover"] },
-            ]}
-          >
-            <View style={[styles.tile, { backgroundColor: colors["bg-hover"] }]}>
-              <Icon name="folder" size={20} color={colors[projectColorToken(project.color)]} />
-            </View>
-            <Text style={[styles.name, { color: colors["text-primary"] }]} numberOfLines={1}>
-              {project.name}
-            </Text>
-            <Text style={[styles.count, { color: colors["text-tertiary"] }]}>
-              {formatCount(project.counts.inbox)}
-            </Text>
-          </Pressable>
-        </Link>
+        <Pressable
+          onPress={() => router.push({ pathname: "/project/[id]", params: { id: project.id } })}
+          android_ripple={{ color: colors["bg-hover"] }}
+          style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors["bg-hover"] }]}
+        >
+          <View style={[styles.tile, { backgroundColor: colors["bg-hover"] }]}>
+            <Icon name="folder" size={20} color={colors[projectColorToken(project.color)]} />
+          </View>
+          <Text style={[styles.name, { color: colors["text-primary"] }]} numberOfLines={1}>
+            {project.name}
+          </Text>
+          <Text style={[styles.count, { color: colors["text-tertiary"] }]}>
+            {formatCount(project.counts.inbox)}
+          </Text>
+        </Pressable>
       )}
     />
   );

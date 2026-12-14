@@ -73,7 +73,15 @@ function FloatingTabBar({ state, navigateToTab, emitter }: BottomTabBarProps) {
               ]}
             >
               <Icon name={tab.icon} size={22} color={color} />
-              {focused && <Text style={[styles.label, { color }]}>{tab.label}</Text>}
+              {focused && (
+                <Text
+                  style={[styles.label, { color }]}
+                  numberOfLines={1}
+                  maxFontSizeMultiplier={1.3}
+                >
+                  {tab.label}
+                </Text>
+              )}
             </Pressable>
           );
         })}
@@ -98,10 +106,11 @@ const styles = StyleSheet.create({
     right: 16,
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "space-between",
     gap: 10,
   },
   toolbar: {
-    flex: 1,
+    flexShrink: 1,
     height: floatingBarHeight,
     borderRadius: floatingBarHeight / 2,
     padding: 8,
@@ -112,14 +121,14 @@ const styles = StyleSheet.create({
     elevation: 6,
   },
   tab: {
-    flex: 1,
+    minWidth: 48,
     height: 48,
     borderRadius: 24,
     alignItems: "center",
     justifyContent: "center",
     flexDirection: "row",
   },
-  tabFocused: { flex: 0, paddingHorizontal: 16, gap: 8 },
+  tabFocused: { paddingHorizontal: 16, gap: 8 },
   label: { fontSize: 14, fontWeight: "600" },
   fab: {
     width: floatingBarHeight,

@@ -1,6 +1,6 @@
 import type { ItemSummary } from "@hako/schemas";
 import { formatRowDate } from "@hako/ui/format";
-import { Link } from "expo-router";
+import { useRouter } from "expo-router";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { itemMetaLine, sourceInitial } from "../lib/item-meta.js";
 import { useColors } from "../theme/use-colors.js";
@@ -16,68 +16,68 @@ export function ItemRow({ item }: Props) {
   const colors = useColors();
   const unread = item.status === "inbox";
   const fetching = item.fetchStatus === "pending" && item.untitled;
+  const router = useRouter();
 
   return (
-    <Link href={{ pathname: "/item/[id]", params: { id: item.id } }} asChild>
-      <Pressable
-        android_ripple={{ color: colors["bg-hover"] }}
-        style={({ pressed }) => [
-          styles.row,
-          { backgroundColor: colors["bg-surface"] },
-          pressed && !android && { backgroundColor: colors["bg-hover"] },
-        ]}
-      >
-        {android ? (
-          <View style={[styles.avatar, { backgroundColor: colors["bg-hover"] }]}>
-            <Text style={[styles.avatarText, { color: colors["text-secondary"] }]}>
-              {sourceInitial(item)}
-            </Text>
-          </View>
-        ) : (
-          <View style={styles.dotColumn}>
-            {unread && <View style={[styles.dot, { backgroundColor: colors.accent }]} />}
-          </View>
-        )}
-        <View style={styles.body}>
-          <View style={styles.metaRow}>
-            <Text style={[styles.meta, { color: colors["text-tertiary"] }]} numberOfLines={1}>
-              {itemMetaLine(item)}
-            </Text>
-            <Text
-              style={[
-                styles.date,
-                { color: unread && android ? colors["text-primary"] : colors["text-tertiary"] },
-                unread && android && styles.dateUnread,
-              ]}
-            >
-              {formatRowDate(item.createdAt)}
-            </Text>
-          </View>
+    <Pressable
+      onPress={() => router.push({ pathname: "/item/[id]", params: { id: item.id } })}
+      android_ripple={{ color: colors["bg-hover"] }}
+      style={({ pressed }) => [
+        styles.row,
+        { backgroundColor: colors["bg-surface"] },
+        pressed && !android && { backgroundColor: colors["bg-hover"] },
+      ]}
+    >
+      {android ? (
+        <View style={[styles.avatar, { backgroundColor: colors["bg-hover"] }]}>
+          <Text style={[styles.avatarText, { color: colors["text-secondary"] }]}>
+            {sourceInitial(item)}
+          </Text>
+        </View>
+      ) : (
+        <View style={styles.dotColumn}>
+          {unread && <View style={[styles.dot, { backgroundColor: colors.accent }]} />}
+        </View>
+      )}
+      <View style={styles.body}>
+        <View style={styles.metaRow}>
+          <Text style={[styles.meta, { color: colors["text-tertiary"] }]} numberOfLines={1}>
+            {itemMetaLine(item)}
+          </Text>
           <Text
-            numberOfLines={2}
             style={[
-              styles.title,
-              { color: unread ? colors["text-primary"] : colors["text-secondary"] },
-              !unread && android && styles.titleRead,
+              styles.date,
+              { color: unread && android ? colors["text-primary"] : colors["text-tertiary"] },
+              unread && android && styles.dateUnread,
             ]}
           >
-            {fetching ? "Fetching…" : item.title}
+            {formatRowDate(item.createdAt)}
           </Text>
-          {(item.project || item.tags.length > 0) && (
-            <View style={styles.chips}>
-              {item.project && <ProjectBadge project={item.project} />}
-              {item.tags.slice(0, 3).map((tag) => (
-                <TagChip key={tag} label={tag} />
-              ))}
-            </View>
-          )}
         </View>
-        <ItemThumbnail item={item} size={android ? 56 : 64} radius={android ? 12 : 10} />
-        {!android && (
-          <View style={[styles.separator, { borderBottomColor: colors["border-strong"] }]} />
+        <Text
+          numberOfLines={2}
+          style={[
+            styles.title,
+            { color: unread ? colors["text-primary"] : colors["text-secondary"] },
+            !unread && android && styles.titleRead,
+          ]}
+        >
+          {fetching ? "Fetching…" : item.title}
+        </Text>
+        {(item.project || item.tags.length > 0) && (
+          <View style={styles.chips}>
+            {item.project && <ProjectBadge project={item.project} />}
+            {item.tags.slice(0, 3).map((tag) => (
+              <TagChip key={tag} label={tag} />
+            ))}
+          </View>
         )}
-      </Pressable>
-    </Link>
+      </View>
+      <ItemThumbnail item={item} size={android ? 56 : 64} radius={android ? 12 : 10} />
+      {!android && (
+        <View style={[styles.separator, { borderBottomColor: colors["border-strong"] }]} />
+      )}
+    </Pressable>
   );
 }
 
