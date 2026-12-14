@@ -2,9 +2,12 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 
 const root = join(import.meta.dirname, "..");
-const scanned = ["apps/web/src", "packages/ui/src"];
+const scanned = ["apps/web/src", "apps/mobile/src", "packages/ui/src"];
 const extensions = [".ts", ".tsx", ".css"];
-const generated = new Set(["packages/ui/src/styles/tokens.css"]);
+const generated = new Set([
+  "packages/ui/src/styles/tokens.css",
+  "packages/ui/src/native/design-tokens.ts",
+]);
 
 const palette = [
   "slate",

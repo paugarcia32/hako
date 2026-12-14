@@ -1,6 +1,6 @@
 import type { ImportSummary } from "@hako/schemas";
 import { Button, Spinner } from "@hako/ui";
-import { formatDateTime } from "../../lib/format.js";
+import { formatDateTime } from "@hako/ui/format";
 import { importStatusLine, importTitle } from "../../lib/import-text.js";
 import { useImportActions } from "../../queries/use-import-actions.js";
 import { ImportCard, ImportCardHeader } from "./import-card.js";

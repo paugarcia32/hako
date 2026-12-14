@@ -1,5 +1,5 @@
 import type { Invite } from "@hako/schemas";
-import { formatShortDate } from "./format.js";
+import { formatShortDate } from "@hako/ui/format";
 
 export function inviteStatusText(invite: Invite, now: Date = new Date()): string {
   switch (invite.status) {

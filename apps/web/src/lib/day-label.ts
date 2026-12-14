@@ -1,4 +1,4 @@
-import { formatShortDate } from "./format.js";
+import { formatShortDate } from "@hako/ui/format";
 
 const weekday = new Intl.DateTimeFormat("en-US", { weekday: "short" });
 const day = 24 * 60 * 60 * 1000;

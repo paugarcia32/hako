@@ -1,6 +1,7 @@
 import { type DiscoveredFeed, FeedNotFoundDetails } from "@hako/schemas";
 import { HakoApiError } from "@hako/sdk";
 import { Button, Dialog, DiscoveredFeedOption, Icon, Input, Select, useToast } from "@hako/ui";
+import { domainOf, formatRowDate } from "@hako/ui/format";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { type FormEvent, useEffect, useId, useState } from "react";
@@ -11,7 +12,6 @@ import {
   parseDestination,
 } from "../../lib/feed-destination.js";
 import { feedFormat, feedIcon, frequencyLabel } from "../../lib/feed-labels.js";
-import { domainOf, formatRowDate } from "../../lib/format.js";
 import { hako } from "../../lib/hako-client.js";
 import type { AddFeedState } from "../../models/add-feed-state.js";
 import { projectsQuery } from "../../queries/library-queries.js";

@@ -1,5 +1,5 @@
 import type { SearchSnippet } from "@hako/schemas";
-import { formatDuration } from "./format.js";
+import { formatDuration } from "@hako/ui/format";
 
 // The short marker next to a passage: "¶ 6", "p. 7", "18:42", "Post", "Note".
 export function passageRef(snippet: SearchSnippet, itemType: string): string {

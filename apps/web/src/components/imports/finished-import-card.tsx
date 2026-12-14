@@ -1,7 +1,7 @@
 import type { ImportSummary } from "@hako/schemas";
 import { Button, Icon } from "@hako/ui";
+import { formatItemCount } from "@hako/ui/format";
 import { useState } from "react";
-import { formatItemCount } from "../../lib/format.js";
 import { importFinishedText, importStats } from "../../lib/import-history.js";
 import { importTitle } from "../../lib/import-text.js";
 import { useImportActions } from "../../queries/use-import-actions.js";

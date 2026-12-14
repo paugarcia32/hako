@@ -21,7 +21,7 @@
     },
     "tokens": {
       "inputs": ["design/tokens.json", "scripts/**"],
-      "outputs": ["src/styles/tokens.css"]
+      "outputs": ["src/styles/tokens.css", "src/native/design-tokens.ts"]
     }
   }
 }

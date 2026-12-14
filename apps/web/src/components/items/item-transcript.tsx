@@ -1,6 +1,6 @@
 import { cx } from "@hako/ui";
+import { formatDuration } from "@hako/ui/format";
 import { useEffect, useMemo, useRef } from "react";
-import { formatDuration } from "../../lib/format.js";
 import { activeParagraphIndex, groupTranscript } from "../../lib/group-transcript.js";
 import { languageName } from "../../lib/language-name.js";
 import type { TranscriptChapter } from "../../models/transcript-chapter.js";

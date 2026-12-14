@@ -1,6 +1,6 @@
 import type { Feed, FeedEntry, FeedKind } from "@hako/schemas";
 import type { IconName } from "@hako/ui";
-import { formatRowDate } from "./format.js";
+import { formatRowDate } from "@hako/ui/format";
 
 const minute = 60_000;
 const hour = 60 * minute;

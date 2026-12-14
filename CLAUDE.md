@@ -12,7 +12,7 @@ Self-hosted app to save, organize and search links, articles, videos, PDFs and o
 
 ## Rules that always apply
 
-- **Layers** (details in the `architecture` skill): `apps/*` → `packages/core` → `packages/db`. Dependencies only point downward. HTTP routes never query the DB; `core` never imports Hono; clients (web, extension, CLI) only use the API through `packages/sdk`.
+- **Layers** (details in the `architecture` skill): `apps/*` → `packages/core` → `packages/db`. Dependencies only point downward. HTTP routes never query the DB; `core` never imports Hono; clients (web, extension, mobile, CLI) only use the API through `packages/sdk`.
 - **Errors**: throw the `AppError` subclasses from `@hako/core/errors`; never return error objects or swallow errors. See the `error-handling` skill.
 - **Logs**: use the injected pino logger, never `console.*`. Never log passwords, API keys, session tokens or item content. See the `logging` skill.
 - **Tests**: every change to behaviour comes with tests; every bug fix starts with a failing test. Real SQLite in tests, no network. See the `testing` skill.

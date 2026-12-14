@@ -1,4 +1,4 @@
-import type { ItemSummary } from "@hako/schemas";
+import type { ReadingTimeSource } from "../models/reading-time-source.js";
 
 const wordsPerMinute = 230;
 
@@ -13,6 +13,6 @@ export function formatReadingTime(wordCount: number | undefined): string | undef
 }
 
 // TODO(reading-time): files keep their text in `file_text`, not `item_content`, so PDFs get none.
-export function itemReadingTime(item: Pick<ItemSummary, "type" | "wordCount">): string | undefined {
+export function itemReadingTime(item: ReadingTimeSource): string | undefined {
   return item.type === "video" ? undefined : formatReadingTime(item.wordCount);
 }
