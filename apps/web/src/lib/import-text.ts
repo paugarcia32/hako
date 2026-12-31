@@ -6,7 +6,7 @@ import type {
   ImportResults,
   ImportSummary,
 } from "@hako/schemas";
-import { formatCount } from "./format.js";
+import { formatCount } from "@hako/ui/format";
 import { jobErrorText, jobStepText } from "./job-messages.js";
 
 const csvProfileLabels: Record<CsvProfile, string> = {

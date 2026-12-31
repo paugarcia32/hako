@@ -1,7 +1,7 @@
 import type { AgentFeedOperation } from "@hako/schemas";
+import { formatDate } from "@hako/ui/format";
 import type { AgentFeedDay } from "../models/agent-feed-day.js";
 import type { AgentFeedSession } from "../models/agent-feed-session.js";
-import { formatDate } from "./format.js";
 
 function dayLabel(iso: string, now: Date): string {
   const date = new Date(iso);

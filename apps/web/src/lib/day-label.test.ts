@@ -1,6 +1,6 @@
+import { formatShortDate } from "@hako/ui/format";
 import { describe, expect, it } from "vitest";
 import { dayLabel } from "./day-label.js";
-import { formatShortDate } from "./format.js";
 
 const now = new Date(2026, 10, 18, 15, 0);
 const at = (month: number, dayOfMonth: number, year = 2026) =>

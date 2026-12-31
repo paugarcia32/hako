@@ -7,7 +7,7 @@ const aliasPattern = /^\{([A-Za-z0-9_.-]+)\}$/;
 // @fontsource-variable registers its faces under "<Family> Variable".
 const fontFamilyRenames: Record<string, string> = { Inter: "Inter Variable" };
 
-function themedValue(token: ColorToken, theme: (typeof themes)[number]): string {
+export function themedValue(token: ColorToken, theme: (typeof themes)[number]): string {
   if (typeof token.value === "string") {
     throw new TokenBuildError(`Color "${token.name}" needs a light and a dark value`);
   }

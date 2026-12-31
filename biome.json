@@ -3,7 +3,7 @@
   "extends": ["./packages/config/biome.shared.json"],
   "overrides": [
     {
-      "includes": ["apps/web/**", "apps/extension/**"],
+      "includes": ["apps/web/**", "apps/extension/**", "apps/mobile/**"],
       "linter": {
         "rules": {
           "style": {
@@ -144,6 +144,32 @@
                     "message": "schemas and query depend on zod only"
                   }
                 ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/mobile/src/app/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noDefaultExport": "off",
+            "useFilenamingConvention": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/mobile/**"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noReactNativeRawText": {
+              "level": "error",
+              "options": {
+                "skip": ["NativeTabs.Trigger.Label"]
               }
             }
           }

@@ -1,8 +1,8 @@
 import type { ApiKeySummary } from "@hako/schemas";
 import { Button, Icon, Switch } from "@hako/ui";
+import { formatShortDate } from "@hako/ui/format";
 import { canDeleteHelp, levelIcons, levelNames } from "../../lib/access-level-labels.js";
 import { formatKeyCreated, formatKeyLastUsed, keyNotes } from "../../lib/api-key-labels.js";
-import { formatShortDate } from "../../lib/format.js";
 import type { ApiKeyTableProps } from "../../models/api-key-table-props.js";
 
 const headerClass = "py-2 pr-4 font-medium text-tertiary text-xs";

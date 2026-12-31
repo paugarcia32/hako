@@ -1,8 +1,8 @@
 import type { ItemSummary } from "@hako/schemas";
 import { Skeleton } from "@hako/ui";
+import { domainOf, formatRowDate } from "@hako/ui/format";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { domainOf, formatRowDate } from "../../lib/format.js";
 import { onPlainClick } from "../../lib/on-plain-click.js";
 import { useItemPanel } from "../../lib/use-item-panel.js";
 import { relatedItemsQuery } from "../../queries/library-queries.js";

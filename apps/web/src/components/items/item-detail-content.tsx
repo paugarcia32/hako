@@ -10,12 +10,12 @@ import {
   TypeIcon,
   useToast,
 } from "@hako/ui";
+import { domainOf } from "@hako/ui/format";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useCommand } from "../../lib/app-context.js";
 import { editableTitle } from "../../lib/editable-title.js";
 import { errorMessage } from "../../lib/error-message.js";
-import { domainOf } from "../../lib/format.js";
 import { hako } from "../../lib/hako-client.js";
 import { useFindPassage } from "../../lib/use-find-passage.js";
 import { useItemTarget } from "../../lib/use-item-target.js";

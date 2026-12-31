@@ -1,6 +1,6 @@
 import type { ItemTypeName } from "@hako/ui";
+import { formatBytes } from "@hako/ui/format";
 import type { Upload } from "../models/upload.js";
-import { formatBytes } from "./format.js";
 
 export function uploadType(file: File): ItemTypeName {
   return file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")

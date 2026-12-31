@@ -50,6 +50,7 @@ export { UpdateApiKeyInput } from "./api-keys/update-api-key-input.js";
 export { AccessLevel, accessLevels } from "./auth/access-level.js";
 export { AuthorizationUrlResponse } from "./auth/authorization-url-response.js";
 export { MeResponse } from "./auth/me-response.js";
+export { mobileAppOrigin, mobileAppScheme } from "./auth/mobile-app-origin.js";
 export { oidcProviderId } from "./auth/oidc-provider-id.js";
 export { SessionResponse } from "./auth/session-response.js";
 export { SetupInput } from "./auth/setup-input.js";

@@ -24,3 +24,8 @@ packages/ui/build/
 
 # benchmark libraries (pnpm bench)
 .bench/
+
+# mobile app (expo prebuild and the dev server)
+.expo/
+apps/mobile/android/
+apps/mobile/ios/

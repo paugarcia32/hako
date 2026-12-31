@@ -8,7 +8,15 @@
       "@hako/source": "./src/index.ts",
       "default": "./src/index.ts"
     },
-    "./styles.css": "./src/styles/index.css"
+    "./styles.css": "./src/styles/index.css",
+    "./format": {
+      "@hako/source": "./src/format/index.ts",
+      "default": "./src/format/index.ts"
+    },
+    "./native": {
+      "@hako/source": "./src/native/index.ts",
+      "default": "./src/native/index.ts"
+    }
   },
   "publishConfig": {
     "types": "./build/ts/index.d.ts"

@@ -1,7 +1,7 @@
 import type { ApiKeySummary } from "@hako/schemas";
+import { formatShortDate } from "@hako/ui/format";
 import type { KeyNote } from "../models/key-note.js";
 import { clockTime } from "./agent-labels.js";
-import { formatShortDate } from "./format.js";
 
 export const unusedKeyDays = 90;
 

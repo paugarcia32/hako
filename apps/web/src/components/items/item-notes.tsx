@@ -1,10 +1,10 @@
 import { maxNoteLength, type Note } from "@hako/schemas";
 import { Icon, IconButton, Skeleton, useToast } from "@hako/ui";
+import { formatDateTime } from "@hako/ui/format";
 import { useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { useCommand, useShortcut } from "../../lib/app-context.js";
 import { errorMessage } from "../../lib/error-message.js";
-import { formatDateTime } from "../../lib/format.js";
 import { hako } from "../../lib/hako-client.js";
 import { itemNotesQuery } from "../../queries/library-queries.js";
 import { useLibraryMutation } from "../../queries/use-library-mutation.js";

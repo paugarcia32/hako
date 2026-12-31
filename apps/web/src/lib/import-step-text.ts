@@ -1,5 +1,5 @@
 import type { ImportDetail, ImportOptions, ImportPreviewCounts } from "@hako/schemas";
-import { formatBytes, formatCount } from "./format.js";
+import { formatBytes, formatCount } from "@hako/ui/format";
 import { countImportFolders } from "./import-folder-mapping.js";
 import { importFormatLabel, plural } from "./import-text.js";
 

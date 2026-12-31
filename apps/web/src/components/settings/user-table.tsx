@@ -1,6 +1,6 @@
 import { Icon, IconButton, Menu } from "@hako/ui";
+import { formatItemCount } from "@hako/ui/format";
 import { formatKeyLastUsed } from "../../lib/api-key-labels.js";
-import { formatItemCount } from "../../lib/format.js";
 import { roleNames } from "../../lib/user-labels.js";
 import type { UserTableProps } from "../../models/user-table-props.js";
 

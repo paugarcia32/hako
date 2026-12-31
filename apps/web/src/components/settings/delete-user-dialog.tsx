@@ -1,7 +1,7 @@
 import { Button, Dialog } from "@hako/ui";
+import { formatItemCount } from "@hako/ui/format";
 import { useState } from "react";
 import { errorMessage } from "../../lib/error-message.js";
-import { formatItemCount } from "../../lib/format.js";
 import { hako } from "../../lib/hako-client.js";
 import type { UserDialogProps } from "../../models/user-dialog-props.js";
 

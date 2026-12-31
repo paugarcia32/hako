@@ -1,8 +1,8 @@
 import type { ItemDetail } from "@hako/schemas";
 import { Button, FetchErrorCard, type FetchErrorFact, useToast } from "@hako/ui";
+import { formatDateTime } from "@hako/ui/format";
 import { useQuery } from "@tanstack/react-query";
 import { errorMessage } from "../../lib/error-message.js";
-import { formatDateTime } from "../../lib/format.js";
 import { hako } from "../../lib/hako-client.js";
 import { jobErrorText, limitedText, strategyLabel } from "../../lib/job-messages.js";
 import { jobStatusLine } from "../../lib/job-row-text.js";

@@ -1,5 +1,6 @@
 import type { ItemStatus } from "@hako/schemas";
 import { Button, type EmptyStateTone, Kbd, Menu } from "@hako/ui";
+import { formatItemCount } from "@hako/ui/format";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { ItemList } from "../components/items/item-list.js";
@@ -7,7 +8,6 @@ import { LayoutSwitcher } from "../components/items/layout-switcher.js";
 import { PageHeader } from "../components/layout/page-header.js";
 import { SearchHelp } from "../components/search/search-help.js";
 import { useOverlays } from "../lib/app-context.js";
-import { formatItemCount } from "../lib/format.js";
 import { formatKeys } from "../lib/format-keys.js";
 import { statusSortLabels } from "../lib/status-sort-labels.js";
 import { StatusPageSearch, StatusSort } from "../models/status-page-search.js";

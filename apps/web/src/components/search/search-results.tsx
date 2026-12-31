@@ -12,13 +12,13 @@ import {
   TagChip,
   TypeIcon,
 } from "@hako/ui";
+import { domainOf, formatDuration, formatRowDate } from "@hako/ui/format";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useShortcut } from "../../lib/app-context.js";
 import { errorMessage } from "../../lib/error-message.js";
 import { fileDetails } from "../../lib/file-details.js";
-import { domainOf, formatDuration, formatRowDate } from "../../lib/format.js";
 import { onPlainClick } from "../../lib/on-plain-click.js";
 import {
   showsOriginMarker,

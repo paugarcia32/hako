@@ -19,6 +19,11 @@ The `touch:` variant applies on touch screens (`pointer: coarse`): use it for wh
 
 The `standalone:` variant applies in the installed app (`display-mode: standalone`). `pt-safe`, `pb-safe` and `mb-safe` add the device's safe-area insets (notch, gesture bar) for anything pinned to the top or bottom edge.
 
+## Entry points without the DOM
+
+- `@hako/ui/format`: display text shared by every client (`formatRowDate`, `domainOf`, `formatCount`, `itemReadingTime`, `oidcErrorText`…).
+- `@hako/ui/native`: what React Native can use. `src/native/design-tokens.ts` is generated with `tokens.css` (`nativeColors.light|dark`, `nativeSpacing`, `nativeRadius`, `nativeTypeStyles`… as plain numbers and colors, aliases resolved), plus `iconGlyphs` and `itemTypeLook`.
+
 ## Class names
 
 | Tokens | Classes |

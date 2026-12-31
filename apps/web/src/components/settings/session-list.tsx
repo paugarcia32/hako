@@ -1,7 +1,7 @@
 import type { SessionSummary } from "@hako/schemas";
 import { Button, EmptyState, SettingsRow, Skeleton, useToast } from "@hako/ui";
+import { formatDateTime } from "@hako/ui/format";
 import { useState } from "react";
-import { formatDateTime } from "../../lib/format.js";
 import { hako } from "../../lib/hako-client.js";
 import type { AccountSessionsState } from "../../models/account-sessions-state.js";
 import { ConfirmDialog } from "../shared/confirm-dialog.js";

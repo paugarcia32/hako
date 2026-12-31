@@ -9,6 +9,7 @@
       "!**/__fixtures__",
       "!**/*.md",
       "!packages/ui/src/styles/tokens.css",
+      "!packages/ui/src/native/design-tokens.ts",
       "!.design-sync",
       "!docs/design"
     ]

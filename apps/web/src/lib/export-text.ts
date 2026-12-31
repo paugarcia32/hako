@@ -1,5 +1,5 @@
 import type { ExportFormat, ExportScope, ExportSummary } from "@hako/schemas";
-import { formatBytes } from "./format.js";
+import { formatBytes } from "@hako/ui/format";
 
 const formatLabels: Record<ExportFormat, string> = {
   html: "HTML",
