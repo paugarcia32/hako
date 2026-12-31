@@ -58,7 +58,7 @@ Agents that speak MCP can search and read your library at `https://<your Hako>/m
    | Read and add | also `save_link`, `add_note`, `follow_feed`, `save_feed_entry` |
    | Reorganize | also `update_item`, `organize_items`, `create_project`, `update_project` |
 
-2. Add the server to your agent.
+2. Add the server to your agent. The API keys page gives you these settings ready to copy, with your address.
 
    Claude Code:
 
@@ -66,17 +66,12 @@ Agents that speak MCP can search and read your library at `https://<your Hako>/m
    claude mcp add --transport http hako https://<your Hako>/mcp --header "Authorization: Bearer <your key>"
    ```
 
-   Zed, in `settings.json`:
+   Codex, in `~/.codex/config.toml`:
 
-   ```json
-   {
-     "context_servers": {
-       "hako": {
-         "url": "https://<your Hako>/mcp",
-         "headers": { "Authorization": "Bearer <your key>" }
-       }
-     }
-   }
+   ```toml
+   [mcp_servers.hako]
+   url = "https://<your Hako>/mcp"
+   http_headers = { Authorization = "Bearer <your key>" }
    ```
 
 - Start with a "Read" key. Saved pages are written by strangers, and one may contain text that tries to give your agent orders. Hako marks what it returns as saved content, but no mark stops this completely.
@@ -91,7 +86,6 @@ Agents that speak MCP can search and read your library at `https://<your Hako>/m
 - Use `https` outside your own machine: the key travels in every request.
 - To cut an agent off, revoke its key.
 - Agents that only connect through OAuth, without a header of your own, are not supported.
-- In development, use the server directly: `http://localhost:3000/mcp`.
 
 ## Requirements
 

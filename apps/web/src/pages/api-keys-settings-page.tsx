@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { ApiKeyTable } from "../components/settings/api-key-table.js";
+import { ConnectAgent } from "../components/settings/connect-agent.js";
 import { CreateKeyDialog } from "../components/settings/create-key-dialog.js";
 import { NewKeyCard } from "../components/settings/new-key-card.js";
 import { PermissionLevels } from "../components/settings/permission-levels.js";
@@ -132,6 +133,7 @@ export function ApiKeysSettingsPage() {
               )}
             </TabsPanel>
           </Tabs>
+          <ConnectAgent newKey={created?.key} />
           <PermissionLevels activeKeys={activeKeys} />
         </>
       )}

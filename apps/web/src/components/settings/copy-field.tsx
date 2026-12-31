@@ -65,8 +65,8 @@ export function CopyField({ label, value, hideLabel }: Props) {
   return (
     <div className="flex flex-col gap-1">
       <p className="text-primary text-xs-medium">{label}</p>
-      <div className="flex items-center gap-2">
-        <code className="min-w-0 flex-1 break-all rounded-sm border bg-app px-2 py-1 font-mono text-mono-xs text-primary">
+      <div className="flex items-start gap-2">
+        <code className="min-w-0 flex-1 whitespace-pre-wrap break-all rounded-sm border bg-app px-2 py-1 font-mono text-mono-xs text-primary">
           {value}
         </code>
         <Button size="sm" aria-label={`Copy ${label.toLowerCase()}`} onClick={() => void copy()}>
