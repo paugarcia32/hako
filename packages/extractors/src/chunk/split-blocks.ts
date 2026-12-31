@@ -1,7 +1,7 @@
 import type { MarkdownBlock } from "../models/markdown-block.js";
 
-const headingPattern = /^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$/;
-const fencePattern = /^\s{0,3}(`{3,}|~{3,})/;
+export const headingPattern = /^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$/;
+export const fencePattern = /^\s{0,3}(`{3,}|~{3,})/;
 
 export function splitBlocks(markdown: string): MarkdownBlock[] {
   const blocks: MarkdownBlock[] = [];

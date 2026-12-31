@@ -15,6 +15,7 @@ import { requireDelete } from "../http/require-delete.js";
 import { requireLevel } from "../http/require-level.js";
 import type { AppEnv } from "../models/app-env.js";
 import { toDiscoveredFeed, toFeed, toFeedList } from "../presenters/feed.js";
+import { toSubscribeInput } from "./feed-filters.js";
 
 const maxOpmlBytes = 2 * 1024 * 1024;
 
@@ -67,12 +68,7 @@ export const feeds = new Hono<AppEnv>()
   .get("/", requireLevel("read"), (c) => c.json(toFeedList(currentServices(c).feeds.list())))
   .post("/", requireLevel("add"), async (c) => {
     const input = await parseJson(c, CreateFeed);
-    const feed = await currentServices(c).feeds.subscribe(currentActor(c), {
-      url: input.url,
-      destination: input.destination,
-      ...(input.customTitle && { customTitle: input.customTitle }),
-      ...(input.projectId && { projectId: input.projectId }),
-    });
+    const feed = await currentServices(c).feeds.subscribe(currentActor(c), toSubscribeInput(input));
     c.var.log.info({ feedId: feed.id, url: feed.url }, "feed subscribed");
     return c.json(toFeed(feed), 201);
   })

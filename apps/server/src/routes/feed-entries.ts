@@ -18,6 +18,7 @@ import { parseQuery } from "../http/parse-query.js";
 import { requireLevel } from "../http/require-level.js";
 import type { AppEnv } from "../models/app-env.js";
 import { toFeedEntryList, toSavedEntry } from "../presenters/feed.js";
+import { toFeedEntryListFilter } from "./feed-filters.js";
 
 function updated(count: number): EntryUpdateResponse {
   return { updated: count };
@@ -26,12 +27,7 @@ function updated(count: number): EntryUpdateResponse {
 export const feedEntries = new Hono<AppEnv>()
   .get("/", requireLevel("read"), (c) => {
     const query = parseQuery(c, FeedEntryListQuery);
-    const list = currentServices(c).feedEntries.list({
-      view: query.view,
-      ...(query.feedId && { feedId: query.feedId }),
-      ...(query.cursor && { cursor: query.cursor }),
-      ...(query.limit && { limit: query.limit }),
-    });
+    const list = currentServices(c).feedEntries.list(toFeedEntryListFilter(query));
     return c.json(toFeedEntryList(list));
   })
   .post("/read", requireLevel("reorganize"), async (c) => {

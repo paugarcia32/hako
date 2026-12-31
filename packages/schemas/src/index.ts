@@ -195,6 +195,17 @@ export { RetryFailedResponse } from "./jobs/retry-failed-response.js";
 export { ScheduleFeedRefreshPayload } from "./jobs/schedule-feed-refresh-payload.js";
 export { StoreItemImagePayload } from "./jobs/store-item-image-payload.js";
 export { SweepAssetsPayload } from "./jobs/sweep-assets-payload.js";
+export { AddNoteToolInput } from "./mcp/add-note-tool-input.js";
+export {
+  ListFeedEntriesToolInput,
+  maxToolFeedEntries,
+} from "./mcp/list-feed-entries-tool-input.js";
+export { ListFeedsToolInput } from "./mcp/list-feeds-tool-input.js";
+export { ReadItemToolInput } from "./mcp/read-item-tool-input.js";
+export { SaveFeedEntryToolInput } from "./mcp/save-feed-entry-tool-input.js";
+export { maxToolSearchResults, SearchItemsToolInput } from "./mcp/search-items-tool-input.js";
+export { UpdateItemToolInput } from "./mcp/update-item-tool-input.js";
+export { UpdateProjectToolInput } from "./mcp/update-project-tool-input.js";
 export { AddAgentNoteInput } from "./notes/add-agent-note-input.js";
 export { ItemNotesResponse } from "./notes/item-notes-response.js";
 export { Note } from "./notes/note.js";

@@ -5,6 +5,7 @@ import { maxPastedTextLength } from "@hako/schemas";
 import { recordActivity } from "../activity/record-activity.js";
 import { assertLevel } from "../auth/assert-level.js";
 import { notFound, ValidationError } from "../errors.js";
+import { ocrFileJobType } from "../files/file-jobs.js";
 import { contentJobFor, contentJobTypeOf } from "../ingestion/content-job.js";
 import { countLabel, quote } from "../operations/quote.js";
 import { withOperation } from "../operations/with-operation.js";
@@ -23,8 +24,10 @@ import type { ItemRevision } from "./models/item-revision.js";
 import type { ItemService } from "./models/item-service.js";
 import type { ItemServiceDeps } from "./models/item-service-deps.js";
 import type { ItemWithContent } from "./models/item-with-content.js";
+import { readText } from "./read-text.js";
 import { requireLiveItem, reviseItem } from "./revise-item.js";
 import { saveUrl } from "./save-url.js";
+import { textPartsOf } from "./text-parts.js";
 
 const defaultPageSize = 50;
 
@@ -162,6 +165,19 @@ export function createItemService(deps: ItemServiceDeps): ItemService {
       const fetchJob = store.jobs.latestForTarget(contentJobTypeOf(item.type), "item", id);
       if (fetchJob) found.fetchJob = fetchJob;
       return found;
+    },
+
+    read(id, range) {
+      const item = store.items.findById(id);
+      if (!item) throw notFound("item", id);
+      const unit = item.file?.kind === "pdf" ? "page" : "section";
+      const ocr = item.file && store.jobs.latestForTarget(ocrFileJobType, "item", id)?.status;
+      return {
+        item,
+        unit,
+        pending: item.fetchStatus === "pending" || ocr === "queued" || ocr === "running",
+        reading: readText(textPartsOf(store, item), unit, range),
+      };
     },
 
     update(actor, id, changes) {

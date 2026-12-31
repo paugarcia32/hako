@@ -24,6 +24,7 @@
     "@hako/jobs": "workspace:*",
     "@hako/schemas": "workspace:*",
     "@hono/node-server": "catalog:",
+    "@modelcontextprotocol/server": "catalog:",
     "better-auth": "catalog:",
     "hono": "catalog:",
     "pino": "catalog:",
@@ -31,6 +32,7 @@
   },
   "devDependencies": {
     "@hako/config": "workspace:*",
+    "@modelcontextprotocol/client": "catalog:",
     "@types/node": "catalog:",
     "auth": "catalog:",
     "pino-pretty": "catalog:",

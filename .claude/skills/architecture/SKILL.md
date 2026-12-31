@@ -124,6 +124,13 @@ Details in the `code-style` skill.
 
 - Account actions (password, email, sessions) are web-session only. `hako-admin` (`apps/server/src/admin/`) is the only path that changes credentials outside HTTP; it is a server tool that talks to the database, not the SDK CLI. Session tokens never leave `session-manager.ts`.
 
+## MCP
+
+- `/mcp` (`apps/server/src/routes/mcp.ts`) only accepts API keys. Each tool is a file in `src/mcp/tools/` made with `defineTool` (level, zod input from `schemas`, calls to `core` services only), listed in `create-mcp-server.ts`: no business rules there.
+- Tools answer with text only (some clients ignore the rest). Anything saved goes through `savedContent`, and one-line fields through `oneLine`. Never log a tool's arguments.
+- Long texts are read with `items.read`: an outline first, then sections or PDF pages. A new tool that returns text has a size limit and says how to go on.
+- A new tool needs a case for other users' data (and trash, if it reads items) in `routes/mcp.test.ts`.
+
 ## Notes
 
 - Notes have an author. The user's note (one per item) is user-only; API keys only add notes, never edit or delete them. Note text is indexed as `chunks` with a `note_id`: code that replaces an item's content chunks (`replaceForItem`) never touches note chunks.

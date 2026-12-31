@@ -25,6 +25,7 @@ import { imports } from "./routes/imports.js";
 import { invites } from "./routes/invites.js";
 import { items } from "./routes/items.js";
 import { jobs } from "./routes/jobs.js";
+import { mcp } from "./routes/mcp.js";
 import { me } from "./routes/me.js";
 import { operations } from "./routes/operations.js";
 import { projects } from "./routes/projects.js";
@@ -70,6 +71,7 @@ export function createApp(container: Container, options: AppOptions = {}): HakoA
   app.route("/api/exports", exports);
   app.route("/api/admin", admin);
   app.route("/api/invites", invites);
+  app.route("/mcp", mcp);
 
   app.onError(onError);
   app.notFound(onNotFound);
@@ -79,8 +81,11 @@ export function createApp(container: Container, options: AppOptions = {}): HakoA
   return app;
 }
 
-function isApiPath(path: string) {
-  return path === "/api" || path.startsWith("/api/");
+// MCP clients look for OAuth under /.well-known: the web's HTML there would confuse them.
+const serverPaths = ["/api", "/mcp", "/.well-known"];
+
+function isServerPath(path: string) {
+  return serverPaths.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
 }
 
 function mountWeb(app: HakoApp, webDir: string) {
@@ -91,11 +96,11 @@ function mountWeb(app: HakoApp, webDir: string) {
   // serveStatic resolves `root` against the working directory, not as an absolute path.
   const root = relative(process.cwd(), webDir) || ".";
   app.use("*", async (c, next) => {
-    if (isApiPath(c.req.path)) return next();
+    if (isServerPath(c.req.path)) return next();
     return serveStatic({ root })(c, next);
   });
   app.get("*", async (c, next) => {
-    if (isApiPath(c.req.path)) return next();
+    if (isServerPath(c.req.path)) return next();
     return c.html(indexHtml);
   });
 }

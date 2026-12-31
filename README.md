@@ -46,6 +46,53 @@ Safari has no Web Share Target. You can add Hako to the Home Screen (Share, then
 
 The Shortcut then shows up in the share sheet of any app. Hako answers `201` for a new item and `200` if the link was already saved.
 
+## Connect an AI agent (MCP)
+
+Agents that speak MCP can search and read your library at `https://<your Hako>/mcp`, signed in with an API key.
+
+1. In Hako, go to Settings, then API keys, and create one key for each agent. The key belongs to your account, so the agent only sees your library. Its level decides the tools it gets:
+
+   | Level | Tools |
+   | --- | --- |
+   | Read | `search_items`, `read_item`, `list_projects_and_tags`, `list_feeds`, `list_feed_entries` |
+   | Read and add | also `save_link`, `add_note`, `follow_feed`, `save_feed_entry` |
+   | Reorganize | also `update_item`, `organize_items`, `create_project`, `update_project` |
+
+2. Add the server to your agent.
+
+   Claude Code:
+
+   ```bash
+   claude mcp add --transport http hako https://<your Hako>/mcp --header "Authorization: Bearer <your key>"
+   ```
+
+   Zed, in `settings.json`:
+
+   ```json
+   {
+     "context_servers": {
+       "hako": {
+         "url": "https://<your Hako>/mcp",
+         "headers": { "Authorization": "Bearer <your key>" }
+       }
+     }
+   }
+   ```
+
+- Start with a "Read" key. Saved pages are written by strangers, and one may contain text that tries to give your agent orders. Hako marks what it returns as saved content, but no mark stops this completely.
+- No tool uploads files, because MCP has no practical way to send one. An agent that can run commands can use the API, with a key that can add:
+
+  ```bash
+  curl -H "Authorization: Bearer <your key>" -F "file=@report.pdf" https://<your Hako>/api/files
+  ```
+
+  It also takes `projectId`, `note` and `tags` (one `-F "tags=…"` for each). On Windows PowerShell, write `curl.exe`.
+- No tool deletes anything, whatever the key allows. What an agent changes is in its history in Hako, where you can undo it.
+- Use `https` outside your own machine: the key travels in every request.
+- To cut an agent off, revoke its key.
+- Agents that only connect through OAuth, without a header of your own, are not supported.
+- In development, use the server directly: `http://localhost:3000/mcp`.
+
 ## Requirements
 
 - Node.js 24 (`.nvmrc`)

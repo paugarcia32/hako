@@ -5,6 +5,7 @@ export {
   maxChunkLength,
   minChunkLength,
 } from "./chunk/chunk-markdown.js";
+export { splitSections } from "./chunk/split-sections.js";
 export { buildCsv, buildCsvHeader, buildCsvRows, csvColumns } from "./exports/build-csv.js";
 export { buildNetscape } from "./exports/build-netscape.js";
 export { createZipWriter } from "./exports/create-zip-writer.js";
@@ -68,6 +69,7 @@ export type { ItemFetchOutcome } from "./models/item-fetch-outcome.js";
 export type { ItemFetcherDeps } from "./models/item-fetcher-deps.js";
 export { type LimitedReason, limitedReasons } from "./models/limited-reason.js";
 export type { MarkdownChunk } from "./models/markdown-chunk.js";
+export type { MarkdownSection } from "./models/markdown-section.js";
 export { type MediaKind, mediaKinds } from "./models/media-kind.js";
 export type { OcrEngine } from "./models/ocr-engine.js";
 export type { OpmlFeed } from "./models/opml-feed.js";
