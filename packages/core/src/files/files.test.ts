@@ -10,6 +10,7 @@ import {
 } from "@hako/extractors/testing";
 import { afterAll, describe, expect, it, onTestFinished } from "vitest";
 import { createAssetStore } from "../images/create-asset-store.js";
+import { createSweepAssetsHandler } from "../images/sweep-assets-handler.js";
 import { enqueuePendingFetches } from "../ingestion/enqueue-pending-fetches.js";
 import { createFetchItemHandler } from "../ingestion/fetch-item-handler.js";
 import { createItemService } from "../items/item-service.js";
@@ -421,5 +422,26 @@ describe("the download name", () => {
     const { item } = await save(buildPdf([{ text: "x" }]), "Report v1.2.pdf");
     items.update(user, item.id, { title: "Report v1.2" });
     expect((await files.read(item.id)).filename).toBe("Report v1.2.pdf");
+  });
+});
+
+describe("sweeping unused assets", () => {
+  it.each([
+    ["a live file", false],
+    ["a trashed file", true],
+  ])("keeps the original of %s after the undo window", async (_name, isTrashed) => {
+    const { deps, files, save, trash, advance } = setUp();
+    const { item } = await save(text("# Kept\n\nWords."), "kept.md");
+    if (isTrashed) trash.trashOne(user, item.id);
+    const sweep = createSweepAssetsHandler({
+      ...deps,
+      fetchImage: () => Promise.reject(new Error("The sweep fetches nothing")),
+    });
+
+    advance(2 * 60 * 60 * 1000);
+    await sweep.run({}, ctx);
+
+    const { bytes } = await files.read(item.id);
+    expect(new TextDecoder().decode(bytes)).toBe("# Kept\n\nWords.");
   });
 });

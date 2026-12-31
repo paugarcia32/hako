@@ -30,7 +30,8 @@ function toRecord({
   return record;
 }
 
-const unreferenced = sql`NOT EXISTS (SELECT 1 FROM ${items} WHERE ${items.imageAssetId} = ${assets.id})`;
+const unreferenced = sql`NOT EXISTS (SELECT 1 FROM ${items} WHERE ${items.imageAssetId} = ${assets.id})
+  AND NOT EXISTS (SELECT 1 FROM ${items} WHERE ${items.fileAssetId} = ${assets.id})`;
 
 export function createAssetsRepository(db: DbExecutor, scope: LibraryScope): AssetsRepository {
   const byId = (id: string) => withOwner(eq(assets.id, id), scope, assets.userId);
