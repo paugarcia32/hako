@@ -8,11 +8,13 @@ import { StatusFilter } from "../components/search/status-filter.js";
 import { useCommand, useOverlays } from "../lib/app-context.js";
 import { colorToken } from "../lib/smart-view-color.js";
 import { projectsQuery } from "../queries/library-queries.js";
+import { useItemLayout } from "../queries/use-item-layout.js";
 
 export function ProjectPage() {
   const { projectId } = useParams({ from: "/projects/$projectId" });
   const search = useSearch({ from: "/projects/$projectId" });
-  const { status, layout = "list" } = search;
+  const { status } = search;
+  const layout = useItemLayout(search.layout);
   const navigate = useNavigate({ from: "/projects/$projectId" });
   const overlays = useOverlays();
   const projects = useQuery(projectsQuery);
@@ -85,10 +87,12 @@ export function ProjectPage() {
                 Edit
               </Button>
             )}
-            <LayoutSwitcher
-              value={layout}
-              onChange={(next) => void navigate({ search: { ...search, layout: next } })}
-            />
+            {layout && (
+              <LayoutSwitcher
+                value={layout}
+                onChange={(next) => void navigate({ search: { ...search, layout: next } })}
+              />
+            )}
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -99,12 +103,14 @@ export function ProjectPage() {
           />
         </div>
       </header>
-      <ItemList
-        filter={{ project: projectId, ...(status && { status }) }}
-        layout={layout}
-        emptyTitle="No items in this project"
-        emptyDescription="Pick this project when you save an item, or from an item's detail page."
-      />
+      {layout && (
+        <ItemList
+          filter={{ project: projectId, ...(status && { status }) }}
+          layout={layout}
+          emptyTitle="No items in this project"
+          emptyDescription="Pick this project when you save an item, or from an item's detail page."
+        />
+      )}
     </section>
   );
 }

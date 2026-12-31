@@ -3,11 +3,13 @@ import { ItemList } from "../components/items/item-list.js";
 import { LayoutSwitcher } from "../components/items/layout-switcher.js";
 import { PageHeader } from "../components/layout/page-header.js";
 import { StatusFilter } from "../components/search/status-filter.js";
+import { useItemLayout } from "../queries/use-item-layout.js";
 
 export function TagPage() {
   const { tagName } = useParams({ from: "/tags/$tagName" });
   const search = useSearch({ from: "/tags/$tagName" });
-  const { status, layout = "list" } = search;
+  const { status } = search;
+  const layout = useItemLayout(search.layout);
   const navigate = useNavigate({ from: "/tags/$tagName" });
 
   return (
@@ -15,10 +17,12 @@ export function TagPage() {
       <PageHeader
         title={`#${tagName}`}
         viewSwitcher={
-          <LayoutSwitcher
-            value={layout}
-            onChange={(next) => void navigate({ search: { ...search, layout: next } })}
-          />
+          layout && (
+            <LayoutSwitcher
+              value={layout}
+              onChange={(next) => void navigate({ search: { ...search, layout: next } })}
+            />
+          )
         }
         filters={
           <StatusFilter
@@ -27,12 +31,14 @@ export function TagPage() {
           />
         }
       />
-      <ItemList
-        filter={{ tag: tagName, ...(status && { status }) }}
-        layout={layout}
-        emptyTitle={`Nothing tagged ${tagName} yet`}
-        emptyDescription={`Items you tag ${tagName} show up here.`}
-      />
+      {layout && (
+        <ItemList
+          filter={{ tag: tagName, ...(status && { status }) }}
+          layout={layout}
+          emptyTitle={`Nothing tagged ${tagName} yet`}
+          emptyDescription={`Items you tag ${tagName} show up here.`}
+        />
+      )}
     </section>
   );
 }

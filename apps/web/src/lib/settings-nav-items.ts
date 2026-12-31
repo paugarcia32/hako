@@ -7,6 +7,7 @@ export const settingsNavGroups: SettingsNavGroup[] = [
     items: [
       { label: "Profile", to: "/settings/profile" },
       { label: "Appearance", to: "/settings/appearance" },
+      { label: "Preferences", to: "/settings/preferences" },
     ],
   },
   {

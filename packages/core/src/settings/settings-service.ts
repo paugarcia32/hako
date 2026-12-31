@@ -4,6 +4,7 @@ import { assertUser } from "../auth/assert-user.js";
 import { withOperation } from "../operations/with-operation.js";
 import { agentSessionGapKey, readAgentSessionGapMinutes } from "./agent-session-gap.js";
 import { archiveFallbackKey, readArchiveFallback } from "./archive-fallback.js";
+import { defaultLayoutKey, readDefaultLayout } from "./default-layout.js";
 import { feedRefreshKey, readFeedRefreshMinutes } from "./feed-refresh.js";
 import type { AppSettingsValues } from "./models/app-settings-values.js";
 import type { SettingsService } from "./models/settings-service.js";
@@ -16,6 +17,7 @@ function read(repos: Pick<Repositories, "settings">): AppSettingsValues {
     feedRefreshMinutes: readFeedRefreshMinutes(repos),
     archiveFallback: readArchiveFallback(repos),
     agentSessionGapMinutes: readAgentSessionGapMinutes(repos),
+    defaultLayout: readDefaultLayout(repos),
   };
 }
 
@@ -65,6 +67,11 @@ export function createSettingsService(deps: SettingsServiceDeps): SettingsServic
           record(agentSessionGapKey, current.agentSessionGapMinutes, gap);
           repos.operations.recomputeSessions(gap * 60 * 1000);
           changed.push("agent session gap");
+        }
+        const layout = update.defaultLayout;
+        if (layout !== undefined && layout !== current.defaultLayout) {
+          record(defaultLayoutKey, current.defaultLayout, layout);
+          changed.push("default view");
         }
         if (changed.length > 0) op.setLabel(`Changed ${changed.join(" and ")}`);
         return read(repos);

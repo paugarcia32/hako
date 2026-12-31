@@ -1,6 +1,7 @@
 export type SettingsPath =
   | "/settings/profile"
   | "/settings/appearance"
+  | "/settings/preferences"
   | "/settings/api-keys"
   | "/settings/agent-activity"
   | "/settings/extension"

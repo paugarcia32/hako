@@ -91,7 +91,7 @@ Current JSON columns and why:
 - `activity_log.data`: the undo/history payload.
 - `import_entries.tags` and `folders`: raw import data.
 - `imports.options`, `imports.preview`, `exports.scope`: request snapshots.
-- `app_settings.value`.
+- `user_settings.value`: checked by the setting's reader in `core`, which falls back to its default.
 
 The TypeScript type of each JSON column lives in `packages/db/src/models/`.
 

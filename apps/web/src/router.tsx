@@ -34,6 +34,7 @@ import { ImportSettingsPage } from "./pages/import-settings-page.js";
 import { ItemDetailPage } from "./pages/item-detail-page.js";
 import { JobsPage } from "./pages/jobs-page.js";
 import { OperationDetailPage } from "./pages/operation-detail-page.js";
+import { PreferencesSettingsPage } from "./pages/preferences-settings-page.js";
 import { ProfileSettingsPage } from "./pages/profile-settings-page.js";
 import { ProjectPage } from "./pages/project-page.js";
 import { ProjectsPage } from "./pages/projects-page.js";
@@ -208,6 +209,11 @@ const routeTree = rootRoute.addChildren([
       getParentRoute: () => settingsRoute,
       path: "appearance",
       component: AppearanceSettingsPage,
+    }),
+    createRoute({
+      getParentRoute: () => settingsRoute,
+      path: "preferences",
+      component: PreferencesSettingsPage,
     }),
     createRoute({
       getParentRoute: () => settingsRoute,

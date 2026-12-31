@@ -15,6 +15,7 @@ function activeLabels(pathname: string): string[] {
 describe("isSettingsNavItemActive", () => {
   it.each([
     ["/settings/profile", "Profile"],
+    ["/settings/preferences", "Preferences"],
     ["/settings/api-keys", "API keys"],
     ["/settings/imports/abc", "Import"],
     ["/settings/import", "Import"],

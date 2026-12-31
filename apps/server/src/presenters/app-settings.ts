@@ -11,6 +11,7 @@ export function toAppSettings(values: AppSettingsValues): AppSettings {
     feedRefreshMinutes: values.feedRefreshMinutes,
     archiveFallback: values.archiveFallback,
     agentSessionGapMinutes: values.agentSessionGapMinutes,
+    defaultLayout: values.defaultLayout,
   };
 }
 
@@ -25,5 +26,6 @@ export function toSettingsUpdate(input: UpdateAppSettings): SettingsUpdate {
   if (input.agentSessionGapMinutes !== undefined) {
     update.agentSessionGapMinutes = input.agentSessionGapMinutes;
   }
+  if (input.defaultLayout !== undefined) update.defaultLayout = input.defaultLayout;
   return update;
 }

@@ -13,12 +13,14 @@ describe("settingsService", () => {
       feedRefreshMinutes: 60,
       archiveFallback: false,
       agentSessionGapMinutes: 30,
+      defaultLayout: "list",
     });
     expect(settings.update(user, { trashRetention: "never" })).toEqual({
       trashRetention: "never",
       feedRefreshMinutes: 60,
       archiveFallback: false,
       agentSessionGapMinutes: 30,
+      defaultLayout: "list",
     });
     expect(settings.get()).toMatchObject({ trashRetention: "never" });
     expect(runtime.store.activity.list().at(-1)).toMatchObject({
@@ -47,6 +49,18 @@ describe("settingsService", () => {
     expect(runtime.store.activity.list().at(-1)).toMatchObject({
       action: "settings.updated",
       data: { "fetch.archiveFallback": { from: false, to: true } },
+    });
+  });
+
+  it("shows items as a list until the user prefers the board", () => {
+    const runtime = createTestRuntime();
+    const settings = createSettingsService(runtime);
+
+    expect(settings.update(user, { defaultLayout: "board" }).defaultLayout).toBe("board");
+    expect(settings.get().defaultLayout).toBe("board");
+    expect(runtime.store.activity.list().at(-1)).toMatchObject({
+      action: "settings.updated",
+      data: { "items.defaultLayout": { from: "list", to: "board" } },
     });
   });
 

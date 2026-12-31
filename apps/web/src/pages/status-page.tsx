@@ -12,6 +12,7 @@ import { formatKeys } from "../lib/format-keys.js";
 import { statusSortLabels } from "../lib/status-sort-labels.js";
 import { StatusPageSearch, StatusSort } from "../models/status-page-search.js";
 import { itemStatusCountsQuery } from "../queries/library-queries.js";
+import { useItemLayout } from "../queries/use-item-layout.js";
 
 type Props = {
   title: string;
@@ -32,17 +33,15 @@ export function StatusPage({
   emptyDescription,
   emptyTone,
 }: Props) {
-  const {
-    layout = "list",
-    sort = "newest",
-    item,
-  } = StatusPageSearch.parse(useSearch({ strict: false }));
+  const search = StatusPageSearch.parse(useSearch({ strict: false }));
+  const { sort = "newest" } = search;
+  const layout = useItemLayout(search.layout);
   const counts = useQuery(itemStatusCountsQuery);
   const navigate = useNavigate();
   const overlays = useOverlays();
 
   function setSearch(changes: StatusPageSearch) {
-    void navigate({ to: ".", search: { layout, sort, ...(item && { item }), ...changes } });
+    void navigate({ to: ".", search: { ...search, ...changes } });
   }
 
   return (
@@ -53,7 +52,9 @@ export function StatusPage({
         searchPlaceholder={searchPlaceholder}
         searchHelp={false}
         viewSwitcher={
-          <LayoutSwitcher value={layout} onChange={(next) => setSearch({ layout: next })} />
+          layout && (
+            <LayoutSwitcher value={layout} onChange={(next) => setSearch({ layout: next })} />
+          )
         }
         sort={
           <Menu
@@ -78,13 +79,15 @@ export function StatusPage({
           </Button>
         }
       />
-      <ItemList
-        filter={{ ...(status && { status }), sort }}
-        layout={layout}
-        emptyTitle={emptyTitle}
-        {...(emptyDescription && { emptyDescription })}
-        {...(emptyTone && { emptyTone })}
-      />
+      {layout && (
+        <ItemList
+          filter={{ ...(status && { status }), sort }}
+          layout={layout}
+          emptyTitle={emptyTitle}
+          {...(emptyDescription && { emptyDescription })}
+          {...(emptyTone && { emptyTone })}
+        />
+      )}
       {showPasteHint && (
         <p className="mt-8 flex items-center gap-1.5 px-3 text-tertiary text-xs touch:hidden">
           Paste a URL anywhere to save it to Inbox

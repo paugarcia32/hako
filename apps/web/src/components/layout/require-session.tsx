@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { errorMessage } from "../../lib/error-message.js";
@@ -30,6 +31,7 @@ export function RequireSession({ children }: Props) {
   const [state, setState] = useState<SessionState>({ kind: "loading" });
   const inviteToken = useLocation({ select: (location) => inviteTokenOf(location.pathname) });
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -40,6 +42,12 @@ export function RequireSession({ children }: Props) {
       });
     return () => controller.abort();
   }, []);
+
+  const signedOut = state.kind === "signedOut";
+  // The next person to sign in on this page must not see the last one's library.
+  useEffect(() => {
+    if (signedOut) queryClient.clear();
+  }, [signedOut, queryClient]);
 
   const refresh = useCallback(async () => {
     setState(await loadSessionState(new AbortController().signal));
